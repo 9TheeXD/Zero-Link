@@ -2,10 +2,11 @@
 use crate::messages::{self, detailed};
 use crate::node::{Event, Node, Peer, Route};
 use crate::pairing::{self, Attempt, CLIENT_PROOF, HOST_PROOF};
-use crate::{frame, frame::CONTROL_PRIORITY, tls, tls::Expected};
+use crate::{frame, frame::CONTROL_PRIORITY, named, tls, tls::Expected};
 use anyhow::{Context, Error, Result, anyhow, bail, ensure};
-use core_proto::{Body, Grants, Hello, PROTOCOL_VERSION, RejectReason, Welcome};
+use core_proto::{Body, DeviceOs, Grants, Hello, PROTOCOL_VERSION, RejectReason, Welcome};
 use quinn::{Connection, Endpoint, Incoming, RecvStream, SendStream};
+use std::env::consts::OS;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -126,11 +127,14 @@ impl Node {
             allowed: Grants::default(),
         };
         let addresses = known.map(|k| k.addresses).unwrap_or_default();
-        match state.admit(&session.peer, route, &hello.name, addresses) {
+        let (os, kind) = (hello.os, hello.kind);
+        match state.admit(&session.peer, route, &hello.name, os, kind, addresses) {
             Ok(true) => Ok(Welcome {
                 name: self.name().into(),
                 instance: self.instance(),
                 proof,
+                os: named::<DeviceOs>(OS).into(),
+                kind: self.kind().into(),
             }),
             Ok(false) => Err(RejectReason::Superseded),
             Err(_) => Err(RejectReason::Internal),
@@ -166,6 +170,8 @@ impl Node {
             name: self.name().into(),
             instance: self.instance(),
             generation: self.state().next_generation(&host),
+            os: named::<DeviceOs>(OS).into(),
+            kind: self.kind().into(),
             ..Hello::default()
         };
         let mut pake = None;
@@ -235,7 +241,7 @@ impl Node {
                 }
             }
             keep.truncate(MAX_STORED_ADDRESSES);
-            let admitted = state.admit(&host, route, &welcome.name, keep);
+            let admitted = state.admit(&host, route, &welcome.name, welcome.os, welcome.kind, keep);
             let admitted = admitted.map_err(lost)?;
             if !admitted {
                 state.retire(&host, connection.clone());

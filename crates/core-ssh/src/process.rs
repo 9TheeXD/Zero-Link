@@ -300,10 +300,8 @@ pub fn shells() -> Vec<Vec<String>> {
 /// `wsl --list` prints UTF-16, unlike any other program.
 #[cfg(any(windows, test))]
 fn distributions(utf16: &[u8]) -> Vec<String> {
-    let units = utf16
-        .chunks_exact(2)
-        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]));
-    let text = String::from_utf16_lossy(&units.collect::<Vec<_>>());
+    let units = utf16.as_chunks().0.iter().copied();
+    let text = String::from_utf16_lossy(&units.map(u16::from_le_bytes).collect::<Vec<_>>());
     let names = text
         .lines()
         .map(|line| line.trim_matches(['\u{feff}', '\0', ' ', '\r']));

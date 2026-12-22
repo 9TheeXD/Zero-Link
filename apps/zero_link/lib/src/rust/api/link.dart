@@ -10,14 +10,19 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'link.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `node`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// Loads or creates this device's identity in `data_dir`. Call once, before anything else.
-Future<void> start({required String dataDir, required String deviceName}) =>
-    RustLib.instance.api.crateApiLinkStart(
-      dataDir: dataDir,
-      deviceName: deviceName,
-    );
+/// `kind` is this device's own, which only Dart can tell on phones and tablets.
+Future<void> start({
+  required String dataDir,
+  required String deviceName,
+  required DeviceKind kind,
+}) => RustLib.instance.api.crateApiLinkStart(
+  dataDir: dataDir,
+  deviceName: deviceName,
+  kind: kind,
+);
 
 /// Link events from now on. One listener at a time; a new one replaces the old.
 Stream<LinkEvent> events() => RustLib.instance.api.crateApiLinkEvents();
@@ -72,6 +77,10 @@ Future<void> setGrants({required String fingerprint, required Grants grants}) =>
 /// Unpairs and disconnects.
 Future<void> forget({required String fingerprint}) =>
     RustLib.instance.api.crateApiLinkForget(fingerprint: fingerprint);
+
+enum DeviceKind { unknown, computer, phone, tablet }
+
+enum DeviceOs { unknown, windows, linux, android, ios }
 
 /// What one device lets another do. All off after pairing.
 class Grants {
@@ -147,7 +156,7 @@ sealed class LinkEvent with _$LinkEvent {
       LinkEvent_Connected;
 
   /// Something else about a peer is different now, linked or not: what either side allows, its
-  /// name, or who dialed.
+  /// name or kind, or who dialed.
   const factory LinkEvent.changed({required PeerInfo peer}) = LinkEvent_Changed;
   const factory LinkEvent.disconnected({required String fingerprint}) =
       LinkEvent_Disconnected;
@@ -162,6 +171,8 @@ sealed class LinkEvent with _$LinkEvent {
   const factory LinkEvent.nearby({
     required String fingerprint,
     required String name,
+    required DeviceOs os,
+    required DeviceKind kind,
     required List<String> addresses,
   }) = LinkEvent_Nearby;
   const factory LinkEvent.nearbyGone({required String fingerprint}) =
@@ -200,6 +211,10 @@ class PeerInfo {
   /// Lowercase hex SHA-256 of the peer's certificate. The peer's identity.
   final String fingerprint;
   final String name;
+
+  /// What it said when it last linked. Only for showing it.
+  final DeviceOs os;
+  final DeviceKind kind;
   final bool connected;
 
   /// This device has reached it before, so it may connect to it again by itself. False for a
@@ -219,6 +234,8 @@ class PeerInfo {
   const PeerInfo({
     required this.fingerprint,
     required this.name,
+    required this.os,
+    required this.kind,
     required this.connected,
     required this.dialable,
     required this.dialedByUs,
@@ -230,6 +247,8 @@ class PeerInfo {
   int get hashCode =>
       fingerprint.hashCode ^
       name.hashCode ^
+      os.hashCode ^
+      kind.hashCode ^
       connected.hashCode ^
       dialable.hashCode ^
       dialedByUs.hashCode ^
@@ -243,6 +262,8 @@ class PeerInfo {
           runtimeType == other.runtimeType &&
           fingerprint == other.fingerprint &&
           name == other.name &&
+          os == other.os &&
+          kind == other.kind &&
           connected == other.connected &&
           dialable == other.dialable &&
           dialedByUs == other.dialedByUs &&

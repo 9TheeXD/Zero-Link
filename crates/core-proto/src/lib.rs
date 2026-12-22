@@ -73,6 +73,10 @@ pub struct Hello {
     /// sides keep the higher one.
     #[prost(uint64, tag = "6")]
     pub generation: u64,
+    #[prost(enumeration = "DeviceOs", tag = "7")]
+    pub os: i32,
+    #[prost(enumeration = "DeviceKind", tag = "8")]
+    pub kind: i32,
 }
 
 #[derive(Clone, PartialEq, prost::Message)]
@@ -84,6 +88,38 @@ pub struct Welcome {
     /// The host's side of `Confirm`, when pairing by digits.
     #[prost(bytes, optional, tag = "3")]
     pub proof: Option<Vec<u8>>,
+    #[prost(enumeration = "DeviceOs", tag = "4")]
+    pub os: i32,
+    #[prost(enumeration = "DeviceKind", tag = "5")]
+    pub kind: i32,
+}
+
+/// Only for showing the device. mDNS carries the names in lowercase. `Unknown` stays
+/// first: prost takes the first for values it does not know.
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, prost::Enumeration, Serialize, Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
+#[repr(i32)]
+pub enum DeviceOs {
+    Unknown = 0,
+    Windows = 1,
+    Linux = 2,
+    Android = 3,
+    Ios = 4,
+}
+
+/// Like `DeviceOs`.
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, prost::Enumeration, Serialize, Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
+#[repr(i32)]
+pub enum DeviceKind {
+    Unknown = 0,
+    Computer = 1,
+    Phone = 2,
+    Tablet = 3,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, prost::Enumeration)]

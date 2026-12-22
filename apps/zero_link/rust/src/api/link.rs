@@ -1,4 +1,4 @@
-//! The whole surface Dart sees. Logic lives in `core-net`; this file only forwards.
+//! Devices, pairing and links. Logic lives in `core-net`; this file only forwards.
 use crate::frb_generated::StreamSink;
 use anyhow::{Context, Result};
 use core_net::{Event, Node, Peer};
@@ -16,6 +16,9 @@ pub struct PeerInfo {
     /// Lowercase hex SHA-256 of the peer's certificate. The peer's identity.
     pub fingerprint: String,
     pub name: String,
+    /// What it said when it last linked. Only for showing it.
+    pub os: DeviceOs,
+    pub kind: DeviceKind,
     pub connected: bool,
     /// This device has reached it before, so it may connect to it again by itself. False for a
     /// peer that only ever connected to us.
@@ -27,6 +30,21 @@ pub struct PeerInfo {
     /// What this device may do on the peer, while linked. Only for showing what will work: the
     /// peer checks every use itself.
     pub allowed: Grants,
+}
+
+pub enum DeviceOs {
+    Unknown,
+    Windows,
+    Linux,
+    Android,
+    Ios,
+}
+
+pub enum DeviceKind {
+    Unknown,
+    Computer,
+    Phone,
+    Tablet,
 }
 
 /// What one device lets another do. All off after pairing.
@@ -61,7 +79,7 @@ pub enum LinkEvent {
         peer: PeerInfo,
     },
     /// Something else about a peer is different now, linked or not: what either side allows, its
-    /// name, or who dialed.
+    /// name or kind, or who dialed.
     Changed {
         peer: PeerInfo,
     },
@@ -77,6 +95,8 @@ pub enum LinkEvent {
     Nearby {
         fingerprint: String,
         name: String,
+        os: DeviceOs,
+        kind: DeviceKind,
         addresses: Vec<String>,
     },
     NearbyGone {
@@ -89,11 +109,14 @@ pub enum LinkEvent {
 }
 
 /// Loads or creates this device's identity in `data_dir`. Call once, before anything else.
-pub async fn start(data_dir: String, device_name: String) -> Result<()> {
+/// `kind` is this device's own, which only Dart can tell on phones and tablets.
+pub async fn start(data_dir: String, device_name: String, kind: DeviceKind) -> Result<()> {
     let mut node = NODE.lock().unwrap();
     // Android can restart the UI while this library, and its live links, stay loaded.
     if node.is_none() {
-        *node = Some(Node::open(Path::new(&data_dir), &device_name)?);
+        let opened = Node::open(Path::new(&data_dir), &device_name, kind.into())?;
+        super::screen::start(&opened);
+        *node = Some(opened);
     }
     Ok(())
 }
@@ -176,6 +199,8 @@ impl From<Peer> for PeerInfo {
         Self {
             fingerprint: peer.fingerprint,
             name: peer.name,
+            os: peer.os.into(),
+            kind: peer.kind.into(),
             connected: peer.connected,
             dialable: peer.dialable,
             dialed_by_us: peer.dialed_by_us,
@@ -209,6 +234,40 @@ impl From<Grants> for core_net::Grants {
     }
 }
 
+impl From<core_net::DeviceOs> for DeviceOs {
+    fn from(value: core_net::DeviceOs) -> Self {
+        match value {
+            core_net::DeviceOs::Unknown => Self::Unknown,
+            core_net::DeviceOs::Windows => Self::Windows,
+            core_net::DeviceOs::Linux => Self::Linux,
+            core_net::DeviceOs::Android => Self::Android,
+            core_net::DeviceOs::Ios => Self::Ios,
+        }
+    }
+}
+
+impl From<core_net::DeviceKind> for DeviceKind {
+    fn from(value: core_net::DeviceKind) -> Self {
+        match value {
+            core_net::DeviceKind::Unknown => Self::Unknown,
+            core_net::DeviceKind::Computer => Self::Computer,
+            core_net::DeviceKind::Phone => Self::Phone,
+            core_net::DeviceKind::Tablet => Self::Tablet,
+        }
+    }
+}
+
+impl From<DeviceKind> for core_net::DeviceKind {
+    fn from(value: DeviceKind) -> Self {
+        match value {
+            DeviceKind::Unknown => Self::Unknown,
+            DeviceKind::Computer => Self::Computer,
+            DeviceKind::Phone => Self::Phone,
+            DeviceKind::Tablet => Self::Tablet,
+        }
+    }
+}
+
 impl From<Event> for LinkEvent {
     fn from(event: Event) -> Self {
         match event {
@@ -225,10 +284,14 @@ impl From<Event> for LinkEvent {
             Event::Nearby {
                 fingerprint,
                 name,
+                os,
+                kind,
                 addresses,
             } => Self::Nearby {
                 fingerprint,
                 name,
+                os: os.into(),
+                kind: kind.into(),
                 addresses,
             },
             Event::NearbyGone { fingerprint } => Self::NearbyGone { fingerprint },

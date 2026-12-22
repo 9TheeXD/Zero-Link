@@ -18,7 +18,7 @@ mod uri;
 #[cfg(test)]
 mod tests;
 
-pub use core_proto::Grants;
+pub use core_proto::{DeviceKind, DeviceOs, Grants};
 pub use link::Link;
 pub use node::{Event, HostInfo, Node, Peer};
 pub use pairing::PairingCode;
@@ -36,6 +36,11 @@ mod discovery {
 
         pub fn stop(self) {}
     }
+}
+
+/// The `DeviceOs` or `DeviceKind` with this name. One we do not know is `Unknown`.
+fn named<T: serde::de::DeserializeOwned + Default>(name: &str) -> T {
+    serde_json::from_value(name.into()).unwrap_or_default()
 }
 
 fn hex(bytes: &[u8]) -> String {

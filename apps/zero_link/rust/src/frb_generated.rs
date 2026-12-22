@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1109898543;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -262803427;
 
 // Section: executor
 
@@ -47,6 +47,38 @@ flutter_rust_bridge::frb_generated_default_handler!();
 
 // Section: wire_funcs
 
+fn wire__crate__api__screen__close_view_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "close_view",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_texture_id = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::screen::close_view(api_texture_id)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__link__connect_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -193,6 +225,38 @@ fn wire__crate__api__link__forget_impl(
         },
     )
 }
+fn wire__crate__api__screen__list_displays_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_displays",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_texture_id = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::screen::list_displays(api_texture_id)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__link__new_pairing_code_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -225,6 +289,44 @@ fn wire__crate__api__link__new_pairing_code_impl(
                     })(),
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__screen__open_view_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "open_view",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_texture_id = <i64>::sse_decode(&mut deserializer);
+            let api_fingerprint = <String>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::screen::ViewEvent,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok =
+                        crate::api::screen::open_view(api_texture_id, api_fingerprint, api_sink)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -336,6 +438,39 @@ fn wire__crate__api__link__peers_impl(
         },
     )
 }
+fn wire__crate__api__screen__send_input_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "send_input",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_texture_id = <i64>::sse_decode(&mut deserializer);
+            let api_input = <crate::api::screen::ViewInput>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::screen::send_input(api_texture_id, api_input)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__link__set_grants_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -372,6 +507,44 @@ fn wire__crate__api__link__set_grants_impl(
         },
     )
 }
+fn wire__crate__api__screen__show_display_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "show_display",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_texture_id = <i64>::sse_decode(&mut deserializer);
+            let api_display = <String>::sse_decode(&mut deserializer);
+            let api_settings = <crate::api::screen::ViewSettings>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::screen::show_display(
+                        api_texture_id,
+                        api_display,
+                        api_settings,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__link__start_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -396,12 +569,14 @@ fn wire__crate__api__link__start_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_data_dir = <String>::sse_decode(&mut deserializer);
             let api_device_name = <String>::sse_decode(&mut deserializer);
+            let api_kind = <crate::api::link::DeviceKind>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || async move {
                         let output_ok =
-                            crate::api::link::start(api_data_dir, api_device_name).await?;
+                            crate::api::link::start(api_data_dir, api_device_name, api_kind)
+                                .await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -500,6 +675,16 @@ impl SseDecode
     }
 }
 
+impl SseDecode
+    for StreamSink<crate::api::screen::ViewEvent, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
 impl SseDecode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -512,6 +697,60 @@ impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u8().unwrap() != 0
+    }
+}
+
+impl SseDecode for crate::api::screen::CursorImage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_width = <u16>::sse_decode(deserializer);
+        let mut var_height = <u16>::sse_decode(deserializer);
+        let mut var_hotspotX = <u16>::sse_decode(deserializer);
+        let mut var_hotspotY = <u16>::sse_decode(deserializer);
+        let mut var_rgba = <Vec<u8>>::sse_decode(deserializer);
+        return crate::api::screen::CursorImage {
+            width: var_width,
+            height: var_height,
+            hotspot_x: var_hotspotX,
+            hotspot_y: var_hotspotY,
+            rgba: var_rgba,
+        };
+    }
+}
+
+impl SseDecode for crate::api::link::DeviceKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::link::DeviceKind::Unknown,
+            1 => crate::api::link::DeviceKind::Computer,
+            2 => crate::api::link::DeviceKind::Phone,
+            3 => crate::api::link::DeviceKind::Tablet,
+            _ => unreachable!("Invalid variant for DeviceKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::link::DeviceOs {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::link::DeviceOs::Unknown,
+            1 => crate::api::link::DeviceOs::Windows,
+            2 => crate::api::link::DeviceOs::Linux,
+            3 => crate::api::link::DeviceOs::Android,
+            4 => crate::api::link::DeviceOs::Ios,
+            _ => unreachable!("Invalid variant for DeviceOs: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for f32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_f32::<NativeEndian>().unwrap()
     }
 }
 
@@ -547,6 +786,20 @@ impl SseDecode for crate::api::link::HostInfo {
     }
 }
 
+impl SseDecode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i64::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for crate::api::link::LinkEvent {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -577,10 +830,14 @@ impl SseDecode for crate::api::link::LinkEvent {
             4 => {
                 let mut var_fingerprint = <String>::sse_decode(deserializer);
                 let mut var_name = <String>::sse_decode(deserializer);
+                let mut var_os = <crate::api::link::DeviceOs>::sse_decode(deserializer);
+                let mut var_kind = <crate::api::link::DeviceKind>::sse_decode(deserializer);
                 let mut var_addresses = <Vec<String>>::sse_decode(deserializer);
                 return crate::api::link::LinkEvent::Nearby {
                     fingerprint: var_fingerprint,
                     name: var_name,
+                    os: var_os,
+                    kind: var_kind,
                     addresses: var_addresses,
                 };
             }
@@ -639,11 +896,49 @@ impl SseDecode for Vec<u8> {
     }
 }
 
+impl SseDecode for Vec<crate::api::screen::ViewDisplay> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::screen::ViewDisplay>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for crate::api::screen::MouseButton {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::screen::MouseButton::Left,
+            1 => crate::api::screen::MouseButton::Right,
+            2 => crate::api::screen::MouseButton::Middle,
+            3 => crate::api::screen::MouseButton::Back,
+            4 => crate::api::screen::MouseButton::Forward,
+            _ => unreachable!("Invalid variant for MouseButton: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<String>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::screen::CursorImage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::screen::CursorImage>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -667,6 +962,8 @@ impl SseDecode for crate::api::link::PeerInfo {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_fingerprint = <String>::sse_decode(deserializer);
         let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_os = <crate::api::link::DeviceOs>::sse_decode(deserializer);
+        let mut var_kind = <crate::api::link::DeviceKind>::sse_decode(deserializer);
         let mut var_connected = <bool>::sse_decode(deserializer);
         let mut var_dialable = <bool>::sse_decode(deserializer);
         let mut var_dialedByUs = <bool>::sse_decode(deserializer);
@@ -675,6 +972,8 @@ impl SseDecode for crate::api::link::PeerInfo {
         return crate::api::link::PeerInfo {
             fingerprint: var_fingerprint,
             name: var_name,
+            os: var_os,
+            kind: var_kind,
             connected: var_connected,
             dialable: var_dialable,
             dialed_by_us: var_dialedByUs,
@@ -710,10 +1009,175 @@ impl SseDecode for () {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {}
 }
 
-impl SseDecode for i32 {
+impl SseDecode for crate::api::screen::ViewDisplay {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_width = <u32>::sse_decode(deserializer);
+        let mut var_height = <u32>::sse_decode(deserializer);
+        let mut var_primary = <bool>::sse_decode(deserializer);
+        return crate::api::screen::ViewDisplay {
+            id: var_id,
+            name: var_name,
+            width: var_width,
+            height: var_height,
+            primary: var_primary,
+        };
+    }
+}
+
+impl SseDecode for crate::api::screen::ViewEnd {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::screen::ViewEnd::Stopped,
+            1 => crate::api::screen::ViewEnd::NotAllowed,
+            2 => crate::api::screen::ViewEnd::Busy,
+            3 => crate::api::screen::ViewEnd::Unsupported,
+            4 => crate::api::screen::ViewEnd::LinkLost,
+            5 => crate::api::screen::ViewEnd::Failed,
+            _ => unreachable!("Invalid variant for ViewEnd: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::screen::ViewEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_displays =
+                    <Vec<crate::api::screen::ViewDisplay>>::sse_decode(deserializer);
+                return crate::api::screen::ViewEvent::Displays {
+                    displays: var_displays,
+                };
+            }
+            1 => {
+                let mut var_width = <u32>::sse_decode(deserializer);
+                let mut var_height = <u32>::sse_decode(deserializer);
+                return crate::api::screen::ViewEvent::Resized {
+                    width: var_width,
+                    height: var_height,
+                };
+            }
+            2 => {
+                let mut var_x = <i32>::sse_decode(deserializer);
+                let mut var_y = <i32>::sse_decode(deserializer);
+                let mut var_visible = <bool>::sse_decode(deserializer);
+                let mut var_image =
+                    <Option<crate::api::screen::CursorImage>>::sse_decode(deserializer);
+                return crate::api::screen::ViewEvent::Cursor {
+                    x: var_x,
+                    y: var_y,
+                    visible: var_visible,
+                    image: var_image,
+                };
+            }
+            3 => {
+                let mut var_fps = <f32>::sse_decode(deserializer);
+                let mut var_bitsPerSecond = <u32>::sse_decode(deserializer);
+                let mut var_transferMicros = <u32>::sse_decode(deserializer);
+                let mut var_decodeMicros = <u32>::sse_decode(deserializer);
+                return crate::api::screen::ViewEvent::Stats {
+                    fps: var_fps,
+                    bits_per_second: var_bitsPerSecond,
+                    transfer_micros: var_transferMicros,
+                    decode_micros: var_decodeMicros,
+                };
+            }
+            4 => {
+                return crate::api::screen::ViewEvent::InputBlocked;
+            }
+            5 => {
+                let mut var_reason = <crate::api::screen::ViewEnd>::sse_decode(deserializer);
+                let mut var_detail = <String>::sse_decode(deserializer);
+                return crate::api::screen::ViewEvent::Ended {
+                    reason: var_reason,
+                    detail: var_detail,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::screen::ViewInput {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_dx = <f32>::sse_decode(deserializer);
+                let mut var_dy = <f32>::sse_decode(deserializer);
+                return crate::api::screen::ViewInput::Move {
+                    dx: var_dx,
+                    dy: var_dy,
+                };
+            }
+            1 => {
+                let mut var_display = <String>::sse_decode(deserializer);
+                let mut var_x = <u16>::sse_decode(deserializer);
+                let mut var_y = <u16>::sse_decode(deserializer);
+                return crate::api::screen::ViewInput::MoveTo {
+                    display: var_display,
+                    x: var_x,
+                    y: var_y,
+                };
+            }
+            2 => {
+                let mut var_button = <crate::api::screen::MouseButton>::sse_decode(deserializer);
+                let mut var_down = <bool>::sse_decode(deserializer);
+                return crate::api::screen::ViewInput::Button {
+                    button: var_button,
+                    down: var_down,
+                };
+            }
+            3 => {
+                let mut var_dx = <f32>::sse_decode(deserializer);
+                let mut var_dy = <f32>::sse_decode(deserializer);
+                return crate::api::screen::ViewInput::Scroll {
+                    dx: var_dx,
+                    dy: var_dy,
+                };
+            }
+            4 => {
+                let mut var_usage = <u16>::sse_decode(deserializer);
+                let mut var_down = <bool>::sse_decode(deserializer);
+                return crate::api::screen::ViewInput::Key {
+                    usage: var_usage,
+                    down: var_down,
+                };
+            }
+            5 => {
+                let mut var_text = <String>::sse_decode(deserializer);
+                return crate::api::screen::ViewInput::Text { text: var_text };
+            }
+            6 => {
+                return crate::api::screen::ViewInput::ReleaseAll;
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::screen::ViewSettings {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_maxSize = <u32>::sse_decode(deserializer);
+        let mut var_fps = <u32>::sse_decode(deserializer);
+        let mut var_bitsPerSecond = <u32>::sse_decode(deserializer);
+        return crate::api::screen::ViewSettings {
+            max_size: var_maxSize,
+            fps: var_fps,
+            bits_per_second: var_bitsPerSecond,
+        };
     }
 }
 
@@ -726,18 +1190,18 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        1 => wire__crate__api__link__connect_impl(port, ptr, rust_vec_len, data_len),
-        2 => wire__crate__api__link__disconnect_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__link__events_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__link__forget_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__link__new_pairing_code_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__link__pair_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__link__pair_with_digits_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__link__peers_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__link__set_grants_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__link__start_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__link__start_host_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__link__stop_host_impl(port, ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__link__connect_impl(port, ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__link__disconnect_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__link__events_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__link__forget_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__link__new_pairing_code_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__link__pair_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__link__pair_with_digits_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__link__peers_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__link__set_grants_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__link__start_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__link__start_host_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__link__stop_host_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -750,12 +1214,80 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
+        1 => wire__crate__api__screen__close_view_impl(ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__screen__list_displays_impl(ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__screen__open_view_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__screen__send_input_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__screen__show_display_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
 
 // Section: rust2dart
 
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::screen::CursorImage {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.hotspot_x.into_into_dart().into_dart(),
+            self.hotspot_y.into_into_dart().into_dart(),
+            self.rgba.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::screen::CursorImage
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::screen::CursorImage>
+    for crate::api::screen::CursorImage
+{
+    fn into_into_dart(self) -> crate::api::screen::CursorImage {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::link::DeviceKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Unknown => 0.into_dart(),
+            Self::Computer => 1.into_dart(),
+            Self::Phone => 2.into_dart(),
+            Self::Tablet => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::link::DeviceKind {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::link::DeviceKind>
+    for crate::api::link::DeviceKind
+{
+    fn into_into_dart(self) -> crate::api::link::DeviceKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::link::DeviceOs {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Unknown => 0.into_dart(),
+            Self::Windows => 1.into_dart(),
+            Self::Linux => 2.into_dart(),
+            Self::Android => 3.into_dart(),
+            Self::Ios => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::link::DeviceOs {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::link::DeviceOs> for crate::api::link::DeviceOs {
+    fn into_into_dart(self) -> crate::api::link::DeviceOs {
+        self
+    }
+}
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::link::Grants {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -817,11 +1349,15 @@ impl flutter_rust_bridge::IntoDart for crate::api::link::LinkEvent {
             crate::api::link::LinkEvent::Nearby {
                 fingerprint,
                 name,
+                os,
+                kind,
                 addresses,
             } => [
                 4.into_dart(),
                 fingerprint.into_into_dart().into_dart(),
                 name.into_into_dart().into_dart(),
+                os.into_into_dart().into_dart(),
+                kind.into_into_dart().into_dart(),
                 addresses.into_into_dart().into_dart(),
             ]
             .into_dart(),
@@ -841,6 +1377,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::link::LinkEvent>
     for crate::api::link::LinkEvent
 {
     fn into_into_dart(self) -> crate::api::link::LinkEvent {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::screen::MouseButton {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Left => 0.into_dart(),
+            Self::Right => 1.into_dart(),
+            Self::Middle => 2.into_dart(),
+            Self::Back => 3.into_dart(),
+            Self::Forward => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::screen::MouseButton
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::screen::MouseButton>
+    for crate::api::screen::MouseButton
+{
+    fn into_into_dart(self) -> crate::api::screen::MouseButton {
         self
     }
 }
@@ -868,6 +1428,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::link::PeerInfo {
         [
             self.fingerprint.into_into_dart().into_dart(),
             self.name.into_into_dart().into_dart(),
+            self.os.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
             self.connected.into_into_dart().into_dart(),
             self.dialable.into_into_dart().into_dart(),
             self.dialed_by_us.into_into_dart().into_dart(),
@@ -883,6 +1445,187 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::link::PeerInfo> for crate::ap
         self
     }
 }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::screen::ViewDisplay {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.primary.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::screen::ViewDisplay
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::screen::ViewDisplay>
+    for crate::api::screen::ViewDisplay
+{
+    fn into_into_dart(self) -> crate::api::screen::ViewDisplay {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::screen::ViewEnd {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Stopped => 0.into_dart(),
+            Self::NotAllowed => 1.into_dart(),
+            Self::Busy => 2.into_dart(),
+            Self::Unsupported => 3.into_dart(),
+            Self::LinkLost => 4.into_dart(),
+            Self::Failed => 5.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::screen::ViewEnd {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::screen::ViewEnd>
+    for crate::api::screen::ViewEnd
+{
+    fn into_into_dart(self) -> crate::api::screen::ViewEnd {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::screen::ViewEvent {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::screen::ViewEvent::Displays { displays } => {
+                [0.into_dart(), displays.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::screen::ViewEvent::Resized { width, height } => [
+                1.into_dart(),
+                width.into_into_dart().into_dart(),
+                height.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::screen::ViewEvent::Cursor {
+                x,
+                y,
+                visible,
+                image,
+            } => [
+                2.into_dart(),
+                x.into_into_dart().into_dart(),
+                y.into_into_dart().into_dart(),
+                visible.into_into_dart().into_dart(),
+                image.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::screen::ViewEvent::Stats {
+                fps,
+                bits_per_second,
+                transfer_micros,
+                decode_micros,
+            } => [
+                3.into_dart(),
+                fps.into_into_dart().into_dart(),
+                bits_per_second.into_into_dart().into_dart(),
+                transfer_micros.into_into_dart().into_dart(),
+                decode_micros.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::screen::ViewEvent::InputBlocked => [4.into_dart()].into_dart(),
+            crate::api::screen::ViewEvent::Ended { reason, detail } => [
+                5.into_dart(),
+                reason.into_into_dart().into_dart(),
+                detail.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::screen::ViewEvent {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::screen::ViewEvent>
+    for crate::api::screen::ViewEvent
+{
+    fn into_into_dart(self) -> crate::api::screen::ViewEvent {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::screen::ViewInput {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::screen::ViewInput::Move { dx, dy } => [
+                0.into_dart(),
+                dx.into_into_dart().into_dart(),
+                dy.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::screen::ViewInput::MoveTo { display, x, y } => [
+                1.into_dart(),
+                display.into_into_dart().into_dart(),
+                x.into_into_dart().into_dart(),
+                y.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::screen::ViewInput::Button { button, down } => [
+                2.into_dart(),
+                button.into_into_dart().into_dart(),
+                down.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::screen::ViewInput::Scroll { dx, dy } => [
+                3.into_dart(),
+                dx.into_into_dart().into_dart(),
+                dy.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::screen::ViewInput::Key { usage, down } => [
+                4.into_dart(),
+                usage.into_into_dart().into_dart(),
+                down.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::screen::ViewInput::Text { text } => {
+                [5.into_dart(), text.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::screen::ViewInput::ReleaseAll => [6.into_dart()].into_dart(),
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::screen::ViewInput {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::screen::ViewInput>
+    for crate::api::screen::ViewInput
+{
+    fn into_into_dart(self) -> crate::api::screen::ViewInput {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::screen::ViewSettings {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.max_size.into_into_dart().into_dart(),
+            self.fps.into_into_dart().into_dart(),
+            self.bits_per_second.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::screen::ViewSettings
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::screen::ViewSettings>
+    for crate::api::screen::ViewSettings
+{
+    fn into_into_dart(self) -> crate::api::screen::ViewSettings {
+        self
+    }
+}
 
 impl SseEncode for flutter_rust_bridge::for_generated::anyhow::Error {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -893,6 +1636,15 @@ impl SseEncode for flutter_rust_bridge::for_generated::anyhow::Error {
 
 impl SseEncode
     for StreamSink<crate::api::link::LinkEvent, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<crate::api::screen::ViewEvent, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -914,6 +1666,61 @@ impl SseEncode for bool {
     }
 }
 
+impl SseEncode for crate::api::screen::CursorImage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u16>::sse_encode(self.width, serializer);
+        <u16>::sse_encode(self.height, serializer);
+        <u16>::sse_encode(self.hotspot_x, serializer);
+        <u16>::sse_encode(self.hotspot_y, serializer);
+        <Vec<u8>>::sse_encode(self.rgba, serializer);
+    }
+}
+
+impl SseEncode for crate::api::link::DeviceKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::link::DeviceKind::Unknown => 0,
+                crate::api::link::DeviceKind::Computer => 1,
+                crate::api::link::DeviceKind::Phone => 2,
+                crate::api::link::DeviceKind::Tablet => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::link::DeviceOs {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::link::DeviceOs::Unknown => 0,
+                crate::api::link::DeviceOs::Windows => 1,
+                crate::api::link::DeviceOs::Linux => 2,
+                crate::api::link::DeviceOs::Android => 3,
+                crate::api::link::DeviceOs::Ios => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for f32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_f32::<NativeEndian>(self).unwrap();
+    }
+}
+
 impl SseEncode for crate::api::link::Grants {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -931,6 +1738,20 @@ impl SseEncode for crate::api::link::HostInfo {
         <String>::sse_encode(self.fingerprint, serializer);
         <u16>::sse_encode(self.port, serializer);
         <Vec<String>>::sse_encode(self.addresses, serializer);
+    }
+}
+
+impl SseEncode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i64::<NativeEndian>(self).unwrap();
     }
 }
 
@@ -961,11 +1782,15 @@ impl SseEncode for crate::api::link::LinkEvent {
             crate::api::link::LinkEvent::Nearby {
                 fingerprint,
                 name,
+                os,
+                kind,
                 addresses,
             } => {
                 <i32>::sse_encode(4, serializer);
                 <String>::sse_encode(fingerprint, serializer);
                 <String>::sse_encode(name, serializer);
+                <crate::api::link::DeviceOs>::sse_encode(os, serializer);
+                <crate::api::link::DeviceKind>::sse_encode(kind, serializer);
                 <Vec<String>>::sse_encode(addresses, serializer);
             }
             crate::api::link::LinkEvent::NearbyGone { fingerprint } => {
@@ -1015,12 +1840,51 @@ impl SseEncode for Vec<u8> {
     }
 }
 
+impl SseEncode for Vec<crate::api::screen::ViewDisplay> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::screen::ViewDisplay>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for crate::api::screen::MouseButton {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::screen::MouseButton::Left => 0,
+                crate::api::screen::MouseButton::Right => 1,
+                crate::api::screen::MouseButton::Middle => 2,
+                crate::api::screen::MouseButton::Back => 3,
+                crate::api::screen::MouseButton::Forward => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <String>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::screen::CursorImage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::screen::CursorImage>::sse_encode(value, serializer);
         }
     }
 }
@@ -1038,6 +1902,8 @@ impl SseEncode for crate::api::link::PeerInfo {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.fingerprint, serializer);
         <String>::sse_encode(self.name, serializer);
+        <crate::api::link::DeviceOs>::sse_encode(self.os, serializer);
+        <crate::api::link::DeviceKind>::sse_encode(self.kind, serializer);
         <bool>::sse_encode(self.connected, serializer);
         <bool>::sse_encode(self.dialable, serializer);
         <bool>::sse_encode(self.dialed_by_us, serializer);
@@ -1072,10 +1938,139 @@ impl SseEncode for () {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {}
 }
 
-impl SseEncode for i32 {
+impl SseEncode for crate::api::screen::ViewDisplay {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <u32>::sse_encode(self.width, serializer);
+        <u32>::sse_encode(self.height, serializer);
+        <bool>::sse_encode(self.primary, serializer);
+    }
+}
+
+impl SseEncode for crate::api::screen::ViewEnd {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::screen::ViewEnd::Stopped => 0,
+                crate::api::screen::ViewEnd::NotAllowed => 1,
+                crate::api::screen::ViewEnd::Busy => 2,
+                crate::api::screen::ViewEnd::Unsupported => 3,
+                crate::api::screen::ViewEnd::LinkLost => 4,
+                crate::api::screen::ViewEnd::Failed => 5,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::screen::ViewEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::screen::ViewEvent::Displays { displays } => {
+                <i32>::sse_encode(0, serializer);
+                <Vec<crate::api::screen::ViewDisplay>>::sse_encode(displays, serializer);
+            }
+            crate::api::screen::ViewEvent::Resized { width, height } => {
+                <i32>::sse_encode(1, serializer);
+                <u32>::sse_encode(width, serializer);
+                <u32>::sse_encode(height, serializer);
+            }
+            crate::api::screen::ViewEvent::Cursor {
+                x,
+                y,
+                visible,
+                image,
+            } => {
+                <i32>::sse_encode(2, serializer);
+                <i32>::sse_encode(x, serializer);
+                <i32>::sse_encode(y, serializer);
+                <bool>::sse_encode(visible, serializer);
+                <Option<crate::api::screen::CursorImage>>::sse_encode(image, serializer);
+            }
+            crate::api::screen::ViewEvent::Stats {
+                fps,
+                bits_per_second,
+                transfer_micros,
+                decode_micros,
+            } => {
+                <i32>::sse_encode(3, serializer);
+                <f32>::sse_encode(fps, serializer);
+                <u32>::sse_encode(bits_per_second, serializer);
+                <u32>::sse_encode(transfer_micros, serializer);
+                <u32>::sse_encode(decode_micros, serializer);
+            }
+            crate::api::screen::ViewEvent::InputBlocked => {
+                <i32>::sse_encode(4, serializer);
+            }
+            crate::api::screen::ViewEvent::Ended { reason, detail } => {
+                <i32>::sse_encode(5, serializer);
+                <crate::api::screen::ViewEnd>::sse_encode(reason, serializer);
+                <String>::sse_encode(detail, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::screen::ViewInput {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::screen::ViewInput::Move { dx, dy } => {
+                <i32>::sse_encode(0, serializer);
+                <f32>::sse_encode(dx, serializer);
+                <f32>::sse_encode(dy, serializer);
+            }
+            crate::api::screen::ViewInput::MoveTo { display, x, y } => {
+                <i32>::sse_encode(1, serializer);
+                <String>::sse_encode(display, serializer);
+                <u16>::sse_encode(x, serializer);
+                <u16>::sse_encode(y, serializer);
+            }
+            crate::api::screen::ViewInput::Button { button, down } => {
+                <i32>::sse_encode(2, serializer);
+                <crate::api::screen::MouseButton>::sse_encode(button, serializer);
+                <bool>::sse_encode(down, serializer);
+            }
+            crate::api::screen::ViewInput::Scroll { dx, dy } => {
+                <i32>::sse_encode(3, serializer);
+                <f32>::sse_encode(dx, serializer);
+                <f32>::sse_encode(dy, serializer);
+            }
+            crate::api::screen::ViewInput::Key { usage, down } => {
+                <i32>::sse_encode(4, serializer);
+                <u16>::sse_encode(usage, serializer);
+                <bool>::sse_encode(down, serializer);
+            }
+            crate::api::screen::ViewInput::Text { text } => {
+                <i32>::sse_encode(5, serializer);
+                <String>::sse_encode(text, serializer);
+            }
+            crate::api::screen::ViewInput::ReleaseAll => {
+                <i32>::sse_encode(6, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::screen::ViewSettings {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.max_size, serializer);
+        <u32>::sse_encode(self.fps, serializer);
+        <u32>::sse_encode(self.bits_per_second, serializer);
     }
 }
 

@@ -2378,8 +2378,13 @@ name = "rust_lib_zero_link"
 version = "0.0.1"
 dependencies = [
  "anyhow",
+ "bytes",
+ "core-input",
+ "core-media",
  "core-net",
  "flutter_rust_bridge",
+ "tempfile",
+ "tokio",
 ]
 
 [[package]]

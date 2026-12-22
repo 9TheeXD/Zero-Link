@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/link.dart';
+import 'api/screen.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -67,7 +68,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1109898543;
+  int get rustContentHash => -262803427;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -79,6 +80,8 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  void crateApiScreenCloseView({required PlatformInt64 textureId});
+
   Future<PeerInfo> crateApiLinkConnect({
     required String fingerprint,
     required List<String> addresses,
@@ -90,7 +93,14 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiLinkForget({required String fingerprint});
 
+  void crateApiScreenListDisplays({required PlatformInt64 textureId});
+
   Future<PairingCode> crateApiLinkNewPairingCode({required bool byUser});
+
+  Stream<ViewEvent> crateApiScreenOpenView({
+    required PlatformInt64 textureId,
+    required String fingerprint,
+  });
 
   Future<PeerInfo> crateApiLinkPair({required String uri});
 
@@ -101,14 +111,26 @@ abstract class RustLibApi extends BaseApi {
 
   Future<List<PeerInfo>> crateApiLinkPeers();
 
+  void crateApiScreenSendInput({
+    required PlatformInt64 textureId,
+    required ViewInput input,
+  });
+
   Future<void> crateApiLinkSetGrants({
     required String fingerprint,
     required Grants grants,
   });
 
+  void crateApiScreenShowDisplay({
+    required PlatformInt64 textureId,
+    required String display,
+    required ViewSettings settings,
+  });
+
   Future<void> crateApiLinkStart({
     required String dataDir,
     required String deviceName,
+    required DeviceKind kind,
   });
 
   Future<HostInfo> crateApiLinkStartHost();
@@ -125,6 +147,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
+  void crateApiScreenCloseView({required PlatformInt64 textureId}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(textureId, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiScreenCloseViewConstMeta,
+        argValues: [textureId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiScreenCloseViewConstMeta =>
+      const TaskConstMeta(debugName: "close_view", argNames: ["textureId"]);
+
+  @override
   Future<PeerInfo> crateApiLinkConnect({
     required String fingerprint,
     required List<String> addresses,
@@ -138,7 +183,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 1,
+            funcId: 2,
             port: port_,
           );
         },
@@ -168,7 +213,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 2,
+            funcId: 3,
             port: port_,
           );
         },
@@ -198,7 +243,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 3,
+              funcId: 4,
               port: port_,
             );
           },
@@ -228,7 +273,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 5,
             port: port_,
           );
         },
@@ -247,6 +292,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "forget", argNames: ["fingerprint"]);
 
   @override
+  void crateApiScreenListDisplays({required PlatformInt64 textureId}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(textureId, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiScreenListDisplaysConstMeta,
+        argValues: [textureId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiScreenListDisplaysConstMeta =>
+      const TaskConstMeta(debugName: "list_displays", argNames: ["textureId"]);
+
+  @override
   Future<PairingCode> crateApiLinkNewPairingCode({required bool byUser}) {
     return handler.executeNormal(
       NormalTask(
@@ -256,7 +324,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 7,
             port: port_,
           );
         },
@@ -275,6 +343,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "new_pairing_code", argNames: ["byUser"]);
 
   @override
+  Stream<ViewEvent> crateApiScreenOpenView({
+    required PlatformInt64 textureId,
+    required String fingerprint,
+  }) {
+    final sink = RustStreamSink<ViewEvent>();
+    handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(textureId, serializer);
+          sse_encode_String(fingerprint, serializer);
+          sse_encode_StreamSink_view_event_Sse(sink, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiScreenOpenViewConstMeta,
+        argValues: [textureId, fingerprint, sink],
+        apiImpl: this,
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiScreenOpenViewConstMeta => const TaskConstMeta(
+    debugName: "open_view",
+    argNames: ["textureId", "fingerprint", "sink"],
+  );
+
+  @override
   Future<PeerInfo> crateApiLinkPair({required String uri}) {
     return handler.executeNormal(
       NormalTask(
@@ -284,7 +384,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 9,
             port: port_,
           );
         },
@@ -316,7 +416,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 10,
             port: port_,
           );
         },
@@ -345,7 +445,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 11,
             port: port_,
           );
         },
@@ -364,6 +464,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "peers", argNames: []);
 
   @override
+  void crateApiScreenSendInput({
+    required PlatformInt64 textureId,
+    required ViewInput input,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(textureId, serializer);
+          sse_encode_box_autoadd_view_input(input, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiScreenSendInputConstMeta,
+        argValues: [textureId, input],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiScreenSendInputConstMeta => const TaskConstMeta(
+    debugName: "send_input",
+    argNames: ["textureId", "input"],
+  );
+
+  @override
   Future<void> crateApiLinkSetGrants({
     required String fingerprint,
     required Grants grants,
@@ -377,7 +506,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 13,
             port: port_,
           );
         },
@@ -398,9 +527,41 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  void crateApiScreenShowDisplay({
+    required PlatformInt64 textureId,
+    required String display,
+    required ViewSettings settings,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(textureId, serializer);
+          sse_encode_String(display, serializer);
+          sse_encode_box_autoadd_view_settings(settings, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiScreenShowDisplayConstMeta,
+        argValues: [textureId, display, settings],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiScreenShowDisplayConstMeta => const TaskConstMeta(
+    debugName: "show_display",
+    argNames: ["textureId", "display", "settings"],
+  );
+
+  @override
   Future<void> crateApiLinkStart({
     required String dataDir,
     required String deviceName,
+    required DeviceKind kind,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -408,10 +569,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(dataDir, serializer);
           sse_encode_String(deviceName, serializer);
+          sse_encode_device_kind(kind, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 15,
             port: port_,
           );
         },
@@ -420,7 +582,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiLinkStartConstMeta,
-        argValues: [dataDir, deviceName],
+        argValues: [dataDir, deviceName, kind],
         apiImpl: this,
       ),
     );
@@ -428,7 +590,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiLinkStartConstMeta => const TaskConstMeta(
     debugName: "start",
-    argNames: ["dataDir", "deviceName"],
+    argNames: ["dataDir", "deviceName", "kind"],
   );
 
   @override
@@ -440,7 +602,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 16,
             port: port_,
           );
         },
@@ -467,7 +629,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 17,
             port: port_,
           );
         },
@@ -498,6 +660,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RustStreamSink<ViewEvent> dco_decode_StreamSink_view_event_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as String;
@@ -510,6 +678,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CursorImage dco_decode_box_autoadd_cursor_image(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_cursor_image(raw);
+  }
+
+  @protected
   Grants dco_decode_box_autoadd_grants(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_grants(raw);
@@ -519,6 +693,51 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PeerInfo dco_decode_box_autoadd_peer_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_peer_info(raw);
+  }
+
+  @protected
+  ViewInput dco_decode_box_autoadd_view_input(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_view_input(raw);
+  }
+
+  @protected
+  ViewSettings dco_decode_box_autoadd_view_settings(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_view_settings(raw);
+  }
+
+  @protected
+  CursorImage dco_decode_cursor_image(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return CursorImage(
+      width: dco_decode_u_16(arr[0]),
+      height: dco_decode_u_16(arr[1]),
+      hotspotX: dco_decode_u_16(arr[2]),
+      hotspotY: dco_decode_u_16(arr[3]),
+      rgba: dco_decode_list_prim_u_8_strict(arr[4]),
+    );
+  }
+
+  @protected
+  DeviceKind dco_decode_device_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return DeviceKind.values[raw as int];
+  }
+
+  @protected
+  DeviceOs dco_decode_device_os(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return DeviceOs.values[raw as int];
+  }
+
+  @protected
+  double dco_decode_f_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
   }
 
   @protected
@@ -550,6 +769,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int dco_decode_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeI64(raw);
+  }
+
+  @protected
   LinkEvent dco_decode_link_event(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -572,7 +803,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return LinkEvent_Nearby(
           fingerprint: dco_decode_String(raw[1]),
           name: dco_decode_String(raw[2]),
-          addresses: dco_decode_list_String(raw[3]),
+          os: dco_decode_device_os(raw[3]),
+          kind: dco_decode_device_kind(raw[4]),
+          addresses: dco_decode_list_String(raw[5]),
         );
       case 5:
         return LinkEvent_NearbyGone(fingerprint: dco_decode_String(raw[1]));
@@ -604,9 +837,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ViewDisplay> dco_decode_list_view_display(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_view_display).toList();
+  }
+
+  @protected
+  MouseButton dco_decode_mouse_button(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return MouseButton.values[raw as int];
+  }
+
+  @protected
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  CursorImage? dco_decode_opt_box_autoadd_cursor_image(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_cursor_image(raw);
   }
 
   @protected
@@ -625,16 +876,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PeerInfo dco_decode_peer_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return PeerInfo(
       fingerprint: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
-      connected: dco_decode_bool(arr[2]),
-      dialable: dco_decode_bool(arr[3]),
-      dialedByUs: dco_decode_bool(arr[4]),
-      granted: dco_decode_grants(arr[5]),
-      allowed: dco_decode_grants(arr[6]),
+      os: dco_decode_device_os(arr[2]),
+      kind: dco_decode_device_kind(arr[3]),
+      connected: dco_decode_bool(arr[4]),
+      dialable: dco_decode_bool(arr[5]),
+      dialedByUs: dco_decode_bool(arr[6]),
+      granted: dco_decode_grants(arr[7]),
+      allowed: dco_decode_grants(arr[8]),
     );
   }
 
@@ -663,6 +916,118 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ViewDisplay dco_decode_view_display(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ViewDisplay(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      width: dco_decode_u_32(arr[2]),
+      height: dco_decode_u_32(arr[3]),
+      primary: dco_decode_bool(arr[4]),
+    );
+  }
+
+  @protected
+  ViewEnd dco_decode_view_end(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ViewEnd.values[raw as int];
+  }
+
+  @protected
+  ViewEvent dco_decode_view_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return ViewEvent_Displays(
+          displays: dco_decode_list_view_display(raw[1]),
+        );
+      case 1:
+        return ViewEvent_Resized(
+          width: dco_decode_u_32(raw[1]),
+          height: dco_decode_u_32(raw[2]),
+        );
+      case 2:
+        return ViewEvent_Cursor(
+          x: dco_decode_i_32(raw[1]),
+          y: dco_decode_i_32(raw[2]),
+          visible: dco_decode_bool(raw[3]),
+          image: dco_decode_opt_box_autoadd_cursor_image(raw[4]),
+        );
+      case 3:
+        return ViewEvent_Stats(
+          fps: dco_decode_f_32(raw[1]),
+          bitsPerSecond: dco_decode_u_32(raw[2]),
+          transferMicros: dco_decode_u_32(raw[3]),
+          decodeMicros: dco_decode_u_32(raw[4]),
+        );
+      case 4:
+        return ViewEvent_InputBlocked();
+      case 5:
+        return ViewEvent_Ended(
+          reason: dco_decode_view_end(raw[1]),
+          detail: dco_decode_String(raw[2]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  ViewInput dco_decode_view_input(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return ViewInput_Move(
+          dx: dco_decode_f_32(raw[1]),
+          dy: dco_decode_f_32(raw[2]),
+        );
+      case 1:
+        return ViewInput_MoveTo(
+          display: dco_decode_String(raw[1]),
+          x: dco_decode_u_16(raw[2]),
+          y: dco_decode_u_16(raw[3]),
+        );
+      case 2:
+        return ViewInput_Button(
+          button: dco_decode_mouse_button(raw[1]),
+          down: dco_decode_bool(raw[2]),
+        );
+      case 3:
+        return ViewInput_Scroll(
+          dx: dco_decode_f_32(raw[1]),
+          dy: dco_decode_f_32(raw[2]),
+        );
+      case 4:
+        return ViewInput_Key(
+          usage: dco_decode_u_16(raw[1]),
+          down: dco_decode_bool(raw[2]),
+        );
+      case 5:
+        return ViewInput_Text(text: dco_decode_String(raw[1]));
+      case 6:
+        return ViewInput_ReleaseAll();
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  ViewSettings dco_decode_view_settings(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ViewSettings(
+      maxSize: dco_decode_u_32(arr[0]),
+      fps: dco_decode_u_32(arr[1]),
+      bitsPerSecond: dco_decode_u_32(arr[2]),
+    );
+  }
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_String(deserializer);
@@ -671,6 +1036,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RustStreamSink<LinkEvent> sse_decode_StreamSink_link_event_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<ViewEvent> sse_decode_StreamSink_view_event_Sse(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -691,6 +1064,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CursorImage sse_decode_box_autoadd_cursor_image(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_cursor_image(deserializer));
+  }
+
+  @protected
   Grants sse_decode_box_autoadd_grants(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_grants(deserializer));
@@ -700,6 +1081,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PeerInfo sse_decode_box_autoadd_peer_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_peer_info(deserializer));
+  }
+
+  @protected
+  ViewInput sse_decode_box_autoadd_view_input(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_view_input(deserializer));
+  }
+
+  @protected
+  ViewSettings sse_decode_box_autoadd_view_settings(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_view_settings(deserializer));
+  }
+
+  @protected
+  CursorImage sse_decode_cursor_image(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_width = sse_decode_u_16(deserializer);
+    var var_height = sse_decode_u_16(deserializer);
+    var var_hotspotX = sse_decode_u_16(deserializer);
+    var var_hotspotY = sse_decode_u_16(deserializer);
+    var var_rgba = sse_decode_list_prim_u_8_strict(deserializer);
+    return CursorImage(
+      width: var_width,
+      height: var_height,
+      hotspotX: var_hotspotX,
+      hotspotY: var_hotspotY,
+      rgba: var_rgba,
+    );
+  }
+
+  @protected
+  DeviceKind sse_decode_device_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return DeviceKind.values[inner];
+  }
+
+  @protected
+  DeviceOs sse_decode_device_os(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return DeviceOs.values[inner];
+  }
+
+  @protected
+  double sse_decode_f_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat32();
   }
 
   @protected
@@ -733,6 +1165,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int sse_decode_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
   LinkEvent sse_decode_link_event(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -754,10 +1198,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 4:
         var var_fingerprint = sse_decode_String(deserializer);
         var var_name = sse_decode_String(deserializer);
+        var var_os = sse_decode_device_os(deserializer);
+        var var_kind = sse_decode_device_kind(deserializer);
         var var_addresses = sse_decode_list_String(deserializer);
         return LinkEvent_Nearby(
           fingerprint: var_fingerprint,
           name: var_name,
+          os: var_os,
+          kind: var_kind,
           addresses: var_addresses,
         );
       case 5:
@@ -804,11 +1252,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ViewDisplay> sse_decode_list_view_display(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ViewDisplay>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_view_display(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  MouseButton sse_decode_mouse_button(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return MouseButton.values[inner];
+  }
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  CursorImage? sse_decode_opt_box_autoadd_cursor_image(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_cursor_image(deserializer));
     } else {
       return null;
     }
@@ -827,6 +1307,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_fingerprint = sse_decode_String(deserializer);
     var var_name = sse_decode_String(deserializer);
+    var var_os = sse_decode_device_os(deserializer);
+    var var_kind = sse_decode_device_kind(deserializer);
     var var_connected = sse_decode_bool(deserializer);
     var var_dialable = sse_decode_bool(deserializer);
     var var_dialedByUs = sse_decode_bool(deserializer);
@@ -835,6 +1317,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return PeerInfo(
       fingerprint: var_fingerprint,
       name: var_name,
+      os: var_os,
+      kind: var_kind,
       connected: var_connected,
       dialable: var_dialable,
       dialedByUs: var_dialedByUs,
@@ -867,9 +1351,123 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer) {
+  ViewDisplay sse_decode_view_display(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getInt32();
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_width = sse_decode_u_32(deserializer);
+    var var_height = sse_decode_u_32(deserializer);
+    var var_primary = sse_decode_bool(deserializer);
+    return ViewDisplay(
+      id: var_id,
+      name: var_name,
+      width: var_width,
+      height: var_height,
+      primary: var_primary,
+    );
+  }
+
+  @protected
+  ViewEnd sse_decode_view_end(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ViewEnd.values[inner];
+  }
+
+  @protected
+  ViewEvent sse_decode_view_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_displays = sse_decode_list_view_display(deserializer);
+        return ViewEvent_Displays(displays: var_displays);
+      case 1:
+        var var_width = sse_decode_u_32(deserializer);
+        var var_height = sse_decode_u_32(deserializer);
+        return ViewEvent_Resized(width: var_width, height: var_height);
+      case 2:
+        var var_x = sse_decode_i_32(deserializer);
+        var var_y = sse_decode_i_32(deserializer);
+        var var_visible = sse_decode_bool(deserializer);
+        var var_image = sse_decode_opt_box_autoadd_cursor_image(deserializer);
+        return ViewEvent_Cursor(
+          x: var_x,
+          y: var_y,
+          visible: var_visible,
+          image: var_image,
+        );
+      case 3:
+        var var_fps = sse_decode_f_32(deserializer);
+        var var_bitsPerSecond = sse_decode_u_32(deserializer);
+        var var_transferMicros = sse_decode_u_32(deserializer);
+        var var_decodeMicros = sse_decode_u_32(deserializer);
+        return ViewEvent_Stats(
+          fps: var_fps,
+          bitsPerSecond: var_bitsPerSecond,
+          transferMicros: var_transferMicros,
+          decodeMicros: var_decodeMicros,
+        );
+      case 4:
+        return ViewEvent_InputBlocked();
+      case 5:
+        var var_reason = sse_decode_view_end(deserializer);
+        var var_detail = sse_decode_String(deserializer);
+        return ViewEvent_Ended(reason: var_reason, detail: var_detail);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  ViewInput sse_decode_view_input(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_dx = sse_decode_f_32(deserializer);
+        var var_dy = sse_decode_f_32(deserializer);
+        return ViewInput_Move(dx: var_dx, dy: var_dy);
+      case 1:
+        var var_display = sse_decode_String(deserializer);
+        var var_x = sse_decode_u_16(deserializer);
+        var var_y = sse_decode_u_16(deserializer);
+        return ViewInput_MoveTo(display: var_display, x: var_x, y: var_y);
+      case 2:
+        var var_button = sse_decode_mouse_button(deserializer);
+        var var_down = sse_decode_bool(deserializer);
+        return ViewInput_Button(button: var_button, down: var_down);
+      case 3:
+        var var_dx = sse_decode_f_32(deserializer);
+        var var_dy = sse_decode_f_32(deserializer);
+        return ViewInput_Scroll(dx: var_dx, dy: var_dy);
+      case 4:
+        var var_usage = sse_decode_u_16(deserializer);
+        var var_down = sse_decode_bool(deserializer);
+        return ViewInput_Key(usage: var_usage, down: var_down);
+      case 5:
+        var var_text = sse_decode_String(deserializer);
+        return ViewInput_Text(text: var_text);
+      case 6:
+        return ViewInput_ReleaseAll();
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  ViewSettings sse_decode_view_settings(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_maxSize = sse_decode_u_32(deserializer);
+    var var_fps = sse_decode_u_32(deserializer);
+    var var_bitsPerSecond = sse_decode_u_32(deserializer);
+    return ViewSettings(
+      maxSize: var_maxSize,
+      fps: var_fps,
+      bitsPerSecond: var_bitsPerSecond,
+    );
   }
 
   @protected
@@ -899,6 +1497,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_StreamSink_view_event_Sse(
+    RustStreamSink<ViewEvent> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_view_event,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
@@ -908,6 +1523,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_bool(bool self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self ? 1 : 0);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_cursor_image(
+    CursorImage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_cursor_image(self, serializer);
   }
 
   @protected
@@ -926,6 +1550,52 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_view_input(
+    ViewInput self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_view_input(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_view_settings(
+    ViewSettings self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_view_settings(self, serializer);
+  }
+
+  @protected
+  void sse_encode_cursor_image(CursorImage self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_16(self.width, serializer);
+    sse_encode_u_16(self.height, serializer);
+    sse_encode_u_16(self.hotspotX, serializer);
+    sse_encode_u_16(self.hotspotY, serializer);
+    sse_encode_list_prim_u_8_strict(self.rgba, serializer);
+  }
+
+  @protected
+  void sse_encode_device_kind(DeviceKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_device_os(DeviceOs self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_f_32(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat32(self);
+  }
+
+  @protected
   void sse_encode_grants(Grants self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_bool(self.view, serializer);
@@ -941,6 +1611,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.fingerprint, serializer);
     sse_encode_u_16(self.port, serializer);
     sse_encode_list_String(self.addresses, serializer);
+  }
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putPlatformInt64(self);
   }
 
   @protected
@@ -963,11 +1645,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case LinkEvent_Nearby(
         fingerprint: final fingerprint,
         name: final name,
+        os: final os,
+        kind: final kind,
         addresses: final addresses,
       ):
         sse_encode_i_32(4, serializer);
         sse_encode_String(fingerprint, serializer);
         sse_encode_String(name, serializer);
+        sse_encode_device_os(os, serializer);
+        sse_encode_device_kind(kind, serializer);
         sse_encode_list_String(addresses, serializer);
       case LinkEvent_NearbyGone(fingerprint: final fingerprint):
         sse_encode_i_32(5, serializer);
@@ -1011,12 +1697,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_view_display(
+    List<ViewDisplay> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_view_display(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_mouse_button(MouseButton self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_cursor_image(
+    CursorImage? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_cursor_image(self, serializer);
     }
   }
 
@@ -1032,6 +1749,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.fingerprint, serializer);
     sse_encode_String(self.name, serializer);
+    sse_encode_device_os(self.os, serializer);
+    sse_encode_device_kind(self.kind, serializer);
     sse_encode_bool(self.connected, serializer);
     sse_encode_bool(self.dialable, serializer);
     sse_encode_bool(self.dialedByUs, serializer);
@@ -1063,8 +1782,101 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_i_32(int self, SseSerializer serializer) {
+  void sse_encode_view_display(ViewDisplay self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putInt32(self);
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_u_32(self.width, serializer);
+    sse_encode_u_32(self.height, serializer);
+    sse_encode_bool(self.primary, serializer);
+  }
+
+  @protected
+  void sse_encode_view_end(ViewEnd self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_view_event(ViewEvent self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case ViewEvent_Displays(displays: final displays):
+        sse_encode_i_32(0, serializer);
+        sse_encode_list_view_display(displays, serializer);
+      case ViewEvent_Resized(width: final width, height: final height):
+        sse_encode_i_32(1, serializer);
+        sse_encode_u_32(width, serializer);
+        sse_encode_u_32(height, serializer);
+      case ViewEvent_Cursor(
+        x: final x,
+        y: final y,
+        visible: final visible,
+        image: final image,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_i_32(x, serializer);
+        sse_encode_i_32(y, serializer);
+        sse_encode_bool(visible, serializer);
+        sse_encode_opt_box_autoadd_cursor_image(image, serializer);
+      case ViewEvent_Stats(
+        fps: final fps,
+        bitsPerSecond: final bitsPerSecond,
+        transferMicros: final transferMicros,
+        decodeMicros: final decodeMicros,
+      ):
+        sse_encode_i_32(3, serializer);
+        sse_encode_f_32(fps, serializer);
+        sse_encode_u_32(bitsPerSecond, serializer);
+        sse_encode_u_32(transferMicros, serializer);
+        sse_encode_u_32(decodeMicros, serializer);
+      case ViewEvent_InputBlocked():
+        sse_encode_i_32(4, serializer);
+      case ViewEvent_Ended(reason: final reason, detail: final detail):
+        sse_encode_i_32(5, serializer);
+        sse_encode_view_end(reason, serializer);
+        sse_encode_String(detail, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_view_input(ViewInput self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case ViewInput_Move(dx: final dx, dy: final dy):
+        sse_encode_i_32(0, serializer);
+        sse_encode_f_32(dx, serializer);
+        sse_encode_f_32(dy, serializer);
+      case ViewInput_MoveTo(display: final display, x: final x, y: final y):
+        sse_encode_i_32(1, serializer);
+        sse_encode_String(display, serializer);
+        sse_encode_u_16(x, serializer);
+        sse_encode_u_16(y, serializer);
+      case ViewInput_Button(button: final button, down: final down):
+        sse_encode_i_32(2, serializer);
+        sse_encode_mouse_button(button, serializer);
+        sse_encode_bool(down, serializer);
+      case ViewInput_Scroll(dx: final dx, dy: final dy):
+        sse_encode_i_32(3, serializer);
+        sse_encode_f_32(dx, serializer);
+        sse_encode_f_32(dy, serializer);
+      case ViewInput_Key(usage: final usage, down: final down):
+        sse_encode_i_32(4, serializer);
+        sse_encode_u_16(usage, serializer);
+        sse_encode_bool(down, serializer);
+      case ViewInput_Text(text: final text):
+        sse_encode_i_32(5, serializer);
+        sse_encode_String(text, serializer);
+      case ViewInput_ReleaseAll():
+        sse_encode_i_32(6, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_view_settings(ViewSettings self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.maxSize, serializer);
+    sse_encode_u_32(self.fps, serializer);
+    sse_encode_u_32(self.bitsPerSecond, serializer);
   }
 }

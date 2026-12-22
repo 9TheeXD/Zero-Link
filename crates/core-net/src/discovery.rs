@@ -1,8 +1,10 @@
 //! mDNS on desktop: advertises this device and watches for others.
 use crate::node::{Event, Node, State};
-use crate::{clean_name, is_hex};
+use crate::{clean_name, is_hex, named};
 use anyhow::Result;
+use core_proto::{DeviceKind, DeviceOs};
 use mdns_sd::{DaemonStatus, ServiceDaemon, ServiceEvent, ServiceInfo};
+use std::env::consts::OS;
 use std::net::{IpAddr, SocketAddr};
 
 const SERVICE: &str = "_zerolink._udp.local.";
@@ -17,7 +19,14 @@ impl Mdns {
         let fingerprint = node.identity().fingerprint.as_str();
         let id = &fingerprint[..16];
         let host = format!("zerolink-{id}.local.");
-        let txt = [("fp", fingerprint), ("name", node.name())];
+        let kind = serde_json::to_value(node.kind())?;
+        let kind = kind.as_str().unwrap_or_default();
+        let txt = [
+            ("fp", fingerprint),
+            ("name", node.name()),
+            ("os", OS),
+            ("kind", kind),
+        ];
         let service = ServiceInfo::new(SERVICE, id, &host, (), port, &txt[..])?.enable_addr_auto();
         let daemon = ServiceDaemon::new()?;
         daemon.register(service)?;
@@ -56,8 +65,10 @@ impl Node {
                 if fingerprint != self.identity().fingerprint {
                     let ips = service.addresses.iter().map(|ip| ip.to_ip_addr());
                     let name = txt("name").unwrap_or_default();
+                    let os = named(txt("os").unwrap_or_default());
+                    let kind = named(txt("kind").unwrap_or_default());
                     let addresses = dialable(ips.collect(), service.port);
-                    state.nearby(&service.fullname, fingerprint, name, addresses);
+                    state.nearby(&service.fullname, fingerprint, name, os, kind, addresses);
                 }
             }
             ServiceEvent::ServiceRemoved(_, service) => state.nearby_gone(&service),
@@ -73,6 +84,8 @@ impl State {
         service: &str,
         fingerprint: &str,
         name: &str,
+        os: DeviceOs,
+        kind: DeviceKind,
         addresses: Vec<String>,
     ) {
         let full = self.nearby.len() >= MAX_NEARBY && !self.nearby.contains_key(fingerprint);
@@ -82,6 +95,8 @@ impl State {
         let event = Event::Nearby {
             fingerprint: fingerprint.into(),
             name: clean_name(name),
+            os,
+            kind,
             addresses,
         };
         let entry = (service.to_string(), event.clone());

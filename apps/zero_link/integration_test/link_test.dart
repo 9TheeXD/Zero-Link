@@ -11,7 +11,11 @@ void main() {
   test('pairs with a real host and measures the round trip', () async {
     await RustLib.init();
     final dir = await getApplicationSupportDirectory();
-    await link.start(dataDir: dir.path, deviceName: 'emulator');
+    await link.start(
+      dataDir: dir.path,
+      deviceName: 'emulator',
+      kind: link.DeviceKind.phone,
+    );
     final rtt = link.events().firstWhere((e) => e is link.LinkEvent_Rtt);
     // Through a shell and adb, `&` does not survive, so CI passes the link in hex.
     const hex = String.fromEnvironment('PAIRING_URI_HEX');

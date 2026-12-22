@@ -1,0 +1,283 @@
+//! Seeing and controlling the screen of a linked device. Logic lives in `crate::screen`.
+use crate::frb_generated::StreamSink;
+use crate::screen::{self, Machine, Screen};
+use anyhow::{Context, Result};
+use core_input::Input;
+use core_media::stream::{End, Event};
+use core_net::Node;
+use flutter_rust_bridge::frb;
+use std::sync::{Arc, OnceLock};
+
+static SCREEN: OnceLock<Arc<Screen>> = OnceLock::new();
+
+pub(super) fn start(node: &Node) {
+    SCREEN.get_or_init(|| Screen::new(node.clone(), Machine::this()));
+}
+
+fn screen() -> Result<&'static Screen> {
+    let screen = SCREEN.get().context("The link is not started")?;
+    Ok(screen)
+}
+
+pub struct ViewDisplay {
+    pub id: String,
+    pub name: String,
+    pub width: u32,
+    pub height: u32,
+    pub primary: bool,
+}
+
+pub struct ViewSettings {
+    /// Longest side of the picture, in pixels.
+    pub max_size: u32,
+    pub fps: u32,
+    /// Where the bitrate starts. It adapts to the link.
+    pub bits_per_second: u32,
+}
+
+pub struct CursorImage {
+    pub width: u16,
+    pub height: u16,
+    pub hotspot_x: u16,
+    pub hotspot_y: u16,
+    /// Straight alpha, `width * height * 4` bytes.
+    pub rgba: Vec<u8>,
+}
+
+pub enum ViewEnd {
+    /// The other device stopped it.
+    Stopped,
+    /// Its owner does not let this device see the screen, or not any more.
+    NotAllowed,
+    /// Another device is viewing it.
+    Busy,
+    /// It cannot share its screen yet.
+    Unsupported,
+    /// Link again, then open a new view.
+    LinkLost,
+    Failed,
+}
+
+pub enum ViewEvent {
+    /// First after opening, and after `list_displays`. Then `show_display` one.
+    Displays { displays: Vec<ViewDisplay> },
+    /// Size of the picture from now on.
+    Resized { width: u32, height: u32 },
+    /// In real pixels of the shared display, whatever the size of the picture.
+    Cursor {
+        x: i32,
+        y: i32,
+        visible: bool,
+        /// None while it stays the same.
+        image: Option<CursorImage>,
+    },
+    /// Once a second, averages of that second.
+    Stats {
+        fps: f32,
+        bits_per_second: u32,
+        /// From the first byte of a frame to its last. Half of the round trip comes on top.
+        transfer_micros: u32,
+        decode_micros: u32,
+    },
+    /// The other device's system keeps input from Zero-Link there, for example while a window that
+    /// runs as administrator is in front. At most once a second.
+    InputBlocked,
+    /// Always the last one. `detail` is for finding errors, in English.
+    Ended { reason: ViewEnd, detail: String },
+}
+
+pub enum MouseButton {
+    Left,
+    Right,
+    Middle,
+    Back,
+    Forward,
+}
+
+pub enum ViewInput {
+    /// By this many pixels, like a touchpad.
+    Move {
+        dx: f32,
+        dy: f32,
+    },
+    /// To a place on that display, 0 to 65535 across and down.
+    MoveTo {
+        display: String,
+        x: u16,
+        y: u16,
+    },
+    Button {
+        button: MouseButton,
+        down: bool,
+    },
+    /// In wheel notches, or parts of one. Positive is right and down.
+    Scroll {
+        dx: f32,
+        dy: f32,
+    },
+    /// USB HID usage, keyboard page.
+    Key {
+        usage: u16,
+        down: bool,
+    },
+    /// Finished text in any script.
+    Text {
+        text: String,
+    },
+    /// Lets go of everything held.
+    ReleaseAll,
+}
+
+/// Opens a view of a linked device's screen on a texture, in place of any other view of that
+/// device. The texture's id names the view below.
+#[frb(sync)]
+pub fn open_view(texture_id: i64, fingerprint: String, sink: StreamSink<ViewEvent>) -> Result<()> {
+    let on_event = move |event| sink.add(event_for_dart(event)).is_ok();
+    let view = screen()?.view(
+        texture_id,
+        fingerprint,
+        move |events| decoder(texture_id, events),
+        on_event,
+    );
+    flutter_rust_bridge::spawn(view);
+    Ok(())
+}
+
+#[frb(sync)]
+pub fn close_view(texture_id: i64) -> Result<()> {
+    screen()?.close(texture_id);
+    Ok(())
+}
+
+/// The answer is `ViewEvent::Displays`.
+#[frb(sync)]
+pub fn list_displays(texture_id: i64) -> Result<()> {
+    screen()?.list_displays(texture_id);
+    Ok(())
+}
+
+/// Starts the picture, or changes its display or settings.
+#[frb(sync)]
+pub fn show_display(texture_id: i64, display: String, settings: ViewSettings) -> Result<()> {
+    let settings = core_media::Settings {
+        max_size: settings.max_size,
+        fps: settings.fps,
+        bits_per_second: settings.bits_per_second,
+    };
+    screen()?.show(texture_id, display, settings);
+    Ok(())
+}
+
+/// Ignored while the other device does not allow control.
+#[frb(sync)]
+pub fn send_input(texture_id: i64, input: ViewInput) -> Result<()> {
+    screen()?.input(texture_id, input.into());
+    Ok(())
+}
+
+type Push = Box<dyn FnMut(core_media::Frame) -> Result<()> + Send>;
+
+#[cfg(target_os = "android")]
+fn decoder(texture_id: i64, events: core_media::DecoderEvents) -> Result<Push> {
+    let mut decoder = core_media::Decoder::new(texture_id, events)?;
+    Ok(Box::new(move |frame| decoder.push(frame)))
+}
+
+#[cfg(not(target_os = "android"))]
+fn decoder(_: i64, _: core_media::DecoderEvents) -> Result<Push> {
+    anyhow::bail!("This system cannot show a screen yet")
+}
+
+fn event_for_dart(event: screen::Update) -> ViewEvent {
+    let event = match event {
+        screen::Update::Stream(event) => event,
+        screen::Update::Stats(stats) => {
+            return ViewEvent::Stats {
+                fps: stats.fps,
+                bits_per_second: stats.bits_per_second,
+                transfer_micros: stats.transfer.as_micros() as u32,
+                decode_micros: stats.decode.as_micros() as u32,
+            };
+        }
+        screen::Update::InputBlocked => return ViewEvent::InputBlocked,
+    };
+    match event {
+        Event::Displays(displays) => ViewEvent::Displays {
+            displays: displays.into_iter().map(ViewDisplay::from).collect(),
+        },
+        Event::Resized { width, height } => ViewEvent::Resized {
+            width: width.into(),
+            height: height.into(),
+        },
+        Event::Cursor(cursor) => ViewEvent::Cursor {
+            x: cursor.x,
+            y: cursor.y,
+            visible: cursor.visible,
+            image: cursor.shape.map(CursorImage::from),
+        },
+        Event::Ended(end) => {
+            let (reason, detail) = match end {
+                End::Stopped => (ViewEnd::Stopped, String::new()),
+                End::NotAllowed => (ViewEnd::NotAllowed, String::new()),
+                End::Busy => (ViewEnd::Busy, String::new()),
+                End::Unsupported => (ViewEnd::Unsupported, String::new()),
+                End::LinkLost => (ViewEnd::LinkLost, String::new()),
+                End::Failed(detail) => (ViewEnd::Failed, detail),
+            };
+            ViewEvent::Ended { reason, detail }
+        }
+    }
+}
+
+impl From<core_media::Display> for ViewDisplay {
+    fn from(display: core_media::Display) -> Self {
+        Self {
+            id: display.id,
+            name: display.name,
+            width: display.width,
+            height: display.height,
+            primary: display.primary,
+        }
+    }
+}
+
+impl From<core_media::CursorShape> for CursorImage {
+    fn from(shape: core_media::CursorShape) -> Self {
+        Self {
+            width: shape.width,
+            height: shape.height,
+            hotspot_x: shape.hotspot_x,
+            hotspot_y: shape.hotspot_y,
+            rgba: shape.rgba.into(),
+        }
+    }
+}
+
+impl From<ViewInput> for Input {
+    fn from(input: ViewInput) -> Self {
+        match input {
+            ViewInput::Move { dx, dy } => Self::Move { dx, dy },
+            ViewInput::MoveTo { display, x, y } => Self::MoveTo { display, x, y },
+            ViewInput::Button { button, down } => Self::Button {
+                button: button.into(),
+                down,
+            },
+            ViewInput::Scroll { dx, dy } => Self::Scroll { dx, dy },
+            ViewInput::Key { usage, down } => Self::Key { usage, down },
+            ViewInput::Text { text } => Self::Text(text),
+            ViewInput::ReleaseAll => Self::ReleaseAll,
+        }
+    }
+}
+
+impl From<MouseButton> for core_input::Button {
+    fn from(button: MouseButton) -> Self {
+        match button {
+            MouseButton::Left => Self::Left,
+            MouseButton::Right => Self::Right,
+            MouseButton::Middle => Self::Middle,
+            MouseButton::Back => Self::Back,
+            MouseButton::Forward => Self::Forward,
+        }
+    }
+}

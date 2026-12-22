@@ -71,6 +71,10 @@ pub enum End {
     Failed(String),
     /// Never sent, only noticed.
     LinkLost,
+    /// Another device is viewing.
+    Busy,
+    /// That system cannot share its screen yet.
+    Unsupported,
 }
 
 fn failed_with(error: &anyhow::Error) -> End {
@@ -403,7 +407,7 @@ where
     C: FnMut(Control),
 {
     let view = requests.id().index();
-    let mut replies = open(REPLIES, CONTROL_PRIORITY).await?;
+    let mut replies = timeout(Duration::from_secs(5), open(REPLIES, CONTROL_PRIORITY)).await??;
     replies.write_u64(view).await?;
     let result = tokio::select! {
         biased;
@@ -415,10 +419,15 @@ where
         Err(error) => Some(failed_with(error)),
     };
     if let Some(end) = last {
-        write_message(&mut replies, &Reply::End(end)).await?;
-        replies.finish()?;
-        // The caller may close the connection next, which would overtake it.
-        let _ = timeout(Duration::from_secs(1), replies.stopped()).await;
+        let telling = async {
+            write_message(&mut replies, &Reply::End(end)).await?;
+            replies.finish()?;
+            // The caller may close the connection next, which would overtake it.
+            let _ = replies.stopped().await;
+            anyhow::Ok(())
+        };
+        // A viewer that does not read must not hold this up.
+        let _ = timeout(Duration::from_secs(1), telling).await;
     }
     result.map(drop)
 }

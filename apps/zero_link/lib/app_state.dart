@@ -21,6 +21,8 @@ class Peer {
 
   final String fingerprint;
   String name;
+  link.DeviceOs os = link.DeviceOs.unknown;
+  link.DeviceKind kind = link.DeviceKind.unknown;
   PeerStatus status = PeerStatus.disconnected;
 
   /// Null until the first ping of this connection returns.
@@ -69,6 +71,8 @@ extension GrantsByPermission on link.Grants {
 typedef NearbyDevice = ({
   String fingerprint,
   String name,
+  link.DeviceOs os,
+  link.DeviceKind kind,
   List<String> addresses,
 });
 
@@ -148,6 +152,15 @@ class AppState extends ChangeNotifier {
   UpdateStatus updateStatus = UpdateStatus.idle;
   Release? update;
 
+  link.DeviceKind get _kind {
+    if (!isMobile) return link.DeviceKind.computer;
+    final display = PlatformDispatcher.instance.displays.first;
+    // The width from which Android itself lays out for a tablet; every iPad is wider.
+    return display.size.shortestSide / display.devicePixelRatio >= 600
+        ? link.DeviceKind.tablet
+        : link.DeviceKind.phone;
+  }
+
   final _peers = <String, Peer>{};
   List<Peer> get peers => List.of(_peers.values);
 
@@ -201,7 +214,7 @@ class AppState extends ChangeNotifier {
         if (saved['theme'] case 'light' || 'dark') theme = saved['theme'];
         notifyListeners();
         deviceName = await _readDeviceName();
-        await link.start(dataDir: dir, deviceName: deviceName);
+        await link.start(dataDir: dir, deviceName: deviceName, kind: _kind);
         _events = link.events().listen(_onLinkEvent);
       }
       host = await link.startHost();
@@ -324,9 +337,17 @@ class AppState extends ChangeNotifier {
       case link.LinkEvent_Nearby(
         :final fingerprint,
         :final name,
+        :final os,
+        :final kind,
         :final addresses,
       ):
-        _deviceSeen(fingerprint, fingerprint, name, addresses);
+        _deviceSeen(fingerprint, (
+          fingerprint: fingerprint,
+          name: name,
+          os: os,
+          kind: kind,
+          addresses: addresses,
+        ));
       case link.LinkEvent_NearbyGone(:final fingerprint):
         _deviceGone(fingerprint);
       case link.LinkEvent_CodeUsed():
@@ -356,6 +377,8 @@ class AppState extends ChangeNotifier {
 
   Peer _describe(Peer peer, link.PeerInfo info) => peer
     ..name = _clean(info.name)
+    ..os = info.os
+    ..kind = info.kind
     ..dialable = info.dialable
     ..dialedByUs = info.dialedByUs
     ..granted = info.granted
@@ -446,7 +469,12 @@ class AppState extends ChangeNotifier {
           name: host.fingerprint.substring(0, 16),
           type: _service,
           port: host.port,
-          attributes: {'fp': host.fingerprint, 'name': _clean(deviceName)},
+          attributes: {
+            'fp': host.fingerprint,
+            'name': _clean(deviceName),
+            'os': Platform.operatingSystem,
+            'kind': _kind.name,
+          },
         ),
       );
       await broadcast.initialize();
@@ -524,11 +552,16 @@ class AppState extends ChangeNotifier {
 
   void _onServiceSeen(BonsoirService service) {
     if (service.port < 1 || service.port > 65535) return;
-    _deviceSeen(
-      service.name,
-      service.attributes['fp'] ?? '',
-      service.attributes['name'] ?? service.name,
-      [
+    _deviceSeen(service.name, (
+      fingerprint: service.attributes['fp'] ?? '',
+      name: service.attributes['name'] ?? service.name,
+      os:
+          link.DeviceOs.values.asNameMap()[service.attributes['os']] ??
+          link.DeviceOs.unknown,
+      kind:
+          link.DeviceKind.values.asNameMap()[service.attributes['kind']] ??
+          link.DeviceKind.unknown,
+      addresses: [
         for (final text in service.hostAddresses.take(8))
           if (InternetAddress.tryParse(text) case final address?)
             // A scoped address (fe80::1%wlan0) means nothing outside this lookup.
@@ -537,27 +570,24 @@ class AppState extends ChangeNotifier {
                   ? '[$text]:${service.port}'
                   : '$text:${service.port}',
       ],
-    );
+    ));
     notifyListeners();
   }
 
-  void _deviceSeen(
-    String key,
-    String fingerprint,
-    String name,
-    List<String> addresses,
-  ) {
-    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(fingerprint) ||
-        fingerprint == host?.fingerprint ||
-        addresses.isEmpty ||
+  void _deviceSeen(String key, NearbyDevice device) {
+    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(device.fingerprint) ||
+        device.fingerprint == host?.fingerprint ||
+        device.addresses.isEmpty ||
         // Anyone on the network can advertise; don't let them fill the list.
         (_nearby.length >= 32 && !_nearby.containsKey(key))) {
       return;
     }
     _nearby[key] = (
-      fingerprint: fingerprint,
-      name: _clean(name),
-      addresses: addresses,
+      fingerprint: device.fingerprint,
+      name: _clean(device.name),
+      os: device.os,
+      kind: device.kind,
+      addresses: device.addresses,
     );
     _autoConnect();
   }

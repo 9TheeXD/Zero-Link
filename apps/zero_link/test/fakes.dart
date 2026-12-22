@@ -27,9 +27,13 @@ PeerInfo peer(
   bool dialedByUs = false,
   Grants granted = noGrants,
   Grants allowed = noGrants,
+  DeviceOs os = DeviceOs.unknown,
+  DeviceKind kind = DeviceKind.unknown,
 }) => PeerInfo(
   fingerprint: fingerprint,
   name: name,
+  os: os,
+  kind: kind,
   connected: connected,
   dialable: dialable,
   dialedByUs: dialedByUs,
@@ -38,6 +42,10 @@ PeerInfo peer(
 );
 
 class FakeRust extends RustLibApi {
+  /// Calls no test makes throw, so a new one in Rust doesn't break every test.
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
   late StreamController<LinkEvent> events;
   late List<PeerInfo> paired;
   late List<String> calls;
@@ -67,6 +75,7 @@ class FakeRust extends RustLibApi {
   Future<void> crateApiLinkStart({
     required String dataDir,
     required String deviceName,
+    required DeviceKind kind,
   }) async {}
 
   @override
@@ -431,6 +440,8 @@ void nearby(String fingerprint, String name) => rust.events.add(
   LinkEvent.nearby(
     fingerprint: fingerprint,
     name: name,
+    os: DeviceOs.android,
+    kind: DeviceKind.phone,
     addresses: ['192.168.1.30:60871'],
   ),
 );

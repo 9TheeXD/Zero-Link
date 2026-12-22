@@ -7,6 +7,7 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api/link.dart';
+import 'api/screen.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -30,10 +31,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<LinkEvent> dco_decode_StreamSink_link_event_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<ViewEvent> dco_decode_StreamSink_view_event_Sse(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
+
+  @protected
+  CursorImage dco_decode_box_autoadd_cursor_image(dynamic raw);
 
   @protected
   Grants dco_decode_box_autoadd_grants(dynamic raw);
@@ -42,10 +49,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PeerInfo dco_decode_box_autoadd_peer_info(dynamic raw);
 
   @protected
+  ViewInput dco_decode_box_autoadd_view_input(dynamic raw);
+
+  @protected
+  ViewSettings dco_decode_box_autoadd_view_settings(dynamic raw);
+
+  @protected
+  CursorImage dco_decode_cursor_image(dynamic raw);
+
+  @protected
+  DeviceKind dco_decode_device_kind(dynamic raw);
+
+  @protected
+  DeviceOs dco_decode_device_os(dynamic raw);
+
+  @protected
+  double dco_decode_f_32(dynamic raw);
+
+  @protected
   Grants dco_decode_grants(dynamic raw);
 
   @protected
   HostInfo dco_decode_host_info(dynamic raw);
+
+  @protected
+  int dco_decode_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
   LinkEvent dco_decode_link_event(dynamic raw);
@@ -60,7 +91,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<ViewDisplay> dco_decode_list_view_display(dynamic raw);
+
+  @protected
+  MouseButton dco_decode_mouse_button(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  CursorImage? dco_decode_opt_box_autoadd_cursor_image(dynamic raw);
 
   @protected
   PairingCode dco_decode_pairing_code(dynamic raw);
@@ -81,10 +121,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  ViewDisplay dco_decode_view_display(dynamic raw);
+
+  @protected
+  ViewEnd dco_decode_view_end(dynamic raw);
+
+  @protected
+  ViewEvent dco_decode_view_event(dynamic raw);
+
+  @protected
+  ViewInput dco_decode_view_input(dynamic raw);
+
+  @protected
+  ViewSettings dco_decode_view_settings(dynamic raw);
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
   RustStreamSink<LinkEvent> sse_decode_StreamSink_link_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<ViewEvent> sse_decode_StreamSink_view_event_Sse(
     SseDeserializer deserializer,
   );
 
@@ -95,16 +155,45 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  CursorImage sse_decode_box_autoadd_cursor_image(SseDeserializer deserializer);
+
+  @protected
   Grants sse_decode_box_autoadd_grants(SseDeserializer deserializer);
 
   @protected
   PeerInfo sse_decode_box_autoadd_peer_info(SseDeserializer deserializer);
 
   @protected
+  ViewInput sse_decode_box_autoadd_view_input(SseDeserializer deserializer);
+
+  @protected
+  ViewSettings sse_decode_box_autoadd_view_settings(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CursorImage sse_decode_cursor_image(SseDeserializer deserializer);
+
+  @protected
+  DeviceKind sse_decode_device_kind(SseDeserializer deserializer);
+
+  @protected
+  DeviceOs sse_decode_device_os(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_f_32(SseDeserializer deserializer);
+
+  @protected
   Grants sse_decode_grants(SseDeserializer deserializer);
 
   @protected
   HostInfo sse_decode_host_info(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
   LinkEvent sse_decode_link_event(SseDeserializer deserializer);
@@ -119,7 +208,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<ViewDisplay> sse_decode_list_view_display(SseDeserializer deserializer);
+
+  @protected
+  MouseButton sse_decode_mouse_button(SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  CursorImage? sse_decode_opt_box_autoadd_cursor_image(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PairingCode sse_decode_pairing_code(SseDeserializer deserializer);
@@ -140,7 +240,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
+  ViewDisplay sse_decode_view_display(SseDeserializer deserializer);
+
+  @protected
+  ViewEnd sse_decode_view_end(SseDeserializer deserializer);
+
+  @protected
+  ViewEvent sse_decode_view_event(SseDeserializer deserializer);
+
+  @protected
+  ViewInput sse_decode_view_input(SseDeserializer deserializer);
+
+  @protected
+  ViewSettings sse_decode_view_settings(SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
@@ -155,10 +267,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_view_event_Sse(
+    RustStreamSink<ViewEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_cursor_image(
+    CursorImage self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_grants(Grants self, SseSerializer serializer);
@@ -170,10 +294,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_view_input(
+    ViewInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_view_settings(
+    ViewSettings self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_cursor_image(CursorImage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_device_kind(DeviceKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_device_os(DeviceOs self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_f_32(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_grants(Grants self, SseSerializer serializer);
 
   @protected
   void sse_encode_host_info(HostInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
   void sse_encode_link_event(LinkEvent self, SseSerializer serializer);
@@ -191,7 +345,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_view_display(
+    List<ViewDisplay> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_mouse_button(MouseButton self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_cursor_image(
+    CursorImage? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_pairing_code(PairingCode self, SseSerializer serializer);
@@ -212,7 +381,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_unit(void self, SseSerializer serializer);
 
   @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
+  void sse_encode_view_display(ViewDisplay self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_view_end(ViewEnd self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_view_event(ViewEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_view_input(ViewInput self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_view_settings(ViewSettings self, SseSerializer serializer);
 }
 
 // Section: wire_class

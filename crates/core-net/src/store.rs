@@ -8,6 +8,11 @@ use std::{collections::BTreeMap, net::SocketAddr, path::Path, path::PathBuf};
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct StoredPeer {
     pub name: String,
+    /// `DeviceOs` and `DeviceKind` as sent, so that values from a newer version load too.
+    #[serde(default)]
+    pub os: i32,
+    #[serde(default)]
+    pub kind: i32,
     /// Where it last answered as a host, best first. Empty for a peer that only dials us.
     pub addresses: Vec<SocketAddr>,
     /// What it may do on this device.

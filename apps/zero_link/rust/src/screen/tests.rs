@@ -1,0 +1,359 @@
+use super::*;
+use core_input::Button;
+use core_media::stream::Event;
+use core_media::Output;
+use core_net::DeviceKind;
+use std::sync::atomic::AtomicU32;
+use tempfile::TempDir;
+use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::time::timeout;
+
+const SETTINGS: Settings = Settings {
+    max_size: 1920,
+    fps: 60,
+    bits_per_second: 8_000_000,
+};
+const A: Input = Input::Key {
+    usage: 4,
+    down: true,
+};
+/// The fake OS keeps this one.
+const KEPT: Input = Input::Button {
+    button: Button::Back,
+    down: true,
+};
+
+#[derive(Default)]
+struct Fake {
+    captures: AtomicU32,
+    injectors: AtomicU32,
+    applied: Mutex<Vec<Input>>,
+}
+
+struct Counted(Arc<Fake>, fn(&Fake) -> &AtomicU32);
+
+impl Counted {
+    fn new(fake: &Arc<Fake>, count: fn(&Fake) -> &AtomicU32) -> Self {
+        count(fake).fetch_add(1, Relaxed);
+        Self(fake.clone(), count)
+    }
+}
+
+impl Drop for Counted {
+    fn drop(&mut self) {
+        self.1(&self.0).fetch_sub(1, Relaxed);
+    }
+}
+
+impl Fake {
+    fn machine(self: &Arc<Self>) -> Machine {
+        let (captured, injected) = (self.clone(), self.clone());
+        Machine {
+            displays: Box::new(|| {
+                Ok(vec![Display {
+                    id: "one".into(),
+                    name: "One".into(),
+                    width: 1920,
+                    height: 1080,
+                    primary: true,
+                }])
+            }),
+            capture: Box::new(move |_, _, ready, mut sink| {
+                let running = Arc::new(Counted::new(&captured, |f| &f.captures));
+                let capture = Arc::downgrade(&running);
+                std::thread::spawn(move || {
+                    while capture.strong_count() > 0 {
+                        std::thread::sleep(Duration::from_millis(5));
+                        if ready() {
+                            sink(Ok(Output::Frame(Frame {
+                                keyframe: true,
+                                time: 0,
+                                width: 1920,
+                                height: 1080,
+                                data: vec![7; 1000].into(),
+                            })));
+                        }
+                    }
+                });
+                Ok(Box::new(move |_| {
+                    let _ = &running;
+                }))
+            }),
+            injector: Box::new(move || {
+                let running = Counted::new(&injected, |f| &f.injectors);
+                Ok(Box::new(move |input| {
+                    let kept = input == KEPT;
+                    lock(&running.0.applied).push(input);
+                    !kept
+                }))
+            }),
+        }
+    }
+
+    fn applied(&self) -> Vec<Input> {
+        lock(&self.applied).clone()
+    }
+}
+
+struct Device {
+    screen: Arc<Screen>,
+    fake: Arc<Fake>,
+    fingerprint: String,
+    _dir: TempDir,
+}
+
+impl Device {
+    async fn new(name: &str, shares: bool) -> Self {
+        let dir = TempDir::new().unwrap();
+        let node = Node::open(dir.path(), name, DeviceKind::Computer).unwrap();
+        let fingerprint = node.start_host().await.unwrap().fingerprint;
+        let fake = Arc::new(Fake::default());
+        Self {
+            screen: Screen::new(node, shares.then(|| fake.machine())),
+            fake,
+            fingerprint,
+            _dir: dir,
+        }
+    }
+
+    async fn pair_with(&self, host: &Self) {
+        let uri = host.screen.node.new_pairing_code(true).unwrap().uri;
+        let (before, after) = uri.split_once("h=").unwrap();
+        let (_, after) = after.split_once('&').unwrap();
+        let uri = format!("{before}h=127.0.0.1&{after}");
+        self.screen.node.pair(&uri).await.unwrap();
+        eventually(|| host.screen.node.link(&self.fingerprint).is_some()).await;
+    }
+
+    /// Waits until `peer` knows, because it looks before it sends.
+    async fn allow(&self, peer: &Self, view: bool, control: bool) {
+        let grants = Grants {
+            view,
+            control,
+            ..Grants::default()
+        };
+        let node = &self.screen.node;
+        node.set_grants(&peer.fingerprint, grants).unwrap();
+        eventually(|| {
+            let peers = peer.screen.node.peers();
+            let mut found = peers.iter().filter(|p| p.fingerprint == self.fingerprint);
+            found.any(|p| p.allowed == grants)
+        })
+        .await;
+    }
+
+    fn view(&self, id: i64, host: &Self) -> Watching {
+        let (sender, events) = mpsc::unbounded_channel();
+        let frames = Arc::new(AtomicU32::new(0));
+        let shown = frames.clone();
+        let decoder = move |_| {
+            Ok(move |_| {
+                shown.fetch_add(1, Relaxed);
+                Ok(())
+            })
+        };
+        let peer = host.fingerprint.clone();
+        let on_event = move |event| sender.send(event).is_ok();
+        tokio::spawn(self.screen.view(id, peer, decoder, on_event));
+        Watching { events, frames }
+    }
+
+    /// A view that shows the picture.
+    async fn watch(&self, id: i64, host: &Self) -> Watching {
+        let mut view = self.view(id, host);
+        let Event::Displays(displays) = view.next().await else {
+            panic!("no displays");
+        };
+        self.screen.show(id, displays[0].id.clone(), SETTINGS);
+        view.more_frames().await;
+        view
+    }
+
+    /// Input that did not go through this device's own checks.
+    async fn forge(&self, host: &Self, view: u64, bytes: &[u8]) -> SendStream {
+        let link = self.screen.node.link(&host.fingerprint).unwrap();
+        let mut stream = open_input(&link, view).await.unwrap();
+        let _ = stream.write_all(bytes).await;
+        stream
+    }
+
+    fn shared_view(&self) -> u64 {
+        lock(&self.screen.sharing).as_ref().unwrap().view
+    }
+}
+
+struct Watching {
+    events: UnboundedReceiver<Update>,
+    frames: Arc<AtomicU32>,
+}
+
+impl Watching {
+    async fn next(&mut self) -> Event {
+        loop {
+            let event = timeout(Duration::from_secs(5), self.events.recv()).await;
+            if let Update::Stream(event) = event.expect("no event in time").expect("closed") {
+                return event;
+            }
+        }
+    }
+
+    async fn end(&mut self) -> End {
+        loop {
+            if let Event::Ended(end) = self.next().await {
+                return end;
+            }
+        }
+    }
+
+    async fn more_frames(&self) {
+        let before = self.frames.load(Relaxed);
+        eventually(|| self.frames.load(Relaxed) > before + 3).await;
+    }
+}
+
+async fn eventually(done: impl Fn() -> bool) {
+    let waiting = async {
+        while !done() {
+            sleep(Duration::from_millis(5)).await;
+        }
+    };
+    let waited = timeout(Duration::from_secs(5), waiting).await;
+    waited.expect("did not happen in time");
+}
+
+async fn refused(stream: &mut SendStream) {
+    let stopped = timeout(Duration::from_secs(5), stream.stopped()).await;
+    stopped.expect("the stream is still open").unwrap();
+}
+
+async fn pc_and_phone() -> (Device, Device) {
+    let (pc, phone) = (Device::new("PC", true).await, Device::new("P", false).await);
+    phone.pair_with(&pc).await;
+    (pc, phone)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_view_lasts_as_long_as_it_is_allowed() {
+    let (pc, phone) = pc_and_phone().await;
+    assert_eq!(phone.view(1, &pc).end().await, End::NotAllowed);
+    // Control alone is not enough.
+    pc.allow(&phone, false, true).await;
+    assert_eq!(phone.view(1, &pc).end().await, End::NotAllowed);
+    assert_eq!(pc.fake.captures.load(Relaxed), 0);
+
+    pc.allow(&phone, true, true).await;
+    let mut view = phone.watch(1, &pc).await;
+    phone.screen.input(1, A);
+    eventually(|| pc.fake.applied() == [A]).await;
+    pc.allow(&phone, false, true).await;
+    assert_eq!(view.end().await, End::NotAllowed);
+    assert_eq!(pc.fake.captures.load(Relaxed), 0);
+    eventually(|| pc.fake.injectors.load(Relaxed) == 0).await;
+
+    pc.allow(&phone, true, false).await;
+    let view = phone.watch(1, &pc).await;
+    phone.screen.close(1);
+    eventually(|| pc.fake.captures.load(Relaxed) == 0).await;
+    assert!(view.events.is_closed());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn control_lasts_as_long_as_it_is_allowed() {
+    let (pc, phone) = pc_and_phone().await;
+    pc.allow(&phone, true, false).await;
+    let mut view = phone.watch(1, &pc).await;
+    phone.screen.input(1, A);
+    let bytes = A.encode().unwrap();
+    refused(&mut phone.forge(&pc, pc.shared_view(), &bytes).await).await;
+    assert_eq!(pc.fake.applied(), []);
+
+    pc.allow(&phone, true, true).await;
+    let text = "ก".repeat(MAX_TEXT);
+    phone.screen.input(1, Input::Text(text.clone()));
+    phone.screen.input(1, KEPT);
+    eventually(|| pc.fake.applied().contains(&KEPT)).await;
+    let mut typed = String::new();
+    for input in pc.fake.applied() {
+        if let Input::Text(part) = input {
+            typed += &part;
+        }
+    }
+    assert!(typed == text);
+    loop {
+        let event = timeout(Duration::from_secs(5), view.events.recv()).await;
+        if matches!(event.unwrap().unwrap(), Update::InputBlocked) {
+            break;
+        }
+    }
+
+    pc.allow(&phone, true, false).await;
+    eventually(|| pc.fake.injectors.load(Relaxed) == 0).await;
+    let applied = pc.fake.applied();
+    phone.screen.input(1, A);
+    refused(&mut phone.forge(&pc, pc.shared_view(), &bytes).await).await;
+    view.more_frames().await;
+    assert_eq!(pc.fake.applied(), applied);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn input_needs_a_running_view_and_good_bytes() {
+    let (pc, phone) = pc_and_phone().await;
+    pc.allow(&phone, true, true).await;
+    let bytes = A.encode().unwrap();
+    refused(&mut phone.forge(&pc, 0, &bytes).await).await;
+
+    let mut asking = phone.view(1, &pc);
+    assert!(matches!(asking.next().await, Event::Displays(_)));
+    refused(&mut phone.forge(&pc, pc.shared_view(), &bytes).await).await;
+    assert_eq!(pc.fake.applied(), []);
+
+    let view = phone.watch(2, &pc).await;
+    let mut other = phone.forge(&pc, pc.shared_view() + 1, &bytes).await;
+    refused(&mut other).await;
+    assert_eq!(pc.fake.applied(), []);
+    let mut stream = phone.forge(&pc, pc.shared_view(), &bytes).await;
+    eventually(|| pc.fake.applied() == [A]).await;
+    assert_eq!(pc.fake.injectors.load(Relaxed), 1);
+    stream.write_all(&[0xff; 20]).await.unwrap();
+    refused(&mut stream).await;
+    eventually(|| pc.fake.injectors.load(Relaxed) == 0).await;
+    view.more_frames().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_lost_link_ends_everything_and_a_new_one_works() {
+    let (pc, phone) = pc_and_phone().await;
+    pc.allow(&phone, true, true).await;
+    let mut view = phone.watch(1, &pc).await;
+    phone.screen.input(1, A);
+    eventually(|| pc.fake.injectors.load(Relaxed) == 1).await;
+    phone.screen.node.disconnect(&pc.fingerprint);
+    assert_eq!(view.end().await, End::LinkLost);
+    eventually(|| pc.fake.injectors.load(Relaxed) == 0).await;
+    eventually(|| pc.fake.captures.load(Relaxed) == 0).await;
+    assert_eq!(phone.view(1, &pc).end().await, End::LinkLost);
+
+    phone.pair_with(&pc).await;
+    phone.watch(1, &pc).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn one_device_views_at_a_time() {
+    let (pc, phone) = pc_and_phone().await;
+    let tablet = Device::new("Tablet", false).await;
+    tablet.pair_with(&pc).await;
+    pc.allow(&phone, true, false).await;
+    pc.allow(&tablet, true, false).await;
+    let first = phone.watch(1, &pc).await;
+    assert_eq!(tablet.view(1, &pc).end().await, End::Busy);
+    first.more_frames().await;
+    // The same device again takes over from itself.
+    let _second = phone.watch(2, &pc).await;
+    eventually(|| pc.fake.captures.load(Relaxed) == 1).await;
+    phone.screen.close(2);
+    eventually(|| pc.fake.captures.load(Relaxed) == 0).await;
+    tablet.watch(1, &pc).await;
+
+    phone.allow(&pc, true, false).await;
+    assert_eq!(pc.view(1, &phone).end().await, End::Unsupported);
+}

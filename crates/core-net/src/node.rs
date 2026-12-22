@@ -6,7 +6,7 @@ use crate::uri::PairingUri;
 use crate::{clean_name, discovery::Mdns, file, identity::Identity, is_hex, lan};
 use crate::{pairing, pairing::Code, pairing::PairingCode, tls};
 use anyhow::{Context, Result, bail, ensure};
-use core_proto::Grants;
+use core_proto::{DeviceKind, DeviceOs, Grants};
 use quinn::{Connection, Endpoint, EndpointConfig, RecvStream, SendStream, TokioRuntime};
 use socket2::{Domain, Socket, Type};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
@@ -30,6 +30,9 @@ const MAX_STREAMS: u32 = 64;
 pub struct Peer {
     pub fingerprint: String,
     pub name: String,
+    /// What it said when it last linked.
+    pub os: DeviceOs,
+    pub kind: DeviceKind,
     pub connected: bool,
     /// We know an address where it hosts.
     pub dialable: bool,
@@ -50,7 +53,7 @@ pub struct HostInfo {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
     Connected(Peer),
-    /// Anything else about a peer is different now: grants on either side, name, direction.
+    /// Anything else about a peer is different now: grants on either side, name, kind, direction.
     Changed(Peer),
     Disconnected {
         fingerprint: String,
@@ -63,6 +66,8 @@ pub enum Event {
     Nearby {
         fingerprint: String,
         name: String,
+        os: DeviceOs,
+        kind: DeviceKind,
         addresses: Vec<String>,
     },
     NearbyGone {
@@ -82,6 +87,7 @@ pub struct Node(Arc<Inner>);
 struct Inner {
     identity: Identity,
     name: String,
+    kind: DeviceKind,
     instance: u64,
     /// Remembers the port, so that the addresses our peers stored stay good.
     port_file: PathBuf,
@@ -141,16 +147,17 @@ impl Route {
 }
 
 impl Node {
-    pub fn open(data_dir: &Path, name: &str) -> Result<Self> {
-        Self::load(data_dir, name).map_err(|e| detailed(messages::DATA_ERROR, e))
+    pub fn open(data_dir: &Path, name: &str, kind: DeviceKind) -> Result<Self> {
+        Self::load(data_dir, name, kind).map_err(|e| detailed(messages::DATA_ERROR, e))
     }
 
-    fn load(data_dir: &Path, name: &str) -> Result<Self> {
+    fn load(data_dir: &Path, name: &str, kind: DeviceKind) -> Result<Self> {
         fs::create_dir_all(data_dir)
             .with_context(|| format!("Cannot create {}", data_dir.display()))?;
         Ok(Self(Arc::new(Inner {
             identity: Identity::load_or_create(data_dir)?,
             name: clean_name(name),
+            kind,
             instance: u64::from_be_bytes(pairing::random()?),
             port_file: data_dir.join("port.json"),
             starting: tokio::sync::Mutex::new(()),
@@ -178,6 +185,10 @@ impl Node {
 
     pub(crate) fn name(&self) -> &str {
         &self.0.name
+    }
+
+    pub(crate) fn kind(&self) -> DeviceKind {
+        self.0.kind
     }
 
     pub(crate) fn instance(&self) -> u64 {
@@ -422,6 +433,8 @@ impl State {
         Some(Peer {
             fingerprint: fingerprint.into(),
             name: stored.name.clone(),
+            os: stored.os.try_into().unwrap_or_default(),
+            kind: stored.kind.try_into().unwrap_or_default(),
             connected: link.is_some(),
             dialable: !stored.addresses.is_empty(),
             dialed_by_us: link.is_some_and(|l| l.dialed_by_us(fingerprint)),
@@ -479,6 +492,8 @@ impl State {
         fingerprint: &str,
         mut route: Route,
         name: &str,
+        os: i32,
+        kind: i32,
         addresses: Vec<SocketAddr>,
     ) -> Result<bool> {
         if let Some(reason) = route.connection.close_reason() {
@@ -499,6 +514,8 @@ impl State {
         let name = clean_name(name);
         let stored = StoredPeer {
             name,
+            os,
+            kind,
             addresses,
             grants: self.grants(fingerprint),
         };

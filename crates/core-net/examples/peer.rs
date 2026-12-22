@@ -1,6 +1,6 @@
 //! Manual test: `peer host <dir>` on one machine, then on the other `peer pair <dir> <uri>` or
 //! `peer digits <dir> <address> <digits>`.
-use core_net::{Event, Node};
+use core_net::{DeviceKind, Event, Node};
 use std::{env, path::Path};
 
 #[tokio::main]
@@ -8,7 +8,11 @@ async fn main() -> anyhow::Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let open = |dir: &str| -> anyhow::Result<Node> {
-        let node = Node::open(Path::new(dir), &format!("peer {}", args[0]))?;
+        let node = Node::open(
+            Path::new(dir),
+            &format!("peer {}", args[0]),
+            DeviceKind::Computer,
+        )?;
         node.listen(|event| match event {
             Event::Rtt { micros, .. } => println!("RTT {micros} us"),
             event => println!("{event:?}"),

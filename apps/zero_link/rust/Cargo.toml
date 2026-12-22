@@ -11,7 +11,15 @@ crate-type = ["cdylib", "staticlib"]
 [dependencies]
 flutter_rust_bridge = "=2.13.0"
 anyhow = "1"
+core-input = { path = "../../../crates/core-input" }
+core-media = { path = "../../../crates/core-media" }
 core-net = { path = "../../../crates/core-net" }
+tokio = { version = "1", features = ["io-util", "macros", "rt", "sync", "time"] }
+
+[dev-dependencies]
+bytes = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

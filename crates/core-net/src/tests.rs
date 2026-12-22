@@ -1,7 +1,10 @@
 use crate::node::{bind, claim, endpoint, parse_address};
 use crate::pairing::{self, CLIENT_PROOF};
 use crate::uri::PairingUri;
-use crate::{Event, Grants, Node, Peer, clean_name, frame, identity::Identity, tls, tls::Expected};
+use crate::{
+    DeviceKind, DeviceOs, Event, Grants, Node, Peer, clean_name, frame, identity::Identity, named,
+    tls, tls::Expected,
+};
 use crate::{lan, messages};
 use core_proto::{Body, Hello, PROTOCOL_VERSION, RejectReason, Welcome};
 use quinn::crypto::rustls::{QuicClientConfig, QuicServerConfig};
@@ -29,7 +32,13 @@ impl Device {
     }
 
     fn reopen(name: &str, dir: TempDir) -> Self {
-        let node = Node::open(dir.path(), name).unwrap();
+        // Names stand for kinds here, so that peers can be checked against them.
+        let kind = match name {
+            "Phone" => DeviceKind::Phone,
+            "Tablet" => DeviceKind::Tablet,
+            _ => DeviceKind::Computer,
+        };
+        let node = Node::open(dir.path(), name, kind).unwrap();
         let (sender, events) = unbounded_channel();
         node.listen(move |event| drop(sender.send(event)));
         Self { node, events, dir }
@@ -54,6 +63,8 @@ impl Device {
         Peer {
             fingerprint: self.fingerprint(),
             name: self.node.name().into(),
+            os: named(std::env::consts::OS),
+            kind: self.node.kind(),
             connected: true,
             dialable,
             dialed_by_us: dialable,
@@ -346,13 +357,19 @@ fn damaged_files_are_errors_and_stay_untouched() {
     for bad in ["", &good[..good.len() / 2], &flipped, &swapped] {
         assert_ne!(bad, good);
         fs::write(&identity, bad).unwrap();
-        let error = Node::open(dir.path(), "PC").err().unwrap().to_string();
+        let error = Node::open(dir.path(), "PC", DeviceKind::Computer)
+            .err()
+            .unwrap()
+            .to_string();
         assert!(error.contains("identity.json is corrupt"), "{error}");
         assert_eq!(fs::read_to_string(&identity).unwrap(), bad);
     }
     fs::write(&identity, good).unwrap();
     fs::write(dir.path().join("peers.json"), "{\"ab").unwrap();
-    let error = Node::open(dir.path(), "PC").err().unwrap().to_string();
+    let error = Node::open(dir.path(), "PC", DeviceKind::Computer)
+        .err()
+        .unwrap()
+        .to_string();
     assert!(error.contains("peers.json is corrupt"), "{error}");
 }
 
@@ -1169,6 +1186,36 @@ fn peers_stored_before_grants_existed_have_none() {
     let peer = Device::reopen("PC", device.dir).node.peers().remove(0);
     assert_eq!((&*peer.name, peer.granted), ("Old", Grants::default()));
     assert!(peer.dialable && !peer.connected);
+    assert_eq!(
+        (peer.os, peer.kind),
+        (DeviceOs::Unknown, DeviceKind::Unknown)
+    );
+}
+
+#[test]
+fn unknown_devices_from_a_newer_version_are_unknown() {
+    assert_eq!(named::<DeviceOs>("ios"), DeviceOs::Ios);
+    assert_eq!(named::<DeviceOs>("amiga"), DeviceOs::Unknown);
+    assert_eq!(named::<DeviceKind>(""), DeviceKind::Unknown);
+    let hello = Hello {
+        os: 99,
+        kind: 2,
+        ..Hello::default()
+    };
+    assert_eq!(
+        (hello.os(), hello.kind()),
+        (DeviceOs::Unknown, DeviceKind::Phone)
+    );
+
+    let device = Device::open("PC");
+    let fingerprint = "ab".repeat(32);
+    let peers = format!(r#"{{"{fingerprint}":{{"name":"x","addresses":[],"os":99,"kind":3}}}}"#);
+    fs::write(device.dir.path().join("peers.json"), peers).unwrap();
+    let peer = Device::reopen("PC", device.dir).node.peers().remove(0);
+    assert_eq!(
+        (peer.os, peer.kind),
+        (DeviceOs::Unknown, DeviceKind::Tablet)
+    );
 }
 
 #[tokio::test]
@@ -1254,13 +1301,14 @@ mod mdns {
         let mut state = device.node.state();
         let at = || vec!["10.0.0.1:50123".to_string()];
         let fp = |n: u32| format!("{n:064x}");
-        state.nearby("bad", "AB", "x", at());
-        state.nearby("bad", &"A".repeat(64), "x", at());
-        state.nearby("bad", &fp(0), "x", vec![]);
+        let (os, kind) = (DeviceOs::Android, DeviceKind::Tablet);
+        state.nearby("bad", "AB", "x", os, kind, at());
+        state.nearby("bad", &"A".repeat(64), "x", os, kind, at());
+        state.nearby("bad", &fp(0), "x", os, kind, vec![]);
         for n in 0..40 {
-            state.nearby(&format!("s{n}"), &fp(n), "A\nB", at());
+            state.nearby(&format!("s{n}"), &fp(n), "A\nB", os, kind, at());
         }
-        state.nearby("s1", &fp(1), "A\nB", at());
+        state.nearby("s1", &fp(1), "A\nB", os, kind, at());
         state.nearby_gone("s1");
         state.nearby_gone("s1");
         drop(state);
@@ -1272,6 +1320,8 @@ mod mdns {
         let first = Event::Nearby {
             fingerprint: fp(0),
             name: "AB".into(),
+            os,
+            kind,
             addresses: at(),
         };
         assert_eq!(events[0], first);
@@ -1318,8 +1368,11 @@ mod mdns {
                     Event::Nearby {
                         fingerprint,
                         name,
+                        os,
+                        kind,
                         addresses,
                     } if fingerprint == id => {
+                        assert_eq!((os, kind), (b.peer(true).os, DeviceKind::Computer));
                         return (name, addresses);
                     }
                     _ => {}

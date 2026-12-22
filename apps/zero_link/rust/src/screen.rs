@@ -1,0 +1,478 @@
+//! Shares this screen with peers and shows theirs: joins the link, the media and the input.
+use anyhow::{Context, Result};
+use core_input::{Coalescer, Input, MAX_TEXT};
+use core_media::stream::{
+    self, Control, End, Ready, Sink, Stats, Viewer, CONTROL_PRIORITY, CURSOR, FRAME, REPLIES,
+    REQUESTS,
+};
+use core_media::{DecoderEvents, Display, Frame, Settings};
+use core_net::quinn::{RecvStream, SendStream, WriteError};
+use core_net::{Grants, Link, Node};
+use std::collections::HashMap;
+use std::future::Future;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::sync::{mpsc, Notify};
+use tokio::task::JoinHandle;
+use tokio::time::sleep;
+
+#[cfg(test)]
+mod tests;
+
+/// From the viewer: the view it belongs to (u64), then every `Input`.
+const INPUT: u8 = 5;
+/// From the sharer, empty: the OS kept some input from it.
+const BLOCKED: u8 = 6;
+const INPUT_PRIORITY: i32 = 30;
+
+type Capturing = Box<dyn FnMut(Control) + Send>;
+type StartCapture = dyn Fn(&str, Settings, Ready, Sink) -> Result<Capturing> + Send + Sync;
+/// False when the OS keeps the input from this app. Dropping it releases what is held.
+type Injecting = Box<dyn FnMut(Input) -> bool>;
+
+/// What sharing needs from the OS.
+pub struct Machine {
+    displays: Box<dyn Fn() -> Result<Vec<Display>> + Send + Sync>,
+    capture: Box<StartCapture>,
+    injector: Box<dyn Fn() -> Result<Injecting> + Send + Sync>,
+}
+
+impl Machine {
+    /// None where a screen cannot be shared yet.
+    #[cfg(windows)]
+    pub fn this() -> Option<Self> {
+        use core_input::{Blocked, Injector};
+        use core_media::windows::{displays, Capture};
+        Some(Self {
+            displays: Box::new(displays),
+            capture: Box::new(|display, settings, ready, sink| {
+                let capture = Capture::start(display, settings, ready, sink)?;
+                Ok(Box::new(move |control| match control {
+                    Control::Keyframe => capture.request_keyframe(),
+                    Control::Bitrate(bits) => capture.set_bitrate(bits),
+                }))
+            }),
+            injector: Box::new(|| {
+                let mut injector = Injector::new()?;
+                Ok(Box::new(move |input| {
+                    !injector.apply(input).is_err_and(|e| e.is::<Blocked>())
+                }))
+            }),
+        })
+    }
+
+    /// None where a screen cannot be shared yet.
+    #[cfg(not(windows))]
+    pub fn this() -> Option<Self> {
+        None
+    }
+}
+
+/// The view that a peer has of this screen.
+struct Sharing {
+    peer: String,
+    view: u64,
+    inputs: mpsc::Sender<RecvStream>,
+    task: JoinHandle<()>,
+}
+
+/// A view that this device has of a peer's screen. Dropping it ends the view.
+struct View {
+    peer: String,
+    streams: mpsc::UnboundedSender<(u8, RecvStream)>,
+    commands: mpsc::UnboundedSender<Command>,
+    inputs: mpsc::UnboundedSender<Input>,
+}
+
+enum Command {
+    ListDisplays,
+    Show(String, Settings),
+}
+
+pub enum Update {
+    Stream(stream::Event),
+    Stats(Stats),
+    /// The other device's OS kept some input from it.
+    InputBlocked,
+}
+
+pub struct Screen {
+    node: Node,
+    machine: Option<Machine>,
+    // shortcut: one device views at a time, the next is told `Busy`; share the capture when two
+    // people want to watch together.
+    sharing: Mutex<Option<Sharing>>,
+    capturing: tokio::sync::Mutex<()>,
+    views: Mutex<HashMap<i64, View>>,
+}
+
+impl Screen {
+    /// Takes over the node's one-way streams.
+    pub fn new(node: Node, machine: Option<Machine>) -> Arc<Self> {
+        let screen = Arc::new(Self {
+            node,
+            machine,
+            sharing: Mutex::default(),
+            capturing: tokio::sync::Mutex::default(),
+            views: Mutex::default(),
+        });
+        let handler = screen.clone();
+        screen
+            .node
+            .on_stream(move |peer, kind, stream| handler.take(peer, kind, stream));
+        screen
+    }
+
+    fn take(self: &Arc<Self>, peer: String, kind: u8, stream: RecvStream) {
+        match kind {
+            REQUESTS => self.share(peer, stream),
+            INPUT => drop(tokio::spawn(self.clone().take_input(peer, stream))),
+            REPLIES | FRAME | CURSOR | BLOCKED => {
+                if let Some(view) = lock(&self.views).values().find(|v| v.peer == peer) {
+                    let _ = view.streams.send((kind, stream));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn share(self: &Arc<Self>, peer: String, requests: RecvStream) {
+        let Some(link) = self.node.link(&peer) else {
+            return;
+        };
+        let mut sharing = lock(&self.sharing);
+        let taken = |s: &Sharing| s.peer != peer && !s.task.is_finished();
+        let refusal = if self.machine.is_none() {
+            Some(End::Unsupported)
+        } else if !self.node.grants(&peer).view {
+            Some(End::NotAllowed)
+        } else if sharing.as_ref().is_some_and(taken) {
+            Some(End::Busy)
+        } else {
+            None
+        };
+        if let Some(end) = refusal {
+            tokio::spawn(refuse(link, requests, end));
+            return;
+        }
+        if let Some(before) = sharing.take() {
+            before.task.abort();
+        }
+        let (inputs, input) = mpsc::channel(1);
+        *sharing = Some(Sharing {
+            peer,
+            view: requests.id().index(),
+            inputs,
+            task: tokio::spawn(self.clone().serve(link, requests, input)),
+        });
+    }
+
+    async fn serve(
+        self: Arc<Self>,
+        link: Link,
+        requests: RecvStream,
+        mut inputs: mpsc::Receiver<RecvStream>,
+    ) {
+        let Some(machine) = &self.machine else {
+            return;
+        };
+        // The capture before this one may still be stopping.
+        let _capturing = self.capturing.lock().await;
+        let mut grants = self.node.watch_grants(&link.peer);
+        let end = async {
+            tokio::select! {
+                _ = grants.wait_for(|g| !g.view) => End::NotAllowed,
+                _ = link.closed() => End::LinkLost,
+            }
+        };
+        let started = AtomicBool::new(false);
+        let start = |display: &str, settings, ready, sink| {
+            let capture = (machine.capture)(display, settings, ready, sink)?;
+            started.store(true, Relaxed);
+            Ok(capture)
+        };
+        let shared = stream::share(requests, opener(&link), &machine.displays, start, end);
+        let controlled = async {
+            while let Some(stream) = inputs.recv().await {
+                if started.load(Relaxed) {
+                    self.be_controlled(&link, stream).await;
+                }
+            }
+        };
+        tokio::select! {
+            _ = shared => {}
+            () = controlled => {}
+        }
+    }
+
+    async fn take_input(self: Arc<Self>, peer: String, mut stream: RecvStream) {
+        let Ok(view) = stream.read_u64().await else {
+            return;
+        };
+        if let Some(sharing) = &*lock(&self.sharing) {
+            if sharing.peer == peer && sharing.view == view {
+                let _ = sharing.inputs.try_send(stream);
+            }
+        }
+    }
+
+    /// Until the stream ends, is malformed, or control is revoked.
+    async fn be_controlled(self: &Arc<Self>, link: &Link, stream: RecvStream) {
+        let mut grants = self.node.watch_grants(&link.peer);
+        let (sender, mut inputs) = mpsc::channel::<Input>(64);
+        let blocked = Arc::new(Notify::new());
+        let running = Arc::new(());
+        let inject = {
+            let (screen, blocked, grants) = (self.clone(), blocked.clone(), grants.clone());
+            let running = Arc::downgrade(&running);
+            move || {
+                let Some(Ok(mut apply)) = screen.machine.as_ref().map(|m| (m.injector)()) else {
+                    return;
+                };
+                while let Some(input) = inputs.blocking_recv() {
+                    // What is still queued when it ends must not be typed.
+                    if running.strong_count() == 0 || !may_control(&grants.borrow()) {
+                        break;
+                    }
+                    if !apply(input) {
+                        blocked.notify_one();
+                    }
+                }
+            }
+        };
+        let thread = std::thread::Builder::new().name("input".into());
+        if thread.spawn(inject).is_err() {
+            return;
+        }
+        let tell_blocked = async {
+            loop {
+                blocked.notified().await;
+                let _ = link.open(BLOCKED, CONTROL_PRIORITY).await;
+                sleep(Duration::from_secs(1)).await;
+            }
+        };
+        tokio::select! {
+            biased;
+            _ = grants.wait_for(|g| !may_control(g)) => {}
+            _ = read_inputs(stream, sender) => {}
+            () = tell_blocked => {}
+        }
+    }
+
+    /// Shows the screen of `peer` as the view `id`, in place of any other view of that peer. Once
+    /// `Event::Displays` came, `show` starts it. The future runs until `Event::Ended`, `close`, or
+    /// `on_event` returning false. `id` is known as soon as this returns.
+    pub fn view<D>(
+        &self,
+        id: i64,
+        peer: String,
+        decoder: impl FnOnce(DecoderEvents) -> Result<D> + Send + 'static,
+        on_event: impl Fn(Update) -> bool + Send + Sync + 'static,
+    ) -> impl Future<Output = ()> + Send + 'static
+    where
+        D: FnMut(Frame) -> Result<()> + Send + 'static,
+    {
+        let (streams, streamed) = mpsc::unbounded_channel();
+        let (commands, commanded) = mpsc::unbounded_channel();
+        let (inputs, input) = mpsc::unbounded_channel();
+        let mut views = lock(&self.views);
+        views.retain(|_, view| view.peer != peer);
+        let view = View {
+            peer: peer.clone(),
+            streams,
+            commands,
+            inputs,
+        };
+        views.insert(id, view);
+        let node = self.node.clone();
+        async move {
+            let ended = |end| on_event(Update::Stream(stream::Event::Ended(end)));
+            let Some(link) = node.link(&peer) else {
+                ended(End::LinkLost);
+                return;
+            };
+            let Ok(requests) = link.open(REQUESTS, CONTROL_PRIORITY).await else {
+                ended(End::LinkLost);
+                return;
+            };
+            let view = requests.id().index();
+            let (events, happened) = mpsc::unbounded_channel();
+            let on_media = move |event| drop(events.send(event));
+            let viewer = match Viewer::new(requests, decoder, on_media) {
+                Ok(viewer) => viewer,
+                Err(error) => {
+                    ended(End::Failed(format!("{error:#}")));
+                    return;
+                }
+            };
+            tokio::select! {
+                () = watch(viewer, streamed, commanded, happened, &on_event) => {}
+                () = send_inputs(&node, &link, view, input) => {}
+            }
+        }
+    }
+
+    pub fn close(&self, id: i64) {
+        lock(&self.views).remove(&id);
+    }
+
+    /// The answer is `Event::Displays`.
+    pub fn list_displays(&self, id: i64) {
+        self.command(id, Command::ListDisplays);
+    }
+
+    /// Starts the picture, or changes what it shows.
+    pub fn show(&self, id: i64, display: String, settings: Settings) {
+        self.command(id, Command::Show(display, settings));
+    }
+
+    fn command(&self, id: i64, command: Command) {
+        if let Some(view) = lock(&self.views).get(&id) {
+            let _ = view.commands.send(command);
+        }
+    }
+
+    /// Ignored while the other device does not allow control.
+    pub fn input(&self, id: i64, input: Input) {
+        let views = lock(&self.views);
+        let Some(view) = views.get(&id) else {
+            return;
+        };
+        match input {
+            Input::Text(text) => {
+                let mut rest = &text[..];
+                while !rest.is_empty() {
+                    let (part, after) = rest.split_at(rest.floor_char_boundary(MAX_TEXT));
+                    let _ = view.inputs.send(Input::Text(part.into()));
+                    rest = after;
+                }
+            }
+            input => drop(view.inputs.send(input)),
+        }
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn may_control(grants: &Grants) -> bool {
+    grants.view && grants.control
+}
+
+fn opener(link: &Link) -> impl Fn(u8, i32) -> Opening {
+    let link = link.clone();
+    move |kind, priority| {
+        let link = link.clone();
+        Box::pin(async move { link.open(kind, priority).await })
+    }
+}
+
+type Opening = std::pin::Pin<Box<dyn Future<Output = Result<SendStream, WriteError>> + Send>>;
+
+async fn refuse(link: Link, requests: RecvStream, end: End) {
+    let start = |_: &str, _, _, _| -> Result<Capturing> { anyhow::bail!("refused") };
+    let displays = || Ok(Vec::new());
+    let end = std::future::ready(end);
+    let _ = stream::share(requests, opener(&link), displays, start, end).await;
+}
+
+async fn read_inputs(mut stream: RecvStream, inputs: mpsc::Sender<Input>) -> Result<()> {
+    let mut buffer = Vec::new();
+    loop {
+        while let Some((input, used)) = Input::decode(&buffer)? {
+            buffer.drain(..used);
+            inputs.send(input).await.context("no injector")?;
+        }
+        if stream.read_buf(&mut buffer).await? == 0 {
+            return Ok(());
+        }
+    }
+}
+
+async fn watch(
+    viewer: Viewer,
+    mut streams: mpsc::UnboundedReceiver<(u8, RecvStream)>,
+    mut commands: mpsc::UnboundedReceiver<Command>,
+    mut events: mpsc::UnboundedReceiver<stream::Event>,
+    on_event: &impl Fn(Update) -> bool,
+) {
+    viewer.list_displays();
+    let second = Duration::from_secs(1);
+    let mut ticks = tokio::time::interval_at(tokio::time::Instant::now() + second, second);
+    loop {
+        let event = tokio::select! {
+            command = commands.recv() => {
+                match command {
+                    Some(Command::ListDisplays) => viewer.list_displays(),
+                    Some(Command::Show(display, settings)) => viewer.start(&display, settings),
+                    None => return,
+                }
+                continue;
+            }
+            Some((kind, stream)) = streams.recv() => {
+                if kind != BLOCKED {
+                    viewer.stream(kind, stream);
+                    continue;
+                }
+                Update::InputBlocked
+            }
+            Some(event) = events.recv() => Update::Stream(event),
+            _ = ticks.tick() => Update::Stats(viewer.stats()),
+        };
+        let last = matches!(event, Update::Stream(stream::Event::Ended(_)));
+        if !on_event(event) || last {
+            return;
+        }
+    }
+}
+
+async fn send_inputs(
+    node: &Node,
+    link: &Link,
+    view: u64,
+    mut inputs: mpsc::UnboundedReceiver<Input>,
+) {
+    let allowed = || {
+        let peers = node.peers();
+        peers
+            .iter()
+            .any(|p| p.fingerprint == link.peer && p.allowed.control)
+    };
+    let mut coalescer = Coalescer::default();
+    let mut stream: Option<SendStream> = None;
+    let mut next_try = Instant::now();
+    loop {
+        let deadline = coalescer.deadline();
+        let due = tokio::select! {
+            input = inputs.recv() => match input {
+                Some(input) => coalescer.push(input, Instant::now()),
+                None => return,
+            },
+            () = tokio::time::sleep_until(deadline.unwrap_or_else(Instant::now).into()),
+                if deadline.is_some() => coalescer.take_due(Instant::now()),
+        };
+        if due.is_empty() {
+            continue;
+        }
+        if stream.is_none() && allowed() && Instant::now() >= next_try {
+            next_try = Instant::now() + Duration::from_secs(1);
+            stream = open_input(link, view).await.ok();
+        }
+        if let Some(open) = &mut stream {
+            let bytes: Vec<u8> = due.iter().flat_map(Input::encode).flatten().collect();
+            // Refused or revoked. The other device released everything.
+            if open.write_all(&bytes).await.is_err() {
+                stream = None;
+            }
+        }
+    }
+}
+
+async fn open_input(link: &Link, view: u64) -> Result<SendStream> {
+    let mut stream = link.open(INPUT, INPUT_PRIORITY).await?;
+    stream.write_u64(view).await?;
+    Ok(stream)
+}
