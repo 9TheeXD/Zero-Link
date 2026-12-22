@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Zero Link</string>
+	<string>Zero-Link</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,8 +24,21 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>th</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_zerolink._udp</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Zero-Link uses the camera to scan the pairing code on your computer. ใช้กล้องเพื่อสแกนรหัสจับคู่บนคอมพิวเตอร์</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Zero-Link finds and connects to your computer on the same network. ใช้ค้นหาและเชื่อมต่อคอมพิวเตอร์ในเครือข่ายเดียวกัน</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

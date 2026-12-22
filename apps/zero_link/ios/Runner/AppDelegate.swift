@@ -7,6 +7,14 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // The identity key lives here and must not reach iCloud or computer backups.
+    if var support = try? FileManager.default.url(
+      for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    {
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      try? support.setResourceValues(values)
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
