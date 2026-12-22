@@ -19,9 +19,9 @@ class KeyBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     Widget key(String label, TerminalKey key) =>
-        _Key(label: label, onTap: () => live.key(key));
+        BarKey(label: label, onTap: () => live.key(key));
     Widget arrow(IconData icon, String name, TerminalKey key) =>
-        _Key(icon: icon, label: name, onTap: () => live.key(key));
+        BarKey(icon: icon, label: name, onTap: () => live.key(key));
     return ListenableBuilder(
       listenable: live,
       builder: (context, _) => SizedBox(
@@ -52,7 +52,10 @@ class KeyBar extends StatelessWidget {
               TerminalKey.arrowRight,
             ),
             for (final symbol in _symbols.split(''))
-              _Key(label: symbol, onTap: () => live.terminal.textInput(symbol)),
+              BarKey(
+                label: symbol,
+                onTap: () => live.terminal.textInput(symbol),
+              ),
             key('Home', TerminalKey.home),
             key('End', TerminalKey.end),
             key('PgUp', TerminalKey.pageUp),
@@ -64,7 +67,7 @@ class KeyBar extends StatelessWidget {
   }
 
   /// One tap holds it for the next key, a second one until it is tapped again.
-  Widget _held(String label, Sticky now, ValueChanged<Sticky> set) => _Key(
+  Widget _held(String label, Sticky now, ValueChanged<Sticky> set) => BarKey(
     label: label,
     held: now,
     onTap: () => live.change(
@@ -73,8 +76,9 @@ class KeyBar extends StatelessWidget {
   );
 }
 
-class _Key extends StatelessWidget {
-  const _Key({
+class BarKey extends StatelessWidget {
+  const BarKey({
+    super.key,
     required this.label,
     required this.onTap,
     this.icon,
@@ -131,4 +135,14 @@ class _Key extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The Latin letter on the key where a Thai keyboard has [text], for shortcuts: Ctrl+แ is Ctrl+C.
+String latinKey(String text) {
+  // From A to Z on the Kedmanee layout. Escaped, as marks would join the letters before them.
+  const thai =
+      '\u0e1f\u0e34\u0e41\u0e01\u0e33\u0e14\u0e40\u0e49\u0e23\u0e48\u0e32\u0e2a\u0e17'
+      '\u0e37\u0e19\u0e22\u0e46\u0e1e\u0e2b\u0e30\u0e35\u0e2d\u0e44\u0e1b\u0e31\u0e1c';
+  final key = text.length == 1 ? thai.indexOf(text) : -1;
+  return key < 0 ? text : String.fromCharCode(0x61 + key);
 }

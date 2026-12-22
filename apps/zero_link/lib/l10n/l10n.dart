@@ -1725,6 +1725,167 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Keep editing'**
   String get keepEditing;
+
+  /// No description provided for @viewScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'View screen'**
+  String get viewScreen;
+
+  /// No description provided for @viewScreenOf.
+  ///
+  /// In en, this message translates to:
+  /// **'View the screen of {name}'**
+  String viewScreenOf(String name);
+
+  /// No description provided for @screenOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen of {name}'**
+  String screenOf(String name);
+
+  /// No description provided for @screenOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the screen of {name}…'**
+  String screenOpening(String name);
+
+  /// No description provided for @screenLost.
+  ///
+  /// In en, this message translates to:
+  /// **'The link to {name} is gone'**
+  String screenLost(String name);
+
+  /// No description provided for @screenRelinking.
+  ///
+  /// In en, this message translates to:
+  /// **'It reconnects by itself as soon as both devices reach each other.'**
+  String get screenRelinking;
+
+  /// No description provided for @screenNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} does not let this device see its screen'**
+  String screenNotAllowed(String name);
+
+  /// No description provided for @screenAllowHow.
+  ///
+  /// In en, this message translates to:
+  /// **'To see its screen here, open Zero-Link on {name}, choose this device and turn on “{setting}”.'**
+  String screenAllowHow(String name, String setting);
+
+  /// No description provided for @screenBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device is viewing {name}'**
+  String screenBusy(String name);
+
+  /// No description provided for @screenBusyHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Only one device can see it at a time. Close it on that device, then try again.'**
+  String get screenBusyHow;
+
+  /// No description provided for @screenUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cannot show its screen to other devices yet.'**
+  String screenUnsupported(String name);
+
+  /// No description provided for @screenStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} stopped showing its screen'**
+  String screenStopped(String name);
+
+  /// No description provided for @screenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen of {name} could not be shown'**
+  String screenFailed(String name);
+
+  /// No description provided for @inputBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator.'**
+  String inputBlocked(String name);
+
+  /// No description provided for @viewOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'View only'**
+  String get viewOnly;
+
+  /// No description provided for @viewOnlyHow.
+  ///
+  /// In en, this message translates to:
+  /// **'To use mouse and keyboard from here, open Zero-Link on {name}, choose this device and turn on “{setting}”.'**
+  String viewOnlyHow(String name, String setting);
+
+  /// No description provided for @keyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard'**
+  String get keyboard;
+
+  /// No description provided for @useTouch.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap things directly'**
+  String get useTouch;
+
+  /// No description provided for @useTouchpad.
+  ///
+  /// In en, this message translates to:
+  /// **'Use as a touchpad'**
+  String get useTouchpad;
+
+  /// No description provided for @chooseDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a display'**
+  String get chooseDisplay;
+
+  /// No description provided for @showSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Show speed'**
+  String get showSpeed;
+
+  /// No description provided for @statsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{fps} pictures/s · {megabits} Mbit/s · network {network} ms · decoding {decoding} ms'**
+  String statsLine(
+    String fps,
+    String megabits,
+    String network,
+    String decoding,
+  );
+
+  /// No description provided for @screenGesturesTouchpad.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide: move the pointer\nTap: click\nTap with two fingers: right click\nHold, then slide: drag\nSlide with two fingers: scroll\nPinch: zoom'**
+  String get screenGesturesTouchpad;
+
+  /// No description provided for @screenGesturesTouch.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap: click there\nTap with two fingers: right click\nHold, then slide: drag\nSlide: move the zoomed picture\nSlide with two fingers: scroll\nPinch: zoom'**
+  String get screenGesturesTouch;
+
+  /// No description provided for @screenGesturesView.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch: zoom\nSlide: move the zoomed picture'**
+  String get screenGesturesView;
+
+  /// No description provided for @screenGesturesKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Ctrl, Alt or Shift once: hold it for the next key\nTap it twice: hold it until you tap it again\nTap Win twice: open the Start menu'**
+  String get screenGesturesKeys;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

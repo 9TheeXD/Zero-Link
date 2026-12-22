@@ -25,6 +25,10 @@ void main() {
   final state = AppState(
     isMobile: Platform.isAndroid || Platform.isIOS,
     firewall: Platform.isWindows ? Firewall() : null,
+    permissions: Platform.isWindows
+        ? const {Permission.view, Permission.control}
+        : const {},
+    canView: Platform.isAndroid,
   );
   runApp(ZeroLinkApp(state: state..start()));
 }

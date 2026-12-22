@@ -111,6 +111,7 @@ class AppState extends ChangeNotifier {
     required this.isMobile,
     this.firewall,
     this.permissions = const {},
+    this.canView = false,
     this.now = DateTime.now,
   });
 
@@ -127,6 +128,9 @@ class AppState extends ChangeNotifier {
 
   /// The permissions whose feature is in this build, so a switch never does nothing.
   final Set<Permission> permissions;
+
+  /// This build can show the screen of another device.
+  final bool canView;
   final DateTime Function() now;
 
   bool ready = false;

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:xterm2/xterm.dart';
 
 import '../l10n/l10n.dart';
+import 'key_bar.dart' show latinKey;
 import 'session_state.dart';
 import 'ssh.dart';
 
@@ -130,6 +131,7 @@ class LiveTerminal extends ChangeNotifier {
   /// Letters of the on-screen keyboard come as text, without the keys held on the key bar.
   void _send(String text) {
     if (text.length == 1 && text.codeUnitAt(0) >= 0x20) {
+      if (control != Sticky.off || alt != Sticky.off) text = latinKey(text);
       final code = text.toUpperCase().codeUnitAt(0);
       if (control != Sticky.off && code == 0x20) {
         text = '\x00';

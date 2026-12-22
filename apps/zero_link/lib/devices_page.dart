@@ -5,6 +5,8 @@ import 'cards.dart';
 import 'l10n/l10n.dart';
 import 'pairing.dart';
 import 'scan_page.dart';
+import 'screen/view_page.dart';
+import 'src/rust/api/link.dart' show DeviceOs;
 import 'widgets.dart';
 
 /// What the devices section can show beside its cards, or on a page of its own on phones.
@@ -204,7 +206,15 @@ class _PeerCard extends StatelessWidget {
       selected: selected,
       onTap: onTap,
       trailing: connected
-          ? micros == null
+          ? state.canView && peer.allowed.view
+                ? FilledButton.tonal(
+                    onPressed: () => ViewPage.open(context, state, peer),
+                    child: Text(
+                      l10n.viewScreen,
+                      semanticsLabel: l10n.viewScreenOf(peer.name),
+                    ),
+                  )
+                : micros == null
                 ? null
                 : Semantics(
                     label: l10n.roundTripSpoken(formatMillis(micros)),
@@ -285,6 +295,10 @@ class PeerDetails extends StatelessWidget {
           Failure(error),
         ],
         const SizedBox(height: 24),
+        if (connected && state.canView) ...[
+          _viewScreen(context),
+          const SizedBox(height: 8),
+        ],
         if (peer.dialable)
           connected
               ? FilledButton.tonal(
@@ -305,6 +319,24 @@ class PeerDetails extends StatelessWidget {
           child: Text(l10n.forget),
         ),
       ],
+    );
+  }
+
+  Widget _viewScreen(BuildContext context) {
+    final l10n = L10n.of(context);
+    if (peer.allowed.view) {
+      return FilledButton.icon(
+        onPressed: () => ViewPage.open(context, state, peer),
+        icon: const Icon(Icons.desktop_windows_outlined),
+        label: Text(l10n.viewScreen),
+      );
+    }
+    return Text(
+      // Windows is the only system that can share so far.
+      peer.os == DeviceOs.windows || peer.os == DeviceOs.unknown
+          ? l10n.screenAllowHow(peer.name, l10n.viewTitle)
+          : l10n.screenUnsupported(peer.name),
+      style: Theme.of(context).textTheme.bodyMedium,
     );
   }
 

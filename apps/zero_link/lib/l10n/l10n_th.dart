@@ -962,4 +962,119 @@ class L10nTh extends L10n {
 
   @override
   String get keepEditing => 'แก้ไขต่อ';
+
+  @override
+  String get viewScreen => 'ดูหน้าจอ';
+
+  @override
+  String viewScreenOf(String name) {
+    return 'ดูหน้าจอของ $name';
+  }
+
+  @override
+  String screenOf(String name) {
+    return 'หน้าจอของ $name';
+  }
+
+  @override
+  String screenOpening(String name) {
+    return 'กำลังเปิดหน้าจอของ $name…';
+  }
+
+  @override
+  String screenLost(String name) {
+    return 'การเชื่อมต่อกับ $name หลุด';
+  }
+
+  @override
+  String get screenRelinking =>
+      'จะเชื่อมต่อใหม่เองทันทีที่สองเครื่องติดต่อกันได้';
+
+  @override
+  String screenNotAllowed(String name) {
+    return '$name ยังไม่อนุญาตให้เครื่องนี้ดูหน้าจอ';
+  }
+
+  @override
+  String screenAllowHow(String name, String setting) {
+    return 'ถ้าต้องการดูหน้าจอจากเครื่องนี้ ให้เปิด Zero-Link บน $name เลือกเครื่องนี้ แล้วเปิด “$setting”';
+  }
+
+  @override
+  String screenBusy(String name) {
+    return 'มีอีกเครื่องกำลังดู $name อยู่';
+  }
+
+  @override
+  String get screenBusyHow =>
+      'ดูได้ครั้งละหนึ่งเครื่อง ปิดหน้าจอบนเครื่องนั้นก่อน แล้วลองอีกครั้ง';
+
+  @override
+  String screenUnsupported(String name) {
+    return '$name ยังแสดงหน้าจอให้เครื่องอื่นดูไม่ได้';
+  }
+
+  @override
+  String screenStopped(String name) {
+    return '$name หยุดแสดงหน้าจอแล้ว';
+  }
+
+  @override
+  String screenFailed(String name) {
+    return 'แสดงหน้าจอของ $name ไม่ได้';
+  }
+
+  @override
+  String inputBlocked(String name) {
+    return 'ตอนนี้ $name ไม่รับการแตะและการพิมพ์สำหรับสิ่งที่อยู่ด้านหน้า มักเกิดกับหน้าจอล็อก และโปรแกรมที่เปิดด้วยสิทธิ์ผู้ดูแลระบบ';
+  }
+
+  @override
+  String get viewOnly => 'ดูได้อย่างเดียว';
+
+  @override
+  String viewOnlyHow(String name, String setting) {
+    return 'ถ้าต้องการใช้เมาส์และคีย์บอร์ดจากเครื่องนี้ ให้เปิด Zero-Link บน $name เลือกเครื่องนี้ แล้วเปิด “$setting”';
+  }
+
+  @override
+  String get keyboard => 'คีย์บอร์ด';
+
+  @override
+  String get useTouch => 'แตะสิ่งที่ต้องการโดยตรง';
+
+  @override
+  String get useTouchpad => 'ใช้เป็นทัชแพด';
+
+  @override
+  String get chooseDisplay => 'เลือกจอ';
+
+  @override
+  String get showSpeed => 'แสดงความเร็ว';
+
+  @override
+  String statsLine(
+    String fps,
+    String megabits,
+    String network,
+    String decoding,
+  ) {
+    return '$fps ภาพ/วินาที · $megabits Mbit/s · เครือข่าย $network ms · ถอดรหัส $decoding ms';
+  }
+
+  @override
+  String get screenGesturesTouchpad =>
+      'เลื่อนนิ้ว: ขยับตัวชี้\nแตะ: คลิก\nแตะสองนิ้ว: คลิกขวา\nกดค้างแล้วเลื่อน: ลาก\nเลื่อนสองนิ้ว: เลื่อนหน้า\nบีบหรือกางนิ้ว: ซูม';
+
+  @override
+  String get screenGesturesTouch =>
+      'แตะ: คลิกตรงนั้น\nแตะสองนิ้ว: คลิกขวา\nกดค้างแล้วเลื่อน: ลาก\nเลื่อนนิ้ว: เลื่อนภาพที่ซูมอยู่\nเลื่อนสองนิ้ว: เลื่อนหน้า\nบีบหรือกางนิ้ว: ซูม';
+
+  @override
+  String get screenGesturesView =>
+      'บีบหรือกางนิ้ว: ซูม\nเลื่อนนิ้ว: เลื่อนภาพที่ซูมอยู่';
+
+  @override
+  String get screenGesturesKeys =>
+      'แตะ Ctrl, Alt หรือ Shift หนึ่งครั้ง: กดไว้สำหรับปุ่มถัดไป\nแตะสองครั้ง: กดค้างไว้จนกว่าจะแตะอีกครั้ง\nแตะ Win สองครั้ง: เปิดเมนู Start';
 }

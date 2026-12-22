@@ -1000,6 +1000,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.4"
+  zl_video:
+    dependency: "direct main"
+    description:
+      path: "packages/zl_video"
+      relative: true
+    source: path
+    version: "0.0.1"
   zmodem:
     dependency: transitive
     description:
@@ -1010,4 +1017,4 @@ packages:
     version: "0.0.6"
 sdks:
   dart: ">=3.14.4 <4.0.0"
-  flutter: ">=3.47.0"
+  flutter: ">=3.50.0"

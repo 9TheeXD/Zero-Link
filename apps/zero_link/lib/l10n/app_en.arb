@@ -503,5 +503,137 @@
   "sshWrongSettings": "These settings do not work together. Edit the host and check them.",
   "discardTitle": "Discard your changes?",
   "discard": "Discard",
-  "keepEditing": "Keep editing"
+  "keepEditing": "Keep editing",
+  "viewScreen": "View screen",
+  "viewScreenOf": "View the screen of {name}",
+  "@viewScreenOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "screenOf": "Screen of {name}",
+  "@screenOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "screenOpening": "Opening the screen of {name}…",
+  "@screenOpening": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "screenLost": "The link to {name} is gone",
+  "@screenLost": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "screenRelinking": "It reconnects by itself as soon as both devices reach each other.",
+  "screenNotAllowed": "{name} does not let this device see its screen",
+  "@screenNotAllowed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "screenAllowHow": "To see its screen here, open Zero-Link on {name}, choose this device and turn on “{setting}”.",
+  "@screenAllowHow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "screenBusy": "Another device is viewing {name}",
+  "@screenBusy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "screenBusyHow": "Only one device can see it at a time. Close it on that device, then try again.",
+  "screenUnsupported": "{name} cannot show its screen to other devices yet.",
+  "@screenUnsupported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "screenStopped": "{name} stopped showing its screen",
+  "@screenStopped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "screenFailed": "The screen of {name} could not be shown",
+  "@screenFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inputBlocked": "{name} does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator.",
+  "@inputBlocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "viewOnly": "View only",
+  "viewOnlyHow": "To use mouse and keyboard from here, open Zero-Link on {name}, choose this device and turn on “{setting}”.",
+  "@viewOnlyHow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "keyboard": "Keyboard",
+  "useTouch": "Tap things directly",
+  "useTouchpad": "Use as a touchpad",
+  "chooseDisplay": "Choose a display",
+  "showSpeed": "Show speed",
+  "statsLine": "{fps} pictures/s · {megabits} Mbit/s · network {network} ms · decoding {decoding} ms",
+  "@statsLine": {
+    "placeholders": {
+      "fps": {
+        "type": "String"
+      },
+      "megabits": {
+        "type": "String"
+      },
+      "network": {
+        "type": "String"
+      },
+      "decoding": {
+        "type": "String"
+      }
+    }
+  },
+  "screenGesturesTouchpad": "Slide: move the pointer\nTap: click\nTap with two fingers: right click\nHold, then slide: drag\nSlide with two fingers: scroll\nPinch: zoom",
+  "screenGesturesTouch": "Tap: click there\nTap with two fingers: right click\nHold, then slide: drag\nSlide: move the zoomed picture\nSlide with two fingers: scroll\nPinch: zoom",
+  "screenGesturesView": "Pinch: zoom\nSlide: move the zoomed picture",
+  "screenGesturesKeys": "Tap Ctrl, Alt or Shift once: hold it for the next key\nTap it twice: hold it until you tap it again\nTap Win twice: open the Start menu"
 }

@@ -199,6 +199,13 @@ void main() {
       terminal.textInput('b');
       await tester.tap(find.text('Esc'));
       expect(session.typed, '\x01\x04\x1bb\x1b');
+
+      session.said.clear();
+      await tester.pump();
+      await tester.tap(find.text('Ctrl'));
+      terminal.textInput('แ');
+      terminal.textInput('แ');
+      expect(session.typed, '\x03แ', reason: 'a Thai Ctrl+C');
     });
 
     testWidgets('several pasted lines ask first', (tester) async {

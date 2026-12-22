@@ -13,6 +13,7 @@ import 'package:zero_link/app_state.dart';
 import 'package:zero_link/firewall.dart';
 import 'package:zero_link/main.dart';
 import 'package:zero_link/src/rust/api/link.dart';
+import 'package:zero_link/src/rust/api/screen.dart';
 import 'package:zero_link/src/rust/frb_generated.dart';
 import 'package:zero_link/ssh/ssh.dart';
 
@@ -55,6 +56,10 @@ class FakeRust extends RustLibApi {
   late int codes, port;
   late bool locked;
 
+  /// Of the view opened last, and what was sent to its other device.
+  late StreamController<ViewEvent> view;
+  final inputs = <ViewInput>[];
+
   /// Holds connect() open until completed.
   Completer<void>? connectGate;
 
@@ -62,6 +67,7 @@ class FakeRust extends RustLibApi {
     events = StreamController();
     paired = [];
     calls = [];
+    inputs.clear();
     failStart = failConnect = failSave = locked = false;
     pairError = null;
     codes = 0;
@@ -170,6 +176,37 @@ class FakeRust extends RustLibApi {
     calls.add('forget ${fingerprint[0]}');
     paired.removeWhere((p) => p.fingerprint == fingerprint);
   }
+
+  @override
+  Stream<ViewEvent> crateApiScreenOpenView({
+    required int textureId,
+    required String fingerprint,
+  }) {
+    calls.add('openView ${fingerprint[0]}');
+    view = StreamController();
+    return view.stream;
+  }
+
+  @override
+  void crateApiScreenCloseView({required int textureId}) =>
+      calls.add('closeView');
+
+  @override
+  void crateApiScreenListDisplays({required int textureId}) =>
+      calls.add('listDisplays');
+
+  @override
+  void crateApiScreenShowDisplay({
+    required int textureId,
+    required String display,
+    required ViewSettings settings,
+  }) => calls.add('showDisplay $display');
+
+  @override
+  void crateApiScreenSendInput({
+    required int textureId,
+    required ViewInput input,
+  }) => inputs.add(input);
 }
 
 class FakeBonsoir extends BonsoirPlatformInterface {
@@ -490,6 +527,11 @@ void useFakes() {
           const MethodChannel('plugins.flutter.io/path_provider'),
           (_) async => dataDir.path,
         );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('zl_video'),
+          (call) async => call.method == 'create' ? 1 : null,
+        );
   });
   tearDown(() => dataDir.deleteSync(recursive: true));
 }
@@ -507,6 +549,7 @@ Future<AppState> pumpApp(
     isMobile: size != desktop,
     firewall: firewall,
     permissions: Permission.values.toSet(),
+    canView: size != desktop,
     now: tester.binding.clock.now,
   );
   addTearDown(state.dispose);

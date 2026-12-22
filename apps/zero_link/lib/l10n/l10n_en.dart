@@ -973,4 +973,119 @@ class L10nEn extends L10n {
 
   @override
   String get keepEditing => 'Keep editing';
+
+  @override
+  String get viewScreen => 'View screen';
+
+  @override
+  String viewScreenOf(String name) {
+    return 'View the screen of $name';
+  }
+
+  @override
+  String screenOf(String name) {
+    return 'Screen of $name';
+  }
+
+  @override
+  String screenOpening(String name) {
+    return 'Opening the screen of $name…';
+  }
+
+  @override
+  String screenLost(String name) {
+    return 'The link to $name is gone';
+  }
+
+  @override
+  String get screenRelinking =>
+      'It reconnects by itself as soon as both devices reach each other.';
+
+  @override
+  String screenNotAllowed(String name) {
+    return '$name does not let this device see its screen';
+  }
+
+  @override
+  String screenAllowHow(String name, String setting) {
+    return 'To see its screen here, open Zero-Link on $name, choose this device and turn on “$setting”.';
+  }
+
+  @override
+  String screenBusy(String name) {
+    return 'Another device is viewing $name';
+  }
+
+  @override
+  String get screenBusyHow =>
+      'Only one device can see it at a time. Close it on that device, then try again.';
+
+  @override
+  String screenUnsupported(String name) {
+    return '$name cannot show its screen to other devices yet.';
+  }
+
+  @override
+  String screenStopped(String name) {
+    return '$name stopped showing its screen';
+  }
+
+  @override
+  String screenFailed(String name) {
+    return 'The screen of $name could not be shown';
+  }
+
+  @override
+  String inputBlocked(String name) {
+    return '$name does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator.';
+  }
+
+  @override
+  String get viewOnly => 'View only';
+
+  @override
+  String viewOnlyHow(String name, String setting) {
+    return 'To use mouse and keyboard from here, open Zero-Link on $name, choose this device and turn on “$setting”.';
+  }
+
+  @override
+  String get keyboard => 'Keyboard';
+
+  @override
+  String get useTouch => 'Tap things directly';
+
+  @override
+  String get useTouchpad => 'Use as a touchpad';
+
+  @override
+  String get chooseDisplay => 'Choose a display';
+
+  @override
+  String get showSpeed => 'Show speed';
+
+  @override
+  String statsLine(
+    String fps,
+    String megabits,
+    String network,
+    String decoding,
+  ) {
+    return '$fps pictures/s · $megabits Mbit/s · network $network ms · decoding $decoding ms';
+  }
+
+  @override
+  String get screenGesturesTouchpad =>
+      'Slide: move the pointer\nTap: click\nTap with two fingers: right click\nHold, then slide: drag\nSlide with two fingers: scroll\nPinch: zoom';
+
+  @override
+  String get screenGesturesTouch =>
+      'Tap: click there\nTap with two fingers: right click\nHold, then slide: drag\nSlide: move the zoomed picture\nSlide with two fingers: scroll\nPinch: zoom';
+
+  @override
+  String get screenGesturesView =>
+      'Pinch: zoom\nSlide: move the zoomed picture';
+
+  @override
+  String get screenGesturesKeys =>
+      'Tap Ctrl, Alt or Shift once: hold it for the next key\nTap it twice: hold it until you tap it again\nTap Win twice: open the Start menu';
 }

@@ -1,0 +1,511 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zero_link/app_state.dart';
+import 'package:zero_link/screen/touch_area.dart';
+import 'package:zero_link/src/rust/api/link.dart';
+import 'package:zero_link/src/rust/api/screen.dart';
+
+import 'fakes.dart';
+
+const mayView = Grants(
+  view: true,
+  control: false,
+  terminal: false,
+  files: false,
+  forward: false,
+);
+const mayBoth = Grants(
+  view: true,
+  control: true,
+  terminal: false,
+  files: false,
+  forward: false,
+);
+
+const one = ViewDisplay(
+  id: 'one',
+  name: 'DELL',
+  width: 1920,
+  height: 1080,
+  primary: true,
+);
+const two = ViewDisplay(
+  id: 'two',
+  name: 'LG',
+  width: 2560,
+  height: 1440,
+  primary: false,
+);
+
+ViewInput key(int usage, bool down) => ViewInput.key(usage: usage, down: down);
+ViewInput left(bool down) =>
+    ViewInput.button(button: MouseButton.left, down: down);
+
+PeerInfo desk(Grants allowed, {bool connected = true}) => peer(
+  fpA,
+  'desk',
+  connected: connected,
+  allowed: allowed,
+  os: DeviceOs.windows,
+);
+
+/// The page with a picture on it.
+Future<AppState> openScreen(
+  WidgetTester tester, {
+  Grants allowed = mayBoth,
+  Size size = phone,
+  List<ViewDisplay> displays = const [one],
+}) async {
+  rust.paired = [desk(allowed)];
+  final state = await pumpApp(tester, size);
+  await tester.ensureVisible(find.text('View screen'));
+  await tester.tap(find.text('View screen'));
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+  await showPicture(tester, displays: displays);
+  return state;
+}
+
+Future<void> showPicture(
+  WidgetTester tester, {
+  List<ViewDisplay> displays = const [one],
+}) async {
+  rust.view
+    ..add(ViewEvent.displays(displays: displays))
+    ..add(const ViewEvent.resized(width: 1920, height: 1080));
+  await settle(tester);
+}
+
+Future<void> end(WidgetTester tester, ViewEnd reason) async {
+  rust.view.add(ViewEvent.ended(reason: reason, detail: ''));
+  await settle(tester);
+}
+
+/// Decoding an image takes several turns of the real clock.
+Future<void> decoded(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
+  }
+}
+
+/// Leaves the page, so that no timer outlives the test.
+Future<void> leave(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Back'));
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
+
+void main() {
+  useFakes();
+
+  testWidgets('a card offers the screen only when it is allowed', (
+    tester,
+  ) async {
+    rust.paired = [
+      desk(noGrants),
+      peer(fpB, 'tab', connected: true, os: DeviceOs.android),
+    ];
+    await pumpApp(tester, phone);
+    expect(find.text('View screen'), findsNothing);
+    await tester.tap(find.text('desk'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('turn on “See this screen”'), findsOneWidget);
+    expect(find.text('View screen'), findsNothing);
+    rust.events.add(LinkEvent.changed(peer: desk(mayView)));
+    await settle(tester);
+    expect(find.text('View screen'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('View screen'), findsOneWidget);
+
+    await tester.tap(find.text('tab'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('cannot show its screen'), findsOneWidget);
+  });
+
+  testWidgets('a refused view opens once it is allowed', (tester) async {
+    await openScreen(tester);
+    await end(tester, ViewEnd.notAllowed);
+    // The other device told this first, as it does.
+    rust.events.add(LinkEvent.changed(peer: desk(noGrants)));
+    await settle(tester);
+    rust.calls.clear();
+    expect(rust.calls, isEmpty);
+    expect(find.textContaining('does not let this device'), findsOneWidget);
+    rust.events.add(LinkEvent.changed(peer: desk(mayView)));
+    await settle(tester);
+    expect(rust.calls, ['openView a']);
+    await showPicture(tester);
+    expect(find.textContaining('does not let this device'), findsNothing);
+    expect(find.byTooltip('Keyboard'), findsNothing);
+    expect(find.byTooltip('View only'), findsOneWidget);
+    await tester.tap(find.byType(TouchArea));
+    expect(rust.inputs, isEmpty);
+    await leave(tester);
+  });
+
+  for (final language in ['en', 'th']) {
+    testWidgets('every end is explained in $language', (tester) async {
+      final state = await openScreen(tester);
+      state.setLanguage(language);
+      await tester.pumpAndSettle();
+      final titles = <String>{};
+      final reasons = [...ViewEnd.values]..remove(ViewEnd.unsupported);
+      for (final reason in [...reasons, ViewEnd.unsupported]) {
+        await end(tester, reason);
+        final page = find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.liveRegion == true,
+          ),
+          matching: find.byType(Text),
+        );
+        titles.add(tester.widget<Text>(page.first).data!);
+        if (reason == ViewEnd.linkLost) {
+          await tester.pump(const Duration(seconds: 1));
+        } else if (reason == ViewEnd.unsupported) {
+          expect(find.byType(FilledButton), findsNothing);
+          break;
+        } else {
+          await tester.tap(find.byType(FilledButton));
+        }
+        await settle(tester);
+        await showPicture(tester);
+      }
+      expect(titles, hasLength(6));
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('fingers on a touchpad', (tester) async {
+    await openScreen(tester);
+    final pad = tester.getCenter(find.byType(TouchArea));
+    await tester.tapAt(pad);
+    expect(rust.inputs, [left(true), left(false)]);
+    rust.inputs.clear();
+
+    // 390 px show 1920, so the pointer goes as far as the finger does.
+    final finger = await tester.startGesture(pad);
+    await finger.moveBy(const Offset(11, 0));
+    await finger.moveBy(const Offset(39, 0));
+    await finger.up();
+    final moved = rust.inputs.single as ViewInput_Move;
+    expect(moved.dx, closeTo(192, 0.01));
+    expect(moved.dy, 0);
+    rust.inputs.clear();
+
+    final a = await tester.startGesture(pad);
+    final b = await tester.startGesture(pad + const Offset(60, 0));
+    await a.up();
+    await b.up();
+    expect(rust.inputs, const [
+      ViewInput.button(button: MouseButton.right, down: true),
+      ViewInput.button(button: MouseButton.right, down: false),
+    ]);
+    rust.inputs.clear();
+
+    final drag = await tester.startGesture(pad);
+    await tester.pump(const Duration(milliseconds: 450));
+    await drag.moveBy(const Offset(39, 0));
+    await drag.cancel();
+    expect(rust.inputs, [left(true), isA<ViewInput_Move>(), left(false)]);
+    rust.inputs.clear();
+
+    final c = await tester.startGesture(pad);
+    final d = await tester.startGesture(pad + const Offset(60, 0));
+    for (var i = 0; i < 2; i++) {
+      await c.moveBy(const Offset(0, -40));
+      await d.moveBy(const Offset(0, -40));
+    }
+    await c.up();
+    await d.up();
+    expect(rust.inputs, everyElement(isA<ViewInput_Scroll>()));
+    final down = rust.inputs.cast<ViewInput_Scroll>().map((s) => s.dy);
+    expect(down.reduce((a, b) => a + b), closeTo(1.5, 0.01));
+    await leave(tester);
+  });
+
+  test('the place under the fingers stays there while zooming', () {
+    final view = Framing()
+      ..area = const Size(390, 700)
+      ..display = const Size(1920, 1080);
+    expect(view.rect.center, const Offset(195, 350));
+    const focal = Offset(100, 330);
+    final under = view.toDisplay(focal);
+    view.zoomTo(4, focal);
+    expect((view.toDisplay(focal) - under).distance, lessThan(0.001));
+    expect((view.toArea(under) - focal).distance, lessThan(0.001));
+    view.move(const Offset(5000, 0));
+    expect(view.rect.left, 0);
+    view.zoomTo(0.1, focal);
+    expect(view.zoom, 1);
+    expect(view.rect.center, const Offset(195, 350));
+    view.zoomTo(8, focal);
+    view.reveal(const Offset(1919, 1079));
+    final corner = view.toArea(const Offset(1919, 1079));
+    expect((Offset.zero & view.area).contains(corner), isTrue);
+  });
+
+  testWidgets('direct touch hits what is under it, also zoomed in', (
+    tester,
+  ) async {
+    await openScreen(tester);
+    await tester.tap(find.byTooltip('Tap things directly'));
+    await tester.pump();
+    final area = tester.getRect(find.byType(TouchArea));
+    ViewInput_MoveTo tapped() {
+      expect(rust.inputs, [isA<ViewInput_MoveTo>(), left(true), left(false)]);
+      final at = rust.inputs.first as ViewInput_MoveTo;
+      rust.inputs.clear();
+      return at;
+    }
+
+    await tester.tapAt(area.center);
+    final middle = tapped();
+    expect(middle.display, 'one');
+    expect(middle.x, closeTo(32768, 2));
+    expect(middle.y, closeTo(32768, 2));
+    // Outside the picture there is nothing to click.
+    await tester.tapAt(area.topCenter + const Offset(0, 5));
+    expect(rust.inputs, isEmpty);
+
+    final a = await tester.startGesture(area.center - const Offset(30, 0));
+    final b = await tester.startGesture(area.center + const Offset(30, 0));
+    for (var i = 0; i < 3; i++) {
+      await a.moveBy(const Offset(-15, 0));
+      await b.moveBy(const Offset(15, 0));
+    }
+    await a.up();
+    await b.up();
+    await tester.pump();
+    expect(rust.inputs, isEmpty);
+    final picture = tester.getRect(find.byType(Texture));
+    expect(picture.width, greaterThan(500));
+    await tester.tapAt(area.center + const Offset(100, 0));
+    final right = tapped();
+    final from = area.center.dx + 100 - picture.left;
+    expect(right.x, closeTo(from / picture.width * 65535, 2));
+    await leave(tester);
+  });
+
+  testWidgets('modifiers hold for one key, or until let go', (tester) async {
+    await openScreen(tester, size: const Size(834, 1112));
+    await tester.tap(find.byTooltip('Keyboard'));
+    await tester.pump();
+    Future<void> tap(String label) async {
+      await tester.tap(find.text(label));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    await tap('Ctrl');
+    expect(rust.inputs, isEmpty);
+    tester.testTextInput.enterText('\u200b\u200bc');
+    await tester.pump();
+    final copy = [key(0xe0, true), key(6, true), key(6, false)];
+    expect(rust.inputs, [...copy, key(0xe0, false)]);
+    rust.inputs.clear();
+
+    await tap('Ctrl');
+    tester.testTextInput.enterText('\u200b\u200bแ');
+    await tester.pump();
+    expect(rust.inputs, [...copy, key(0xe0, false)], reason: 'a Thai C');
+    rust.inputs.clear();
+
+    await tap('Alt');
+    await tap('Alt');
+    await tap('Tab');
+    await tap('Tab');
+    final tab = [key(0x2b, true), key(0x2b, false)];
+    expect(rust.inputs, [key(0xe2, true), ...tab, ...tab]);
+    rust.inputs.clear();
+    await tap('Alt');
+    expect(rust.inputs, [key(0xe2, false)]);
+    rust.inputs.clear();
+
+    await tap('Win');
+    await tap('Win');
+    await tap('Esc');
+    final esc = [key(0x29, true), key(0x29, false)];
+    expect(rust.inputs, [
+      key(0xe3, true),
+      key(0xe3, false),
+      ...esc,
+    ], reason: 'Win alone, and nothing held for Esc');
+    rust.inputs.clear();
+
+    await tap('Shift');
+    await tap('Shift');
+    await leave(tester);
+    expect(rust.inputs, [key(0xe1, true), const ViewInput.releaseAll()]);
+    expect(rust.calls.last, 'closeView');
+  });
+
+  testWidgets('only finished text is typed', (tester) async {
+    await openScreen(tester);
+    await tester.tap(find.byTooltip('Keyboard'));
+    await tester.pump();
+    void ime(String text, {TextRange composing = TextRange.empty}) =>
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: text.length),
+            composing: composing,
+          ),
+        );
+    ime('\u200b\u200bสวัส', composing: const TextRange(start: 2, end: 6));
+    await tester.pump();
+    expect(rust.inputs, isEmpty);
+    ime('\u200b\u200bสวัสดี');
+    await tester.pump();
+    ime('\u200b\u200b👍🏽');
+    await tester.pump();
+    ime('\u200b\u200bok\n');
+    await tester.pump();
+    ime('\u200b');
+    await tester.pump();
+    ime('\u200b');
+    await tester.pump();
+    final back = [key(0x2a, true), key(0x2a, false)];
+    expect(rust.inputs, [
+      const ViewInput.text(text: 'สวัสดี'),
+      const ViewInput.text(text: '👍🏽'),
+      const ViewInput.text(text: 'ok'),
+      key(0x28, true),
+      key(0x28, false),
+      ...back,
+      ...back,
+    ]);
+    rust.inputs.clear();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+    expect(rust.inputs, [key(0x14, true), key(0x14, false)]);
+    await leave(tester);
+  });
+
+  testWidgets('a lost link comes back by itself', (tester) async {
+    await openScreen(tester);
+    await tester.tap(find.byTooltip('Keyboard'));
+    await tester.pump();
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Ctrl'));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    rust.calls.clear();
+    rust.failConnect = true;
+    rust.events.add(LinkEvent.disconnected(fingerprint: fpA));
+    await end(tester, ViewEnd.linkLost);
+    expect(find.text('The link to desk is gone'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    await settle(tester);
+    expect(rust.calls, ['connect a ']);
+    expect(find.textContaining('reconnects by itself'), findsOneWidget);
+    rust.failConnect = false;
+    rust.paired = [desk(mayBoth)];
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    expect(rust.calls, ['connect a ', 'connect a ', 'openView a']);
+    await showPicture(tester);
+    expect(find.text('The link to desk is gone'), findsNothing);
+    rust.inputs.clear();
+    await tester.tap(find.text('Esc'));
+    expect(rust.inputs, [
+      key(0x29, true),
+      key(0x29, false),
+    ], reason: 'the lock on Ctrl went with the link');
+    await leave(tester);
+  });
+
+  testWidgets('nothing runs in the background', (tester) async {
+    await openScreen(tester);
+    rust.calls.clear();
+    hideAndShow(
+      tester,
+      whileHidden: () {
+        expect(rust.inputs, [const ViewInput.releaseAll()]);
+        expect(rust.calls, contains('closeView'));
+        expect(rust.calls, isNot(contains('openView a')));
+      },
+    );
+    await settle(tester);
+    expect(rust.calls, contains('openView a'));
+    await leave(tester);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('displays, speed and blocked input', (tester) async {
+    await openScreen(tester, displays: [one, two]);
+    expect(rust.calls.last, 'showDisplay one');
+    await tester.tap(find.byTooltip('Choose a display'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('LG'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(rust.calls.last, 'showDisplay two');
+
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show speed'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    rust.events.add(LinkEvent.rtt(fingerprint: fpA, micros: 4000));
+    rust.view.add(
+      const ViewEvent.stats(
+        fps: 59.7,
+        bitsPerSecond: 12400000,
+        transferMicros: 3000,
+        decodeMicros: 6000,
+      ),
+    );
+    await settle(tester);
+    expect(find.textContaining('60 pictures/s · 12.4 Mbit/s'), findsOneWidget);
+
+    rust.view.add(const ViewEvent.inputBlocked());
+    await settle(tester);
+    expect(find.textContaining('run as administrator'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    expect(find.textContaining('run as administrator'), findsNothing);
+    rust.view.add(
+      ViewEvent.cursor(
+        x: 5,
+        y: 5,
+        visible: true,
+        image: CursorImage(
+          width: 1,
+          height: 1,
+          hotspotX: 0,
+          hotspotY: 0,
+          rgba: Uint8List(4),
+        ),
+      ),
+    );
+    await decoded(tester);
+    final cursor = find.descendant(
+      of: find.byType(TouchArea),
+      matching: find.byType(CustomPaint),
+    );
+    expect(cursor.last, paints..something((method, _) => method == #drawImage));
+    await leave(tester);
+  });
+
+  for (final size in const [Size(360, 740), Size(740, 360), Size(834, 1112)]) {
+    testWidgets('fits $size in Thai with doubled text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final state = await openScreen(tester, size: size, displays: [one, two]);
+      state.setLanguage('th');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('คีย์บอร์ด'));
+      await tester.pump();
+      rust.view.add(const ViewEvent.inputBlocked());
+      await settle(tester);
+      for (final button in tester.widgetList(find.byType(IconButton))) {
+        expect(
+          tester.getSize(find.byWidget(button)).shortestSide,
+          greaterThanOrEqualTo(48),
+        );
+      }
+      await end(tester, ViewEnd.notAllowed);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+}
