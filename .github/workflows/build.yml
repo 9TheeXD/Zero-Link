@@ -49,6 +49,8 @@ jobs:
         run: |
           sudo modprobe uinput
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=sudo cargo test -p core-input --lib --locked -- --ignored uinput
+      - run: flutter test
+        working-directory: ${{ env.APP }}/packages/zl_video
       - run: flutter pub get --enforce-lockfile && flutter analyze && flutter test
         working-directory: ${{ env.APP }}
 

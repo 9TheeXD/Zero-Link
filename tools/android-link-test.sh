@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boots an emulator and links the real app code to `peer host` on this machine.
+# Boots an emulator, links the real app code to `peer host` on this machine and plays video.
 set -euo pipefail
 sdk=$ANDROID_HOME/cmdline-tools/latest/bin
 # avdmanager and the emulator otherwise disagree on where devices live.
@@ -33,3 +33,4 @@ link_test() {
 # adb sometimes drops a fresh emulator once. The code works once, so this can't hide a failed link.
 link_test || link_test || { cat host.log; "$adb" logcat -d -s flutter -t 200; exit 1; }
 cat host.log
+apps/zero_link/packages/zl_video/tool/emulator_test.sh

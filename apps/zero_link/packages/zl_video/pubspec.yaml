@@ -1,0 +1,26 @@
+name: zl_video
+description: "The texture a Zero-Link video decoder draws to."
+version: 0.0.1
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.4
+  flutter: '>=3.50.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: io.github.theexd.zl_video
+        pluginClass: ZlVideoPlugin

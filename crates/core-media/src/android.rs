@@ -14,8 +14,10 @@ use std::time::{Duration, Instant};
 
 const INPUT_PATIENCE: Duration = Duration::from_millis(500);
 
-/// Unknown keys are ignored, so every vendor's can always be there.
-const LOW_LATENCY: [(&CStr, i32); 10] = [
+type Keys = &'static [(&'static CStr, i32)];
+
+/// Vendors ignore each other's keys, but a decoder without the first one refuses it.
+const LOW_LATENCY: Keys = &[
     (c"low-latency", 1),
     // Real time, and as fast as it can rather than just in time for the next frame.
     (c"priority", 0),
@@ -39,6 +41,15 @@ const LOW_LATENCY: [(&CStr, i32); 10] = [
         -1,
     ),
 ];
+
+/// What to try after a decoder failed with these.
+fn fewer(keys: Keys) -> Option<Keys> {
+    match keys.len() {
+        0 => None,
+        all if all == LOW_LATENCY.len() => Some(&LOW_LATENCY[1..]),
+        _ => Some(&[]),
+    }
+}
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -127,7 +138,7 @@ impl Decoder {
         let state = Arc::new(Mutex::new(State {
             window: texture.window.clone(),
             running: None,
-            plain: false,
+            keys: LOW_LATENCY,
             events,
         }));
         texture.decoder = Arc::downgrade(&state);
@@ -142,8 +153,7 @@ impl Decoder {
 struct State {
     window: Option<Window>,
     running: Option<Running>,
-    /// Some decoders fail with the low latency keys.
-    plain: bool,
+    keys: Keys,
     events: DecoderEvents,
 }
 
@@ -168,15 +178,16 @@ impl State {
             {
                 // First, because a window takes one decoder at a time.
                 self.running = None;
-                let start = |plain| Running::start(window, size, keyframe, plain, &self.events);
-                let running = match start(self.plain) {
-                    Err(_) if !self.plain => {
-                        self.plain = true;
-                        start(true)
+                let running = loop {
+                    match (
+                        Running::start(window, size, keyframe, self.keys, &self.events),
+                        fewer(self.keys),
+                    ) {
+                        (Err(_), Some(keys)) => self.keys = keys,
+                        (started, _) => break started?,
                     }
-                    started => started,
                 };
-                self.running = Some(running?);
+                self.running = Some(running);
             }
             let Some(running) = &self.running else {
                 return Ok(());
@@ -187,10 +198,10 @@ impl State {
             };
             // The system takes decoders away, so one that worked gets replaced.
             if !running.progress.shown.load(Relaxed) {
-                if self.plain {
+                let Some(keys) = fewer(self.keys) else {
                     return Err(error);
-                }
-                self.plain = true;
+                };
+                self.keys = keys;
             }
             self.running = None;
             if keyframe.is_none() {
@@ -244,7 +255,7 @@ impl Running {
         window: &Window,
         size: (u16, u16),
         keyframe: &sps::Keyframe,
-        plain: bool,
+        keys: Keys,
         events: &DecoderEvents,
     ) -> Result<Self> {
         // The coded size, as the rewritten SPS has no cropping.
@@ -264,10 +275,8 @@ impl Running {
             for (key, set) in [(c"csd-0", &keyframe.sps), (c"csd-1", &keyframe.pps)] {
                 ffi::AMediaFormat_setBuffer(format, key.as_ptr(), set.as_ptr().cast(), set.len());
             }
-            if !plain {
-                for (key, value) in LOW_LATENCY {
-                    set(key, value);
-                }
+            for &(key, value) in keys {
+                set(key, value);
             }
             let window = window.0.as_ptr();
             let configured =
