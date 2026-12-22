@@ -1,0 +1,292 @@
+//! SendInput. Coordinates are physical pixels: each call that uses them makes its thread per-monitor
+//! DPI aware (v2, Windows 10 1703), so the process needs no particular awareness.
+use crate::{
+    Button,
+    inject::Press,
+    keys::{self, Key, Stroke},
+};
+use anyhow::{Context, Result, ensure};
+use windows::{
+    Win32::{
+        Foundation::{E_ACCESSDENIED, HWND, POINT},
+        Graphics::Gdi::{DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDisplaySettingsW},
+        Security::{
+            GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation,
+            TOKEN_MANDATORY_LABEL, TOKEN_QUERY, TokenIntegrityLevel,
+        },
+        System::Threading::{
+            GetCurrentProcessId, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+        },
+        UI::{
+            HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext},
+            Input::KeyboardAndMouse::*,
+            WindowsAndMessaging::{
+                CURSORINFO, GetCursorInfo, GetCursorPos, GetForegroundWindow, GetSystemMetrics,
+                GetWindowThreadProcessId, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_SWAPBUTTON,
+                SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, WindowFromPoint,
+            },
+        },
+    },
+    core::{HSTRING, Owned},
+};
+
+/// Find it with `error.is::<Blocked>()`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Blocked;
+
+impl std::fmt::Display for Blocked {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(
+            "Windows does not let this app control the lock screen, or a window that runs as administrator unless this app does too",
+        )
+    }
+}
+
+impl std::error::Error for Blocked {}
+
+pub struct Os;
+
+impl Os {
+    pub fn new() -> Result<Self> {
+        Ok(Self)
+    }
+
+    pub fn move_by(&mut self, dx: i32, dy: i32) -> Result<()> {
+        // Windows bends relative moves by the user's pointer speed and acceleration, so go to an
+        // absolute place. A hidden cursor means a game that reads the relative ones.
+        physical_pixels();
+        let mut cursor = CURSORINFO {
+            cbSize: size_of::<CURSORINFO>() as u32,
+            ..Default::default()
+        };
+        let known = unsafe { GetCursorInfo(&mut cursor) }.is_ok();
+        if known && cursor.flags.0 != 0 {
+            let at = cursor.ptScreenPos;
+            return move_to_pixel(at.x.saturating_add(dx), at.y.saturating_add(dy));
+        }
+        send(&[mouse(MOUSEEVENTF_MOVE, dx, dy, 0)])
+    }
+
+    pub fn move_to(&mut self, display: &str, x: u16, y: u16) -> Result<()> {
+        physical_pixels();
+        let mut mode = DEVMODEW {
+            dmSize: size_of::<DEVMODEW>() as u16,
+            ..Default::default()
+        };
+        let name = HSTRING::from(display);
+        let found = unsafe { EnumDisplaySettingsW(&name, ENUM_CURRENT_SETTINGS, &mut mode) };
+        ensure!(
+            found.as_bool() && mode.dmPelsWidth > 0,
+            "no display {display:?}"
+        );
+        let corner = unsafe { mode.Anonymous1.Anonymous2.dmPosition };
+        let scale =
+            |at: u16, size: u32| (f64::from(at) / 65535.0 * f64::from(size - 1)).round() as i32;
+        move_to_pixel(
+            corner.x + scale(x, mode.dmPelsWidth),
+            corner.y + scale(y, mode.dmPelsHeight.max(1)),
+        )
+    }
+
+    pub fn scroll(&mut self, dx: i32, dy: i32) -> Result<()> {
+        let mut events = Vec::with_capacity(2);
+        if dy != 0 {
+            events.push(mouse(MOUSEEVENTF_WHEEL, 0, 0, -dy));
+        }
+        if dx != 0 {
+            events.push(mouse(MOUSEEVENTF_HWHEEL, 0, 0, dx));
+        }
+        send(&events)?;
+        reaches(under_cursor())
+    }
+
+    pub fn press(&mut self, press: Press, down: bool) -> Result<()> {
+        match press {
+            Press::Button(button) => {
+                send(&[click(button, down)])?;
+                reaches(under_cursor())
+            }
+            Press::Key(key) => type_keys(&[key_event(key, down)]),
+        }
+    }
+
+    pub fn text(&mut self, text: &str) -> Result<()> {
+        let mut events = Vec::with_capacity(text.len() * 2);
+        for (stroke, down) in keys::strokes(text) {
+            events.push(match stroke {
+                Stroke::Unit(unit) => keyboard(0, unit, KEYEVENTF_UNICODE, down),
+                Stroke::Key(usage) => key_event(keys::find(usage)?, down),
+            });
+        }
+        type_keys(&events)
+    }
+}
+
+fn physical_pixels() {
+    unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+}
+
+fn move_to_pixel(x: i32, y: i32) -> Result<()> {
+    let metric = |index| i64::from(unsafe { GetSystemMetrics(index) });
+    // Windows maps back with `n * size / 65536`, rounding down, so round up here.
+    let scale = |at: i32, start: i64, size: i64| {
+        let size = size.max(1);
+        let at = (i64::from(at) - start).clamp(0, size - 1);
+        ((at * 65536 + size - 1) / size) as i32
+    };
+    send(&[mouse(
+        MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
+        scale(x, metric(SM_XVIRTUALSCREEN), metric(SM_CXVIRTUALSCREEN)),
+        scale(y, metric(SM_YVIRTUALSCREEN), metric(SM_CYVIRTUALSCREEN)),
+        0,
+    )])
+}
+
+fn click(button: Button, down: bool) -> INPUT {
+    // SendInput means the physical buttons, which a left-handed user has swapped.
+    let swapped = unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0;
+    let button = match button {
+        Button::Left if swapped => Button::Right,
+        Button::Right if swapped => Button::Left,
+        other => other,
+    };
+    let (press, release, which) = match button {
+        Button::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, 0),
+        Button::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, 0),
+        Button::Middle => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, 0),
+        // XBUTTON1 and XBUTTON2
+        Button::Back => (MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, 1),
+        Button::Forward => (MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, 2),
+    };
+    mouse(if down { press } else { release }, 0, 0, which)
+}
+
+fn mouse(flags: MOUSE_EVENT_FLAGS, dx: i32, dy: i32, data: i32) -> INPUT {
+    INPUT {
+        r#type: INPUT_MOUSE,
+        Anonymous: INPUT_0 {
+            mi: MOUSEINPUT {
+                dx,
+                dy,
+                mouseData: data as u32,
+                dwFlags: flags,
+                ..Default::default()
+            },
+        },
+    }
+}
+
+fn key_event(key: Key, down: bool) -> INPUT {
+    match key.scan {
+        // Its E1 prefix cannot be sent as a scancode.
+        0xe11d => keyboard(VK_PAUSE.0, 0x45, KEYBD_EVENT_FLAGS(0), down),
+        scan @ 0xe000.. => keyboard(
+            0,
+            scan & 0xff,
+            KEYEVENTF_SCANCODE | KEYEVENTF_EXTENDEDKEY,
+            down,
+        ),
+        scan => keyboard(0, scan, KEYEVENTF_SCANCODE, down),
+    }
+}
+
+fn keyboard(vk: u16, scan: u16, flags: KEYBD_EVENT_FLAGS, down: bool) -> INPUT {
+    let up = if down {
+        KEYBD_EVENT_FLAGS(0)
+    } else {
+        KEYEVENTF_KEYUP
+    };
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(vk),
+                wScan: scan,
+                dwFlags: flags | up,
+                ..Default::default()
+            },
+        },
+    }
+}
+
+fn type_keys(events: &[INPUT]) -> Result<()> {
+    let window = unsafe { GetForegroundWindow() };
+    send(events)?;
+    reaches(window)
+}
+
+fn send(events: &[INPUT]) -> Result<()> {
+    let sent = unsafe { SendInput(events, size_of::<INPUT>() as i32) };
+    ensure!(sent as usize == events.len(), Blocked);
+    Ok(())
+}
+
+fn under_cursor() -> HWND {
+    let mut at = POINT::default();
+    unsafe {
+        let _ = GetCursorPos(&mut at);
+        WindowFromPoint(at)
+    }
+}
+
+/// SendInput reports success even when UIPI swallows the event, so ask who should have got it.
+fn reaches(window: HWND) -> Result<()> {
+    let mut process = 0;
+    unsafe { GetWindowThreadProcessId(window, Some(&mut process)) };
+    let own = unsafe { GetCurrentProcessId() };
+    if process == 0 || process == own {
+        return Ok(());
+    }
+    let theirs = match integrity(process) {
+        Ok(level) => level,
+        // Only a process that may not be looked into denies its token.
+        Err(error) if error.code() == E_ACCESSDENIED => u32::MAX,
+        Err(_) => return Ok(()),
+    };
+    ensure!(
+        theirs <= integrity(own).context("own integrity level")?,
+        Blocked
+    );
+    Ok(())
+}
+
+fn integrity(process: u32) -> windows::core::Result<u32> {
+    // Room for the label and the one-part SID behind it, aligned for its pointer.
+    let mut label = [0u64; 8];
+    let mut len = 0;
+    unsafe {
+        let process = Owned::new(OpenProcess(
+            PROCESS_QUERY_LIMITED_INFORMATION,
+            false,
+            process,
+        )?);
+        let mut token = Default::default();
+        OpenProcessToken(*process, TOKEN_QUERY, &mut token)?;
+        let token = Owned::new(token);
+        GetTokenInformation(
+            *token,
+            TokenIntegrityLevel,
+            Some(label.as_mut_ptr().cast()),
+            size_of_val(&label) as u32,
+            &mut len,
+        )?;
+        let sid = (*label.as_ptr().cast::<TOKEN_MANDATORY_LABEL>()).Label.Sid;
+        let last = u32::from(*GetSidSubAuthorityCount(sid)) - 1;
+        Ok(*GetSidSubAuthority(sid, last))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn integrity_levels() {
+        // Low, medium, high or system.
+        let own = integrity(unsafe { GetCurrentProcessId() }).unwrap();
+        assert!((0x1000..=0x4000).contains(&own), "{own:#x}");
+        assert!(reaches(HWND::default()).is_ok());
+        let error = anyhow::Error::from(Blocked).context("typing");
+        assert!(error.is::<Blocked>());
+    }
+}

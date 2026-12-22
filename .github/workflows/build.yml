@@ -45,6 +45,10 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - name: Virtual keyboard and mouse
+        run: |
+          sudo modprobe uinput
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=sudo cargo test -p core-input --lib --locked -- --ignored uinput
       - run: flutter pub get --enforce-lockfile && flutter analyze && flutter test
         working-directory: ${{ env.APP }}
 
@@ -133,7 +137,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - run: cargo test -p core-net --locked
+      - run: cargo test -p core-net -p core-input --locked -- --nocapture
 
   windows:
     needs: version

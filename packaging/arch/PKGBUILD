@@ -11,13 +11,16 @@ depends=('gtk3' 'glibc' 'libstdc++')
 provides=('zero-link')
 conflicts=('zero-link')
 options=('!strip' '!debug')
-source=("Zero-Link-$pkgver-linux-x64.tar.gz" 'zero-link.desktop')
-sha256sums=('SKIP' 'SKIP')
+source=("Zero-Link-$pkgver-linux-x64.tar.gz" 'zero-link.desktop' '70-zero-link-uinput.rules')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -d "$pkgdir/usr/lib" "$pkgdir/usr/bin"
   cp -r "$srcdir/zero-link" "$pkgdir/usr/lib/zero-link"
   ln -s /usr/lib/zero-link/zero_link "$pkgdir/usr/bin/zero-link"
+  # Lets the person at this PC, and so the app, control it from another device.
+  install -Dm644 70-zero-link-uinput.rules -t "$pkgdir/usr/lib/udev/rules.d"
+  echo uinput | install -Dm644 /dev/stdin "$pkgdir/usr/lib/modules-load.d/zero-link.conf"
   install -Dm644 zero-link.desktop "$pkgdir/usr/share/applications/io.github.theexd.zerolink.desktop"
   install -Dm644 "$srcdir/zero-link/zero-link.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/zero-link.png"
 }
