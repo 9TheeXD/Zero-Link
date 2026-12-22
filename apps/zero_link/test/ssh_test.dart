@@ -19,7 +19,7 @@ void main() {
 
   Future<void> openHosts(WidgetTester tester, Size size) async {
     await pumpApp(tester, size, ssh: ssh);
-    await tester.tap(find.text('Hosts').first);
+    await tester.tap(find.text('Servers').first);
     await tester.pumpAndSettle();
   }
 
@@ -92,7 +92,7 @@ void main() {
   group('host editor', () {
     testWidgets('saves a new host and connects', (tester) async {
       await openHosts(tester, phone);
-      await tester.tap(find.text('New host'));
+      await tester.tap(find.text('New server'));
       await tester.pumpAndSettle();
       final save = find.text('Save and connect');
       await tester.ensureVisible(save);
@@ -138,12 +138,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(ssh.passwords, {edited.name: null});
       expect(ssh.hosts.single.settings.hasPassword, isTrue);
-      expect(find.text('Edit host'), findsNothing);
+      expect(find.text('Edit server'), findsNothing);
     });
 
     testWidgets('asks before typed changes are lost', (tester) async {
       await openHosts(tester, phone);
-      await tester.tap(find.text('New host'));
+      await tester.tap(find.text('New server'));
       await tester.pumpAndSettle();
       await tester.enterText(field('Address'), 'nas.lan');
       await tester.pump();
@@ -162,7 +162,7 @@ void main() {
 
     testWidgets('asks before another section replaces it', (tester) async {
       await openHosts(tester, desktop);
-      await tester.tap(find.text('New host'));
+      await tester.tap(find.text('New server'));
       await tester.pumpAndSettle();
       await tester.enterText(field('Address'), 'nas.lan');
       await tester.tap(find.text('Settings'));
@@ -180,7 +180,7 @@ void main() {
     testWidgets('a failed save keeps the form', (tester) async {
       ssh.failSave = true;
       await openHosts(tester, desktop);
-      await tester.tap(find.text('New host'));
+      await tester.tap(find.text('New server'));
       await tester.pumpAndSettle();
       await tester.enterText(field('Address'), 'nas.lan');
       final save = find.widgetWithText(FilledButton, 'Save');
@@ -390,7 +390,7 @@ void main() {
       await tester.tap(find.byTooltip('Close build-win').first);
       await tester.pumpAndSettle();
       expect(find.byType(TerminalPane), findsNothing);
-      expect(find.text('New host'), findsOneWidget);
+      expect(find.text('New server'), findsOneWidget);
     });
 
     testWidgets('the app\'s own keys never reach the shell', (tester) async {

@@ -148,7 +148,49 @@ class SshForward {
   final SshAddress? to;
 }
 
-typedef SshKey = ({String id, String name, String kind});
+/// What ever comes back of a private key: never the key itself.
+typedef SshKey = ({
+  String id,
+  String name,
+  String kind,
+  String fingerprint,
+
+  /// The line for `authorized_keys` on a server.
+  String publicLine,
+});
+
+typedef SshKnownHost = ({SshAddress address, String fingerprint});
+
+class SshSnippet {
+  const SshSnippet({
+    required this.id,
+    required this.name,
+    required this.text,
+    this.run = false,
+  });
+
+  /// Empty before it is first saved.
+  final String id;
+  final String name;
+  final String text;
+
+  /// Enter follows it.
+  final bool run;
+}
+
+/// A host in an ssh_config file. The id of [host] is its name in the file, and so are its jumps.
+typedef SshFound = ({SshHost host, List<String> keyFiles});
+
+enum SshLeftOut { match, include, unsupported }
+
+/// A line that was not understood, so that what it asks for is missing.
+typedef SshLeftOutLine = ({String file, int line, String text, SshLeftOut why});
+
+typedef SshConfig = ({
+  String path,
+  List<SshFound> hosts,
+  List<SshLeftOutLine> leftOut,
+});
 
 typedef SshQuestion = ({String text, bool visible});
 
@@ -296,6 +338,11 @@ abstract class SshBackend extends ChangeNotifier {
   List<SshSession> get sessions;
   List<SshForward> get forwards;
   List<SshTunnel> get tunnels;
+  List<SshSnippet> get snippets;
+  List<SshKnownHost> get knownHosts;
+
+  /// Used where no other key is chosen. Null when it could not be read.
+  SshKey? get deviceKey;
 
   /// [password] replaces the saved one; an empty one removes it.
   Future<SshHost> saveHost(SshHost host, {String? password});
@@ -315,6 +362,31 @@ abstract class SshBackend extends ChangeNotifier {
   /// Adds one of [tunnels]. [close] takes it away.
   void start(SshForward forward, SshPlace through);
 
+  Future<SshSnippet> saveSnippet(SshSnippet snippet);
+  Future<void> deleteSnippet(SshSnippet snippet);
+
+  /// Makes a new Ed25519 key.
+  Future<SshKey> createKey(String name);
+
+  /// [passphrase] opens [pem] and is not kept.
+  Future<SshKey> importKey(String name, String pem, {String? passphrase});
+
+  /// Hosts and groups that chose it are left without a choice.
+  Future<void> deleteKey(SshKey key);
+
+  /// Its key is asked about again on the next connection.
+  Future<void> forgetHost(SshKnownHost host);
+
+  /// Reads an ssh_config file, the user's own one without a [path]. Saves nothing.
+  Future<SshConfig> readConfig([String? path]);
+
+  /// A jump that is not in [hosts] is the saved host of that name. Copies private keys only
+  /// [withKeys], and returns those it could not copy.
+  Future<List<({String file, String error})>> importHosts(
+    List<SshFound> hosts, {
+    required bool withKeys,
+  });
+
   void close(SshLink link);
 
   /// The app is back in front: every link checks its connection now.
@@ -333,6 +405,15 @@ extension SshInheritance on SshBackend {
     }
     return null;
   }
+
+  /// Hosts and groups that log in with it, also when they take it over from a group.
+  List<String> usersOf(SshKey key) => [
+    for (final h in hosts)
+      if ((h.settings.key ?? inherited(h.group, (s) => s.key)?.$2) == key.id)
+        h.name,
+    for (final g in groups)
+      if (g.settings.key == key.id) g.name,
+  ];
 
   String? userOf(SshHost host) =>
       host.settings.user ?? inherited(host.group, (s) => s.user)?.$2;

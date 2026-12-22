@@ -15,18 +15,18 @@ import 'ssh.dart';
 /// Tuned to the app's navy; every colour but black reads on the background.
 const _dark = TerminalTheme(
   cursor: Color(0xFF5FD6B2),
-  selection: Color(0x665C78C9),
-  foreground: Color(0xFFE3E8F7),
-  background: Color(0xFF0D1226),
-  black: Color(0xFF39426A),
+  selection: Color(0x664F8F7C),
+  foreground: Color(0xFFE0EBE5),
+  background: Color(0xFF0B1411),
+  black: Color(0xFF33473F),
   red: Color(0xFFFF8A80),
   green: Color(0xFF6FDCA8),
   yellow: Color(0xFFF0CB6B),
   blue: Color(0xFF85B4FF),
   magenta: Color(0xFFE29BEF),
   cyan: Color(0xFF6BD5E1),
-  white: Color(0xFFD5DBEE),
-  brightBlack: Color(0xFF8590B5),
+  white: Color(0xFFCFDDD6),
+  brightBlack: Color(0xFF82988E),
   brightRed: Color(0xFFFFB0A8),
   brightGreen: Color(0xFF9CEBC5),
   brightYellow: Color(0xFFFFE19A),
@@ -36,33 +36,33 @@ const _dark = TerminalTheme(
   brightWhite: Color(0xFFFFFFFF),
   searchHitBackground: Color(0xFFF0CB6B),
   searchHitBackgroundCurrent: Color(0xFF5FD6B2),
-  searchHitForeground: Color(0xFF0D1226),
+  searchHitForeground: Color(0xFF0B1411),
 );
 
 const _light = TerminalTheme(
   cursor: Color(0xFF00664F),
-  selection: Color(0x553D67C9),
-  foreground: Color(0xFF131A2E),
-  background: Color(0xFFFBFCFE),
-  black: Color(0xFF131A2E),
+  selection: Color(0x5546A58A),
+  foreground: Color(0xFF11201B),
+  background: Color(0xFFFAFCFA),
+  black: Color(0xFF11201B),
   red: Color(0xFFB3261E),
   green: Color(0xFF0B6B3F),
   yellow: Color(0xFF7D5700),
   blue: Color(0xFF1F55C4),
   magenta: Color(0xFF8E2A9E),
   cyan: Color(0xFF00687A),
-  white: Color(0xFF5B6484),
-  brightBlack: Color(0xFF50597A),
+  white: Color(0xFF55675F),
+  brightBlack: Color(0xFF495C54),
   brightRed: Color(0xFFC4362C),
   brightGreen: Color(0xFF12784A),
   brightYellow: Color(0xFF8A6100),
   brightBlue: Color(0xFF2A63D4),
   brightMagenta: Color(0xFFA23AB3),
   brightCyan: Color(0xFF007689),
-  brightWhite: Color(0xFF3A425F),
+  brightWhite: Color(0xFF33453D),
   searchHitBackground: Color(0xFFFFE08A),
   searchHitBackgroundCurrent: Color(0xFF7FE0C2),
-  searchHitForeground: Color(0xFF131A2E),
+  searchHitForeground: Color(0xFF11201B),
 );
 
 /// The colours of the terminal, which the strips around it share.
@@ -191,9 +191,27 @@ KeyEventResult _keepAppKeys(FocusNode _, KeyEvent event) {
 /// Pasted lines run as if typed, so more than one line or hidden characters ask first.
 Future<void> pasteInto(BuildContext context, LiveTerminal live) async {
   final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-  if (text == null || text.isEmpty) return;
+  if (text == null || text.isEmpty || !context.mounted) return;
+  await _pasteText(context, live, text);
+}
+
+Future<void> sendSnippet(
+  BuildContext context,
+  LiveTerminal live,
+  SshSnippet snippet,
+) async {
+  if (!snippet.run) return _pasteText(context, live, snippet.text);
+  live.terminal
+    ..paste(snippet.text)
+    ..keyInput(TerminalKey.enter);
+}
+
+Future<void> _pasteText(
+  BuildContext context,
+  LiveTerminal live,
+  String text,
+) async {
   if (!Terminal.isPasteSafe(text)) {
-    if (!context.mounted) return;
     final sure = await showDialog<bool>(
       context: context,
       builder: (_) => _PasteDialog(text),

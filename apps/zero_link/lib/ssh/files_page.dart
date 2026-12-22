@@ -46,6 +46,9 @@ class FilesPage extends StatefulWidget {
 class _FilesPageState extends State<FilesPage> {
   FilesDesk get _desk => widget.desk;
 
+  /// The copies under the two panes, in one line only.
+  bool _folded = false;
+
   @override
   void initState() {
     super.initState();
@@ -80,17 +83,25 @@ class _FilesPageState extends State<FilesPage> {
                   : _there(context, wide: false),
             ),
             if (_desk.transfers.isNotEmpty)
-              wide
+              wide && !_folded
                   ? ConstrainedBox(
                       constraints: BoxConstraints(
                         maxHeight: box.maxHeight * 0.4,
                       ),
                       child: Material(
                         color: Theme.of(context).colorScheme.surfaceContainer,
-                        child: TransferList(_desk),
+                        child: TransferList(
+                          _desk,
+                          onFold: () => setState(() => _folded = true),
+                        ),
                       ),
                     )
-                  : _bar(context),
+                  : _bar(
+                      context,
+                      wide
+                          ? () => setState(() => _folded = false)
+                          : () => _pushList(context),
+                    ),
           ],
         ),
       );
@@ -205,26 +216,28 @@ class _FilesPageState extends State<FilesPage> {
     );
   }
 
-  /// The copies on a narrow screen, in one line that opens the list.
-  Widget _bar(BuildContext context) {
+  void _pushList(BuildContext context) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (context) => Scaffold(
+        appBar: AppBar(),
+        body: SafeArea(
+          child: ListenableBuilder(
+            listenable: _desk,
+            builder: (context, _) => TransferList(_desk),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// The copies in one line that opens the list.
+  Widget _bar(BuildContext context, VoidCallback onOpen) {
     final l10n = L10n.of(context);
     final theme = Theme.of(context);
     return Material(
       color: theme.colorScheme.surfaceContainerHighest,
       child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (context) => Scaffold(
-              appBar: AppBar(),
-              body: SafeArea(
-                child: ListenableBuilder(
-                  listenable: _desk,
-                  builder: (context, _) => TransferList(_desk),
-                ),
-              ),
-            ),
-          ),
-        ),
+        onTap: onOpen,
         child: ListenableBuilder(
           listenable: Listenable.merge(_desk.transfers),
           builder: (context, _) {
@@ -693,9 +706,10 @@ class _AskTextState extends State<_AskText> {
 }
 
 class TransferList extends StatelessWidget {
-  const TransferList(this.desk, {super.key});
+  const TransferList(this.desk, {super.key, this.onFold});
 
   final FilesDesk desk;
+  final VoidCallback? onFold;
 
   @override
   Widget build(BuildContext context) {
@@ -721,6 +735,12 @@ class TransferList extends StatelessWidget {
                     : null,
                 child: Text(l10n.clearDone),
               ),
+              if (onFold != null)
+                IconButton(
+                  onPressed: onFold,
+                  tooltip: l10n.hideTransfers,
+                  icon: const Icon(Icons.expand_more),
+                ),
             ],
           ),
         ),

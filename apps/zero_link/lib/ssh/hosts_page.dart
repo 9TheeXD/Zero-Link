@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'host_editor.dart';
+import 'import_page.dart';
 import 'session_page.dart';
 import 'session_state.dart';
 import 'ssh.dart';
@@ -239,12 +240,13 @@ class HostsPageState extends State<HostsPage> {
               icon: const Icon(Icons.create_new_folder_outlined),
               label: Text(l10n.newGroup),
             ),
-            for (final tag in tags)
-              FilterChip(
-                label: Text(tag),
-                selected: _tag == tag,
-                onSelected: (on) => setState(() => _tag = on ? tag : null),
+            FilledButton.tonalIcon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => ImportPage(ssh: ssh)),
               ),
+              icon: const Icon(Icons.file_open_outlined),
+              label: Text(l10n.importHosts),
+            ),
           ],
         ),
         if (group != null && !everywhere)
@@ -281,28 +283,58 @@ class HostsPageState extends State<HostsPage> {
                 ),
             ],
           ),
-        if (groups.isNotEmpty)
-          CardGrid(
-            title: l10n.groups,
-            children: [
-              for (final g in groups)
-                EntityCard(
-                  tile: const IconTile(Icons.folder, TileColors.teal),
-                  title: g.name,
-                  line: l10n.hostCount(_count(g)),
-                  onTap: () => setState(() {
-                    _group = g.id;
-                    _tag = null;
-                    _search.clear();
-                  }),
-                ),
-            ],
+        if (groups.isNotEmpty || tags.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final g in groups)
+                  ActionChip(
+                    avatar: const Icon(Icons.folder_outlined, size: 18),
+                    label: Text('${g.name} · ${l10n.hostCount(_count(g))}'),
+                    onPressed: () => setState(() {
+                      _group = g.id;
+                      _tag = null;
+                      _search.clear();
+                    }),
+                  ),
+                for (final tag in tags)
+                  FilterChip(
+                    label: Text(tag),
+                    selected: _tag == tag,
+                    onSelected: (on) => setState(() => _tag = on ? tag : null),
+                  ),
+              ],
+            ),
           ),
-        if (hosts.isNotEmpty)
-          CardGrid(
-            title: l10n.hosts,
-            children: [for (final h in hosts) _card(h, l10n, theme)],
+        if (hosts.isNotEmpty) ...[
+          SectionTitle(l10n.hosts),
+          Material(
+            color: theme.colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: LayoutBuilder(
+              builder: (context, box) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, h) in hosts.indexed) ...[
+                    if (i > 0) const Divider(indent: 56),
+                    _row(
+                      h,
+                      l10n,
+                      theme,
+                      wide:
+                          box.maxWidth >
+                          MediaQuery.textScalerOf(context).scale(620),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
+        ],
         if (groups.isEmpty && hosts.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 24),
@@ -333,40 +365,84 @@ class HostsPageState extends State<HostsPage> {
     for (final a in h.addresses) a.host,
   ].any((text) => text.toLowerCase().contains(query));
 
-  Widget _card(SshHost h, L10n l10n, ThemeData theme) {
+  Widget _row(SshHost h, L10n l10n, ThemeData theme, {required bool wide}) {
     final running = widget.ssh.sessions.where((s) => s.leadsTo(h)).length;
-    final user = widget.ssh.userOf(h);
-    final address = h.addresses.first.host;
-    return EntityCard(
-      tile: hostTile(h.os),
-      title: h.name,
-      line: [
-        user == null ? address : '$user@$address',
-        if (h.tags.isNotEmpty) h.tags.join(', '),
-      ].join(' · '),
-      selected: h == _edited,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (running > 0)
-            Text(
-              l10n.sessionCount(running),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          IconButton(
-            onPressed: () => _edit(h),
-            tooltip: l10n.edit(h.name),
-            icon: Icon(
-              Icons.edit_outlined,
-              size: 18,
-              color: theme.colorScheme.onSurfaceVariant,
+    final colors = theme.colorScheme;
+    final target = SshTarget(
+      user: widget.ssh.userOf(h),
+      address: h.addresses.first,
+    ).name;
+    final name = Text(
+      h.name,
+      style: theme.textTheme.titleSmall,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final address = Text(
+      target,
+      style: theme.textTheme.bodySmall?.copyWith(fontFamily: 'Zero Link Mono'),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final tags = Text(
+      h.tags.join(', '),
+      style: theme.textTheme.bodySmall,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final sessions = Text(
+      running > 0 ? l10n.sessionCount(running) : '',
+      style: theme.textTheme.bodySmall?.copyWith(color: colors.primary),
+      maxLines: 1,
+    );
+    return Material(
+      color: h == _edited ? colors.surfaceContainerHighest : Colors.transparent,
+      child: FocusRing(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        child: InkWell(
+          onTap: () => widget.onOpen(h),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+            child: Row(
+              children: [
+                hostTile(h.os, size: 36),
+                const SizedBox(width: 14),
+                if (wide) ...[
+                  Expanded(flex: 3, child: name),
+                  Expanded(flex: 4, child: address),
+                  Expanded(flex: 2, child: tags),
+                ] else
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [name, address, if (h.tags.isNotEmpty) tags],
+                    ),
+                  ),
+                if (wide)
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: sessions,
+                    ),
+                  )
+                else ...[
+                  const SizedBox(width: 8),
+                  sessions,
+                ],
+                IconButton(
+                  onPressed: () => _edit(h),
+                  tooltip: l10n.edit(h.name),
+                  icon: Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
-      onTap: () => widget.onOpen(h),
     );
   }
 }

@@ -15,8 +15,10 @@ import 'ssh/files_page.dart';
 import 'ssh/forwards_page.dart';
 import 'ssh/hosts_page.dart';
 import 'ssh/key_bar.dart';
+import 'ssh/keychain_page.dart';
 import 'ssh/session_page.dart';
 import 'ssh/session_state.dart';
+import 'ssh/snippets_page.dart';
 import 'ssh/ssh.dart';
 import 'ssh/terminal.dart';
 import 'ssh/transfers.dart';
@@ -434,6 +436,19 @@ class _ShellState extends State<Shell> {
               ),
             ),
           ),
+          if (_front case final front? when ssh.snippets.isNotEmpty)
+            IconButton(
+              onPressed: () => pickSnippet(
+                context,
+                ssh,
+                front
+                        .where((s) => LiveTerminal.of(s).focus.hasFocus)
+                        .firstOrNull ??
+                    front.first,
+              ),
+              tooltip: l10n.snippets,
+              icon: const Icon(Icons.code),
+            ),
           if (_front case final front? when front.length < 4)
             _splitButton(l10n, ssh, front),
         ],
@@ -662,7 +677,6 @@ class _ShellState extends State<Shell> {
   }
 
   Widget _body(BuildContext context, Section section) {
-    final l10n = L10n.of(context);
     final state = widget.state;
     return switch (section) {
       Section.devices => ListenableBuilder(
@@ -685,7 +699,7 @@ class _ShellState extends State<Shell> {
       ),
       Section.settings => ListenableBuilder(
         listenable: state,
-        builder: (context, _) => SettingsPage(state: state),
+        builder: (context, _) => SettingsPage(state: state, ssh: widget.ssh),
       ),
       Section.files => ListenableBuilder(
         listenable: Listenable.merge([state, widget.ssh]),
@@ -705,33 +719,10 @@ class _ShellState extends State<Shell> {
           devices: _places((g) => g.forward).whereType<SshDevice>().toList(),
         ),
       ),
-      Section.snippets => _Empty(section, l10n.snippetsEmpty),
-      Section.keychain => _Empty(section, l10n.keychainEmpty),
+      Section.snippets => SnippetsPage(ssh: widget.ssh!),
+      Section.keychain => KeychainPage(ssh: widget.ssh!),
     };
   }
-}
-
-// shortcut: these sections only say what they are for, until each gets its screen.
-class _Empty extends StatelessWidget {
-  const _Empty(this.section, this.text);
-
-  final Section section;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => PageBody(
-    children: [
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: IconTile(section.icon, section.color, size: 48),
-      ),
-      const SizedBox(height: 16),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
-      ),
-    ],
-  );
 }
 
 class _Mark extends StatelessWidget {
@@ -774,10 +765,21 @@ class _NavItem extends StatelessWidget {
     return Selectable(
       selected: selected,
       onTap: onTap,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      filled: false,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.fromLTRB(4, 6, 12, 6),
         child: Row(
           children: [
+            Container(
+              width: 11,
+              height: 22,
+              margin: const EdgeInsets.only(right: 6),
+              decoration: ShapeDecoration(
+                color: selected ? colors.primary : Colors.transparent,
+                shape: const SlantBorder(lean: 7.5, radius: 1),
+              ),
+            ),
             Icon(icon, size: 20, color: color),
             const SizedBox(width: 12),
             Expanded(

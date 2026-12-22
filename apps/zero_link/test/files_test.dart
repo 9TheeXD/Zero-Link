@@ -140,6 +140,20 @@ void main() {
       expect(desk.transfers, isEmpty);
     });
 
+    test('one that goes on after all has nothing left over', () async {
+      desk.upload([('/a', 'a')]);
+      await settled();
+      server.copies.single.failDiscard = true;
+      final copy = desk.transfers.single;
+      await desk.cancel(copy);
+      expect(copy.leftover, isTrue);
+      desk.resume(copy);
+      await settled();
+      await server.copies.single.now.close();
+      await settled();
+      expect((copy.state, copy.leftover), (CopyState.done, false));
+    });
+
     test('a server left behind stays until its copies are done', () async {
       desk.upload([('/a', 'a')]);
       await settled();

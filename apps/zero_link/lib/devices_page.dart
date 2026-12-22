@@ -352,13 +352,12 @@ class PeerDetails extends StatelessWidget {
         label: Text(l10n.viewScreen),
       );
     }
-    return Text(
-      // Windows is the only system that can share so far.
-      peer.os == DeviceOs.windows || peer.os == DeviceOs.unknown
-          ? l10n.screenAllowHow(peer.name, l10n.viewTitle)
-          : l10n.screenUnsupported(peer.name),
-      style: Theme.of(context).textTheme.bodyMedium,
-    );
+    return Text(switch (peer.os) {
+      DeviceOs.windows ||
+      DeviceOs.linux ||
+      DeviceOs.unknown => l10n.screenAllowHow(peer.name, l10n.viewTitle),
+      _ => l10n.screenUnsupported(peer.name),
+    }, style: Theme.of(context).textTheme.bodyMedium);
   }
 
   Widget _permissions(BuildContext context) {

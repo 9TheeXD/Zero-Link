@@ -393,7 +393,7 @@ class L10nTh extends L10n {
   String get devices => 'อุปกรณ์';
 
   @override
-  String get hosts => 'โฮสต์';
+  String get hosts => 'เซิร์ฟเวอร์';
 
   @override
   String get files => 'ไฟล์';
@@ -445,13 +445,13 @@ class L10nTh extends L10n {
   String get connectFailed => 'เชื่อมต่อไม่สำเร็จ';
 
   @override
-  String get hostSearch => 'ค้นหาโฮสต์ หรือพิมพ์ user@host';
+  String get hostSearch => 'ค้นหาเซิร์ฟเวอร์ หรือพิมพ์ user@host';
 
   @override
   String get hostPressEnter => 'กด Enter เพื่อเชื่อมต่อ';
 
   @override
-  String get newHost => 'เพิ่มโฮสต์';
+  String get newHost => 'เพิ่มเซิร์ฟเวอร์';
 
   @override
   String get groups => 'กลุ่ม';
@@ -461,7 +461,7 @@ class L10nTh extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count โฮสต์',
+      other: '$count เซิร์ฟเวอร์',
     );
     return '$_temp0';
   }
@@ -478,7 +478,7 @@ class L10nTh extends L10n {
 
   @override
   String get hostsEmpty =>
-      'ยังไม่มีโฮสต์ โฮสต์คือเซิร์ฟเวอร์ที่เชื่อมต่อผ่าน SSH บันทึกไว้ครั้งเดียว แล้วแตะเปิดได้ทันที';
+      'ยังไม่มีเซิร์ฟเวอร์ บันทึกไว้สักเครื่อง ครั้งต่อไปแตะครั้งเดียวก็เปิดได้';
 
   @override
   String get filesEmpty =>
@@ -490,7 +490,7 @@ class L10nTh extends L10n {
 
   @override
   String get snippetsEmpty =>
-      'ยังไม่มีคำสั่งที่บันทึก บันทึกคำสั่งที่ใช้บ่อย แล้วสั่งบนโฮสต์ไหนก็ได้';
+      'บันทึกคำสั่งที่ใช้บ่อย แล้วส่งเข้าเทอร์มินัลที่เปิดอยู่ได้ทันที';
 
   @override
   String get keychainEmpty =>
@@ -630,7 +630,7 @@ class L10nTh extends L10n {
   String get newGroup => 'เพิ่มกลุ่ม';
 
   @override
-  String get editHost => 'แก้ไขโฮสต์';
+  String get editHost => 'แก้ไขเซิร์ฟเวอร์';
 
   @override
   String get editGroup => 'แก้ไขกลุ่ม';
@@ -645,7 +645,7 @@ class L10nTh extends L10n {
 
   @override
   String get groupHow =>
-      'โฮสต์ในกลุ่มนี้จะใช้ค่าที่ตั้งไว้ที่นี่ เว้นแต่จะตั้งค่าของตัวเอง';
+      'ตั้งค่าที่นี่ครั้งเดียว ทุกเซิร์ฟเวอร์ในกลุ่มจะใช้ตาม เว้นแต่จะตั้งของตัวเอง';
 
   @override
   String get hostAddress => 'ที่อยู่';
@@ -705,13 +705,13 @@ class L10nTh extends L10n {
   String get moreSettings => 'การตั้งค่าเพิ่มเติม';
 
   @override
-  String get jump => 'เชื่อมผ่านโฮสต์อื่น';
+  String get jump => 'เชื่อมผ่านเซิร์ฟเวอร์อื่น';
 
   @override
   String get jumpHow => 'สำหรับเซิร์ฟเวอร์ที่ต้องเข้าผ่านเครื่องอื่นก่อน';
 
   @override
-  String get jumpNext => 'แล้วผ่านโฮสต์ต่อไป';
+  String get jumpNext => 'แล้วผ่านเซิร์ฟเวอร์ต่อไป';
 
   @override
   String jumpStep(String number, String name) {
@@ -751,7 +751,7 @@ class L10nTh extends L10n {
 
   @override
   String get deleteGroupBody =>
-      'โฮสต์ในกลุ่มจะยังอยู่และย้ายขึ้นไปหนึ่งชั้น แต่จะไม่ได้ใช้ค่าที่กลุ่มนี้ตั้งไว้อีก';
+      'เซิร์ฟเวอร์ในกลุ่มจะยังอยู่และย้ายขึ้นไปหนึ่งชั้น แต่จะไม่ได้ใช้ค่าที่กลุ่มนี้ตั้งไว้อีก';
 
   @override
   String get sessions => 'เซสชัน';
@@ -964,7 +964,7 @@ class L10nTh extends L10n {
 
   @override
   String get sshWrongSettings =>
-      'ค่าที่ตั้งไว้ใช้ด้วยกันไม่ได้ แก้ไขโฮสต์แล้วตรวจอีกครั้ง';
+      'ค่าที่ตั้งไว้ใช้ด้วยกันไม่ได้ แก้ไขเซิร์ฟเวอร์แล้วตรวจอีกครั้ง';
 
   @override
   String get discardTitle => 'ทิ้งสิ่งที่แก้ไขไว้?';
@@ -1034,6 +1034,11 @@ class L10nTh extends L10n {
   @override
   String screenFailed(String name) {
     return 'แสดงหน้าจอของ $name ไม่ได้';
+  }
+
+  @override
+  String inputBlockedLinux(String name) {
+    return '$name ไม่รับการแตะและการพิมพ์ เพราะ Zero Link บนเครื่องนั้นยังไม่มีสิทธิ์ควบคุมเมาส์และคีย์บอร์ด แพ็กเกจของ Arch จะให้สิทธิ์นี้หลังจากรีสตาร์ตเครื่องนั้น';
   }
 
   @override
@@ -1326,7 +1331,7 @@ class L10nTh extends L10n {
 
   @override
   String get forwardingNoHost =>
-      'เข้าถึงฐานข้อมูล เว็บ หรืออะไรก็ตามที่อยู่หลังเซิร์ฟเวอร์ เหมือนทำงานอยู่บนเครื่องนี้ เริ่มจากเพิ่มโฮสต์ก่อน';
+      'เข้าถึงฐานข้อมูล เว็บ หรืออะไรก็ตามที่อยู่หลังเซิร์ฟเวอร์ เหมือนทำงานอยู่บนเครื่องนี้ เริ่มจากเพิ่มเซิร์ฟเวอร์ก่อน';
 
   @override
   String get newForward => 'เพิ่มการส่งต่อพอร์ต';
@@ -1353,10 +1358,11 @@ class L10nTh extends L10n {
   }
 
   @override
-  String get forwardGone => 'โฮสต์ที่ไม่มีแล้ว';
+  String get forwardGone => 'เซิร์ฟเวอร์ที่ไม่มีแล้ว';
 
   @override
-  String get forwardNotNow => 'โฮสต์หรืออุปกรณ์ของรายการนี้ยังใช้ไม่ได้ตอนนี้';
+  String get forwardNotNow =>
+      'เซิร์ฟเวอร์หรืออุปกรณ์ของรายการนี้ยังใช้ไม่ได้ตอนนี้';
 
   @override
   String get off => 'ปิดอยู่';
@@ -1402,7 +1408,7 @@ class L10nTh extends L10n {
   String get forwardThrough => 'ผ่าน';
 
   @override
-  String get forwardThroughMissing => 'เลือกโฮสต์';
+  String get forwardThroughMissing => 'เลือกเซิร์ฟเวอร์';
 
   @override
   String get choose => 'เลือก…';
@@ -1444,4 +1450,216 @@ class L10nTh extends L10n {
 
   @override
   String get deleteForwardBody => 'ถ้าเปิดอยู่จะหยุดทันที';
+
+  @override
+  String get hideTransfers => 'ซ่อนรายการถ่ายโอน';
+
+  @override
+  String get copied => 'คัดลอกแล้ว';
+
+  @override
+  String get snippetsHow => 'เปิดใช้ในเทอร์มินัลได้จากปุ่มคำสั่งที่บันทึก';
+
+  @override
+  String get newSnippet => 'เพิ่มคำสั่ง';
+
+  @override
+  String get editSnippet => 'แก้ไขคำสั่ง';
+
+  @override
+  String snippetTo(String name) {
+    return 'ส่งไปที่ $name';
+  }
+
+  @override
+  String get snippetText => 'คำสั่ง';
+
+  @override
+  String get snippetMissing => 'พิมพ์คำสั่งก่อน';
+
+  @override
+  String get snippetRun => 'รันทันที';
+
+  @override
+  String get snippetRunHow => 'ถ้าปิด จะพิมพ์ไว้ให้ แล้วคุณกด Enter เอง';
+
+  @override
+  String get deleteSnippetBody => 'ย้อนกลับไม่ได้';
+
+  @override
+  String get keychainHow =>
+      'กุญแจส่วนตัวถูกเข้ารหัสไว้บนเครื่องนี้และไม่แสดงให้เห็นอีก เซิร์ฟเวอร์ต้องการแค่กุญแจสาธารณะ';
+
+  @override
+  String get keys => 'กุญแจ';
+
+  @override
+  String get newKey => 'สร้างกุญแจ';
+
+  @override
+  String get newKeyHow => 'สร้างกุญแจแบบ Ed25519';
+
+  @override
+  String get importKey => 'นำเข้ากุญแจ';
+
+  @override
+  String get importKeyHow =>
+      'เลือกไฟล์กุญแจส่วนตัว หรือวางข้อความของกุญแจ ไฟล์เดิมจะไม่ถูกแก้ไข';
+
+  @override
+  String get privateKey => 'กุญแจส่วนตัว';
+
+  @override
+  String get privateKeyPaste => 'ข้อความกุญแจส่วนตัว';
+
+  @override
+  String get keyMissing => 'เลือกไฟล์หรือวางกุญแจก่อน';
+
+  @override
+  String get passphrase => 'รหัสผ่านของกุญแจ';
+
+  @override
+  String get passphraseHow =>
+      'ใส่เฉพาะเมื่อกุญแจมีรหัส ใช้ครั้งเดียวและไม่ถูกเก็บไว้';
+
+  @override
+  String get import => 'นำเข้า';
+
+  @override
+  String get create => 'สร้าง';
+
+  @override
+  String get chooseFile => 'เลือกไฟล์';
+
+  @override
+  String get chooseOtherFile => 'เลือกไฟล์อื่น';
+
+  @override
+  String get copyPublicKey => 'คัดลอกกุญแจสาธารณะ';
+
+  @override
+  String get publicKey => 'กุญแจสาธารณะ';
+
+  @override
+  String get publicKeyHow =>
+      'ถ้าจะใช้ล็อกอิน ให้เพิ่มบรรทัดนี้ใน ~/.ssh/authorized_keys บนเซิร์ฟเวอร์';
+
+  @override
+  String get fingerprint => 'ลายนิ้วมือ';
+
+  @override
+  String get keyThisDeviceBroken => 'อ่านกุญแจของเครื่องนี้ไม่ได้';
+
+  @override
+  String keyUsedBy(String names) {
+    return 'ใช้โดย $names';
+  }
+
+  @override
+  String get deleteKeyBody =>
+      'กู้กุญแจนี้คืนไม่ได้ และรายการที่ใช้อยู่จะไม่มีกุญแจที่เลือกไว้';
+
+  @override
+  String get knownHosts => 'เซิร์ฟเวอร์ที่เชื่อถือ';
+
+  @override
+  String get knownHostsHow =>
+      'เซิร์ฟเวอร์ที่คุณเชื่อถือ จำด้วยลายนิ้วมือของกุญแจ';
+
+  @override
+  String get knownHostsEmpty =>
+      'ยังไม่มีเซิร์ฟเวอร์ที่เชื่อถือ ระบบจะถามเมื่อเชื่อมต่อครั้งแรก';
+
+  @override
+  String get knownHostsOpen => 'ดูเซิร์ฟเวอร์ที่เชื่อถือ';
+
+  @override
+  String forgetHostTitle(String name) {
+    return 'ลืม $name?';
+  }
+
+  @override
+  String get forgetHostBody =>
+      'ครั้งหน้าที่เชื่อมต่อ ระบบจะถามอีกครั้งว่าเชื่อถือกุญแจนี้หรือไม่';
+
+  @override
+  String get importHosts => 'นำเข้าจาก SSH';
+
+  @override
+  String get importHostsHow =>
+      'เลือกไฟล์ตั้งค่า SSH ปกติคือ ~/.ssh/config คุณจะเห็นรายการก่อนบันทึก';
+
+  @override
+  String importNone(String path) {
+    return 'ไม่มีเซิร์ฟเวอร์ใน $path';
+  }
+
+  @override
+  String importFound(int count, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'พบ $count เซิร์ฟเวอร์ใน $path',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importThrough(String names) {
+    return 'ผ่าน $names';
+  }
+
+  @override
+  String get importSaved => 'บันทึกไว้แล้ว';
+
+  @override
+  String get importNeeded => 'เซิร์ฟเวอร์อื่นต้องใช้';
+
+  @override
+  String importKeys(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'คัดลอกกุญแจส่วนตัว $count ดอกด้วย',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importKeysHow =>
+      'จะถูกเข้ารหัสเก็บไว้ในหน้ากุญแจ ถ้าไม่คัดลอก เซิร์ฟเวอร์เหล่านี้จะไม่มีกุญแจที่เลือกไว้';
+
+  @override
+  String importLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ข้ามไป $count บรรทัด',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leftOutMatch => 'ไม่รองรับกฎ Match สิ่งที่อยู่ใต้กฎนี้จะไม่มีผล';
+
+  @override
+  String get leftOutInclude =>
+      'ไม่ได้อ่านไฟล์เหล่านี้ เลือกไฟล์เองที่นี่ถ้าต้องการนำเข้า';
+
+  @override
+  String get leftOutUnsupported => 'Zero Link ไม่มีการตั้งค่านี้';
+
+  @override
+  String importCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'นำเข้า $count เซิร์ฟเวอร์',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importedWithout =>
+      'นำเข้าเซิร์ฟเวอร์แล้ว แต่คัดลอกกุญแจเหล่านี้ไม่ได้ นำเข้าเองในหน้ากุญแจ แล้วเลือกให้เซิร์ฟเวอร์';
 }

@@ -25,7 +25,7 @@ void main() {
   final state = AppState(
     isMobile: Platform.isAndroid || Platform.isIOS,
     firewall: Platform.isWindows ? Firewall() : null,
-    permissions: Platform.isWindows
+    permissions: Platform.isWindows || Platform.isLinux
         ? const {Permission.view, Permission.control}
         : const {},
     canView: Platform.isAndroid,

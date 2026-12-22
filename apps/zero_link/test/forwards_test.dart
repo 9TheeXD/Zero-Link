@@ -38,7 +38,7 @@ void main() {
     );
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('Choose a host'), findsOneWidget);
+    expect(find.text('Choose a server'), findsOneWidget);
     expect(find.textContaining('with its port'), findsOneWidget);
     expect(find.textContaining('from 1 to 65535'), findsOneWidget);
     expect(ssh.forwards, isEmpty);

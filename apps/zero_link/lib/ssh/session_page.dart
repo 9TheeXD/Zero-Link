@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import 'hosts_page.dart';
 import 'key_bar.dart';
 import 'session_state.dart';
+import 'snippets_page.dart';
 import 'ssh.dart';
 import 'terminal.dart';
 
@@ -152,6 +153,18 @@ class _SessionPageState extends State<SessionPage> {
                     setState(() => _session = session);
                   },
                   onClose: () => _close(session),
+                ),
+              ),
+            if (widget.ssh.snippets.isNotEmpty) SectionTitle(l10n.snippets),
+            for (final snippet in widget.ssh.snippets)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: SnippetCard(
+                  snippet,
+                  onTap: () {
+                    Navigator.pop(context);
+                    sendSnippet(this.context, live, snippet);
+                  },
                 ),
               ),
             SectionTitle(l10n.textSize),

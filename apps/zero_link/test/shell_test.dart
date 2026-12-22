@@ -20,7 +20,13 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester, size);
-      for (final title in ['Hosts', 'Files', 'Snippets', 'Keychain', 'More']) {
+      for (final title in [
+        'Servers',
+        'Files',
+        'Saved commands',
+        'Keys',
+        'More',
+      ]) {
         expect(find.text(title), findsNothing);
       }
       expect(find.text('Settings'), findsOneWidget);
@@ -32,12 +38,12 @@ void main() {
     expect(find.byType(NavigationDestination), findsNWidgets(4));
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Snippets'));
+    await tester.tap(find.text('Saved commands'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('No snippets yet'), findsOneWidget);
+    expect(find.textContaining('Save a command you use often'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Keychain'), findsOneWidget);
+    expect(find.text('Keys'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('This device'), findsOneWidget);
@@ -68,14 +74,14 @@ void main() {
   testWidgets('hosts are found by group, tag, text or address', (tester) async {
     final ssh = FakeSsh();
     await pumpApp(tester, desktop, ssh: ssh);
-    await tester.tap(find.text('Hosts'));
+    await tester.tap(find.text('Servers'));
     await tester.pumpAndSettle();
     expect(find.text('web-1'), findsOneWidget);
     expect(find.text('pg-main'), findsNothing);
 
-    await tester.tap(find.text('Production'));
+    await tester.tap(find.textContaining('Production'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Databases'));
+    await tester.tap(find.textContaining('Databases'));
     await tester.pumpAndSettle();
     expect(find.text('pg-main'), findsOneWidget);
     expect(find.text('web-1'), findsNothing);

@@ -470,7 +470,101 @@ class FakeSsh extends SshBackend {
   ];
 
   @override
-  final List<SshKey> keys = [(id: 'k1', name: 'laptop', kind: 'ed25519')];
+  final List<SshKey> keys = [fakeKey('k1', 'laptop')];
+  @override
+  SshKey? deviceKey = fakeKey('', '');
+  @override
+  final List<SshSnippet> snippets = [];
+  @override
+  final List<SshKnownHost> knownHosts = [];
+
+  static SshKey fakeKey(String id, String name) => (
+    id: id,
+    name: name,
+    kind: 'ssh-ed25519',
+    fingerprint: 'SHA256:q7Zk0J8mT1vXc4LrB6uNwYpE2sHdGfAi9oKxQb5R${id}w',
+    publicLine:
+        'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGt3p0Vw7mQx9LkYh2sB4nR8cJfD6uTzE1aXoK5iN0q$id zero-link',
+  );
+
+  @override
+  Future<SshSnippet> saveSnippet(SshSnippet snippet) async {
+    final saved = SshSnippet(
+      id: snippet.id.isEmpty ? 's${snippets.length}' : snippet.id,
+      name: snippet.name,
+      text: snippet.text,
+      run: snippet.run,
+    );
+    snippets
+      ..removeWhere((s) => s.id == saved.id)
+      ..add(saved);
+    notifyListeners();
+    return saved;
+  }
+
+  @override
+  Future<void> deleteSnippet(SshSnippet snippet) async {
+    snippets.remove(snippet);
+    notifyListeners();
+  }
+
+  SshKey _addKey(String name) {
+    final key = fakeKey('k${keys.length + 1}', name);
+    keys.add(key);
+    notifyListeners();
+    return key;
+  }
+
+  @override
+  Future<SshKey> createKey(String name) async => _addKey(name);
+
+  /// The passphrase of every key that is imported.
+  String? passphrase;
+
+  @override
+  Future<SshKey> importKey(
+    String name,
+    String pem, {
+    String? passphrase,
+  }) async {
+    if (this.passphrase != null && passphrase == null) {
+      throw AnyhowException('This private key needs its passphrase');
+    }
+    if (this.passphrase != passphrase) {
+      throw AnyhowException('The passphrase of this private key is wrong');
+    }
+    return _addKey(name);
+  }
+
+  @override
+  Future<void> deleteKey(SshKey key) async {
+    keys.remove(key);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> forgetHost(SshKnownHost host) async {
+    knownHosts.remove(host);
+    notifyListeners();
+  }
+
+  SshConfig? config;
+  final imported = <String>[];
+  bool? importedKeys;
+  List<({String file, String error})> notCopied = [];
+
+  @override
+  Future<SshConfig> readConfig([String? path]) async =>
+      config ?? (throw AnyhowException('The file or folder does not exist'));
+  @override
+  Future<List<({String file, String error})>> importHosts(
+    List<SshFound> hosts, {
+    required bool withKeys,
+  }) async {
+    imported.addAll([for (final h in hosts) h.host.id]);
+    importedKeys = withKeys;
+    return notCopied;
+  }
 
   @override
   final List<SshHost> hosts = [

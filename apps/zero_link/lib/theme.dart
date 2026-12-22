@@ -1,28 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'cards.dart' show SlantBorder;
+
 /// Layers are told apart by lightness: [surface] is the page, the containers from low to
-/// highest are sidebar, top bar, card, and whatever is hovered, selected or floating.
+/// highest are sidebar, top bar, card, and whatever is hovered, selected or floating. The greys
+/// lean towards the green of the icon.
 const _light = ColorScheme(
   brightness: Brightness.light,
   primary: Color(0xFF00664F),
   onPrimary: Color(0xFFFFFFFF),
   secondary: Color(0xFF00664F),
   onSecondary: Color(0xFFFFFFFF),
-  secondaryContainer: Color(0xFFDCE2EF),
-  onSecondaryContainer: Color(0xFF131A2E),
+  secondaryContainer: Color(0xFFD6E4DD),
+  onSecondaryContainer: Color(0xFF11201B),
   error: Color(0xFFA8281C),
   onError: Color(0xFFFFFFFF),
-  surface: Color(0xFFF0F3F9),
-  onSurface: Color(0xFF131A2E),
-  onSurfaceVariant: Color(0xFF50597A),
-  surfaceContainerLow: Color(0xFFE5E9F3),
-  surfaceContainer: Color(0xFFDAE0ED),
+  surface: Color(0xFFF2F6F3),
+  onSurface: Color(0xFF11201B),
+  onSurfaceVariant: Color(0xFF495C54),
+  surfaceContainerLow: Color(0xFFE6EEE9),
+  surfaceContainer: Color(0xFFDAE5DF),
   surfaceContainerHigh: Color(0xFFFFFFFF),
-  surfaceContainerHighest: Color(0xFFCFD7E8),
-  outline: Color(0xFF7B839C),
-  outlineVariant: Color(0xFFD3DAE8),
-  inverseSurface: Color(0xFF1D2542),
-  onInverseSurface: Color(0xFFEEF1FA),
+  surfaceContainerHighest: Color(0xFFCCDBD3),
+  outline: Color(0xFF70847A),
+  outlineVariant: Color(0xFFD0DDD6),
+  inverseSurface: Color(0xFF1D2E28),
+  onInverseSurface: Color(0xFFEAF3EE),
 );
 
 const _dark = ColorScheme(
@@ -31,24 +34,24 @@ const _dark = ColorScheme(
   onPrimary: Color(0xFF00251B),
   secondary: Color(0xFF5FD6B2),
   onSecondary: Color(0xFF00251B),
-  secondaryContainer: Color(0xFF2E3861),
-  onSecondaryContainer: Color(0xFFEEF1FA),
+  secondaryContainer: Color(0xFF29433A),
+  onSecondaryContainer: Color(0xFFE9F3EE),
   error: Color(0xFFFFA396),
   onError: Color(0xFF3D0600),
-  surface: Color(0xFF0D1226),
-  onSurface: Color(0xFFEEF1FA),
-  onSurfaceVariant: Color(0xFFA3ADCB),
-  surfaceContainerLow: Color(0xFF141B36),
-  surfaceContainer: Color(0xFF1A2243),
-  surfaceContainerHigh: Color(0xFF1D2547),
-  surfaceContainerHighest: Color(0xFF2E3861),
-  outline: Color(0xFF616982),
-  outlineVariant: Color(0xFF2B3456),
-  inverseSurface: Color(0xFFEEF1FA),
-  onInverseSurface: Color(0xFF131A2E),
+  surface: Color(0xFF0B1411),
+  onSurface: Color(0xFFE9F3EE),
+  onSurfaceVariant: Color(0xFF9CB2A9),
+  surfaceContainerLow: Color(0xFF101D18),
+  surfaceContainer: Color(0xFF15251F),
+  surfaceContainerHigh: Color(0xFF182A24),
+  surfaceContainerHighest: Color(0xFF29433A),
+  outline: Color(0xFF5F776D),
+  outlineVariant: Color(0xFF263A32),
+  inverseSurface: Color(0xFFE9F3EE),
+  onInverseSurface: Color(0xFF11201B),
 );
 
-/// Icon tiles, the same in both themes. White on each is at least 4.5:1.
+/// What tells things apart by colour. [IconTile] tints them for each theme.
 abstract final class TileColors {
   static const blue = Color(0xFF2A63D4);
   static const teal = Color(0xFF0C7565);
@@ -130,6 +133,7 @@ ThemeData _theme(ColorScheme colors) {
       backgroundColor: colors.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
       indicatorColor: colors.surfaceContainerHighest,
+      indicatorShape: const SlantBorder(lean: 6),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           size: 22,
@@ -185,6 +189,13 @@ ThemeData _theme(ColorScheme colors) {
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
       errorMaxLines: 3,
       helperMaxLines: 3,
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: colors.surfaceContainerLow,
+      selectedColor: colors.surfaceContainerHighest,
+      side: BorderSide(color: colors.outlineVariant),
+      shape: const StadiumBorder(),
+      labelStyle: text.labelLarge,
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: colors.surfaceContainerHigh,

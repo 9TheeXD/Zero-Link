@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../cards.dart';
@@ -192,12 +191,7 @@ class _ForwardCardState extends State<_ForwardCard> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (open != null && forward.kind != SshForwardKind.remote)
-              IconButton(
-                onPressed: () =>
-                    Clipboard.setData(ClipboardData(text: '127.0.0.1:$open')),
-                tooltip: l10n.copyAddress,
-                icon: const Icon(Icons.copy, size: 20),
-              ),
+              CopyButton('127.0.0.1:$open', label: l10n.copyAddress),
             Semantics(
               label: forward.name.isEmpty ? what : forward.name,
               child: Switch(
@@ -449,16 +443,7 @@ class _EditorState extends State<_Editor> {
               controller: _name,
               decoration: InputDecoration(labelText: l10n.nameOptional),
             ),
-            if (_failure case final failure?) ...[
-              gap,
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  failure,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ),
-            ],
+            if (_failure case final failure?) ErrorLine(failure),
           ],
         ),
       ),

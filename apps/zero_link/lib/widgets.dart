@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -433,8 +434,9 @@ class Choice<T> extends StatelessWidget {
 Future<bool> confirmDelete(
   BuildContext context,
   String title,
-  String body,
-) async {
+  String body, {
+  String? action,
+}) async {
   final l10n = L10n.of(context);
   final sure = await showDialog<bool>(
     context: context,
@@ -451,10 +453,56 @@ Future<bool> confirmDelete(
           style: TextButton.styleFrom(
             foregroundColor: Theme.of(context).colorScheme.error,
           ),
-          child: Text(l10n.delete),
+          child: Text(action ?? l10n.delete),
         ),
       ],
     ),
   );
   return sure ?? false;
+}
+
+/// Turns into a check mark once [text] is in the clipboard.
+class CopyButton extends StatefulWidget {
+  const CopyButton(this.text, {super.key, required this.label});
+
+  final String text;
+  final String label;
+
+  @override
+  State<CopyButton> createState() => _CopyButtonState();
+}
+
+class _CopyButtonState extends State<CopyButton> {
+  String? _copied;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = _copied == widget.text;
+    return IconButton(
+      onPressed: () async {
+        await Clipboard.setData(ClipboardData(text: widget.text));
+        if (mounted) setState(() => _copied = widget.text);
+      },
+      tooltip: done ? L10n.of(context).copied : widget.label,
+      icon: Icon(done ? Icons.check : Icons.copy, size: 20),
+    );
+  }
+}
+
+class ErrorLine extends StatelessWidget {
+  const ErrorLine(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 14),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(
+        text,
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      ),
+    ),
+  );
 }

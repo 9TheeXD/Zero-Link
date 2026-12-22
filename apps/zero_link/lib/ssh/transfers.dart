@@ -228,6 +228,7 @@ class FilesDesk extends ChangeNotifier {
     if (copy.server.state is SshEnded) copy.server.retry();
     copy
       .._overwrite |= overwrite
+      ..leftover = false
       .._set(CopyState.waiting);
     _next();
   }

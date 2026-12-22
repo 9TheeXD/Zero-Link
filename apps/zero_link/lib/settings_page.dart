@@ -3,13 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import 'app_state.dart';
 import 'cards.dart';
 import 'l10n/l10n.dart';
+import 'ssh/known_hosts.dart';
+import 'ssh/ssh.dart';
 import 'update_check.dart';
 import 'widgets.dart';
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.state});
+  const SettingsPage({super.key, required this.state, this.ssh});
 
   final AppState state;
+  final SshBackend? ssh;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +59,25 @@ class SettingsPage extends StatelessWidget {
                     onChanged: state.setTheme,
                   ),
                 ),
+                if (ssh case final ssh?)
+                  _Setting(
+                    title: l10n.knownHosts,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.knownHostsHow, style: text.bodySmall),
+                        const SizedBox(height: 10),
+                        FilledButton.tonal(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => KnownHostsPage(ssh: ssh),
+                            ),
+                          ),
+                          child: Text(l10n.knownHostsOpen),
+                        ),
+                      ],
+                    ),
+                  ),
                 _Setting(
                   title: 'Zero Link',
                   child: Column(

@@ -4,7 +4,7 @@ import 'l10n/l10n.dart';
 import 'src/rust/api/link.dart' show DeviceKind, DeviceOs;
 import 'theme.dart';
 
-/// The coloured square every card starts with.
+/// The zero of our mark, tinted: every thing in a list stands in one.
 class IconTile extends StatelessWidget {
   const IconTile(this.icon, this.color, {super.key, this.size = 40});
 
@@ -13,15 +13,75 @@ class IconTile extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(size / 4),
-    ),
-    child: Icon(icon, size: size * 0.55, color: Colors.white),
-  );
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: size * 0.82,
+      height: size,
+      decoration: ShapeDecoration(
+        color: color.withValues(alpha: dark ? 0.32 : 0.14),
+        shape: const StadiumBorder(),
+      ),
+      child: Icon(
+        icon,
+        size: size * 0.5,
+        color: dark ? Color.lerp(color, Colors.white, 0.62) : color,
+      ),
+    );
+  }
+}
+
+/// The slash of our mark: the edges of a tab, and the sign of where you are.
+class SlantBorder extends OutlinedBorder {
+  const SlantBorder({super.side, this.lean = 9, this.radius = 7});
+
+  final double lean, radius;
+
+  Path _path(Rect r) {
+    final corners = [
+      r.topLeft + Offset(lean, 0),
+      r.topRight,
+      r.bottomRight - Offset(lean, 0),
+      r.bottomLeft,
+    ];
+    final path = Path();
+    for (var i = 0; i < 4; i++) {
+      final at = corners[i];
+      Offset towards(Offset to) => at + (to - at) / (to - at).distance * radius;
+      final from = towards(corners[(i + 3) % 4]);
+      final to = towards(corners[(i + 1) % 4]);
+      i == 0 ? path.moveTo(from.dx, from.dy) : path.lineTo(from.dx, from.dy);
+      path.quadraticBezierTo(at.dx, at.dy, to.dx, to.dy);
+    }
+    return path..close();
+  }
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => _path(rect);
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      _path(rect.deflate(side.strokeInset));
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    if (side.style == BorderStyle.none) return;
+    canvas.drawPath(_path(rect.deflate(side.width / 2)), side.toPaint());
+  }
+
+  @override
+  SlantBorder copyWith({BorderSide? side}) =>
+      SlantBorder(side: side ?? this.side, lean: lean, radius: radius);
+  @override
+  SlantBorder scale(double t) =>
+      SlantBorder(side: side.scale(t), lean: lean * t, radius: radius * t);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SlantBorder &&
+      other.side == side &&
+      other.lean == lean &&
+      other.radius == radius;
+  @override
+  int get hashCode => Object.hash(side, lean, radius);
 }
 
 /// What a device says it is: the icon tells its kind, the colour its system.
@@ -78,7 +138,7 @@ class EntityCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: FocusRing(
-        radius: 14,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         child: InkWell(
           onTap: onTap,
           hoverColor: colors.onSurface.withValues(alpha: 0.05),
@@ -133,9 +193,9 @@ class EntityCard extends StatelessWidget {
 
 /// Outlines whatever inside it has keyboard focus.
 class FocusRing extends StatefulWidget {
-  const FocusRing({super.key, required this.radius, required this.child});
+  const FocusRing({super.key, required this.shape, required this.child});
 
-  final double radius;
+  final OutlinedBorder shape;
   final Widget child;
 
   @override
@@ -152,17 +212,18 @@ class _FocusRingState extends State<FocusRing> {
     onFocusChange: (focused) => setState(() => _focused = focused),
     child: DecoratedBox(
       position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(widget.radius),
-        border:
-            _focused &&
-                FocusManager.instance.highlightMode ==
-                    FocusHighlightMode.traditional
-            ? Border.all(
-                color: Theme.of(context).colorScheme.onSurface,
-                width: 2,
-              )
-            : null,
+      decoration: ShapeDecoration(
+        shape: widget.shape.copyWith(
+          side:
+              _focused &&
+                  FocusManager.instance.highlightMode ==
+                      FocusHighlightMode.traditional
+              ? BorderSide(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  width: 2,
+                )
+              : BorderSide.none,
+        ),
       ),
       child: widget.child,
     ),
@@ -267,67 +328,70 @@ class TabItem extends StatelessWidget {
   final Widget? mark;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 4),
-    child: Selectable(
-      selected: selected,
-      onTap: onTap,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(width: 10),
-          tile,
-          const SizedBox(width: 10),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 160),
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.labelLarge,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+  Widget build(BuildContext context) => Selectable(
+    selected: selected,
+    onTap: onTap,
+    shape: const SlantBorder(),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(width: 18),
+        tile,
+        const SizedBox(width: 10),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 160),
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.labelLarge,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          ?mark,
-          if (onClose == null)
-            const SizedBox(width: 14)
-          else
-            IconButton(
-              onPressed: onClose,
-              tooltip: L10n.of(context).closeSession(title),
-              iconSize: 16,
-              icon: const Icon(Icons.close, size: 16),
-            ),
-        ],
-      ),
+        ),
+        ?mark,
+        if (onClose == null)
+          const SizedBox(width: 20)
+        else
+          IconButton(
+            onPressed: onClose,
+            tooltip: L10n.of(context).closeSession(title),
+            iconSize: 16,
+            icon: const Icon(Icons.close, size: 16),
+          ),
+      ],
     ),
   );
 }
 
-/// The raised block behind a chosen sidebar entry or tab.
+/// The block behind a chosen sidebar entry or tab.
 class Selectable extends StatelessWidget {
   const Selectable({
     super.key,
     required this.selected,
     required this.onTap,
     required this.child,
+    required this.shape,
+    this.filled = true,
   });
+
+  final bool filled;
 
   final bool selected;
   final VoidCallback onTap;
   final Widget child;
+  final OutlinedBorder shape;
 
   @override
   Widget build(BuildContext context) => Semantics(
     selected: selected,
     button: true,
     child: Material(
-      color: selected
+      color: selected && filled
           ? Theme.of(context).colorScheme.surfaceContainerHighest
           : Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
+      shape: shape,
       clipBehavior: Clip.antiAlias,
       child: FocusRing(
-        radius: 10,
+        shape: shape,
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(

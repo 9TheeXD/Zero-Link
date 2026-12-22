@@ -179,11 +179,11 @@
   "openFailed": "Couldn't open the browser",
   "licences": "Licences",
   "devices": "Devices",
-  "hosts": "Hosts",
+  "hosts": "Servers",
   "files": "Files",
   "forwarding": "Port forwarding",
-  "snippets": "Snippets",
-  "keychain": "Keychain",
+  "snippets": "Saved commands",
+  "keychain": "Keys",
   "settings": "Settings",
   "more": "More",
   "search": "Search",
@@ -209,11 +209,11 @@
   },
   "notConnected": "Not connected",
   "connectFailed": "Couldn't connect",
-  "hostSearch": "Find a host or type user@host",
+  "hostSearch": "Find a server or type user@host",
   "hostPressEnter": "Press Enter to connect.",
-  "newHost": "New host",
+  "newHost": "New server",
   "groups": "Groups",
-  "hostCount": "{count, plural, =1{1 host} other{{count} hosts}}",
+  "hostCount": "{count, plural, =1{1 server} other{{count} servers}}",
   "@hostCount": {
     "placeholders": {
       "count": {
@@ -229,10 +229,10 @@
       }
     }
   },
-  "hostsEmpty": "No hosts yet. A host is any server you reach over SSH. Save it once, then open it with one tap.",
+  "hostsEmpty": "No servers yet. Save one, and the next time a tap opens it.",
   "filesEmpty": "Browse and copy files on a server or a linked device.",
   "forwardingEmpty": "Reach a database, a web page or anything else behind a server as if it ran on this device.",
-  "snippetsEmpty": "No snippets yet. Save a command you use often, then run it on any host.",
+  "snippetsEmpty": "Save a command you use often, then send it to any open terminal.",
   "keychainEmpty": "No keys yet. Keys and passwords you save here are encrypted and never shown again.",
   "language": "Language",
   "appearance": "Appearance",
@@ -299,7 +299,7 @@
   "nameOptional": "Name (optional)",
   "nameMissing": "Type a name",
   "newGroup": "New group",
-  "editHost": "Edit host",
+  "editHost": "Edit server",
   "editGroup": "Edit group",
   "edit": "Edit {name}",
   "@edit": {
@@ -310,7 +310,7 @@
     }
   },
   "group": "Group",
-  "groupHow": "Hosts in this group use what you set here, unless they set their own.",
+  "groupHow": "Set something here once, and every server in the group uses it unless it has its own.",
   "hostAddress": "Address",
   "hostAddressNext": "Address {number}",
   "@hostAddressNext": {
@@ -345,7 +345,7 @@
   "tags": "Tags",
   "tagsHow": "Separate them with commas",
   "moreSettings": "More settings",
-  "jump": "Go through another host",
+  "jump": "Go through another server",
   "jumpHow": "For servers you can only reach from another one.",
   "jumpNext": "And then through",
   "jumpStep": "{number}. {name}",
@@ -375,7 +375,7 @@
     }
   },
   "deleteHostBody": "Its saved password goes too. Nothing changes on the server.",
-  "deleteGroupBody": "The hosts in it stay and move one level up. They lose what this group set for them.",
+  "deleteGroupBody": "The servers in it stay and move one level up. They lose what this group set for them.",
   "sessions": "Sessions",
   "newSession": "New session",
   "split": "Split the view",
@@ -510,7 +510,7 @@
   "keyLocked": "locked",
   "sshNotAllowed": "The other device does not allow this. Its owner can turn it on for this device.",
   "sshProxyRefused": "The proxy could not reach the server. Check the proxy and the address.",
-  "sshWrongSettings": "These settings do not work together. Edit the host and check them.",
+  "sshWrongSettings": "These settings do not work together. Edit the server and check them.",
   "discardTitle": "Discard your changes?",
   "discard": "Discard",
   "keepEditing": "Keep editing",
@@ -594,6 +594,14 @@
   },
   "screenFailed": "The screen of {name} could not be shown",
   "@screenFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inputBlockedLinux": "{name} does not take taps and keys, because Zero Link may not control its mouse and keyboard. The Arch package allows it once that PC has restarted.",
+  "@inputBlockedLinux": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -821,7 +829,7 @@
   "skippedWhy": "Links, special files, and names this device can't use are not copied.",
   "openTerminal": "Open a terminal",
   "openFiles": "Open files",
-  "forwardingNoHost": "Reach a database, a web page or anything else behind a server as if it ran on this device. Add a host first.",
+  "forwardingNoHost": "Reach a database, a web page or anything else behind a server as if it ran on this device. Add a server first.",
   "newForward": "New forward",
   "editForward": "Edit forward",
   "forwards": "Forwards",
@@ -855,8 +863,8 @@
       }
     }
   },
-  "forwardGone": "a missing host",
-  "forwardNotNow": "Its host or device is not available now",
+  "forwardGone": "a missing server",
+  "forwardNotNow": "Its server or device is not available now",
   "off": "Off",
   "forwardOpen": "Open at {address}",
   "@forwardOpen": {
@@ -886,7 +894,7 @@
   "forwardRemoteKind": "Let a server reach something here",
   "forwardRemoteHow": "Opens a port on the server that leads to one address here. Programs on that server can use it.",
   "forwardThrough": "Through",
-  "forwardThroughMissing": "Choose a host",
+  "forwardThroughMissing": "Choose a server",
   "choose": "Choose…",
   "forwardTo": "Leads to",
   "forwardToThere": "As seen from the server, for example localhost:5432",
@@ -899,5 +907,125 @@
   "portThereHow": "Leave it empty and the server picks a free one.",
   "portInvalid": "Type a number from 1 to 65535",
   "deleteForwardTitle": "Delete this forward?",
-  "deleteForwardBody": "If it is on, it stops now."
+  "deleteForwardBody": "If it is on, it stops now.",
+  "hideTransfers": "Hide transfers",
+  "copied": "Copied",
+  "snippetsHow": "Open them in a terminal with the saved commands button.",
+  "newSnippet": "New command",
+  "editSnippet": "Edit command",
+  "snippetTo": "Send to {name}",
+  "@snippetTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "snippetText": "Command",
+  "snippetMissing": "Type a command",
+  "snippetRun": "Run it right away",
+  "snippetRunHow": "Off: it is typed, and you press Enter.",
+  "deleteSnippetBody": "This can't be undone.",
+  "keychainHow": "Private keys are encrypted on this device and never shown. Servers only need the public key.",
+  "keys": "Keys",
+  "newKey": "New key",
+  "newKeyHow": "Makes an Ed25519 key.",
+  "importKey": "Import a key",
+  "importKeyHow": "Choose the private key file, or paste its text. The file itself is left as it is.",
+  "privateKey": "Private key",
+  "privateKeyPaste": "Private key text",
+  "keyMissing": "Choose a file or paste the key",
+  "passphrase": "Passphrase",
+  "passphraseHow": "Only if the key has one. It is used once and not kept.",
+  "import": "Import",
+  "create": "Create",
+  "chooseFile": "Choose a file",
+  "chooseOtherFile": "Choose another file",
+  "copyPublicKey": "Copy the public key",
+  "publicKey": "Public key",
+  "publicKeyHow": "To log in with it, add this line to ~/.ssh/authorized_keys on the server.",
+  "fingerprint": "Fingerprint",
+  "keyThisDeviceBroken": "This device's own key could not be read.",
+  "keyUsedBy": "Used by {names}",
+  "@keyUsedBy": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteKeyBody": "This key can't be brought back. What used it is left without a chosen key.",
+  "knownHosts": "Trusted servers",
+  "knownHostsHow": "Servers you trusted, by the fingerprint of their key.",
+  "knownHostsEmpty": "No server is trusted yet. You are asked on the first connection.",
+  "knownHostsOpen": "Show trusted servers",
+  "forgetHostTitle": "Forget {name}?",
+  "@forgetHostTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "forgetHostBody": "The next connection asks whether to trust its key again.",
+  "importHosts": "Import from SSH",
+  "importHostsHow": "Choose an SSH config file, usually ~/.ssh/config. You see what is in it before anything is saved.",
+  "importNone": "No servers in {path}.",
+  "@importNone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "importFound": "{count, plural, one{1 server in {path}} other{{count} servers in {path}}}",
+  "@importFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "importThrough": "through {names}",
+  "@importThrough": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "importSaved": "already saved",
+  "importNeeded": "needed by another",
+  "importKeys": "{count, plural, one{Also copy 1 private key} other{Also copy {count} private keys}}",
+  "@importKeys": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importKeysHow": "They are kept encrypted under Keys. Without them these servers have no key chosen.",
+  "importLeftOut": "{count, plural, one{1 line is left out} other{{count} lines are left out}}",
+  "@importLeftOut": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leftOutMatch": "Match rules are not supported. What is under them doesn't apply.",
+  "leftOutInclude": "These other files were not read. Choose them here to import from them.",
+  "leftOutUnsupported": "Zero Link has no such setting.",
+  "importCount": "{count, plural, one{Import 1 server} other{Import {count} servers}}",
+  "@importCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importedWithout": "The servers are imported, but these private keys were not copied. Import them under Keys, then choose them for the server."
 }

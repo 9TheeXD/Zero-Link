@@ -397,7 +397,7 @@ class L10nEn extends L10n {
   String get devices => 'Devices';
 
   @override
-  String get hosts => 'Hosts';
+  String get hosts => 'Servers';
 
   @override
   String get files => 'Files';
@@ -406,10 +406,10 @@ class L10nEn extends L10n {
   String get forwarding => 'Port forwarding';
 
   @override
-  String get snippets => 'Snippets';
+  String get snippets => 'Saved commands';
 
   @override
-  String get keychain => 'Keychain';
+  String get keychain => 'Keys';
 
   @override
   String get settings => 'Settings';
@@ -449,13 +449,13 @@ class L10nEn extends L10n {
   String get connectFailed => 'Couldn\'t connect';
 
   @override
-  String get hostSearch => 'Find a host or type user@host';
+  String get hostSearch => 'Find a server or type user@host';
 
   @override
   String get hostPressEnter => 'Press Enter to connect.';
 
   @override
-  String get newHost => 'New host';
+  String get newHost => 'New server';
 
   @override
   String get groups => 'Groups';
@@ -465,8 +465,8 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hosts',
-      one: '1 host',
+      other: '$count servers',
+      one: '1 server',
     );
     return '$_temp0';
   }
@@ -484,7 +484,7 @@ class L10nEn extends L10n {
 
   @override
   String get hostsEmpty =>
-      'No hosts yet. A host is any server you reach over SSH. Save it once, then open it with one tap.';
+      'No servers yet. Save one, and the next time a tap opens it.';
 
   @override
   String get filesEmpty =>
@@ -496,7 +496,7 @@ class L10nEn extends L10n {
 
   @override
   String get snippetsEmpty =>
-      'No snippets yet. Save a command you use often, then run it on any host.';
+      'Save a command you use often, then send it to any open terminal.';
 
   @override
   String get keychainEmpty =>
@@ -639,7 +639,7 @@ class L10nEn extends L10n {
   String get newGroup => 'New group';
 
   @override
-  String get editHost => 'Edit host';
+  String get editHost => 'Edit server';
 
   @override
   String get editGroup => 'Edit group';
@@ -654,7 +654,7 @@ class L10nEn extends L10n {
 
   @override
   String get groupHow =>
-      'Hosts in this group use what you set here, unless they set their own.';
+      'Set something here once, and every server in the group uses it unless it has its own.';
 
   @override
   String get hostAddress => 'Address';
@@ -714,7 +714,7 @@ class L10nEn extends L10n {
   String get moreSettings => 'More settings';
 
   @override
-  String get jump => 'Go through another host';
+  String get jump => 'Go through another server';
 
   @override
   String get jumpHow => 'For servers you can only reach from another one.';
@@ -760,7 +760,7 @@ class L10nEn extends L10n {
 
   @override
   String get deleteGroupBody =>
-      'The hosts in it stay and move one level up. They lose what this group set for them.';
+      'The servers in it stay and move one level up. They lose what this group set for them.';
 
   @override
   String get sessions => 'Sessions';
@@ -975,7 +975,7 @@ class L10nEn extends L10n {
 
   @override
   String get sshWrongSettings =>
-      'These settings do not work together. Edit the host and check them.';
+      'These settings do not work together. Edit the server and check them.';
 
   @override
   String get discardTitle => 'Discard your changes?';
@@ -1045,6 +1045,11 @@ class L10nEn extends L10n {
   @override
   String screenFailed(String name) {
     return 'The screen of $name could not be shown';
+  }
+
+  @override
+  String inputBlockedLinux(String name) {
+    return '$name does not take taps and keys, because Zero Link may not control its mouse and keyboard. The Arch package allows it once that PC has restarted.';
   }
 
   @override
@@ -1345,7 +1350,7 @@ class L10nEn extends L10n {
 
   @override
   String get forwardingNoHost =>
-      'Reach a database, a web page or anything else behind a server as if it ran on this device. Add a host first.';
+      'Reach a database, a web page or anything else behind a server as if it ran on this device. Add a server first.';
 
   @override
   String get newForward => 'New forward';
@@ -1372,10 +1377,10 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get forwardGone => 'a missing host';
+  String get forwardGone => 'a missing server';
 
   @override
-  String get forwardNotNow => 'Its host or device is not available now';
+  String get forwardNotNow => 'Its server or device is not available now';
 
   @override
   String get off => 'Off';
@@ -1421,7 +1426,7 @@ class L10nEn extends L10n {
   String get forwardThrough => 'Through';
 
   @override
-  String get forwardThroughMissing => 'Choose a host';
+  String get forwardThroughMissing => 'Choose a server';
 
   @override
   String get choose => 'Choose…';
@@ -1465,4 +1470,222 @@ class L10nEn extends L10n {
 
   @override
   String get deleteForwardBody => 'If it is on, it stops now.';
+
+  @override
+  String get hideTransfers => 'Hide transfers';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get snippetsHow =>
+      'Open them in a terminal with the saved commands button.';
+
+  @override
+  String get newSnippet => 'New command';
+
+  @override
+  String get editSnippet => 'Edit command';
+
+  @override
+  String snippetTo(String name) {
+    return 'Send to $name';
+  }
+
+  @override
+  String get snippetText => 'Command';
+
+  @override
+  String get snippetMissing => 'Type a command';
+
+  @override
+  String get snippetRun => 'Run it right away';
+
+  @override
+  String get snippetRunHow => 'Off: it is typed, and you press Enter.';
+
+  @override
+  String get deleteSnippetBody => 'This can\'t be undone.';
+
+  @override
+  String get keychainHow =>
+      'Private keys are encrypted on this device and never shown. Servers only need the public key.';
+
+  @override
+  String get keys => 'Keys';
+
+  @override
+  String get newKey => 'New key';
+
+  @override
+  String get newKeyHow => 'Makes an Ed25519 key.';
+
+  @override
+  String get importKey => 'Import a key';
+
+  @override
+  String get importKeyHow =>
+      'Choose the private key file, or paste its text. The file itself is left as it is.';
+
+  @override
+  String get privateKey => 'Private key';
+
+  @override
+  String get privateKeyPaste => 'Private key text';
+
+  @override
+  String get keyMissing => 'Choose a file or paste the key';
+
+  @override
+  String get passphrase => 'Passphrase';
+
+  @override
+  String get passphraseHow =>
+      'Only if the key has one. It is used once and not kept.';
+
+  @override
+  String get import => 'Import';
+
+  @override
+  String get create => 'Create';
+
+  @override
+  String get chooseFile => 'Choose a file';
+
+  @override
+  String get chooseOtherFile => 'Choose another file';
+
+  @override
+  String get copyPublicKey => 'Copy the public key';
+
+  @override
+  String get publicKey => 'Public key';
+
+  @override
+  String get publicKeyHow =>
+      'To log in with it, add this line to ~/.ssh/authorized_keys on the server.';
+
+  @override
+  String get fingerprint => 'Fingerprint';
+
+  @override
+  String get keyThisDeviceBroken => 'This device\'s own key could not be read.';
+
+  @override
+  String keyUsedBy(String names) {
+    return 'Used by $names';
+  }
+
+  @override
+  String get deleteKeyBody =>
+      'This key can\'t be brought back. What used it is left without a chosen key.';
+
+  @override
+  String get knownHosts => 'Trusted servers';
+
+  @override
+  String get knownHostsHow =>
+      'Servers you trusted, by the fingerprint of their key.';
+
+  @override
+  String get knownHostsEmpty =>
+      'No server is trusted yet. You are asked on the first connection.';
+
+  @override
+  String get knownHostsOpen => 'Show trusted servers';
+
+  @override
+  String forgetHostTitle(String name) {
+    return 'Forget $name?';
+  }
+
+  @override
+  String get forgetHostBody =>
+      'The next connection asks whether to trust its key again.';
+
+  @override
+  String get importHosts => 'Import from SSH';
+
+  @override
+  String get importHostsHow =>
+      'Choose an SSH config file, usually ~/.ssh/config. You see what is in it before anything is saved.';
+
+  @override
+  String importNone(String path) {
+    return 'No servers in $path.';
+  }
+
+  @override
+  String importFound(int count, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servers in $path',
+      one: '1 server in $path',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importThrough(String names) {
+    return 'through $names';
+  }
+
+  @override
+  String get importSaved => 'already saved';
+
+  @override
+  String get importNeeded => 'needed by another';
+
+  @override
+  String importKeys(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Also copy $count private keys',
+      one: 'Also copy 1 private key',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importKeysHow =>
+      'They are kept encrypted under Keys. Without them these servers have no key chosen.';
+
+  @override
+  String importLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines are left out',
+      one: '1 line is left out',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leftOutMatch =>
+      'Match rules are not supported. What is under them doesn\'t apply.';
+
+  @override
+  String get leftOutInclude =>
+      'These other files were not read. Choose them here to import from them.';
+
+  @override
+  String get leftOutUnsupported => 'Zero Link has no such setting.';
+
+  @override
+  String importCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Import $count servers',
+      one: 'Import 1 server',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importedWithout =>
+      'The servers are imported, but these private keys were not copied. Import them under Keys, then choose them for the server.';
 }

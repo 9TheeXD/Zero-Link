@@ -751,7 +751,7 @@ abstract class L10n {
   /// No description provided for @hosts.
   ///
   /// In en, this message translates to:
-  /// **'Hosts'**
+  /// **'Servers'**
   String get hosts;
 
   /// No description provided for @files.
@@ -769,13 +769,13 @@ abstract class L10n {
   /// No description provided for @snippets.
   ///
   /// In en, this message translates to:
-  /// **'Snippets'**
+  /// **'Saved commands'**
   String get snippets;
 
   /// No description provided for @keychain.
   ///
   /// In en, this message translates to:
-  /// **'Keychain'**
+  /// **'Keys'**
   String get keychain;
 
   /// No description provided for @settings.
@@ -847,7 +847,7 @@ abstract class L10n {
   /// No description provided for @hostSearch.
   ///
   /// In en, this message translates to:
-  /// **'Find a host or type user@host'**
+  /// **'Find a server or type user@host'**
   String get hostSearch;
 
   /// No description provided for @hostPressEnter.
@@ -859,7 +859,7 @@ abstract class L10n {
   /// No description provided for @newHost.
   ///
   /// In en, this message translates to:
-  /// **'New host'**
+  /// **'New server'**
   String get newHost;
 
   /// No description provided for @groups.
@@ -871,7 +871,7 @@ abstract class L10n {
   /// No description provided for @hostCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 host} other{{count} hosts}}'**
+  /// **'{count, plural, =1{1 server} other{{count} servers}}'**
   String hostCount(int count);
 
   /// No description provided for @sessionCount.
@@ -883,7 +883,7 @@ abstract class L10n {
   /// No description provided for @hostsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No hosts yet. A host is any server you reach over SSH. Save it once, then open it with one tap.'**
+  /// **'No servers yet. Save one, and the next time a tap opens it.'**
   String get hostsEmpty;
 
   /// No description provided for @filesEmpty.
@@ -901,7 +901,7 @@ abstract class L10n {
   /// No description provided for @snippetsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No snippets yet. Save a command you use often, then run it on any host.'**
+  /// **'Save a command you use often, then send it to any open terminal.'**
   String get snippetsEmpty;
 
   /// No description provided for @keychainEmpty.
@@ -1159,7 +1159,7 @@ abstract class L10n {
   /// No description provided for @editHost.
   ///
   /// In en, this message translates to:
-  /// **'Edit host'**
+  /// **'Edit server'**
   String get editHost;
 
   /// No description provided for @editGroup.
@@ -1183,7 +1183,7 @@ abstract class L10n {
   /// No description provided for @groupHow.
   ///
   /// In en, this message translates to:
-  /// **'Hosts in this group use what you set here, unless they set their own.'**
+  /// **'Set something here once, and every server in the group uses it unless it has its own.'**
   String get groupHow;
 
   /// No description provided for @hostAddress.
@@ -1291,7 +1291,7 @@ abstract class L10n {
   /// No description provided for @jump.
   ///
   /// In en, this message translates to:
-  /// **'Go through another host'**
+  /// **'Go through another server'**
   String get jump;
 
   /// No description provided for @jumpHow.
@@ -1369,7 +1369,7 @@ abstract class L10n {
   /// No description provided for @deleteGroupBody.
   ///
   /// In en, this message translates to:
-  /// **'The hosts in it stay and move one level up. They lose what this group set for them.'**
+  /// **'The servers in it stay and move one level up. They lose what this group set for them.'**
   String get deleteGroupBody;
 
   /// No description provided for @sessions.
@@ -1723,7 +1723,7 @@ abstract class L10n {
   /// No description provided for @sshWrongSettings.
   ///
   /// In en, this message translates to:
-  /// **'These settings do not work together. Edit the host and check them.'**
+  /// **'These settings do not work together. Edit the server and check them.'**
   String get sshWrongSettings;
 
   /// No description provided for @discardTitle.
@@ -1821,6 +1821,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The screen of {name} could not be shown'**
   String screenFailed(String name);
+
+  /// No description provided for @inputBlockedLinux.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} does not take taps and keys, because Zero Link may not control its mouse and keyboard. The Arch package allows it once that PC has restarted.'**
+  String inputBlockedLinux(String name);
 
   /// No description provided for @inputBlocked.
   ///
@@ -2268,7 +2274,7 @@ abstract class L10n {
   /// No description provided for @forwardingNoHost.
   ///
   /// In en, this message translates to:
-  /// **'Reach a database, a web page or anything else behind a server as if it ran on this device. Add a host first.'**
+  /// **'Reach a database, a web page or anything else behind a server as if it ran on this device. Add a server first.'**
   String get forwardingNoHost;
 
   /// No description provided for @newForward.
@@ -2310,13 +2316,13 @@ abstract class L10n {
   /// No description provided for @forwardGone.
   ///
   /// In en, this message translates to:
-  /// **'a missing host'**
+  /// **'a missing server'**
   String get forwardGone;
 
   /// No description provided for @forwardNotNow.
   ///
   /// In en, this message translates to:
-  /// **'Its host or device is not available now'**
+  /// **'Its server or device is not available now'**
   String get forwardNotNow;
 
   /// No description provided for @off.
@@ -2394,7 +2400,7 @@ abstract class L10n {
   /// No description provided for @forwardThroughMissing.
   ///
   /// In en, this message translates to:
-  /// **'Choose a host'**
+  /// **'Choose a server'**
   String get forwardThroughMissing;
 
   /// No description provided for @choose.
@@ -2474,6 +2480,330 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'If it is on, it stops now.'**
   String get deleteForwardBody;
+
+  /// No description provided for @hideTransfers.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide transfers'**
+  String get hideTransfers;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @snippetsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open them in a terminal with the saved commands button.'**
+  String get snippetsHow;
+
+  /// No description provided for @newSnippet.
+  ///
+  /// In en, this message translates to:
+  /// **'New command'**
+  String get newSnippet;
+
+  /// No description provided for @editSnippet.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit command'**
+  String get editSnippet;
+
+  /// No description provided for @snippetTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to {name}'**
+  String snippetTo(String name);
+
+  /// No description provided for @snippetText.
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get snippetText;
+
+  /// No description provided for @snippetMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a command'**
+  String get snippetMissing;
+
+  /// No description provided for @snippetRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run it right away'**
+  String get snippetRun;
+
+  /// No description provided for @snippetRunHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: it is typed, and you press Enter.'**
+  String get snippetRunHow;
+
+  /// No description provided for @deleteSnippetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone.'**
+  String get deleteSnippetBody;
+
+  /// No description provided for @keychainHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Private keys are encrypted on this device and never shown. Servers only need the public key.'**
+  String get keychainHow;
+
+  /// No description provided for @keys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys'**
+  String get keys;
+
+  /// No description provided for @newKey.
+  ///
+  /// In en, this message translates to:
+  /// **'New key'**
+  String get newKey;
+
+  /// No description provided for @newKeyHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes an Ed25519 key.'**
+  String get newKeyHow;
+
+  /// No description provided for @importKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a key'**
+  String get importKey;
+
+  /// No description provided for @importKeyHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the private key file, or paste its text. The file itself is left as it is.'**
+  String get importKeyHow;
+
+  /// No description provided for @privateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Private key'**
+  String get privateKey;
+
+  /// No description provided for @privateKeyPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Private key text'**
+  String get privateKeyPaste;
+
+  /// No description provided for @keyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file or paste the key'**
+  String get keyMissing;
+
+  /// No description provided for @passphrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Passphrase'**
+  String get passphrase;
+
+  /// No description provided for @passphraseHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Only if the key has one. It is used once and not kept.'**
+  String get passphraseHow;
+
+  /// No description provided for @import.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get import;
+
+  /// No description provided for @create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get create;
+
+  /// No description provided for @chooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get chooseFile;
+
+  /// No description provided for @chooseOtherFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another file'**
+  String get chooseOtherFile;
+
+  /// No description provided for @copyPublicKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the public key'**
+  String get copyPublicKey;
+
+  /// No description provided for @publicKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Public key'**
+  String get publicKey;
+
+  /// No description provided for @publicKeyHow.
+  ///
+  /// In en, this message translates to:
+  /// **'To log in with it, add this line to ~/.ssh/authorized_keys on the server.'**
+  String get publicKeyHow;
+
+  /// No description provided for @fingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint'**
+  String get fingerprint;
+
+  /// No description provided for @keyThisDeviceBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s own key could not be read.'**
+  String get keyThisDeviceBroken;
+
+  /// No description provided for @keyUsedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by {names}'**
+  String keyUsedBy(String names);
+
+  /// No description provided for @deleteKeyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can\'t be brought back. What used it is left without a chosen key.'**
+  String get deleteKeyBody;
+
+  /// No description provided for @knownHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted servers'**
+  String get knownHosts;
+
+  /// No description provided for @knownHostsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers you trusted, by the fingerprint of their key.'**
+  String get knownHostsHow;
+
+  /// No description provided for @knownHostsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No server is trusted yet. You are asked on the first connection.'**
+  String get knownHostsEmpty;
+
+  /// No description provided for @knownHostsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Show trusted servers'**
+  String get knownHostsOpen;
+
+  /// No description provided for @forgetHostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget {name}?'**
+  String forgetHostTitle(String name);
+
+  /// No description provided for @forgetHostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The next connection asks whether to trust its key again.'**
+  String get forgetHostBody;
+
+  /// No description provided for @importHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from SSH'**
+  String get importHosts;
+
+  /// No description provided for @importHostsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an SSH config file, usually ~/.ssh/config. You see what is in it before anything is saved.'**
+  String get importHostsHow;
+
+  /// No description provided for @importNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No servers in {path}.'**
+  String importNone(String path);
+
+  /// No description provided for @importFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 server in {path}} other{{count} servers in {path}}}'**
+  String importFound(int count, String path);
+
+  /// No description provided for @importThrough.
+  ///
+  /// In en, this message translates to:
+  /// **'through {names}'**
+  String importThrough(String names);
+
+  /// No description provided for @importSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'already saved'**
+  String get importSaved;
+
+  /// No description provided for @importNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'needed by another'**
+  String get importNeeded;
+
+  /// No description provided for @importKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Also copy 1 private key} other{Also copy {count} private keys}}'**
+  String importKeys(int count);
+
+  /// No description provided for @importKeysHow.
+  ///
+  /// In en, this message translates to:
+  /// **'They are kept encrypted under Keys. Without them these servers have no key chosen.'**
+  String get importKeysHow;
+
+  /// No description provided for @importLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 line is left out} other{{count} lines are left out}}'**
+  String importLeftOut(int count);
+
+  /// No description provided for @leftOutMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match rules are not supported. What is under them doesn\'t apply.'**
+  String get leftOutMatch;
+
+  /// No description provided for @leftOutInclude.
+  ///
+  /// In en, this message translates to:
+  /// **'These other files were not read. Choose them here to import from them.'**
+  String get leftOutInclude;
+
+  /// No description provided for @leftOutUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero Link has no such setting.'**
+  String get leftOutUnsupported;
+
+  /// No description provided for @importCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Import 1 server} other{Import {count} servers}}'**
+  String importCount(int count);
+
+  /// No description provided for @importedWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'The servers are imported, but these private keys were not copied. Import them under Keys, then choose them for the server.'**
+  String get importedWithout;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
