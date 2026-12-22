@@ -31,6 +31,7 @@ link_test() {
     --dart-define=PAIRING_URI_HEX="$(printf %s "$uri" | xxd -p | tr -d '\n')")
 }
 # adb sometimes drops a fresh emulator once. The code works once, so this can't hide a failed link.
-link_test || link_test || { cat host.log; "$adb" logcat -d -s flutter -t 200; exit 1; }
+back() { timeout 60 "$adb" wait-for-device && sleep 10 && booted; }
+link_test || { back && link_test; } || { cat host.log; tail -20 emulator.log; "$adb" devices; "$adb" logcat -d -s flutter -t 200; exit 1; }
 cat host.log
 apps/zero_link/packages/zl_video/tool/emulator_test.sh
