@@ -19,7 +19,7 @@ const _light = ColorScheme(
   surfaceContainer: Color(0xFFDAE0ED),
   surfaceContainerHigh: Color(0xFFFFFFFF),
   surfaceContainerHighest: Color(0xFFCFD7E8),
-  outline: Color(0xFF727C9C),
+  outline: Color(0xFF7B839C),
   outlineVariant: Color(0xFFD3DAE8),
   inverseSurface: Color(0xFF1D2542),
   onInverseSurface: Color(0xFFEEF1FA),
@@ -42,7 +42,7 @@ const _dark = ColorScheme(
   surfaceContainer: Color(0xFF1A2243),
   surfaceContainerHigh: Color(0xFF1D2547),
   surfaceContainerHighest: Color(0xFF2E3861),
-  outline: Color(0xFF7782A6),
+  outline: Color(0xFF616982),
   outlineVariant: Color(0xFF2B3456),
   inverseSurface: Color(0xFFEEF1FA),
   onInverseSurface: Color(0xFF131A2E),
@@ -174,14 +174,17 @@ ThemeData _theme(ColorScheme colors) {
         ),
       ),
     ),
+    // Shown by its fill, like the cards, until it has focus.
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: colors.surfaceContainerHigh,
-      border: OutlineInputBorder(
+      enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide(color: colors.outline),
       ),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
       errorMaxLines: 3,
+      helperMaxLines: 3,
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: colors.surfaceContainerHigh,

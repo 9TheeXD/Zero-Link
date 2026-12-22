@@ -568,4 +568,398 @@ class L10nTh extends L10n {
 
   @override
   String get mayForward => 'ใช้เครือข่าย';
+
+  @override
+  String get back => 'ย้อนกลับ';
+
+  @override
+  String get copy => 'คัดลอก';
+
+  @override
+  String get paste => 'วาง';
+
+  @override
+  String get done => 'เสร็จ';
+
+  @override
+  String get next => 'ต่อไป';
+
+  @override
+  String get save => 'บันทึก';
+
+  @override
+  String get saveAndConnect => 'บันทึกและเชื่อมต่อ';
+
+  @override
+  String get saveFailed => 'บันทึกลงเครื่องไม่สำเร็จ ยังไม่มีการเปลี่ยนแปลง';
+
+  @override
+  String get delete => 'ลบ';
+
+  @override
+  String get remove => 'เอาออก';
+
+  @override
+  String get moveUp => 'เลื่อนขึ้น';
+
+  @override
+  String get none => 'ไม่มี';
+
+  @override
+  String get name => 'ชื่อ';
+
+  @override
+  String get nameOptional => 'ชื่อ (ไม่ใส่ก็ได้)';
+
+  @override
+  String get nameMissing => 'พิมพ์ชื่อ';
+
+  @override
+  String get newGroup => 'เพิ่มกลุ่ม';
+
+  @override
+  String get editHost => 'แก้ไขโฮสต์';
+
+  @override
+  String get editGroup => 'แก้ไขกลุ่ม';
+
+  @override
+  String edit(String name) {
+    return 'แก้ไข $name';
+  }
+
+  @override
+  String get group => 'กลุ่ม';
+
+  @override
+  String get groupHow =>
+      'โฮสต์ในกลุ่มนี้จะใช้ค่าที่ตั้งไว้ที่นี่ เว้นแต่จะตั้งค่าของตัวเอง';
+
+  @override
+  String get hostAddress => 'ที่อยู่';
+
+  @override
+  String hostAddressNext(String number) {
+    return 'ที่อยู่ที่ $number';
+  }
+
+  @override
+  String get hostAddressHint =>
+      'ชื่อหรือ IP ถ้าพอร์ตไม่ใช่ 22 ให้ใส่ :พอร์ต ต่อท้าย';
+
+  @override
+  String get hostAddressInvalid =>
+      'พิมพ์ที่อยู่แบบ server.example.com หรือ 10.0.0.5:2222';
+
+  @override
+  String get addAddress => 'เพิ่มที่อยู่สำรอง';
+
+  @override
+  String get userName => 'ชื่อผู้ใช้';
+
+  @override
+  String get password => 'รหัสผ่าน';
+
+  @override
+  String get passwordSaved => 'บันทึกไว้แล้ว พิมพ์ใหม่เพื่อเปลี่ยน';
+
+  @override
+  String get passwordGoes => 'จะถูกลบเมื่อกดบันทึก';
+
+  @override
+  String get passwordRemove => 'ลบรหัสผ่านที่บันทึกไว้';
+
+  @override
+  String get passwordHidden => 'บันทึกไว้แล้ว';
+
+  @override
+  String get passwordAsked => 'เว้นว่างไว้ แล้วระบบจะถามตอนเชื่อมต่อ';
+
+  @override
+  String inheritedFrom(String group, String value) {
+    return 'จาก $group: $value';
+  }
+
+  @override
+  String get key => 'กุญแจ';
+
+  @override
+  String get tags => 'แท็ก';
+
+  @override
+  String get tagsHow => 'คั่นด้วยเครื่องหมายจุลภาค';
+
+  @override
+  String get moreSettings => 'การตั้งค่าเพิ่มเติม';
+
+  @override
+  String get jump => 'เชื่อมผ่านโฮสต์อื่น';
+
+  @override
+  String get jumpHow => 'สำหรับเซิร์ฟเวอร์ที่ต้องเข้าผ่านเครื่องอื่นก่อน';
+
+  @override
+  String get jumpNext => 'แล้วผ่านโฮสต์ต่อไป';
+
+  @override
+  String jumpStep(String number, String name) {
+    return '$number. $name';
+  }
+
+  @override
+  String get proxy => 'พร็อกซี';
+
+  @override
+  String get proxyAddress => 'ที่อยู่พร็อกซี (โฮสต์:พอร์ต)';
+
+  @override
+  String get startup => 'คำสั่งที่รันหลังเชื่อมต่อ';
+
+  @override
+  String get startupHow => 'เช่น cd /srv/app';
+
+  @override
+  String get keeper => 'ให้โปรแกรมทำงานต่อเมื่อหลุด';
+
+  @override
+  String get keeperHow =>
+      'ถ้าการเชื่อมต่อหลุด tmux หรือ screen บนเซิร์ฟเวอร์จะช่วยให้โปรแกรมทำงานต่อ Zero-Link จะใช้เฉพาะเมื่อมีติดตั้งอยู่แล้ว';
+
+  @override
+  String get keeperAuto => 'ใช้ตัวที่มีอยู่';
+
+  @override
+  String deleteTitle(String name) {
+    return 'ลบ $name?';
+  }
+
+  @override
+  String get deleteHostBody =>
+      'รหัสผ่านที่บันทึกไว้จะถูกลบด้วย แต่ไม่มีอะไรเปลี่ยนบนเซิร์ฟเวอร์';
+
+  @override
+  String get deleteGroupBody =>
+      'โฮสต์ในกลุ่มจะยังอยู่และย้ายขึ้นไปหนึ่งชั้น แต่จะไม่ได้ใช้ค่าที่กลุ่มนี้ตั้งไว้อีก';
+
+  @override
+  String get sessions => 'เซสชัน';
+
+  @override
+  String get newSession => 'เปิดเซสชันใหม่';
+
+  @override
+  String get split => 'แบ่งหน้าจอ';
+
+  @override
+  String splitNew(String name) {
+    return 'เปิดเซสชันใหม่บน $name';
+  }
+
+  @override
+  String get needsYou => 'รอคุณตอบ';
+
+  @override
+  String get reconnect => 'เชื่อมต่อใหม่';
+
+  @override
+  String get reconnecting => 'กำลังเชื่อมต่อใหม่';
+
+  @override
+  String get tryNow => 'ลองเลย';
+
+  @override
+  String sshConnecting(String address) {
+    return 'กำลังเชื่อมต่อไปที่ $address…';
+  }
+
+  @override
+  String sshConnectingVia(String address, String hosts) {
+    return 'กำลังเชื่อมต่อไปที่ $address ผ่าน $hosts…';
+  }
+
+  @override
+  String sshReconnectingNow(int count) {
+    return 'กำลังเชื่อมต่อใหม่ ครั้งที่ $count…';
+  }
+
+  @override
+  String sshReconnectingIn(int count, int seconds) {
+    return 'เชื่อมต่อใหม่ครั้งที่ $count ในอีก $seconds วินาที';
+  }
+
+  @override
+  String get sshEnded => 'เซสชันจบแล้ว';
+
+  @override
+  String sshEndedCode(String code) {
+    return 'เซสชันจบด้วยรหัส $code';
+  }
+
+  @override
+  String get sshAsks => 'เซิร์ฟเวอร์ถามว่า';
+
+  @override
+  String get sshNoAddress => 'ไม่พบที่อยู่ของชื่อนี้ ตรวจตัวสะกดและเครือข่าย';
+
+  @override
+  String get sshNoAnswer =>
+      'เซิร์ฟเวอร์ไม่ตอบกลับ เครื่องอาจปิดอยู่หรือมีไฟร์วอลล์กั้น';
+
+  @override
+  String get sshNotListening =>
+      'เครื่องนั้นตอบกลับ แต่ไม่มี SSH รออยู่ที่พอร์ตนี้';
+
+  @override
+  String get sshCannotConnect => 'เชื่อมต่อกับเซิร์ฟเวอร์ไม่สำเร็จ';
+
+  @override
+  String get sshLoginRefused =>
+      'เซิร์ฟเวอร์ไม่ให้เข้าระบบ ตรวจชื่อผู้ใช้ และรหัสผ่านหรือกุญแจ';
+
+  @override
+  String get sshClosed => 'เซิร์ฟเวอร์ปิดการเชื่อมต่อ';
+
+  @override
+  String get sshBadKey => 'ไฟล์นี้ไม่ใช่กุญแจส่วนตัวที่ Zero-Link อ่านได้';
+
+  @override
+  String get sshKeyLocked => 'กุญแจนี้ต้องใช้รหัสผ่านของกุญแจ';
+
+  @override
+  String get sshBadPassphrase => 'รหัสผ่านของกุญแจไม่ถูกต้อง';
+
+  @override
+  String trustNew(String address) {
+    return 'เชื่อมต่อกับ $address เป็นครั้งแรก';
+  }
+
+  @override
+  String get trustNewWhy =>
+      'เทียบลายนิ้วมือนี้กับของผู้ดูแลเซิร์ฟเวอร์ ถ้าตรงกันแปลว่ากำลังคุยกับเครื่องที่ถูกต้อง';
+
+  @override
+  String get trustKey => 'ลายนิ้วมือ';
+
+  @override
+  String get trustAccept => 'เชื่อถือและเชื่อมต่อ';
+
+  @override
+  String trustChanged(String address) {
+    return 'กุญแจของ $address เปลี่ยนไป';
+  }
+
+  @override
+  String get trustChangedWhy =>
+      'เกิดขึ้นได้เมื่อติดตั้งเซิร์ฟเวอร์ใหม่ หรือเมื่อมีคนดักอยู่ตรงกลางและอ่านสิ่งที่คุณพิมพ์ ถามผู้ดูแลเซิร์ฟเวอร์ก่อนไปต่อ';
+
+  @override
+  String get trustBefore => 'ที่รู้จักมาก่อน';
+
+  @override
+  String get trustNow => 'ที่แสดงตอนนี้';
+
+  @override
+  String get trustRefuse => 'ไม่เชื่อมต่อ';
+
+  @override
+  String get trustReplace => 'เปลี่ยนกุญแจและเชื่อมต่อ';
+
+  @override
+  String get resumedPartial =>
+      'เชื่อมต่อแล้ว โปรแกรมทำงานต่อเนื่อง แต่ข้อความบางส่วนระหว่างนั้นหายไป';
+
+  @override
+  String resumedIn(String keeper) {
+    return 'เชื่อมต่อแล้ว โปรแกรมยังทำงานอยู่ใน $keeper';
+  }
+
+  @override
+  String get resumedNone =>
+      'เชื่อมต่อด้วยเชลล์ใหม่ โปรแกรมที่ทำงานอยู่ก่อนหน้านี้จบไปแล้ว';
+
+  @override
+  String get pasteTitle => 'วางข้อความนี้?';
+
+  @override
+  String pasteLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'วาง $count บรรทัด?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pasteBody => 'แต่ละบรรทัดอาจถูกรันเป็นคำสั่งทันทีที่วาง';
+
+  @override
+  String get pasteHidden =>
+      'มีอักขระควบคุมที่มองไม่เห็น ทำเครื่องหมายไว้ด้านล่าง และจะถูกตัดออก';
+
+  @override
+  String get selectText => 'เลือกข้อความ';
+
+  @override
+  String get selectHow => 'ลากผ่านข้อความเพื่อเลือก';
+
+  @override
+  String get textSize => 'ขนาดตัวอักษร';
+
+  @override
+  String get smaller => 'เล็กลง';
+
+  @override
+  String get larger => 'ใหญ่ขึ้น';
+
+  @override
+  String get gestures => 'ท่าทางสัมผัส';
+
+  @override
+  String get gestureArrows => 'แตะค้างแล้วลาก: ปุ่มลูกศร';
+
+  @override
+  String get gestureTab => 'แตะสองครั้ง: Tab';
+
+  @override
+  String get gestureHold => 'แตะค้างแล้วปล่อย: เลือก คัดลอก วาง';
+
+  @override
+  String get gesturePinch => 'จีบนิ้ว: ขนาดตัวอักษร';
+
+  @override
+  String get keyLeft => 'ลูกศรซ้าย';
+
+  @override
+  String get keyRight => 'ลูกศรขวา';
+
+  @override
+  String get keyUp => 'ลูกศรขึ้น';
+
+  @override
+  String get keyDown => 'ลูกศรลง';
+
+  @override
+  String get keyLocked => 'ล็อกไว้';
+
+  @override
+  String get sshNotAllowed =>
+      'อุปกรณ์อีกเครื่องไม่อนุญาต เจ้าของเครื่องเปิดสิทธิ์ให้อุปกรณ์นี้ได้';
+
+  @override
+  String get sshProxyRefused =>
+      'พร็อกซีเข้าถึงเซิร์ฟเวอร์ไม่ได้ ตรวจพร็อกซีและที่อยู่';
+
+  @override
+  String get sshWrongSettings =>
+      'ค่าที่ตั้งไว้ใช้ด้วยกันไม่ได้ แก้ไขโฮสต์แล้วตรวจอีกครั้ง';
+
+  @override
+  String get discardTitle => 'ทิ้งสิ่งที่แก้ไขไว้?';
+
+  @override
+  String get discard => 'ทิ้ง';
+
+  @override
+  String get keepEditing => 'แก้ไขต่อ';
 }

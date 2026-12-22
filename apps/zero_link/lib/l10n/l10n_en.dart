@@ -576,4 +576,401 @@ class L10nEn extends L10n {
 
   @override
   String get mayForward => 'reach its network';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get paste => 'Paste';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get next => 'Continue';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get saveAndConnect => 'Save and connect';
+
+  @override
+  String get saveFailed =>
+      'Couldn\'t save this on the device. Nothing was changed.';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get moveUp => 'Move up';
+
+  @override
+  String get none => 'None';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get nameOptional => 'Name (optional)';
+
+  @override
+  String get nameMissing => 'Type a name';
+
+  @override
+  String get newGroup => 'New group';
+
+  @override
+  String get editHost => 'Edit host';
+
+  @override
+  String get editGroup => 'Edit group';
+
+  @override
+  String edit(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get group => 'Group';
+
+  @override
+  String get groupHow =>
+      'Hosts in this group use what you set here, unless they set their own.';
+
+  @override
+  String get hostAddress => 'Address';
+
+  @override
+  String hostAddressNext(String number) {
+    return 'Address $number';
+  }
+
+  @override
+  String get hostAddressHint =>
+      'A name or IP address. Add :port if it is not 22.';
+
+  @override
+  String get hostAddressInvalid =>
+      'Type an address like server.example.com or 10.0.0.5:2222';
+
+  @override
+  String get addAddress => 'Add another address to try';
+
+  @override
+  String get userName => 'User name';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get passwordSaved => 'Saved. Type to replace it.';
+
+  @override
+  String get passwordGoes => 'Will be removed when you save.';
+
+  @override
+  String get passwordRemove => 'Remove the saved password';
+
+  @override
+  String get passwordHidden => 'saved';
+
+  @override
+  String get passwordAsked => 'Leave empty to be asked when connecting.';
+
+  @override
+  String inheritedFrom(String group, String value) {
+    return 'From $group: $value';
+  }
+
+  @override
+  String get key => 'Key';
+
+  @override
+  String get tags => 'Tags';
+
+  @override
+  String get tagsHow => 'Separate them with commas';
+
+  @override
+  String get moreSettings => 'More settings';
+
+  @override
+  String get jump => 'Go through another host';
+
+  @override
+  String get jumpHow => 'For servers you can only reach from another one.';
+
+  @override
+  String get jumpNext => 'And then through';
+
+  @override
+  String jumpStep(String number, String name) {
+    return '$number. $name';
+  }
+
+  @override
+  String get proxy => 'Proxy';
+
+  @override
+  String get proxyAddress => 'Proxy address (host:port)';
+
+  @override
+  String get startup => 'Run after connecting';
+
+  @override
+  String get startupHow => 'For example: cd /srv/app';
+
+  @override
+  String get keeper => 'Keep programs running';
+
+  @override
+  String get keeperHow =>
+      'If the connection drops, tmux or screen on the server keeps your programs alive. Zero-Link uses them only if they are already there.';
+
+  @override
+  String get keeperAuto => 'Whichever is there';
+
+  @override
+  String deleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get deleteHostBody =>
+      'Its saved password goes too. Nothing changes on the server.';
+
+  @override
+  String get deleteGroupBody =>
+      'The hosts in it stay and move one level up. They lose what this group set for them.';
+
+  @override
+  String get sessions => 'Sessions';
+
+  @override
+  String get newSession => 'New session';
+
+  @override
+  String get split => 'Split the view';
+
+  @override
+  String splitNew(String name) {
+    return 'New session on $name';
+  }
+
+  @override
+  String get needsYou => 'Waiting for you';
+
+  @override
+  String get reconnect => 'Reconnect';
+
+  @override
+  String get reconnecting => 'Reconnecting';
+
+  @override
+  String get tryNow => 'Try now';
+
+  @override
+  String sshConnecting(String address) {
+    return 'Connecting to $address…';
+  }
+
+  @override
+  String sshConnectingVia(String address, String hosts) {
+    return 'Connecting to $address through $hosts…';
+  }
+
+  @override
+  String sshReconnectingNow(int count) {
+    return 'Reconnecting, try $count…';
+  }
+
+  @override
+  String sshReconnectingIn(int count, int seconds) {
+    return 'Reconnecting, try $count, in $seconds s';
+  }
+
+  @override
+  String get sshEnded => 'Session ended';
+
+  @override
+  String sshEndedCode(String code) {
+    return 'Session ended with code $code';
+  }
+
+  @override
+  String get sshAsks => 'The server asks';
+
+  @override
+  String get sshNoAddress =>
+      'No address was found for this name. Check the spelling and your network.';
+
+  @override
+  String get sshNoAnswer =>
+      'The server does not answer. It may be off, or a firewall may be in the way.';
+
+  @override
+  String get sshNotListening =>
+      'That machine answers, but nothing listens for SSH at this port.';
+
+  @override
+  String get sshCannotConnect => 'Couldn\'t connect to the server.';
+
+  @override
+  String get sshLoginRefused =>
+      'The server refused the login. Check the user name and the password or key.';
+
+  @override
+  String get sshClosed => 'The server closed the connection.';
+
+  @override
+  String get sshBadKey => 'This file isn\'t a private key Zero-Link can read.';
+
+  @override
+  String get sshKeyLocked => 'This key needs its passphrase.';
+
+  @override
+  String get sshBadPassphrase => 'The passphrase of this key is wrong.';
+
+  @override
+  String trustNew(String address) {
+    return 'First connection to $address';
+  }
+
+  @override
+  String get trustNewWhy =>
+      'Compare this fingerprint with the one from whoever runs the server. If they match, you are talking to the right machine.';
+
+  @override
+  String get trustKey => 'Fingerprint';
+
+  @override
+  String get trustAccept => 'Trust and connect';
+
+  @override
+  String trustChanged(String address) {
+    return 'The key of $address has changed';
+  }
+
+  @override
+  String get trustChangedWhy =>
+      'This happens when a server is reinstalled. It also happens when someone is in between, reading what you type. Ask whoever runs the server before you go on.';
+
+  @override
+  String get trustBefore => 'Known until now';
+
+  @override
+  String get trustNow => 'Shown now';
+
+  @override
+  String get trustRefuse => 'Don\'t connect';
+
+  @override
+  String get trustReplace => 'Replace the key and connect';
+
+  @override
+  String get resumedPartial =>
+      'Reconnected. Programs kept running, but some output in between is missing.';
+
+  @override
+  String resumedIn(String keeper) {
+    return 'Reconnected. $keeper kept your programs running.';
+  }
+
+  @override
+  String get resumedNone =>
+      'Reconnected with a new shell. Programs that were running have ended.';
+
+  @override
+  String get pasteTitle => 'Paste this?';
+
+  @override
+  String pasteLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Paste $count lines?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pasteBody =>
+      'Every line may run as a command the moment it is pasted.';
+
+  @override
+  String get pasteHidden =>
+      'It has hidden control characters, marked below. They will be left out.';
+
+  @override
+  String get selectText => 'Select text';
+
+  @override
+  String get selectHow => 'Drag over the text to select it';
+
+  @override
+  String get textSize => 'Text size';
+
+  @override
+  String get smaller => 'Smaller';
+
+  @override
+  String get larger => 'Larger';
+
+  @override
+  String get gestures => 'Gestures';
+
+  @override
+  String get gestureArrows => 'Hold, then drag: arrow keys';
+
+  @override
+  String get gestureTab => 'Double tap: Tab';
+
+  @override
+  String get gestureHold => 'Hold and let go: select, copy, paste';
+
+  @override
+  String get gesturePinch => 'Pinch: text size';
+
+  @override
+  String get keyLeft => 'Left arrow';
+
+  @override
+  String get keyRight => 'Right arrow';
+
+  @override
+  String get keyUp => 'Up arrow';
+
+  @override
+  String get keyDown => 'Down arrow';
+
+  @override
+  String get keyLocked => 'locked';
+
+  @override
+  String get sshNotAllowed =>
+      'The other device does not allow this. Its owner can turn it on for this device.';
+
+  @override
+  String get sshProxyRefused =>
+      'The proxy could not reach the server. Check the proxy and the address.';
+
+  @override
+  String get sshWrongSettings =>
+      'These settings do not work together. Edit the host and check them.';
+
+  @override
+  String get discardTitle => 'Discard your changes?';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get keepEditing => 'Keep editing';
 }

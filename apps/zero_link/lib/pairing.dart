@@ -7,7 +7,6 @@ import 'cards.dart';
 import 'l10n/l10n.dart';
 import 'scan_page.dart';
 import 'src/rust/api/link.dart' show HostInfo;
-import 'theme.dart';
 import 'widgets.dart';
 
 /// This device's code, for the other device to scan or type.
@@ -193,7 +192,7 @@ class NearbyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     return EntityCard(
-      tile: const IconTile(Icons.devices, TileColors.slate),
+      tile: deviceTile(device.os, device.kind),
       title: device.name,
       // Tells devices of the same name apart.
       line: device.addresses.first,

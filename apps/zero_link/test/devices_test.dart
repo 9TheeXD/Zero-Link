@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zero_link/app_state.dart';
+import 'package:zero_link/cards.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 
 import 'fakes.dart';
@@ -31,6 +32,30 @@ void main() {
     await tester.tap(find.text('Pixel 9'));
     await tester.pump();
     expect(find.textContaining('connects to this one'), findsOneWidget);
+  });
+
+  testWidgets('a tile shows what kind of device it is', (tester) async {
+    rust.paired = [
+      peer(fpA, 'desk', kind: DeviceKind.computer),
+      peer('c' * 64, 'old'),
+    ];
+    await pumpApp(tester, phone);
+    nearby(fpB, 'Pixel 9');
+    await settle(tester);
+    IconData icon(String name) => tester
+        .widget<IconTile>(
+          find.descendant(
+            of: find.ancestor(
+              of: find.text(name),
+              matching: find.byType(EntityCard),
+            ),
+            matching: find.byType(IconTile),
+          ),
+        )
+        .icon;
+    expect(icon('desk'), Icons.computer);
+    expect(icon('Pixel 9'), Icons.smartphone);
+    expect(icon('old'), Icons.devices);
   });
 
   testWidgets('a link that outlived the UI shows as connected', (tester) async {

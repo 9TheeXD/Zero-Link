@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../cards.dart';
 import '../l10n/l10n.dart';
 import '../theme.dart';
+import '../widgets.dart';
+import 'host_editor.dart';
+import 'session_page.dart';
 import 'ssh.dart';
 
 /// Distributions share the server icon; the colour is their own, their logos are not ours to use.
@@ -18,10 +21,20 @@ IconTile hostTile(String? os, {double size = 40}) => switch (os) {
 };
 
 class HostsPage extends StatefulWidget {
-  const HostsPage({super.key, required this.ssh, required this.onOpen});
+  const HostsPage({
+    super.key,
+    required this.ssh,
+    required this.onOpen,
+    required this.onShow,
+    required this.listSessions,
+  });
 
   final SshBackend ssh;
-  final ValueChanged<SshSession> onOpen;
+  final ValueChanged<SshHost> onOpen;
+  final ValueChanged<SshSession> onShow;
+
+  /// Where no tabs show what is running.
+  final bool listSessions;
 
   @override
   State<HostsPage> createState() => _HostsPageState();
@@ -32,6 +45,11 @@ class _HostsPageState extends State<HostsPage> {
   String? _group;
   String? _tag;
 
+  /// Open in the editor beside the list: a host or a group.
+  Object? _edited;
+  bool _wide = false;
+  var _editorKey = GlobalKey<HostEditorState>();
+
   @override
   void dispose() {
     _search.dispose();
@@ -40,13 +58,109 @@ class _HostsPageState extends State<HostsPage> {
 
   void _connect(SshTarget target) {
     _search.clear();
-    widget.onOpen(widget.ssh.openTarget(target));
+    widget.onShow(widget.ssh.openTarget(target));
+  }
+
+  Future<bool> _mayLeave() async =>
+      await _editorKey.currentState?.mayLeave() ?? true;
+
+  Future<void> _edit(Object entry) async {
+    if (_wide) {
+      if (!await _mayLeave() || !mounted) return;
+      setState(() {
+        _edited = entry;
+        _editorKey = GlobalKey();
+      });
+      return;
+    }
+    final l10n = L10n.of(context);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => PanelPage(
+          title: editorTitle(l10n, entry),
+          child: HostEditor(
+            ssh: widget.ssh,
+            entry: entry,
+            onOpen: (host) {
+              Navigator.pop(context);
+              widget.onOpen(host);
+            },
+            onDone: () => Navigator.pop(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _editor(BuildContext context, Object entry) {
+    final l10n = L10n.of(context);
+    final theme = Theme.of(context);
+    void close() => setState(() => _edited = null);
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      child: SizedBox(
+        width: MediaQuery.textScalerOf(context).scale(360).clamp(360, 440),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      editorTitle(l10n, entry),
+                      style: theme.textTheme.titleLarge,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () async {
+                      if (await _mayLeave() && mounted) close();
+                    },
+                    tooltip: l10n.close,
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: HostEditor(
+                  key: _editorKey,
+                  ssh: widget.ssh,
+                  entry: entry,
+                  onOpen: (host) {
+                    close();
+                    widget.onOpen(host);
+                  },
+                  onDone: close,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([widget.ssh, _search]),
-    builder: (context, _) => _content(context),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      _wide = box.maxWidth >= 760;
+      final list = ListenableBuilder(
+        listenable: Listenable.merge([widget.ssh, _search]),
+        builder: (context, _) => _content(context),
+      );
+      final edited = _edited;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: FocusTraversalGroup(child: list)),
+          if (_wide && edited != null)
+            FocusTraversalGroup(child: _editor(context, edited)),
+        ],
+      );
+    },
   );
 
   Widget _content(BuildContext context) {
@@ -60,7 +174,7 @@ class _HostsPageState extends State<HostsPage> {
     final everywhere = query.isNotEmpty || _tag != null;
     final groups = [
       for (final g in ssh.groups)
-        if (!everywhere && g.parent == _group ||
+        if (!everywhere && ssh.group(g.parent)?.id == group?.id ||
             query.isNotEmpty && g.name.toLowerCase().contains(query))
           g,
     ];
@@ -68,7 +182,7 @@ class _HostsPageState extends State<HostsPage> {
       for (final h in ssh.hosts)
         if (everywhere
             ? (_tag == null || h.tags.contains(_tag)) && _matches(h, query)
-            : h.group == _group)
+            : ssh.group(h.group)?.id == group?.id)
           h,
     ];
     final tags = {for (final h in ssh.hosts) ...h.tags}.toList()..sort();
@@ -83,7 +197,7 @@ class _HostsPageState extends State<HostsPage> {
             if (target != null) {
               _connect(target);
             } else if (hosts.length == 1) {
-              widget.onOpen(ssh.open(hosts.single));
+              widget.onOpen(hosts.single);
             }
           },
           decoration: InputDecoration(
@@ -105,10 +219,17 @@ class _HostsPageState extends State<HostsPage> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilledButton.tonalIcon(
-              // shortcut: does nothing yet, the host editor comes with the rest of the SSH screens.
-              onPressed: () {},
+              onPressed: () => _edit(
+                SshHost(id: '', name: '', addresses: const [], group: _group),
+              ),
               icon: const Icon(Icons.add),
               label: Text(l10n.newHost),
+            ),
+            FilledButton.tonalIcon(
+              onPressed: () =>
+                  _edit(SshGroup(id: '', name: '', parent: _group)),
+              icon: const Icon(Icons.create_new_folder_outlined),
+              label: Text(l10n.newGroup),
             ),
             for (final tag in tags)
               FilterChip(
@@ -119,13 +240,38 @@ class _HostsPageState extends State<HostsPage> {
           ],
         ),
         if (group != null && !everywhere)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: () => setState(() => _group = group.parent),
-              icon: const Icon(Icons.arrow_back),
-              label: Text(group.name),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: () => setState(() => _group = group.parent),
+                  tooltip: l10n.back,
+                  icon: const Icon(Icons.arrow_back),
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(group.name, style: theme.textTheme.titleLarge),
+                ),
+                IconButton(
+                  onPressed: () => _edit(group),
+                  tooltip: l10n.edit(group.name),
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                ),
+              ],
             ),
+          ),
+        if (widget.listSessions && !everywhere && ssh.sessions.isNotEmpty)
+          CardGrid(
+            title: l10n.sessions,
+            children: [
+              for (final session in ssh.sessions)
+                SessionCard(
+                  session: session,
+                  onTap: () => widget.onShow(session),
+                  onClose: () => ssh.close(session),
+                ),
+            ],
           ),
         if (groups.isNotEmpty)
           CardGrid(
@@ -174,30 +320,45 @@ class _HostsPageState extends State<HostsPage> {
 
   bool _matches(SshHost h, String query) => [
     h.name,
-    ?h.user,
+    ?widget.ssh.userOf(h),
     ...h.tags,
     for (final a in h.addresses) a.host,
   ].any((text) => text.toLowerCase().contains(query));
 
   Widget _card(SshHost h, L10n l10n, ThemeData theme) {
-    final running = widget.ssh.sessions.where((s) => s.host == h).length;
+    final running = widget.ssh.sessions.where((s) => s.host?.id == h.id).length;
+    final user = widget.ssh.userOf(h);
     final address = h.addresses.first.host;
     return EntityCard(
       tile: hostTile(h.os),
       title: h.name,
       line: [
-        h.user == null ? address : '${h.user}@$address',
+        user == null ? address : '$user@$address',
         if (h.tags.isNotEmpty) h.tags.join(', '),
       ].join(' · '),
-      trailing: running == 0
-          ? null
-          : Text(
+      selected: h == _edited,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (running > 0)
+            Text(
               l10n.sessionCount(running),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.primary,
               ),
             ),
-      onTap: () => widget.onOpen(widget.ssh.open(h)),
+          IconButton(
+            onPressed: () => _edit(h),
+            tooltip: l10n.edit(h.name),
+            icon: Icon(
+              Icons.edit_outlined,
+              size: 18,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      onTap: () => widget.onOpen(h),
     );
   }
 }

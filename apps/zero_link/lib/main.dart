@@ -19,6 +19,7 @@ void main() {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
       'IBM Plex Sans Thai',
+      'Zero-Link Mono (IBM Plex Mono and Sans Thai)',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
   final state = AppState(

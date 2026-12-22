@@ -11,7 +11,11 @@ import 'pairing.dart';
 import 'scan_page.dart';
 import 'settings_page.dart';
 import 'ssh/hosts_page.dart';
+import 'ssh/key_bar.dart';
+import 'ssh/session_page.dart';
+import 'ssh/session_state.dart';
 import 'ssh/ssh.dart';
+import 'ssh/terminal.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -56,7 +60,12 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   /// Null on a phone's "More".
   Section? _section = Section.devices;
-  SshSession? _session;
+
+  /// Tabs, each with one terminal or a few side by side.
+  final _tabs = <List<SshSession>>[];
+
+  /// The tab in front. Null shows the section.
+  List<SshSession>? _front;
   DevicePanel? _panel;
   bool _panelChosen = false;
   bool _wide = false, _panelFits = false;
@@ -72,6 +81,7 @@ class _ShellState extends State<Shell> {
     widget.state.addListener(_onState);
     widget.ssh?.addListener(_onSessions);
     _onState();
+    _onSessions();
   }
 
   @override
@@ -97,34 +107,54 @@ class _ShellState extends State<Shell> {
   }
 
   void _onSessions() {
-    if (_session != null && !widget.ssh!.sessions.contains(_session)) {
-      setState(() => _session = null);
-    }
+    final running = widget.ssh?.sessions ?? const <SshSession>[];
+    setState(() {
+      final at = _front == null ? -1 : _tabs.indexOf(_front!);
+      for (final tab in _tabs) {
+        tab.removeWhere((session) => !running.contains(session));
+      }
+      _tabs.removeWhere((tab) => tab.isEmpty);
+      for (final session in running) {
+        if (!_tabs.any((tab) => tab.contains(session))) _tabs.add([session]);
+      }
+      if (_front?.isEmpty ?? false) {
+        _front = _tabs.isEmpty ? null : _tabs[at.clamp(0, _tabs.length - 1)];
+      }
+    });
   }
 
   bool _onKey(KeyEvent event) {
     final keys = HardwareKeyboard.instance;
-    if (event is! KeyDownEvent ||
-        event.logicalKey != LogicalKeyboardKey.keyK ||
-        !(_apple ? keys.isMetaPressed : keys.isControlPressed) ||
-        ModalRoute.of(context)?.isCurrent != true) {
+    if (event is! KeyDownEvent || ModalRoute.of(context)?.isCurrent != true) {
       return false;
     }
-    _openPalette();
-    return true;
+    final inTerminal = _wide && _front != null;
+    if (event.logicalKey == LogicalKeyboardKey.keyK &&
+        (isApple
+            ? keys.isMetaPressed
+            // Ctrl+K alone belongs to the shell in a terminal.
+            : keys.isControlPressed && keys.isShiftPressed == inTerminal)) {
+      _openPalette();
+      return true;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.tab &&
+        keys.isControlPressed &&
+        _wide &&
+        _tabs.isNotEmpty) {
+      final all = [null, ..._tabs];
+      final step = keys.isShiftPressed ? -1 : 1;
+      setState(() => _front = all[(all.indexOf(_front) + step) % all.length]);
+      return true;
+    }
+    return false;
   }
-
-  static bool get _apple => const {
-    TargetPlatform.iOS,
-    TargetPlatform.macOS,
-  }.contains(defaultTargetPlatform);
 
   void _push(WidgetBuilder page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: page));
 
   void _go(Section section) => setState(() {
     _section = section;
-    _session = null;
+    _front = null;
   });
 
   void _openPanel(DevicePanel panel) {
@@ -155,21 +185,60 @@ class _ShellState extends State<Shell> {
     );
   }
 
-  void _openSession(SshSession session) {
+  void _show(SshSession session) {
     if (_wide) {
-      setState(() => _session = session);
+      setState(() => _front = _tabs.firstWhere((tab) => tab.contains(session)));
+      LiveTerminal.of(session).focus.requestFocus();
     } else {
       _push(
-        (_) => Scaffold(
-          appBar: AppBar(title: Text(session.title)),
-          body: _sessionBody(session),
+        (_) => SessionPage(
+          ssh: widget.ssh!,
+          session: session,
+          onNew: _pickSession,
         ),
       );
     }
   }
 
-  // shortcut: the terminal goes here, with the rest of the SSH screens.
-  Widget _sessionBody(SshSession session) => const SizedBox.expand();
+  /// Back to a host's running terminal, or a new one.
+  void _openHost(SshHost host) {
+    final ssh = widget.ssh!;
+    final running = ssh.sessions.where((s) => s.host?.id == host.id);
+    _show(running.lastOrNull ?? ssh.open(host));
+  }
+
+  Future<SshSession?> _pickSession(BuildContext context) async {
+    final ssh = widget.ssh!;
+    SshSession? opened;
+    await showPalette(
+      context,
+      [
+        for (final host in ssh.hosts)
+          _hostItem(host, () => opened = ssh.open(host)),
+      ],
+      hint: L10n.of(context).hostSearch,
+      fallback: (text) => _targetItem(text, (session) => opened = session),
+    );
+    return opened;
+  }
+
+  PaletteItem _hostItem(SshHost host, VoidCallback run) => (
+    icon: hostTile(host.os, size: 28),
+    title: host.name,
+    detail: host.addresses.first.host,
+    run: run,
+  );
+
+  PaletteItem? _targetItem(String text, ValueChanged<SshSession> opened) {
+    final target = parseSshTarget(text);
+    if (target == null) return null;
+    return (
+      icon: const IconTile(Icons.terminal, TileColors.slate, size: 28),
+      title: L10n.of(context).connectTo(text.trim()),
+      detail: '',
+      run: () => opened(widget.ssh!.openTarget(target)),
+    );
+  }
 
   void _openPalette() {
     final l10n = L10n.of(context);
@@ -186,18 +255,13 @@ class _ShellState extends State<Shell> {
       [
         for (final peer in state.peers)
           (
-            icon: const IconTile(Icons.devices, TileColors.blue, size: 28),
+            icon: deviceTile(peer.os, peer.kind, size: 28),
             title: peer.name,
             detail: peerStatus(l10n, state, peer),
             run: () => _openPanel(PeerPanel(peer)),
           ),
         for (final host in ssh?.hosts ?? const <SshHost>[])
-          (
-            icon: hostTile(host.os, size: 28),
-            title: host.name,
-            detail: host.addresses.first.host,
-            run: () => _openSession(ssh!.open(host)),
-          ),
+          _hostItem(host, () => _openHost(host)),
         if (state.ready) ...[
           action(Icons.qr_code_2, l10n.showCode, () => _openPanel(CodePanel())),
           if (state.isMobile)
@@ -221,21 +285,7 @@ class _ShellState extends State<Shell> {
         }),
       ],
       hint: ssh == null ? l10n.paletteHint : l10n.paletteHintSsh,
-      fallback: ssh == null
-          ? null
-          : (text) => switch (parseSshTarget(text)) {
-              final target? => (
-                icon: const IconTile(
-                  Icons.terminal,
-                  TileColors.slate,
-                  size: 28,
-                ),
-                title: l10n.connectTo(text.trim()),
-                detail: '',
-                run: () => _openSession(ssh.openTarget(target)),
-              ),
-              null => null,
-            },
+      fallback: ssh == null ? null : (text) => _targetItem(text, _show),
     );
   }
 
@@ -250,7 +300,7 @@ class _ShellState extends State<Shell> {
 
   Widget _wideLayout(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final session = _session;
+    final front = _front;
     return Scaffold(
       body: ColoredBox(
         color: colors.surfaceContainerLow,
@@ -261,13 +311,13 @@ class _ShellState extends State<Shell> {
               if (widget.ssh case final ssh?)
                 ListenableBuilder(
                   listenable: ssh,
-                  builder: (context, _) => _tabs(context, ssh),
+                  builder: (context, _) => _tabStrip(context, ssh),
                 ),
               Expanded(
                 // Keeps the search and the open group while a session is in front.
                 child: IndexedStack(
                   sizing: StackFit.expand,
-                  index: session == null ? 0 : 1,
+                  index: front == null ? 0 : 1,
                   children: [
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -286,10 +336,10 @@ class _ShellState extends State<Shell> {
                             FocusTraversalGroup(child: _side(context, panel)),
                       ],
                     ),
-                    ColoredBox(
-                      color: colors.surface,
-                      child: session == null ? null : _sessionBody(session),
-                    ),
+                    if (front == null)
+                      const SizedBox.shrink()
+                    else
+                      _Panes(ssh: widget.ssh!, sessions: front),
                   ],
                 ),
               ),
@@ -300,7 +350,7 @@ class _ShellState extends State<Shell> {
     );
   }
 
-  Widget _tabs(BuildContext context, SshBackend ssh) {
+  Widget _tabStrip(BuildContext context, SshBackend ssh) {
     final l10n = L10n.of(context);
     return Container(
       color: Theme.of(context).colorScheme.surfaceContainer,
@@ -308,38 +358,71 @@ class _ShellState extends State<Shell> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
         children: [
-          _Tab(
+          TabItem(
             tile: const _Mark(24),
             title: 'Zero-Link',
-            selected: _session == null,
-            onTap: () => setState(() => _session = null),
+            selected: _front == null,
+            onTap: () => setState(() => _front = null),
           ),
-          Flexible(
+          Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (final session in ssh.sessions)
-                    _Tab(
-                      tile: hostTile(session.host?.os, size: 24),
-                      title: session.title,
-                      selected: session == _session,
-                      onTap: () => setState(() => _session = session),
-                      onClose: () => ssh.close(session),
+                  for (final tab in _tabs)
+                    SessionTab(
+                      key: ObjectKey(tab),
+                      sessions: tab,
+                      selected: tab == _front,
+                      onTap: () => _show(tab.first),
+                      onClose: () => List.of(tab).forEach(ssh.close),
                     ),
+                  IconButton(
+                    onPressed: () async {
+                      final opened = await _pickSession(context);
+                      if (opened != null) _show(opened);
+                    },
+                    tooltip: l10n.newSession,
+                    icon: const Icon(Icons.add),
+                  ),
                 ],
               ),
             ),
           ),
-          IconButton(
-            onPressed: () => _go(Section.hosts),
-            tooltip: l10n.hosts,
-            icon: const Icon(Icons.add),
-          ),
+          if (_front case final front? when front.length < 4)
+            _splitButton(l10n, ssh, front),
         ],
       ),
     );
   }
+
+  Widget _splitButton(L10n l10n, SshBackend ssh, List<SshSession> front) =>
+      PopupMenuButton<SshSession Function()>(
+        tooltip: l10n.split,
+        icon: const Icon(Icons.vertical_split_outlined),
+        onSelected: (choose) {
+          final session = choose();
+          setState(() {
+            for (final tab in _tabs) {
+              tab.remove(session);
+            }
+            _tabs.removeWhere((tab) => tab.isEmpty);
+            front.add(session);
+          });
+          LiveTerminal.of(session).focus.requestFocus();
+        },
+        itemBuilder: (_) => [
+          if (front.last.host case final host?)
+            PopupMenuItem(
+              value: () => ssh.open(host),
+              child: Text(l10n.splitNew(host.name)),
+            ),
+          for (final tab in _tabs)
+            if (tab != front)
+              for (final session in tab)
+                PopupMenuItem(value: () => session, child: Text(session.title)),
+        ],
+      );
 
   Widget _sidebar(BuildContext context) {
     final l10n = L10n.of(context);
@@ -379,7 +462,7 @@ class _ShellState extends State<Shell> {
                   _NavItem(
                     icon: Icons.search,
                     title: l10n.search,
-                    detail: _apple ? '⌘K' : 'Ctrl K',
+                    detail: isApple ? '⌘K' : 'Ctrl K',
                     selected: false,
                     onTap: _openPalette,
                   ),
@@ -537,7 +620,12 @@ class _ShellState extends State<Shell> {
           },
         ),
       ),
-      Section.hosts => HostsPage(ssh: widget.ssh!, onOpen: _openSession),
+      Section.hosts => HostsPage(
+        ssh: widget.ssh!,
+        onOpen: _openHost,
+        onShow: _show,
+        listSessions: !_wide,
+      ),
       Section.settings => ListenableBuilder(
         listenable: state,
         builder: (context, _) => SettingsPage(state: state),
@@ -610,7 +698,7 @@ class _NavItem extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final color = selected ? colors.onSurface : colors.onSurfaceVariant;
-    return _Selectable(
+    return Selectable(
       selected: selected,
       onTap: onTap,
       child: Padding(
@@ -636,89 +724,102 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-class _Tab extends StatelessWidget {
-  const _Tab({
-    required this.tile,
-    required this.title,
-    required this.selected,
-    required this.onTap,
-    this.onClose,
-  });
+/// Up to four terminals side by side, each named once there is more than one.
+class _Panes extends StatelessWidget {
+  const _Panes({required this.ssh, required this.sessions});
 
-  final Widget tile;
-  final String title;
-  final bool selected;
-  final VoidCallback onTap;
-  final VoidCallback? onClose;
+  final SshBackend ssh;
+  final List<SshSession> sessions;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 4),
-    child: _Selectable(
-      selected: selected,
-      onTap: onTap,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(width: 10),
-          tile,
-          const SizedBox(width: 10),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 160),
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.labelLarge,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+  Widget build(BuildContext context) {
+    final rows = sessions.length < 3
+        ? [sessions]
+        : [sessions.sublist(0, 2), sessions.sublist(2)];
+    return Column(
+      children: [
+        for (final row in rows)
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final session in row)
+                  Expanded(
+                    key: ObjectKey(session),
+                    child: _pane(context, session),
+                  ),
+              ],
             ),
           ),
-          if (onClose == null)
-            const SizedBox(width: 14)
-          else
-            IconButton(
-              onPressed: onClose,
-              tooltip: L10n.of(context).closeSession(title),
-              iconSize: 16,
-              icon: const Icon(Icons.close, size: 16),
+        if (_touch)
+          ListenableBuilder(
+            listenable: Listenable.merge([
+              for (final session in sessions) LiveTerminal.of(session).focus,
+            ]),
+            builder: (context, _) {
+              final all = sessions.map(LiveTerminal.of);
+              return KeyBar(
+                all.where((live) => live.focus.hasFocus).firstOrNull ??
+                    all.first,
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  static bool get _touch => const {
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+  }.contains(defaultTargetPlatform);
+
+  Widget _pane(BuildContext context, SshSession session) {
+    void close() => ssh.close(session);
+    final pane = TerminalPane(session: session, onClose: close, touch: _touch);
+    if (sessions.length == 1) return pane;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.all(1),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListenableBuilder(
+            listenable: LiveTerminal.of(session).focus,
+            builder: (context, child) => ColoredBox(
+              color: LiveTerminal.of(session).focus.hasFocus
+                  ? colors.surfaceContainerHighest
+                  : colors.surfaceContainerLow,
+              child: child,
             ),
+            child: Row(
+              children: [
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          session.title,
+                          style: theme.textTheme.labelLarge,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      SessionMark(session),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: close,
+                  tooltip: L10n.of(context).closeSession(session.title),
+                  icon: const Icon(Icons.close, size: 16),
+                ),
+              ],
+            ),
+          ),
+          Expanded(child: pane),
         ],
       ),
-    ),
-  );
-}
-
-/// The raised block behind a chosen sidebar entry or tab.
-class _Selectable extends StatelessWidget {
-  const _Selectable({
-    required this.selected,
-    required this.onTap,
-    required this.child,
-  });
-
-  final bool selected;
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    selected: selected,
-    button: true,
-    child: Material(
-      color: selected
-          ? Theme.of(context).colorScheme.surfaceContainerHighest
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
-      clipBehavior: Clip.antiAlias,
-      child: FocusRing(
-        radius: 10,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: child,
-          ),
-        ),
-      ),
-    ),
-  );
+    );
+  }
 }

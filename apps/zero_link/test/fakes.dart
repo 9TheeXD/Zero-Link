@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:bonsoir/bonsoir.dart';
@@ -285,67 +286,112 @@ class FakeFirewall extends Firewall {
   Future<void> allow() async => allowed = userAgrees;
 }
 
+class FakeSession extends SshSession {
+  FakeSession(this.title, {this.host});
+
+  @override
+  final String title;
+  @override
+  final SshHost? host;
+  final said = <String>[];
+  final _output = StreamController<SshOutput>();
+  @override
+  Stream<SshOutput> get output => _output.stream;
+
+  SshState _state = const SshConnected();
+  @override
+  SshState get state => _state;
+  set state(SshState state) {
+    _state = state;
+    notifyListeners();
+  }
+
+  void print(String text) =>
+      _output.add(SshBytes(Uint8List.fromList(utf8.encode(text))));
+  void resumed(SshResume kind) => _output.add(SshResumed(kind));
+
+  String get typed => said.join();
+
+  @override
+  void write(String text) => said.add(text);
+  @override
+  void resize(int columns, int rows) {}
+  @override
+  void trust(bool yes) => said.add('trust $yes');
+  @override
+  void answer(List<String>? answers) => said.add('answer $answers');
+  @override
+  void retry() => said.add('retry');
+}
+
 class FakeSsh extends SshBackend {
   @override
-  final groups = const [
-    SshGroup(id: 'prod', name: 'Production'),
-    SshGroup(id: 'db', name: 'Databases', parent: 'prod'),
-    SshGroup(id: 'home', name: 'Home lab'),
+  final List<SshGroup> groups = [
+    const SshGroup(
+      id: 'prod',
+      name: 'Production',
+      settings: SshSettings(user: 'deploy', key: 'k1'),
+    ),
+    const SshGroup(id: 'db', name: 'Databases', parent: 'prod'),
+    const SshGroup(id: 'home', name: 'Home lab'),
   ];
 
   @override
-  final hosts = const [
-    SshHost(
+  final List<SshKey> keys = [(id: 'k1', name: 'laptop', kind: 'ed25519')];
+
+  @override
+  final List<SshHost> hosts = [
+    const SshHost(
       id: '1',
       name: 'web-1',
-      user: 'deploy',
       addresses: [(host: 'web-1.example.com', port: 22)],
       tags: ['web'],
       os: 'ubuntu',
+      settings: SshSettings(user: 'deploy'),
     ),
-    SshHost(
+    const SshHost(
       id: '2',
       name: 'pg-main',
-      user: 'postgres',
       addresses: [(host: '10.20.0.4', port: 2222)],
       group: 'db',
       tags: ['db'],
       os: 'debian',
+      settings: SshSettings(hasPassword: true),
     ),
-    SshHost(
+    const SshHost(
       id: '3',
       name: 'Raspberry Pi',
-      user: 'pi',
       addresses: [
         (host: '192.168.1.44', port: 22),
         (host: 'pi.example.net', port: 60022),
       ],
       group: 'home',
       os: 'raspbian',
+      settings: SshSettings(user: 'pi'),
     ),
-    SshHost(
+    const SshHost(
       id: '4',
       name: 'ThinkPad X1',
-      user: 'boss',
       addresses: [(host: '192.168.1.51', port: 22)],
       os: 'arch',
+      settings: SshSettings(user: 'boss'),
     ),
-    SshHost(
+    const SshHost(
       id: '5',
       name: 'เครื่องสำรองข้อมูล',
-      user: 'backup',
       addresses: [(host: 'fd00::9', port: 22)],
       tags: ['db', 'backup'],
       os: 'fedora',
+      settings: SshSettings(user: 'backup'),
     ),
-    SshHost(
+    const SshHost(
       id: '6',
       name: 'build-win',
-      user: 'ci',
       addresses: [(host: 'build.example.com', port: 22)],
       os: 'windows',
+      settings: SshSettings(user: 'ci'),
     ),
-    SshHost(
+    const SshHost(
       id: '7',
       name: 'edge router',
       addresses: [(host: '192.168.1.1', port: 22)],
@@ -353,22 +399,64 @@ class FakeSsh extends SshBackend {
   ];
 
   @override
-  final List<SshSession> sessions = [];
+  final List<FakeSession> sessions = [];
 
-  int _ids = 0;
+  /// Passwords as they were saved, which the app can't read back.
+  final passwords = <String, String?>{};
+  bool failSave = false;
 
-  SshSession _open(String title, [SshHost? host]) {
-    final session = SshSession('${_ids++}', title, host: host);
+  @override
+  Future<SshHost> saveHost(SshHost host, {String? password}) async {
+    if (failSave) throw AnyhowException('disk full');
+    passwords[host.name] = password;
+    final saved = SshHost(
+      id: host.id.isEmpty ? 'new' : host.id,
+      name: host.name,
+      addresses: host.addresses,
+      group: host.group,
+      tags: host.tags,
+      os: host.os,
+      settings: host.settings,
+    );
+    final at = hosts.indexWhere((h) => h.id == host.id);
+    at < 0 ? hosts.add(saved) : hosts[at] = saved;
+    notifyListeners();
+    return saved;
+  }
+
+  @override
+  Future<void> deleteHost(SshHost host) async {
+    hosts.remove(host);
+    notifyListeners();
+  }
+
+  @override
+  Future<SshGroup> saveGroup(SshGroup group, {String? password}) async {
+    groups
+      ..removeWhere((g) => g.id == group.id)
+      ..add(group);
+    notifyListeners();
+    return group;
+  }
+
+  @override
+  Future<void> deleteGroup(SshGroup group) async {
+    groups.remove(group);
+    notifyListeners();
+  }
+
+  FakeSession _open(String title, [SshHost? host]) {
+    final session = FakeSession(title, host: host);
     sessions.add(session);
     notifyListeners();
     return session;
   }
 
   @override
-  SshSession open(SshHost host) => _open(host.name, host);
+  FakeSession open(SshHost host) => _open(host.name, host);
 
   @override
-  SshSession openTarget(SshTarget target) =>
+  FakeSession openTarget(SshTarget target) =>
       _open('${target.user}@${target.address.host}:${target.address.port}');
 
   @override

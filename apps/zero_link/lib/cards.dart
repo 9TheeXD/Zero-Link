@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'l10n/l10n.dart';
+import 'src/rust/api/link.dart' show DeviceKind, DeviceOs;
+import 'theme.dart';
+
 /// The coloured square every card starts with.
 class IconTile extends StatelessWidget {
   const IconTile(this.icon, this.color, {super.key, this.size = 40});
@@ -19,6 +23,24 @@ class IconTile extends StatelessWidget {
     child: Icon(icon, size: size * 0.55, color: Colors.white),
   );
 }
+
+/// What a device says it is: the icon tells its kind, the colour its system.
+Widget deviceTile(DeviceOs os, DeviceKind kind, {double size = 40}) => IconTile(
+  switch (kind) {
+    DeviceKind.computer => Icons.computer,
+    DeviceKind.phone => Icons.smartphone,
+    DeviceKind.tablet => Icons.tablet,
+    DeviceKind.unknown => Icons.devices,
+  },
+  switch (os) {
+    DeviceOs.windows => TileColors.blue,
+    DeviceOs.linux => TileColors.orange,
+    DeviceOs.android => TileColors.teal,
+    DeviceOs.ios => TileColors.violet,
+    DeviceOs.unknown => TileColors.slate,
+  },
+  size: size,
+);
 
 /// A tile, a strong name and one quiet line. Tapping it opens the thing.
 class EntityCard extends StatelessWidget {
@@ -162,7 +184,7 @@ class CardGrid extends StatelessWidget {
       SectionTitle(title),
       LayoutBuilder(
         builder: (context, box) {
-          final least = MediaQuery.textScalerOf(context).scale(280);
+          final least = MediaQuery.textScalerOf(context).scale(300);
           final columns = ((box.maxWidth + _gap) / (least + _gap))
               .floor()
               .clamp(1, 6);
@@ -218,6 +240,100 @@ class PageBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
+      ),
+    ),
+  );
+}
+
+class TabItem extends StatelessWidget {
+  const TabItem({
+    super.key,
+    required this.tile,
+    required this.title,
+    required this.selected,
+    required this.onTap,
+    this.onClose,
+    this.mark,
+  });
+
+  final Widget tile;
+  final String title;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback? onClose;
+
+  /// Goes after the title.
+  final Widget? mark;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 4),
+    child: Selectable(
+      selected: selected,
+      onTap: onTap,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(width: 10),
+          tile,
+          const SizedBox(width: 10),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 160),
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.labelLarge,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          ?mark,
+          if (onClose == null)
+            const SizedBox(width: 14)
+          else
+            IconButton(
+              onPressed: onClose,
+              tooltip: L10n.of(context).closeSession(title),
+              iconSize: 16,
+              icon: const Icon(Icons.close, size: 16),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The raised block behind a chosen sidebar entry or tab.
+class Selectable extends StatelessWidget {
+  const Selectable({
+    super.key,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+  });
+
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    button: true,
+    child: Material(
+      color: selected
+          ? Theme.of(context).colorScheme.surfaceContainerHighest
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: FocusRing(
+        radius: 10,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: child,
+          ),
+        ),
       ),
     ),
   );

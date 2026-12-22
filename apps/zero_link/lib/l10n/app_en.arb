@@ -272,5 +272,236 @@
   "mayControl": "control it",
   "mayTerminal": "open a terminal",
   "mayFiles": "use its files",
-  "mayForward": "reach its network"
+  "mayForward": "reach its network",
+  "back": "Back",
+  "copy": "Copy",
+  "paste": "Paste",
+  "done": "Done",
+  "next": "Continue",
+  "save": "Save",
+  "saveAndConnect": "Save and connect",
+  "saveFailed": "Couldn't save this on the device. Nothing was changed.",
+  "delete": "Delete",
+  "remove": "Remove",
+  "moveUp": "Move up",
+  "none": "None",
+  "name": "Name",
+  "nameOptional": "Name (optional)",
+  "nameMissing": "Type a name",
+  "newGroup": "New group",
+  "editHost": "Edit host",
+  "editGroup": "Edit group",
+  "edit": "Edit {name}",
+  "@edit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "group": "Group",
+  "groupHow": "Hosts in this group use what you set here, unless they set their own.",
+  "hostAddress": "Address",
+  "hostAddressNext": "Address {number}",
+  "@hostAddressNext": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "hostAddressHint": "A name or IP address. Add :port if it is not 22.",
+  "hostAddressInvalid": "Type an address like server.example.com or 10.0.0.5:2222",
+  "addAddress": "Add another address to try",
+  "userName": "User name",
+  "password": "Password",
+  "passwordSaved": "Saved. Type to replace it.",
+  "passwordGoes": "Will be removed when you save.",
+  "passwordRemove": "Remove the saved password",
+  "passwordHidden": "saved",
+  "passwordAsked": "Leave empty to be asked when connecting.",
+  "inheritedFrom": "From {group}: {value}",
+  "@inheritedFrom": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "key": "Key",
+  "tags": "Tags",
+  "tagsHow": "Separate them with commas",
+  "moreSettings": "More settings",
+  "jump": "Go through another host",
+  "jumpHow": "For servers you can only reach from another one.",
+  "jumpNext": "And then through",
+  "jumpStep": "{number}. {name}",
+  "@jumpStep": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "proxy": "Proxy",
+  "proxyAddress": "Proxy address (host:port)",
+  "startup": "Run after connecting",
+  "startupHow": "For example: cd /srv/app",
+  "keeper": "Keep programs running",
+  "keeperHow": "If the connection drops, tmux or screen on the server keeps your programs alive. Zero-Link uses them only if they are already there.",
+  "keeperAuto": "Whichever is there",
+  "deleteTitle": "Delete {name}?",
+  "@deleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteHostBody": "Its saved password goes too. Nothing changes on the server.",
+  "deleteGroupBody": "The hosts in it stay and move one level up. They lose what this group set for them.",
+  "sessions": "Sessions",
+  "newSession": "New session",
+  "split": "Split the view",
+  "splitNew": "New session on {name}",
+  "@splitNew": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "needsYou": "Waiting for you",
+  "reconnect": "Reconnect",
+  "reconnecting": "Reconnecting",
+  "tryNow": "Try now",
+  "sshConnecting": "Connecting to {address}…",
+  "@sshConnecting": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "sshConnectingVia": "Connecting to {address} through {hosts}…",
+  "@sshConnectingVia": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      },
+      "hosts": {
+        "type": "String"
+      }
+    }
+  },
+  "sshReconnectingNow": "Reconnecting, try {count}…",
+  "@sshReconnectingNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sshReconnectingIn": "Reconnecting, try {count}, in {seconds} s",
+  "@sshReconnectingIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "sshEnded": "Session ended",
+  "sshEndedCode": "Session ended with code {code}",
+  "@sshEndedCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sshAsks": "The server asks",
+  "sshNoAddress": "No address was found for this name. Check the spelling and your network.",
+  "sshNoAnswer": "The server does not answer. It may be off, or a firewall may be in the way.",
+  "sshNotListening": "That machine answers, but nothing listens for SSH at this port.",
+  "sshCannotConnect": "Couldn't connect to the server.",
+  "sshLoginRefused": "The server refused the login. Check the user name and the password or key.",
+  "sshClosed": "The server closed the connection.",
+  "sshBadKey": "This file isn't a private key Zero-Link can read.",
+  "sshKeyLocked": "This key needs its passphrase.",
+  "sshBadPassphrase": "The passphrase of this key is wrong.",
+  "trustNew": "First connection to {address}",
+  "@trustNew": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "trustNewWhy": "Compare this fingerprint with the one from whoever runs the server. If they match, you are talking to the right machine.",
+  "trustKey": "Fingerprint",
+  "trustAccept": "Trust and connect",
+  "trustChanged": "The key of {address} has changed",
+  "@trustChanged": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "trustChangedWhy": "This happens when a server is reinstalled. It also happens when someone is in between, reading what you type. Ask whoever runs the server before you go on.",
+  "trustBefore": "Known until now",
+  "trustNow": "Shown now",
+  "trustRefuse": "Don't connect",
+  "trustReplace": "Replace the key and connect",
+  "resumedPartial": "Reconnected. Programs kept running, but some output in between is missing.",
+  "resumedIn": "Reconnected. {keeper} kept your programs running.",
+  "@resumedIn": {
+    "placeholders": {
+      "keeper": {
+        "type": "String"
+      }
+    }
+  },
+  "resumedNone": "Reconnected with a new shell. Programs that were running have ended.",
+  "pasteTitle": "Paste this?",
+  "pasteLines": "{count, plural, other{Paste {count} lines?}}",
+  "@pasteLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pasteBody": "Every line may run as a command the moment it is pasted.",
+  "pasteHidden": "It has hidden control characters, marked below. They will be left out.",
+  "selectText": "Select text",
+  "selectHow": "Drag over the text to select it",
+  "textSize": "Text size",
+  "smaller": "Smaller",
+  "larger": "Larger",
+  "gestures": "Gestures",
+  "gestureArrows": "Hold, then drag: arrow keys",
+  "gestureTab": "Double tap: Tab",
+  "gestureHold": "Hold and let go: select, copy, paste",
+  "gesturePinch": "Pinch: text size",
+  "keyLeft": "Left arrow",
+  "keyRight": "Right arrow",
+  "keyUp": "Up arrow",
+  "keyDown": "Down arrow",
+  "keyLocked": "locked",
+  "sshNotAllowed": "The other device does not allow this. Its owner can turn it on for this device.",
+  "sshProxyRefused": "The proxy could not reach the server. Check the proxy and the address.",
+  "sshWrongSettings": "These settings do not work together. Edit the host and check them.",
+  "discardTitle": "Discard your changes?",
+  "discard": "Discard",
+  "keepEditing": "Keep editing"
 }

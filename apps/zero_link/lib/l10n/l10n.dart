@@ -1041,6 +1041,690 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'reach its network'**
   String get mayForward;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @paste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get paste;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get next;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @saveAndConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and connect'**
+  String get saveAndConnect;
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save this on the device. Nothing was changed.'**
+  String get saveFailed;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @moveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get moveUp;
+
+  /// No description provided for @none.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get none;
+
+  /// No description provided for @name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get name;
+
+  /// No description provided for @nameOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get nameOptional;
+
+  /// No description provided for @nameMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name'**
+  String get nameMissing;
+
+  /// No description provided for @newGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'New group'**
+  String get newGroup;
+
+  /// No description provided for @editHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit host'**
+  String get editHost;
+
+  /// No description provided for @editGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit group'**
+  String get editGroup;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String edit(String name);
+
+  /// No description provided for @group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get group;
+
+  /// No description provided for @groupHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts in this group use what you set here, unless they set their own.'**
+  String get groupHow;
+
+  /// No description provided for @hostAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get hostAddress;
+
+  /// No description provided for @hostAddressNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Address {number}'**
+  String hostAddressNext(String number);
+
+  /// No description provided for @hostAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A name or IP address. Add :port if it is not 22.'**
+  String get hostAddressHint;
+
+  /// No description provided for @hostAddressInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Type an address like server.example.com or 10.0.0.5:2222'**
+  String get hostAddressInvalid;
+
+  /// No description provided for @addAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another address to try'**
+  String get addAddress;
+
+  /// No description provided for @userName.
+  ///
+  /// In en, this message translates to:
+  /// **'User name'**
+  String get userName;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @passwordSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Type to replace it.'**
+  String get passwordSaved;
+
+  /// No description provided for @passwordGoes.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be removed when you save.'**
+  String get passwordGoes;
+
+  /// No description provided for @passwordRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the saved password'**
+  String get passwordRemove;
+
+  /// No description provided for @passwordHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'saved'**
+  String get passwordHidden;
+
+  /// No description provided for @passwordAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to be asked when connecting.'**
+  String get passwordAsked;
+
+  /// No description provided for @inheritedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {group}: {value}'**
+  String inheritedFrom(String group, String value);
+
+  /// No description provided for @key.
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get key;
+
+  /// No description provided for @tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get tags;
+
+  /// No description provided for @tagsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate them with commas'**
+  String get tagsHow;
+
+  /// No description provided for @moreSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'More settings'**
+  String get moreSettings;
+
+  /// No description provided for @jump.
+  ///
+  /// In en, this message translates to:
+  /// **'Go through another host'**
+  String get jump;
+
+  /// No description provided for @jumpHow.
+  ///
+  /// In en, this message translates to:
+  /// **'For servers you can only reach from another one.'**
+  String get jumpHow;
+
+  /// No description provided for @jumpNext.
+  ///
+  /// In en, this message translates to:
+  /// **'And then through'**
+  String get jumpNext;
+
+  /// No description provided for @jumpStep.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}. {name}'**
+  String jumpStep(String number, String name);
+
+  /// No description provided for @proxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy'**
+  String get proxy;
+
+  /// No description provided for @proxyAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy address (host:port)'**
+  String get proxyAddress;
+
+  /// No description provided for @startup.
+  ///
+  /// In en, this message translates to:
+  /// **'Run after connecting'**
+  String get startup;
+
+  /// No description provided for @startupHow.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: cd /srv/app'**
+  String get startupHow;
+
+  /// No description provided for @keeper.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep programs running'**
+  String get keeper;
+
+  /// No description provided for @keeperHow.
+  ///
+  /// In en, this message translates to:
+  /// **'If the connection drops, tmux or screen on the server keeps your programs alive. Zero-Link uses them only if they are already there.'**
+  String get keeperHow;
+
+  /// No description provided for @keeperAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Whichever is there'**
+  String get keeperAuto;
+
+  /// No description provided for @deleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String deleteTitle(String name);
+
+  /// No description provided for @deleteHostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its saved password goes too. Nothing changes on the server.'**
+  String get deleteHostBody;
+
+  /// No description provided for @deleteGroupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The hosts in it stay and move one level up. They lose what this group set for them.'**
+  String get deleteGroupBody;
+
+  /// No description provided for @sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get sessions;
+
+  /// No description provided for @newSession.
+  ///
+  /// In en, this message translates to:
+  /// **'New session'**
+  String get newSession;
+
+  /// No description provided for @split.
+  ///
+  /// In en, this message translates to:
+  /// **'Split the view'**
+  String get split;
+
+  /// No description provided for @splitNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New session on {name}'**
+  String splitNew(String name);
+
+  /// No description provided for @needsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you'**
+  String get needsYou;
+
+  /// No description provided for @reconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get reconnect;
+
+  /// No description provided for @reconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting'**
+  String get reconnecting;
+
+  /// No description provided for @tryNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Try now'**
+  String get tryNow;
+
+  /// No description provided for @sshConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to {address}…'**
+  String sshConnecting(String address);
+
+  /// No description provided for @sshConnectingVia.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to {address} through {hosts}…'**
+  String sshConnectingVia(String address, String hosts);
+
+  /// No description provided for @sshReconnectingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting, try {count}…'**
+  String sshReconnectingNow(int count);
+
+  /// No description provided for @sshReconnectingIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting, try {count}, in {seconds} s'**
+  String sshReconnectingIn(int count, int seconds);
+
+  /// No description provided for @sshEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Session ended'**
+  String get sshEnded;
+
+  /// No description provided for @sshEndedCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Session ended with code {code}'**
+  String sshEndedCode(String code);
+
+  /// No description provided for @sshAsks.
+  ///
+  /// In en, this message translates to:
+  /// **'The server asks'**
+  String get sshAsks;
+
+  /// No description provided for @sshNoAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'No address was found for this name. Check the spelling and your network.'**
+  String get sshNoAddress;
+
+  /// No description provided for @sshNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The server does not answer. It may be off, or a firewall may be in the way.'**
+  String get sshNoAnswer;
+
+  /// No description provided for @sshNotListening.
+  ///
+  /// In en, this message translates to:
+  /// **'That machine answers, but nothing listens for SSH at this port.'**
+  String get sshNotListening;
+
+  /// No description provided for @sshCannotConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect to the server.'**
+  String get sshCannotConnect;
+
+  /// No description provided for @sshLoginRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the login. Check the user name and the password or key.'**
+  String get sshLoginRefused;
+
+  /// No description provided for @sshClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server closed the connection.'**
+  String get sshClosed;
+
+  /// No description provided for @sshBadKey.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t a private key Zero-Link can read.'**
+  String get sshBadKey;
+
+  /// No description provided for @sshKeyLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This key needs its passphrase.'**
+  String get sshKeyLocked;
+
+  /// No description provided for @sshBadPassphrase.
+  ///
+  /// In en, this message translates to:
+  /// **'The passphrase of this key is wrong.'**
+  String get sshBadPassphrase;
+
+  /// No description provided for @trustNew.
+  ///
+  /// In en, this message translates to:
+  /// **'First connection to {address}'**
+  String trustNew(String address);
+
+  /// No description provided for @trustNewWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare this fingerprint with the one from whoever runs the server. If they match, you are talking to the right machine.'**
+  String get trustNewWhy;
+
+  /// No description provided for @trustKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint'**
+  String get trustKey;
+
+  /// No description provided for @trustAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust and connect'**
+  String get trustAccept;
+
+  /// No description provided for @trustChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The key of {address} has changed'**
+  String trustChanged(String address);
+
+  /// No description provided for @trustChangedWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'This happens when a server is reinstalled. It also happens when someone is in between, reading what you type. Ask whoever runs the server before you go on.'**
+  String get trustChangedWhy;
+
+  /// No description provided for @trustBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Known until now'**
+  String get trustBefore;
+
+  /// No description provided for @trustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown now'**
+  String get trustNow;
+
+  /// No description provided for @trustRefuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t connect'**
+  String get trustRefuse;
+
+  /// No description provided for @trustReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the key and connect'**
+  String get trustReplace;
+
+  /// No description provided for @resumedPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnected. Programs kept running, but some output in between is missing.'**
+  String get resumedPartial;
+
+  /// No description provided for @resumedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnected. {keeper} kept your programs running.'**
+  String resumedIn(String keeper);
+
+  /// No description provided for @resumedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnected with a new shell. Programs that were running have ended.'**
+  String get resumedNone;
+
+  /// No description provided for @pasteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste this?'**
+  String get pasteTitle;
+
+  /// No description provided for @pasteLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{Paste {count} lines?}}'**
+  String pasteLines(int count);
+
+  /// No description provided for @pasteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every line may run as a command the moment it is pasted.'**
+  String get pasteBody;
+
+  /// No description provided for @pasteHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'It has hidden control characters, marked below. They will be left out.'**
+  String get pasteHidden;
+
+  /// No description provided for @selectText.
+  ///
+  /// In en, this message translates to:
+  /// **'Select text'**
+  String get selectText;
+
+  /// No description provided for @selectHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag over the text to select it'**
+  String get selectHow;
+
+  /// No description provided for @textSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size'**
+  String get textSize;
+
+  /// No description provided for @smaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller'**
+  String get smaller;
+
+  /// No description provided for @larger.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger'**
+  String get larger;
+
+  /// No description provided for @gestures.
+  ///
+  /// In en, this message translates to:
+  /// **'Gestures'**
+  String get gestures;
+
+  /// No description provided for @gestureArrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold, then drag: arrow keys'**
+  String get gestureArrows;
+
+  /// No description provided for @gestureTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Double tap: Tab'**
+  String get gestureTab;
+
+  /// No description provided for @gestureHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold and let go: select, copy, paste'**
+  String get gestureHold;
+
+  /// No description provided for @gesturePinch.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch: text size'**
+  String get gesturePinch;
+
+  /// No description provided for @keyLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left arrow'**
+  String get keyLeft;
+
+  /// No description provided for @keyRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right arrow'**
+  String get keyRight;
+
+  /// No description provided for @keyUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up arrow'**
+  String get keyUp;
+
+  /// No description provided for @keyDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Down arrow'**
+  String get keyDown;
+
+  /// No description provided for @keyLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'locked'**
+  String get keyLocked;
+
+  /// No description provided for @sshNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device does not allow this. Its owner can turn it on for this device.'**
+  String get sshNotAllowed;
+
+  /// No description provided for @sshProxyRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The proxy could not reach the server. Check the proxy and the address.'**
+  String get sshProxyRefused;
+
+  /// No description provided for @sshWrongSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'These settings do not work together. Edit the host and check them.'**
+  String get sshWrongSettings;
+
+  /// No description provided for @discardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get discardTitle;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get keepEditing;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

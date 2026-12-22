@@ -5,7 +5,6 @@ import 'cards.dart';
 import 'l10n/l10n.dart';
 import 'pairing.dart';
 import 'scan_page.dart';
-import 'theme.dart';
 import 'widgets.dart';
 
 /// What the devices section can show beside its cards, or on a page of its own on phones.
@@ -194,7 +193,7 @@ class _PeerCard extends StatelessWidget {
     final failed = peer.connectError != null;
     final micros = peer.rttMicros;
     return EntityCard(
-      tile: const IconTile(Icons.devices, TileColors.blue),
+      tile: deviceTile(peer.os, peer.kind),
       title: peer.name,
       line: peerStatus(l10n, state, peer),
       lineColor: connected
@@ -258,7 +257,7 @@ class PeerDetails extends StatelessWidget {
       children: [
         Row(
           children: [
-            const IconTile(Icons.devices, TileColors.blue, size: 48),
+            deviceTile(peer.os, peer.kind, size: 48),
             const SizedBox(width: 14),
             LinkGlyph(peer.status),
             const SizedBox(width: 10),
