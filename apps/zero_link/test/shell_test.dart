@@ -97,6 +97,8 @@ void main() {
     expect(ssh.sessions.single.title, 'root@10.0.0.9:2200');
     await tester.tap(find.byTooltip('Close root@10.0.0.9:2200'));
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Close'));
+    await tester.pumpAndSettle();
     expect(ssh.sessions, isEmpty);
     expect(find.text('web-1'), findsNothing);
     expect(find.text('pg-main'), findsOneWidget);

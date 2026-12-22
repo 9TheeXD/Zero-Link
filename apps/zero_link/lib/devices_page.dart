@@ -244,11 +244,16 @@ class PeerDetails extends StatelessWidget {
     required this.state,
     required this.peer,
     required this.onForgotten,
+    this.onTerminal,
+    this.onFiles,
   });
 
   final AppState state;
   final Peer peer;
   final VoidCallback onForgotten;
+
+  /// Null without SSH. Shown only while the other side allows them.
+  final VoidCallback? onTerminal, onFiles;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -297,6 +302,22 @@ class PeerDetails extends StatelessWidget {
         const SizedBox(height: 24),
         if (connected && state.canView) ...[
           _viewScreen(context),
+          const SizedBox(height: 8),
+        ],
+        if (connected && peer.allowed.terminal && onTerminal != null) ...[
+          FilledButton.tonalIcon(
+            onPressed: onTerminal,
+            icon: const Icon(Icons.terminal),
+            label: Text(l10n.openTerminal),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (connected && peer.allowed.files && onFiles != null) ...[
+          FilledButton.tonalIcon(
+            onPressed: onFiles,
+            icon: const Icon(Icons.folder_outlined),
+            label: Text(l10n.openFiles),
+          ),
           const SizedBox(height: 8),
         ],
         if (peer.dialable)

@@ -220,8 +220,8 @@
     }
   },
   "hostsEmpty": "No hosts yet. A host is any server you reach over SSH. Save it once, then open it with one tap.",
-  "filesEmpty": "Open a host to browse its files and copy them to and from this device.",
-  "forwardingEmpty": "No forwards yet. A forward makes a port on one machine reachable from the other, through SSH.",
+  "filesEmpty": "Browse and copy files on a server or a linked device.",
+  "forwardingEmpty": "Reach a database, a web page or anything else behind a server as if it ran on this device.",
   "snippetsEmpty": "No snippets yet. Save a command you use often, then run it on any host.",
   "keychainEmpty": "No keys yet. Keys and passwords you save here are encrypted and never shown again.",
   "language": "Language",
@@ -635,5 +635,259 @@
   "screenGesturesTouchpad": "Slide: move the pointer\nTap: click\nTap with two fingers: right click\nHold, then slide: drag\nSlide with two fingers: scroll\nPinch: zoom",
   "screenGesturesTouch": "Tap: click there\nTap with two fingers: right click\nHold, then slide: drag\nSlide: move the zoomed picture\nSlide with two fingers: scroll\nPinch: zoom",
   "screenGesturesView": "Pinch: zoom\nSlide: move the zoomed picture",
-  "screenGesturesKeys": "Tap Ctrl, Alt or Shift once: hold it for the next key\nTap it twice: hold it until you tap it again\nTap Win twice: open the Start menu"
+  "screenGesturesKeys": "Tap Ctrl, Alt or Shift once: hold it for the next key\nTap it twice: hold it until you tap it again\nTap Win twice: open the Start menu",
+  "closeTitle": "Close {name}?",
+  "@closeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "closeManyTitle": "{count, plural, other{Close {count} sessions?}}",
+  "@closeManyTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "closeBody": "Programs still running there will end.",
+  "unsteady": "The server has not answered for a while. Still waiting…",
+  "keeperNone": "Do not use them",
+  "keyThisDevice": "This device's own key",
+  "keepSession": "Keep open",
+  "sshCannotListen": "This device couldn't open a port for it.",
+  "fileNotFound": "This file or folder is not there any more.",
+  "fileDenied": "You are not allowed to open or change this.",
+  "fileExists": "Something with this name is already there.",
+  "fileBadName": "This device can't use that name.",
+  "fileChanged": "The file changed while it was copied. Try again to copy it from the start.",
+  "filesOther": "The other side couldn't do this. Its disk may be full.",
+  "filesHere": "This device couldn't read or write the file. The disk may be full.",
+  "upload": "Upload",
+  "download": "Download",
+  "transfers": "Transfers",
+  "transfersDone": "All transfers are done",
+  "transfersAsk": "A transfer needs you",
+  "transfersLeft": "{count, plural, one{1 transfer left} other{{count} transfers left}}",
+  "@transfersLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filesWhere": "Open files on",
+  "linkedDevice": "Linked device",
+  "newFolder": "New folder",
+  "refresh": "Refresh",
+  "folder": "Folder",
+  "folderUp": "Folder above",
+  "goToFolder": "Go to a folder",
+  "clearSelection": "Clear selection",
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rename": "Rename",
+  "folderEmpty": "This folder is empty.",
+  "hideHidden": "Hide hidden files",
+  "showHidden": "{count, plural, one{Show 1 hidden file} other{Show {count} hidden files}}",
+  "@showHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fileLink": "Link",
+  "deleteCount": "Delete {count} items?",
+  "@deleteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteFiles": "They are removed from {name}. This can't be undone.",
+  "@deleteFiles": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteFolders": "Folders go with everything in them. This is on {name} and can't be undone.",
+  "@deleteFolders": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nameInvalid": "Type a name without /",
+  "ok": "OK",
+  "open": "Open",
+  "show": "Show",
+  "replace": "Replace",
+  "clearDone": "Clear finished",
+  "cancelCopy": "Cancel {name}",
+  "@cancelCopy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFromList": "Remove {name} from the list",
+  "@removeFromList": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pauseCopy": "Pause {name}",
+  "@pauseCopy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "resumeCopy": "Continue {name}",
+  "@resumeCopy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bytesOf": "{done} of {total}",
+  "@bytesOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "copyWaiting": "Waiting for its turn",
+  "copyStarting": "Starting…",
+  "copyPaused": "Paused at {progress}",
+  "@copyPaused": {
+    "placeholders": {
+      "progress": {
+        "type": "String"
+      }
+    }
+  },
+  "copyExists": "Files with this name are already there. Replace them?",
+  "copyLeftover": "Stopped, but the unfinished part couldn't be removed.",
+  "copyDone": "Done, {size}",
+  "@copyDone": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "copySkipped": "{count, plural, one{Done, but 1 item was left out} other{Done, but {count} items were left out}}",
+  "@copySkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skippedTitle": "Left out",
+  "skippedWhy": "Links, special files, and names this device can't use are not copied.",
+  "openTerminal": "Open a terminal",
+  "openFiles": "Open files",
+  "forwardingNoHost": "Reach a database, a web page or anything else behind a server as if it ran on this device. Add a host first.",
+  "newForward": "New forward",
+  "editForward": "Edit forward",
+  "forwards": "Forwards",
+  "forwardLocal": "{to} on {place}",
+  "@forwardLocal": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardDynamic": "Proxy through {place}",
+  "@forwardDynamic": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardRemote": "{to} here, for {place}",
+  "@forwardRemote": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardGone": "a missing host",
+  "forwardNotNow": "Its host or device is not available now",
+  "off": "Off",
+  "forwardOpen": "Open at {address}",
+  "@forwardOpen": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardOpenThere": "Open on {place} at {address}",
+  "@forwardOpenThere": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "copyAddress": "Copy the address",
+  "forwardKind": "What to do",
+  "forwardLocalKind": "Reach something behind a server",
+  "forwardLocalHow": "Opens a port on this device that leads to one address there.",
+  "forwardDynamicKind": "Browse through a server",
+  "forwardDynamicHow": "Opens a SOCKS5 proxy on this device. Set it in a browser, and its pages load from there.",
+  "forwardRemoteKind": "Let a server reach something here",
+  "forwardRemoteHow": "Opens a port on the server that leads to one address here. Programs on that server can use it.",
+  "forwardThrough": "Through",
+  "forwardThroughMissing": "Choose a host",
+  "choose": "Choose…",
+  "forwardTo": "Leads to",
+  "forwardToThere": "As seen from the server, for example localhost:5432",
+  "forwardToHere": "As seen from this device, for example localhost:3000",
+  "forwardToInvalid": "Type an address with its port, like localhost:5432",
+  "forwardDeviceOnly": "A linked device only leads to itself. Use localhost and a port.",
+  "portHere": "Port on this device (optional)",
+  "portHereHow": "If it is in use, another one is opened and shown.",
+  "portThere": "Port on the server (optional)",
+  "portThereHow": "Leave it empty and the server picks a free one.",
+  "portInvalid": "Type a number from 1 to 65535",
+  "deleteForwardTitle": "Delete this forward?",
+  "deleteForwardBody": "If it is on, it stops now."
 }

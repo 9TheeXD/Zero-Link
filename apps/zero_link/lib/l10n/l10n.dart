@@ -871,13 +871,13 @@ abstract class L10n {
   /// No description provided for @filesEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Open a host to browse its files and copy them to and from this device.'**
+  /// **'Browse and copy files on a server or a linked device.'**
   String get filesEmpty;
 
   /// No description provided for @forwardingEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No forwards yet. A forward makes a port on one machine reachable from the other, through SSH.'**
+  /// **'Reach a database, a web page or anything else behind a server as if it ran on this device.'**
   String get forwardingEmpty;
 
   /// No description provided for @snippetsEmpty.
@@ -1886,6 +1886,576 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Tap Ctrl, Alt or Shift once: hold it for the next key\nTap it twice: hold it until you tap it again\nTap Win twice: open the Start menu'**
   String get screenGesturesKeys;
+
+  /// No description provided for @closeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close {name}?'**
+  String closeTitle(String name);
+
+  /// No description provided for @closeManyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{Close {count} sessions?}}'**
+  String closeManyTitle(int count);
+
+  /// No description provided for @closeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs still running there will end.'**
+  String get closeBody;
+
+  /// No description provided for @unsteady.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has not answered for a while. Still waiting…'**
+  String get unsteady;
+
+  /// No description provided for @keeperNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not use them'**
+  String get keeperNone;
+
+  /// No description provided for @keyThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s own key'**
+  String get keyThisDevice;
+
+  /// No description provided for @keepSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep open'**
+  String get keepSession;
+
+  /// No description provided for @sshCannotListen.
+  ///
+  /// In en, this message translates to:
+  /// **'This device couldn\'t open a port for it.'**
+  String get sshCannotListen;
+
+  /// No description provided for @fileNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This file or folder is not there any more.'**
+  String get fileNotFound;
+
+  /// No description provided for @fileDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not allowed to open or change this.'**
+  String get fileDenied;
+
+  /// No description provided for @fileExists.
+  ///
+  /// In en, this message translates to:
+  /// **'Something with this name is already there.'**
+  String get fileExists;
+
+  /// No description provided for @fileBadName.
+  ///
+  /// In en, this message translates to:
+  /// **'This device can\'t use that name.'**
+  String get fileBadName;
+
+  /// No description provided for @fileChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The file changed while it was copied. Try again to copy it from the start.'**
+  String get fileChanged;
+
+  /// No description provided for @filesOther.
+  ///
+  /// In en, this message translates to:
+  /// **'The other side couldn\'t do this. Its disk may be full.'**
+  String get filesOther;
+
+  /// No description provided for @filesHere.
+  ///
+  /// In en, this message translates to:
+  /// **'This device couldn\'t read or write the file. The disk may be full.'**
+  String get filesHere;
+
+  /// No description provided for @upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get upload;
+
+  /// No description provided for @download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get download;
+
+  /// No description provided for @transfers.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers'**
+  String get transfers;
+
+  /// No description provided for @transfersDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All transfers are done'**
+  String get transfersDone;
+
+  /// No description provided for @transfersAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'A transfer needs you'**
+  String get transfersAsk;
+
+  /// No description provided for @transfersLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 transfer left} other{{count} transfers left}}'**
+  String transfersLeft(int count);
+
+  /// No description provided for @filesWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Open files on'**
+  String get filesWhere;
+
+  /// No description provided for @linkedDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked device'**
+  String get linkedDevice;
+
+  /// No description provided for @newFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get newFolder;
+
+  /// No description provided for @refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
+
+  /// No description provided for @folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get folder;
+
+  /// No description provided for @folderUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder above'**
+  String get folderUp;
+
+  /// No description provided for @goToFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to a folder'**
+  String get goToFolder;
+
+  /// No description provided for @clearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get clearSelection;
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String selectedCount(int count);
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @folderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is empty.'**
+  String get folderEmpty;
+
+  /// No description provided for @hideHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide hidden files'**
+  String get hideHidden;
+
+  /// No description provided for @showHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Show 1 hidden file} other{Show {count} hidden files}}'**
+  String showHidden(int count);
+
+  /// No description provided for @fileLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get fileLink;
+
+  /// No description provided for @deleteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {count} items?'**
+  String deleteCount(int count);
+
+  /// No description provided for @deleteFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'They are removed from {name}. This can\'t be undone.'**
+  String deleteFiles(String name);
+
+  /// No description provided for @deleteFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders go with everything in them. This is on {name} and can\'t be undone.'**
+  String deleteFolders(String name);
+
+  /// No description provided for @nameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name without /'**
+  String get nameInvalid;
+
+  /// No description provided for @ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// No description provided for @open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get open;
+
+  /// No description provided for @show.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get show;
+
+  /// No description provided for @replace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get replace;
+
+  /// No description provided for @clearDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear finished'**
+  String get clearDone;
+
+  /// No description provided for @cancelCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {name}'**
+  String cancelCopy(String name);
+
+  /// No description provided for @removeFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from the list'**
+  String removeFromList(String name);
+
+  /// No description provided for @pauseCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause {name}'**
+  String pauseCopy(String name);
+
+  /// No description provided for @resumeCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue {name}'**
+  String resumeCopy(String name);
+
+  /// No description provided for @bytesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String bytesOf(String done, String total);
+
+  /// No description provided for @copyWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for its turn'**
+  String get copyWaiting;
+
+  /// No description provided for @copyStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get copyStarting;
+
+  /// No description provided for @copyPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused at {progress}'**
+  String copyPaused(String progress);
+
+  /// No description provided for @copyExists.
+  ///
+  /// In en, this message translates to:
+  /// **'Files with this name are already there. Replace them?'**
+  String get copyExists;
+
+  /// No description provided for @copyLeftover.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped, but the unfinished part couldn\'t be removed.'**
+  String get copyLeftover;
+
+  /// No description provided for @copyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done, {size}'**
+  String copyDone(String size);
+
+  /// No description provided for @copySkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Done, but 1 item was left out} other{Done, but {count} items were left out}}'**
+  String copySkipped(int count);
+
+  /// No description provided for @skippedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out'**
+  String get skippedTitle;
+
+  /// No description provided for @skippedWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Links, special files, and names this device can\'t use are not copied.'**
+  String get skippedWhy;
+
+  /// No description provided for @openTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a terminal'**
+  String get openTerminal;
+
+  /// No description provided for @openFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Open files'**
+  String get openFiles;
+
+  /// No description provided for @forwardingNoHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach a database, a web page or anything else behind a server as if it ran on this device. Add a host first.'**
+  String get forwardingNoHost;
+
+  /// No description provided for @newForward.
+  ///
+  /// In en, this message translates to:
+  /// **'New forward'**
+  String get newForward;
+
+  /// No description provided for @editForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit forward'**
+  String get editForward;
+
+  /// No description provided for @forwards.
+  ///
+  /// In en, this message translates to:
+  /// **'Forwards'**
+  String get forwards;
+
+  /// No description provided for @forwardLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'{to} on {place}'**
+  String forwardLocal(String to, String place);
+
+  /// No description provided for @forwardDynamic.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy through {place}'**
+  String forwardDynamic(String place);
+
+  /// No description provided for @forwardRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'{to} here, for {place}'**
+  String forwardRemote(String to, String place);
+
+  /// No description provided for @forwardGone.
+  ///
+  /// In en, this message translates to:
+  /// **'a missing host'**
+  String get forwardGone;
+
+  /// No description provided for @forwardNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Its host or device is not available now'**
+  String get forwardNotNow;
+
+  /// No description provided for @off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get off;
+
+  /// No description provided for @forwardOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open at {address}'**
+  String forwardOpen(String address);
+
+  /// No description provided for @forwardOpenThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on {place} at {address}'**
+  String forwardOpenThere(String place, String address);
+
+  /// No description provided for @copyAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the address'**
+  String get copyAddress;
+
+  /// No description provided for @forwardKind.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do'**
+  String get forwardKind;
+
+  /// No description provided for @forwardLocalKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach something behind a server'**
+  String get forwardLocalKind;
+
+  /// No description provided for @forwardLocalHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a port on this device that leads to one address there.'**
+  String get forwardLocalHow;
+
+  /// No description provided for @forwardDynamicKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse through a server'**
+  String get forwardDynamicKind;
+
+  /// No description provided for @forwardDynamicHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a SOCKS5 proxy on this device. Set it in a browser, and its pages load from there.'**
+  String get forwardDynamicHow;
+
+  /// No description provided for @forwardRemoteKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Let a server reach something here'**
+  String get forwardRemoteKind;
+
+  /// No description provided for @forwardRemoteHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a port on the server that leads to one address here. Programs on that server can use it.'**
+  String get forwardRemoteHow;
+
+  /// No description provided for @forwardThrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Through'**
+  String get forwardThrough;
+
+  /// No description provided for @forwardThroughMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a host'**
+  String get forwardThroughMissing;
+
+  /// No description provided for @choose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose…'**
+  String get choose;
+
+  /// No description provided for @forwardTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Leads to'**
+  String get forwardTo;
+
+  /// No description provided for @forwardToThere.
+  ///
+  /// In en, this message translates to:
+  /// **'As seen from the server, for example localhost:5432'**
+  String get forwardToThere;
+
+  /// No description provided for @forwardToHere.
+  ///
+  /// In en, this message translates to:
+  /// **'As seen from this device, for example localhost:3000'**
+  String get forwardToHere;
+
+  /// No description provided for @forwardToInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Type an address with its port, like localhost:5432'**
+  String get forwardToInvalid;
+
+  /// No description provided for @forwardDeviceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'A linked device only leads to itself. Use localhost and a port.'**
+  String get forwardDeviceOnly;
+
+  /// No description provided for @portHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Port on this device (optional)'**
+  String get portHere;
+
+  /// No description provided for @portHereHow.
+  ///
+  /// In en, this message translates to:
+  /// **'If it is in use, another one is opened and shown.'**
+  String get portHereHow;
+
+  /// No description provided for @portThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Port on the server (optional)'**
+  String get portThere;
+
+  /// No description provided for @portThereHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty and the server picks a free one.'**
+  String get portThereHow;
+
+  /// No description provided for @portInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a number from 1 to 65535'**
+  String get portInvalid;
+
+  /// No description provided for @deleteForwardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this forward?'**
+  String get deleteForwardTitle;
+
+  /// No description provided for @deleteForwardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If it is on, it stops now.'**
+  String get deleteForwardBody;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

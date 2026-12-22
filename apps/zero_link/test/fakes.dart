@@ -15,6 +15,7 @@ import 'package:zero_link/main.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
 import 'package:zero_link/src/rust/frb_generated.dart';
+import 'package:zero_link/ssh/files.dart';
 import 'package:zero_link/ssh/ssh.dart';
 
 final fpA = 'a' * 64;
@@ -323,18 +324,8 @@ class FakeFirewall extends Firewall {
   Future<void> allow() async => allowed = userAgrees;
 }
 
-class FakeSession extends SshSession {
-  FakeSession(this.title, {this.host});
-
-  @override
-  final String title;
-  @override
-  final SshHost? host;
+mixin _FakeLink on SshLink {
   final said = <String>[];
-  final _output = StreamController<SshOutput>();
-  @override
-  Stream<SshOutput> get output => _output.stream;
-
   SshState _state = const SshConnected();
   @override
   SshState get state => _state;
@@ -342,6 +333,23 @@ class FakeSession extends SshSession {
     _state = state;
     notifyListeners();
   }
+
+  @override
+  void trust(bool yes) => said.add('trust $yes');
+  @override
+  void answer(List<String>? answers) => said.add('answer $answers');
+  @override
+  void retry() => said.add('retry');
+}
+
+class FakeSession extends SshSession with _FakeLink {
+  FakeSession(this.place);
+
+  @override
+  final SshPlace place;
+  final _output = StreamController<SshOutput>();
+  @override
+  Stream<SshOutput> get output => _output.stream;
 
   void print(String text) =>
       _output.add(SshBytes(Uint8List.fromList(utf8.encode(text))));
@@ -353,12 +361,100 @@ class FakeSession extends SshSession {
   void write(String text) => said.add(text);
   @override
   void resize(int columns, int rows) {}
+}
+
+/// Folders and their contents by path, for either side of a copy.
+class FakeFiles extends SshFiles with _FakeLink {
+  FakeFiles(this.place);
+
   @override
-  void trust(bool yes) => said.add('trust $yes');
+  final SshPlace place;
+  final folders = <String, List<FileEntry>>{
+    '/home/me': [
+      entry('/home/me/www', FileKind.folder),
+      entry('/home/me/notes.txt', FileKind.file, size: 1234),
+      entry('/home/me/.profile', FileKind.file, size: 807),
+      entry('/home/me/backup.tar', FileKind.file, size: 734003200),
+    ],
+    '/home/me/www': [entry('/home/me/www/index.html', FileKind.file)],
+  };
+  final copies = <FakeCopy>[];
+
+  static FileEntry entry(String path, FileKind kind, {int size = 0}) =>
+      FileEntry(
+        path: path,
+        name: utf8.decode(latin1.encode(path.split('/').last)),
+        kind: kind,
+        size: size,
+        modified: DateTime(2026, 12, 20, 9, 14),
+      );
+
   @override
-  void answer(List<String>? answers) => said.add('answer $answers');
+  Future<String> home() async => '/home/me';
   @override
-  void retry() => said.add('retry');
+  Future<List<FileEntry>> list(String folder) async => List.of(
+    folders[folder] ??
+        (throw AnyhowException(
+          'You may not open or change this file or folder\n$folder',
+        )),
+  );
+  @override
+  Future<void> createFolder(String path) async {
+    folders[path] = [];
+    folders[parent(path)]!.add(entry(path, FileKind.folder));
+  }
+
+  @override
+  Future<void> rename(String from, String to) async => said.add('$from > $to');
+  @override
+  Future<void> remove(FileEntry entry) async =>
+      folders[parent(entry.path)]!.removeWhere((e) => e.path == entry.path);
+  @override
+  SshCopy download(String from, String into) => _copy('$from > $into');
+  @override
+  SshCopy upload(String from, String into) => _copy('$from > $into');
+
+  FakeCopy _copy(String what) {
+    final copy = FakeCopy(what);
+    copies.add(copy);
+    return copy;
+  }
+}
+
+class FakeTunnel extends SshTunnel with _FakeLink {
+  FakeTunnel(this.forward, this.place);
+
+  @override
+  final SshForward forward;
+  @override
+  final SshPlace place;
+  @override
+  int? port;
+  @override
+  String? portError;
+}
+
+class FakeCopy extends SshCopy {
+  FakeCopy(this.what);
+
+  final String what;
+  final runs = <bool>[];
+  late StreamController<SshProgress> now;
+  bool stopped = false, discarded = false, failDiscard = false;
+
+  @override
+  Stream<SshProgress> run({required bool overwrite}) {
+    runs.add(overwrite);
+    stopped = false;
+    now = StreamController(onCancel: () => stopped = true);
+    return now.stream;
+  }
+
+  @override
+  Future<void> discard() async {
+    if (failDiscard) throw AnyhowException('The SSH connection was closed');
+    discarded = true;
+  }
 }
 
 class FakeSsh extends SshBackend {
@@ -482,24 +578,68 @@ class FakeSsh extends SshBackend {
     notifyListeners();
   }
 
-  FakeSession _open(String title, [SshHost? host]) {
-    final session = FakeSession(title, host: host);
+  @override
+  FakeSession open(SshPlace place) {
+    final session = FakeSession(place);
     sessions.add(session);
     notifyListeners();
     return session;
   }
 
   @override
-  FakeSession open(SshHost host) => _open(host.name, host);
-
-  @override
-  FakeSession openTarget(SshTarget target) =>
-      _open('${target.user}@${target.address.host}:${target.address.port}');
-
-  @override
-  void close(SshSession session) {
-    sessions.remove(session);
+  void close(SshLink link) {
+    closed.add(link);
+    sessions.remove(link);
+    tunnels.remove(link);
     notifyListeners();
+  }
+
+  @override
+  void wake() {}
+
+  @override
+  final List<SshForward> forwards = [];
+  @override
+  final List<FakeTunnel> tunnels = [];
+
+  @override
+  Future<SshForward> saveForward(SshForward forward) async {
+    if (failSave) throw AnyhowException('disk full');
+    final saved = SshForward(
+      id: forward.id.isEmpty ? 'f${forwards.length}' : forward.id,
+      name: forward.name,
+      through: forward.through,
+      kind: forward.kind,
+      port: forward.port,
+      to: forward.to,
+    );
+    forwards
+      ..removeWhere((f) => f.id == saved.id)
+      ..add(saved);
+    notifyListeners();
+    return saved;
+  }
+
+  @override
+  Future<void> deleteForward(SshForward forward) async {
+    forwards.remove(forward);
+    notifyListeners();
+  }
+
+  @override
+  void start(SshForward forward, SshPlace through) {
+    tunnels.add(FakeTunnel(forward, through));
+    notifyListeners();
+  }
+
+  final files = <FakeFiles>[];
+  final closed = <SshLink>[];
+
+  @override
+  FakeFiles openFiles(SshPlace place) {
+    final opened = FakeFiles(place);
+    files.add(opened);
+    return opened;
   }
 }
 

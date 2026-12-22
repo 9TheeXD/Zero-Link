@@ -373,3 +373,75 @@ class _LinkPainter extends CustomPainter {
   bool shouldRepaint(_LinkPainter old) =>
       old.status != status || old.color != color;
 }
+
+/// A field with a list to choose from.
+class Choice<T> extends StatelessWidget {
+  const Choice({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+    this.helper,
+    this.error,
+  });
+
+  final String label;
+  final T value;
+  final Map<T, String> options;
+  final ValueChanged<T?> onChanged;
+  final String? helper, error;
+
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<T>(
+    initialValue: value,
+    isExpanded: true,
+    borderRadius: BorderRadius.circular(12),
+    style: Theme.of(context).textTheme.bodyLarge,
+    decoration: InputDecoration(
+      labelText: label,
+      // An empty value would otherwise drop the label onto it.
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      helperText: helper,
+      errorText: error,
+      helperMaxLines: 3,
+    ),
+    items: [
+      for (final MapEntry(:key, :value) in options.entries)
+        DropdownMenuItem(
+          value: key,
+          child: Text(value, overflow: TextOverflow.ellipsis),
+        ),
+    ],
+    onChanged: onChanged,
+  );
+}
+
+Future<bool> confirmDelete(
+  BuildContext context,
+  String title,
+  String body,
+) async {
+  final l10n = L10n.of(context);
+  final sure = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: Text(body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+          ),
+          child: Text(l10n.delete),
+        ),
+      ],
+    ),
+  );
+  return sure ?? false;
+}

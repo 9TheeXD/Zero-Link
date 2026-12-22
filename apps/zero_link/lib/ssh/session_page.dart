@@ -53,6 +53,9 @@ class _SessionPageState extends State<SessionPage> {
     }
   }
 
+  void _close(SshSession session) =>
+      closeSessions(context, widget.ssh, [session]);
+
   Future<void> _new() async {
     final opened = await widget.onNew(context);
     if (opened != null && mounted) setState(() => _session = opened);
@@ -76,7 +79,7 @@ class _SessionPageState extends State<SessionPage> {
                 key: ObjectKey(_session),
                 session: _session,
                 touch: true,
-                onClose: () => widget.ssh.close(_session),
+                onClose: () => _close(_session),
               ),
             ),
             SizedBox(
@@ -148,7 +151,7 @@ class _SessionPageState extends State<SessionPage> {
                     Navigator.pop(context);
                     setState(() => _session = session);
                   },
-                  onClose: () => widget.ssh.close(session),
+                  onClose: () => _close(session),
                 ),
               ),
             SectionTitle(l10n.textSize),
@@ -214,7 +217,7 @@ class SessionCard extends StatelessWidget {
     builder: (context, _) {
       final l10n = L10n.of(context);
       return EntityCard(
-        tile: hostTile(session.host?.os),
+        tile: placeTile(session.place),
         title: session.title,
         line: sessionStatus(l10n, session.state),
         lineColor: session.state is SshConnected
@@ -270,7 +273,7 @@ class _SessionTabState extends State<SessionTab> {
 
   @override
   Widget build(BuildContext context) => TabItem(
-    tile: hostTile(widget.sessions.first.host?.os, size: 24),
+    tile: placeTile(widget.sessions.first.place, size: 24),
     title: widget.sessions.map((s) => s.title).join(', '),
     mark: Row(
       mainAxisSize: MainAxisSize.min,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'files.dart';
 import 'hosts_page.dart';
 import 'ssh.dart';
 
@@ -23,6 +24,14 @@ String explainSshFailure(L10n l10n, String error) =>
       'This is not a private key Zero-Link can read' => l10n.sshBadKey,
       'This private key needs its passphrase' => l10n.sshKeyLocked,
       'The passphrase of this private key is wrong' => l10n.sshBadPassphrase,
+      'This device could not start listening' => l10n.sshCannotListen,
+      'The file or folder does not exist' => l10n.fileNotFound,
+      'You may not open or change this file or folder' => l10n.fileDenied,
+      alreadyExists => l10n.fileExists,
+      'This name cannot be used on this device' => l10n.fileBadName,
+      'The file changed while it was copied' => l10n.fileChanged,
+      'The other side could not do this with its files' => l10n.filesOther,
+      'This device could not read or write its files' => l10n.filesHere,
       final other => l10n.linkFailed(other),
     };
 
@@ -59,7 +68,7 @@ class StripBox extends StatelessWidget {
 class SessionStrip extends StatelessWidget {
   const SessionStrip({super.key, required this.session, required this.onClose});
 
-  final SshSession session;
+  final SshLink session;
   final VoidCallback onClose;
 
   @override
@@ -95,6 +104,8 @@ class SessionStrip extends StatelessWidget {
             TextButton(onPressed: onClose, child: Text(l10n.close)),
           ],
         );
+      case SshConnected(answers: false):
+        return StripBox(text: l10n.unsteady);
       case SshConnected() || SshAskTrust() || SshAskLogin():
         return const SizedBox.shrink();
     }
@@ -149,9 +160,13 @@ class SessionQuestion extends StatelessWidget {
     super.key,
     required this.session,
     required this.onClose,
+    this.inDialog = false,
   });
 
-  final SshSession session;
+  /// Only as tall as it needs.
+  final bool inDialog;
+
+  final SshLink session;
   final VoidCallback onClose;
 
   @override
@@ -159,6 +174,7 @@ class SessionQuestion extends StatelessWidget {
     final l10n = L10n.of(context);
     final text = Theme.of(context).textTheme;
     return Center(
+      heightFactor: inDialog ? 1 : null,
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: ConstrainedBox(
@@ -168,7 +184,7 @@ class SessionQuestion extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  hostTile(session.host?.os, size: 48),
+                  placeTile(session.place, size: 48),
                   const SizedBox(width: 14),
                   Expanded(child: Text(session.title, style: text.titleLarge)),
                 ],
@@ -322,7 +338,7 @@ class _Buttons extends StatelessWidget {
 class _LoginForm extends StatefulWidget {
   const _LoginForm({super.key, required this.session, required this.ask});
 
-  final SshSession session;
+  final SshLink session;
   final SshAskLogin ask;
 
   @override
@@ -387,6 +403,44 @@ class _LoginFormState extends State<_LoginForm> {
   }
 }
 
+/// Closes these sessions, and asks first if programs may still run in one.
+Future<void> closeSessions(
+  BuildContext context,
+  SshBackend ssh,
+  List<SshSession> sessions,
+) async {
+  final running = sessions
+      .where((s) => s.state is SshConnected || s.state is SshReconnecting)
+      .toList();
+  if (running.isNotEmpty) {
+    final l10n = L10n.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          running.length == 1
+              ? l10n.closeTitle(running.single.title)
+              : l10n.closeManyTitle(running.length),
+        ),
+        content: Text(l10n.closeBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.keepSession),
+          ),
+          FilledButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+  }
+  sessions.forEach(ssh.close);
+}
+
 String sessionStatus(L10n l10n, SshState state) => switch (state) {
   SshConnecting() => l10n.connecting,
   SshAskTrust() || SshAskLogin() => l10n.needsYou,
@@ -399,7 +453,7 @@ String sessionStatus(L10n l10n, SshState state) => switch (state) {
 class SessionMark extends StatelessWidget {
   const SessionMark(this.session, {super.key});
 
-  final SshSession session;
+  final SshLink session;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

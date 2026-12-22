@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 
+import '../src/rust/api/link.dart' show DeviceKind, DeviceOs;
+import 'files.dart';
+
 typedef SshAddress = ({String host, int port});
-typedef SshTarget = ({String? user, SshAddress address});
 
 /// What a program on the server keeps alive when the connection drops.
-enum SshKeeper { tmux, screen }
+enum SshKeeper { tmux, screen, nothing }
 
 enum SshProxyKind { socks5, http }
 
@@ -56,7 +58,42 @@ class SshGroup {
   final SshSettings settings;
 }
 
-class SshHost {
+/// Something to connect to.
+sealed class SshPlace {
+  const SshPlace();
+
+  String get name;
+}
+
+/// Typed as `user@host`, and not saved.
+class SshTarget extends SshPlace {
+  const SshTarget({this.user, required this.address});
+
+  final String? user;
+  final SshAddress address;
+
+  @override
+  String get name =>
+      user == null ? formatAddress(address) : '$user@${formatAddress(address)}';
+}
+
+/// A linked Zero-Link device. SSH runs inside the link, as far as its owner allows.
+class SshDevice extends SshPlace {
+  const SshDevice({
+    required this.fingerprint,
+    required this.name,
+    required this.os,
+    required this.kind,
+  });
+
+  final String fingerprint;
+  @override
+  final String name;
+  final DeviceOs os;
+  final DeviceKind kind;
+}
+
+class SshHost extends SshPlace {
   const SshHost({
     required this.id,
     required this.name,
@@ -69,6 +106,7 @@ class SshHost {
 
   /// Empty before it is first saved.
   final String id;
+  @override
   final String name;
 
   /// In the order they are tried.
@@ -79,6 +117,35 @@ class SshHost {
   /// The `ID` of its /etc/os-release, or `windows` or `macos`. Null until it was seen once.
   final String? os;
   final SshSettings settings;
+}
+
+/// [local] and [dynamic] open a port on this device, [remote] opens one on the server. Only
+/// programs on the same machine reach it.
+enum SshForwardKind { local, dynamic, remote }
+
+class SshForward {
+  const SshForward({
+    required this.id,
+    required this.name,
+    required this.through,
+    required this.kind,
+    this.port = 0,
+    this.to,
+  });
+
+  /// Empty before it is first saved.
+  final String id;
+  final String name;
+
+  /// The id of an [SshHost], or the fingerprint of an [SshDevice].
+  final String through;
+  final SshForwardKind kind;
+
+  /// The port to open, 0 for any. On this device another one is taken if it is in use.
+  final int port;
+
+  /// As seen from the far end of the port. Null when [dynamic]: each program says where to go.
+  final SshAddress? to;
 }
 
 typedef SshKey = ({String id, String name, String kind});
@@ -97,7 +164,7 @@ class SshConnecting extends SshState {
   final List<String> through;
 }
 
-/// Waits for [SshSession.trust]. [known] is the fingerprint seen before, if it is another now.
+/// Waits for [SshLink.trust]. [known] is the fingerprint seen before, if it is another now.
 class SshAskTrust extends SshState {
   const SshAskTrust(this.address, this.fingerprint, {this.known});
 
@@ -106,7 +173,7 @@ class SshAskTrust extends SshState {
   final String? known;
 }
 
-/// Waits for [SshSession.answer]. The words are the server's, not ours.
+/// Waits for [SshLink.answer]. The words are the server's, not ours.
 class SshAskLogin extends SshState {
   const SshAskLogin(this.questions, {this.title = '', this.instructions = ''});
 
@@ -116,7 +183,10 @@ class SshAskLogin extends SshState {
 }
 
 class SshConnected extends SshState {
-  const SshConnected();
+  const SshConnected({this.answers = true});
+
+  /// False while nothing comes back from the server, but there is still hope.
+  final bool answers;
 }
 
 class SshReconnecting extends SshState {
@@ -139,17 +209,11 @@ class SshEnded extends SshState {
 /// What a reconnect found of the programs that were running.
 enum SshResume { exact, partial, tmux, screen, none }
 
-/// A running terminal. Notifies when [state] changes.
-abstract class SshSession extends ChangeNotifier {
-  String get title;
-  SshHost? get host;
+/// A connection that comes back by itself. Notifies when [state] changes.
+abstract class SshLink extends ChangeNotifier {
+  SshPlace get place;
   SshState get state;
 
-  /// Bytes to show, and what each reconnect found, in order. One listener.
-  Stream<SshOutput> get output;
-
-  void write(String text);
-  void resize(int columns, int rows);
   void trust(bool yes);
 
   /// Null gives up.
@@ -157,6 +221,55 @@ abstract class SshSession extends ChangeNotifier {
 
   /// Reconnects now, also after it ended.
   void retry();
+
+  String get title => place.name;
+
+  /// The host may have been edited since.
+  bool leadsTo(SshHost host) => switch (place) {
+    SshHost(:final id) => id == host.id,
+    _ => false,
+  };
+}
+
+/// A running terminal.
+abstract class SshSession extends SshLink {
+  /// Bytes to show, and what each reconnect found, in order. One listener.
+  Stream<SshOutput> get output;
+
+  void write(String text);
+  void resize(int columns, int rows);
+}
+
+/// The files of a server.
+abstract class SshFiles extends SshLink with ServerPaths {
+  /// Copy a file, or a folder with everything in it, into a folder. Each starts when it is run.
+  SshCopy download(String from, String into);
+  SshCopy upload(String from, String into);
+}
+
+/// Bytes so far, of all files together. The last one says what was left out: links, devices, and
+/// names this device can't hold.
+typedef SshProgress = ({int done, int total, List<String> skipped});
+
+/// One copy, which remembers how far it has come.
+abstract class SshCopy {
+  /// Goes on where it stopped, also over reconnects. Cancelling pauses, and completes once nothing
+  /// is written any more. Without [overwrite] it fails if a file is already there.
+  Stream<SshProgress> run({required bool overwrite});
+
+  /// Removes the unfinished parts.
+  Future<void> discard();
+}
+
+/// A forward that is on.
+abstract class SshTunnel extends SshLink {
+  SshForward get forward;
+
+  /// The port that is really open. Null until it is.
+  int? get port;
+
+  /// Why it is not. The other tunnels go on.
+  String? get portError;
 }
 
 sealed class SshOutput {
@@ -181,6 +294,8 @@ abstract class SshBackend extends ChangeNotifier {
   List<SshHost> get hosts;
   List<SshKey> get keys;
   List<SshSession> get sessions;
+  List<SshForward> get forwards;
+  List<SshTunnel> get tunnels;
 
   /// [password] replaces the saved one; an empty one removes it.
   Future<SshHost> saveHost(SshHost host, {String? password});
@@ -190,9 +305,20 @@ abstract class SshBackend extends ChangeNotifier {
   /// What is inside moves to its parent.
   Future<void> deleteGroup(SshGroup group);
 
-  SshSession open(SshHost host);
-  SshSession openTarget(SshTarget target);
-  void close(SshSession session);
+  SshSession open(SshPlace place);
+
+  /// The caller closes it. It is not one of [sessions].
+  SshFiles openFiles(SshPlace place);
+  Future<SshForward> saveForward(SshForward forward);
+  Future<void> deleteForward(SshForward forward);
+
+  /// Adds one of [tunnels]. [close] takes it away.
+  void start(SshForward forward, SshPlace through);
+
+  void close(SshLink link);
+
+  /// The app is back in front: every link checks its connection now.
+  void wake();
 }
 
 extension SshInheritance on SshBackend {
@@ -212,24 +338,25 @@ extension SshInheritance on SshBackend {
       host.settings.user ?? inherited(host.group, (s) => s.user)?.$2;
 }
 
-String formatAddress(SshAddress address) {
+String formatAddress(SshAddress address, {bool always = false}) {
   final host = address.host.contains(':') ? '[${address.host}]' : address.host;
-  return address.port == 22 ? address.host : '$host:${address.port}';
+  return address.port == 22 && !always ? address.host : '$host:${address.port}';
 }
 
 final _address = RegExp(
   r'^(?:\[([0-9A-Fa-f:.]+)\]|([A-Za-z0-9_][A-Za-z0-9._-]*))(?::(\d{1,5}))?$',
 );
 
-/// Reads `host`, `host:22`, `[fd00::2]:22` or a bare IPv6 address. Null for anything else.
-SshAddress? parseSshAddress(String text) {
+/// Reads `host`, `host:22`, `[fd00::2]:22` or a bare IPv6 address. Null for anything else, and
+/// without a port when [port] is null.
+SshAddress? parseSshAddress(String text, {int? port = 22}) {
   if (RegExp(r'^[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*$').hasMatch(text)) {
-    return (host: text, port: 22);
+    return port == null ? null : (host: text, port: port);
   }
   final match = _address.firstMatch(text);
   if (match == null) return null;
-  final port = int.parse(match[3] ?? '22');
-  if (port < 1 || port > 65535) return null;
+  port = match[3] == null ? port : int.parse(match[3]!);
+  if (port == null || port < 1 || port > 65535) return null;
   return (host: match[1] ?? match[2]!, port: port);
 }
 
@@ -262,7 +389,7 @@ SshTarget? parseSshTarget(String text) {
   final address = parseSshAddress(at);
   if (address == null) return null;
   if (port != null && (port < 1 || port > 65535)) return null;
-  return (
+  return SshTarget(
     user: user,
     address: (host: address.host, port: port ?? address.port),
   );

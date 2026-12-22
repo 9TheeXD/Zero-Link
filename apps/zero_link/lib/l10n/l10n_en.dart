@@ -476,11 +476,11 @@ class L10nEn extends L10n {
 
   @override
   String get filesEmpty =>
-      'Open a host to browse its files and copy them to and from this device.';
+      'Browse and copy files on a server or a linked device.';
 
   @override
   String get forwardingEmpty =>
-      'No forwards yet. A forward makes a port on one machine reachable from the other, through SSH.';
+      'Reach a database, a web page or anything else behind a server as if it ran on this device.';
 
   @override
   String get snippetsEmpty =>
@@ -1088,4 +1088,369 @@ class L10nEn extends L10n {
   @override
   String get screenGesturesKeys =>
       'Tap Ctrl, Alt or Shift once: hold it for the next key\nTap it twice: hold it until you tap it again\nTap Win twice: open the Start menu';
+
+  @override
+  String closeTitle(String name) {
+    return 'Close $name?';
+  }
+
+  @override
+  String closeManyTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Close $count sessions?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get closeBody => 'Programs still running there will end.';
+
+  @override
+  String get unsteady =>
+      'The server has not answered for a while. Still waiting…';
+
+  @override
+  String get keeperNone => 'Do not use them';
+
+  @override
+  String get keyThisDevice => 'This device\'s own key';
+
+  @override
+  String get keepSession => 'Keep open';
+
+  @override
+  String get sshCannotListen => 'This device couldn\'t open a port for it.';
+
+  @override
+  String get fileNotFound => 'This file or folder is not there any more.';
+
+  @override
+  String get fileDenied => 'You are not allowed to open or change this.';
+
+  @override
+  String get fileExists => 'Something with this name is already there.';
+
+  @override
+  String get fileBadName => 'This device can\'t use that name.';
+
+  @override
+  String get fileChanged =>
+      'The file changed while it was copied. Try again to copy it from the start.';
+
+  @override
+  String get filesOther =>
+      'The other side couldn\'t do this. Its disk may be full.';
+
+  @override
+  String get filesHere =>
+      'This device couldn\'t read or write the file. The disk may be full.';
+
+  @override
+  String get upload => 'Upload';
+
+  @override
+  String get download => 'Download';
+
+  @override
+  String get transfers => 'Transfers';
+
+  @override
+  String get transfersDone => 'All transfers are done';
+
+  @override
+  String get transfersAsk => 'A transfer needs you';
+
+  @override
+  String transfersLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transfers left',
+      one: '1 transfer left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get filesWhere => 'Open files on';
+
+  @override
+  String get linkedDevice => 'Linked device';
+
+  @override
+  String get newFolder => 'New folder';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get folder => 'Folder';
+
+  @override
+  String get folderUp => 'Folder above';
+
+  @override
+  String get goToFolder => 'Go to a folder';
+
+  @override
+  String get clearSelection => 'Clear selection';
+
+  @override
+  String selectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get folderEmpty => 'This folder is empty.';
+
+  @override
+  String get hideHidden => 'Hide hidden files';
+
+  @override
+  String showHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count hidden files',
+      one: 'Show 1 hidden file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileLink => 'Link';
+
+  @override
+  String deleteCount(int count) {
+    return 'Delete $count items?';
+  }
+
+  @override
+  String deleteFiles(String name) {
+    return 'They are removed from $name. This can\'t be undone.';
+  }
+
+  @override
+  String deleteFolders(String name) {
+    return 'Folders go with everything in them. This is on $name and can\'t be undone.';
+  }
+
+  @override
+  String get nameInvalid => 'Type a name without /';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get show => 'Show';
+
+  @override
+  String get replace => 'Replace';
+
+  @override
+  String get clearDone => 'Clear finished';
+
+  @override
+  String cancelCopy(String name) {
+    return 'Cancel $name';
+  }
+
+  @override
+  String removeFromList(String name) {
+    return 'Remove $name from the list';
+  }
+
+  @override
+  String pauseCopy(String name) {
+    return 'Pause $name';
+  }
+
+  @override
+  String resumeCopy(String name) {
+    return 'Continue $name';
+  }
+
+  @override
+  String bytesOf(String done, String total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get copyWaiting => 'Waiting for its turn';
+
+  @override
+  String get copyStarting => 'Starting…';
+
+  @override
+  String copyPaused(String progress) {
+    return 'Paused at $progress';
+  }
+
+  @override
+  String get copyExists =>
+      'Files with this name are already there. Replace them?';
+
+  @override
+  String get copyLeftover =>
+      'Stopped, but the unfinished part couldn\'t be removed.';
+
+  @override
+  String copyDone(String size) {
+    return 'Done, $size';
+  }
+
+  @override
+  String copySkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Done, but $count items were left out',
+      one: 'Done, but 1 item was left out',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get skippedTitle => 'Left out';
+
+  @override
+  String get skippedWhy =>
+      'Links, special files, and names this device can\'t use are not copied.';
+
+  @override
+  String get openTerminal => 'Open a terminal';
+
+  @override
+  String get openFiles => 'Open files';
+
+  @override
+  String get forwardingNoHost =>
+      'Reach a database, a web page or anything else behind a server as if it ran on this device. Add a host first.';
+
+  @override
+  String get newForward => 'New forward';
+
+  @override
+  String get editForward => 'Edit forward';
+
+  @override
+  String get forwards => 'Forwards';
+
+  @override
+  String forwardLocal(String to, String place) {
+    return '$to on $place';
+  }
+
+  @override
+  String forwardDynamic(String place) {
+    return 'Proxy through $place';
+  }
+
+  @override
+  String forwardRemote(String to, String place) {
+    return '$to here, for $place';
+  }
+
+  @override
+  String get forwardGone => 'a missing host';
+
+  @override
+  String get forwardNotNow => 'Its host or device is not available now';
+
+  @override
+  String get off => 'Off';
+
+  @override
+  String forwardOpen(String address) {
+    return 'Open at $address';
+  }
+
+  @override
+  String forwardOpenThere(String place, String address) {
+    return 'Open on $place at $address';
+  }
+
+  @override
+  String get copyAddress => 'Copy the address';
+
+  @override
+  String get forwardKind => 'What to do';
+
+  @override
+  String get forwardLocalKind => 'Reach something behind a server';
+
+  @override
+  String get forwardLocalHow =>
+      'Opens a port on this device that leads to one address there.';
+
+  @override
+  String get forwardDynamicKind => 'Browse through a server';
+
+  @override
+  String get forwardDynamicHow =>
+      'Opens a SOCKS5 proxy on this device. Set it in a browser, and its pages load from there.';
+
+  @override
+  String get forwardRemoteKind => 'Let a server reach something here';
+
+  @override
+  String get forwardRemoteHow =>
+      'Opens a port on the server that leads to one address here. Programs on that server can use it.';
+
+  @override
+  String get forwardThrough => 'Through';
+
+  @override
+  String get forwardThroughMissing => 'Choose a host';
+
+  @override
+  String get choose => 'Choose…';
+
+  @override
+  String get forwardTo => 'Leads to';
+
+  @override
+  String get forwardToThere =>
+      'As seen from the server, for example localhost:5432';
+
+  @override
+  String get forwardToHere =>
+      'As seen from this device, for example localhost:3000';
+
+  @override
+  String get forwardToInvalid =>
+      'Type an address with its port, like localhost:5432';
+
+  @override
+  String get forwardDeviceOnly =>
+      'A linked device only leads to itself. Use localhost and a port.';
+
+  @override
+  String get portHere => 'Port on this device (optional)';
+
+  @override
+  String get portHereHow => 'If it is in use, another one is opened and shown.';
+
+  @override
+  String get portThere => 'Port on the server (optional)';
+
+  @override
+  String get portThereHow => 'Leave it empty and the server picks a free one.';
+
+  @override
+  String get portInvalid => 'Type a number from 1 to 65535';
+
+  @override
+  String get deleteForwardTitle => 'Delete this forward?';
+
+  @override
+  String get deleteForwardBody => 'If it is on, it stops now.';
 }

@@ -470,11 +470,11 @@ class L10nTh extends L10n {
 
   @override
   String get filesEmpty =>
-      'เปิดโฮสต์เพื่อดูไฟล์ และคัดลอกไฟล์ไปมากับเครื่องนี้';
+      'เปิดดูและคัดลอกไฟล์บนเซิร์ฟเวอร์หรืออุปกรณ์ที่ลิงก์ไว้';
 
   @override
   String get forwardingEmpty =>
-      'ยังไม่มีรายการส่งต่อพอร์ต การส่งต่อพอร์ตช่วยให้เครื่องหนึ่งเข้าถึงพอร์ตของอีกเครื่องได้ผ่าน SSH';
+      'เข้าถึงฐานข้อมูล เว็บ หรืออะไรก็ตามที่อยู่หลังเซิร์ฟเวอร์ เหมือนทำงานอยู่บนเครื่องนี้';
 
   @override
   String get snippetsEmpty =>
@@ -1077,4 +1077,359 @@ class L10nTh extends L10n {
   @override
   String get screenGesturesKeys =>
       'แตะ Ctrl, Alt หรือ Shift หนึ่งครั้ง: กดไว้สำหรับปุ่มถัดไป\nแตะสองครั้ง: กดค้างไว้จนกว่าจะแตะอีกครั้ง\nแตะ Win สองครั้ง: เปิดเมนู Start';
+
+  @override
+  String closeTitle(String name) {
+    return 'ปิด $name?';
+  }
+
+  @override
+  String closeManyTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ปิด $count เซสชัน?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get closeBody => 'โปรแกรมที่ยังทำงานอยู่ในนั้นจะจบลง';
+
+  @override
+  String get unsteady => 'เซิร์ฟเวอร์เงียบไปพักหนึ่ง กำลังรอคำตอบ…';
+
+  @override
+  String get keeperNone => 'ไม่ใช้';
+
+  @override
+  String get keyThisDevice => 'กุญแจของเครื่องนี้';
+
+  @override
+  String get keepSession => 'เปิดไว้ก่อน';
+
+  @override
+  String get sshCannotListen => 'เครื่องนี้เปิดพอร์ตให้ไม่สำเร็จ';
+
+  @override
+  String get fileNotFound => 'ไม่มีไฟล์หรือโฟลเดอร์นี้แล้ว';
+
+  @override
+  String get fileDenied => 'คุณไม่มีสิทธิ์เปิดหรือแก้ไขรายการนี้';
+
+  @override
+  String get fileExists => 'มีชื่อนี้อยู่แล้ว';
+
+  @override
+  String get fileBadName => 'เครื่องนี้ใช้ชื่อนั้นไม่ได้';
+
+  @override
+  String get fileChanged =>
+      'ไฟล์เปลี่ยนไประหว่างคัดลอก ลองอีกครั้งเพื่อคัดลอกใหม่ตั้งแต่ต้น';
+
+  @override
+  String get filesOther => 'อีกฝั่งทำรายการนี้ไม่สำเร็จ ดิสก์อาจเต็ม';
+
+  @override
+  String get filesHere => 'เครื่องนี้อ่านหรือเขียนไฟล์ไม่สำเร็จ ดิสก์อาจเต็ม';
+
+  @override
+  String get upload => 'อัปโหลด';
+
+  @override
+  String get download => 'ดาวน์โหลด';
+
+  @override
+  String get transfers => 'การถ่ายโอน';
+
+  @override
+  String get transfersDone => 'ถ่ายโอนครบแล้ว';
+
+  @override
+  String get transfersAsk => 'มีรายการถ่ายโอนที่รอคุณ';
+
+  @override
+  String transfersLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เหลืออีก $count รายการ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get filesWhere => 'เปิดไฟล์บน';
+
+  @override
+  String get linkedDevice => 'อุปกรณ์ที่ลิงก์ไว้';
+
+  @override
+  String get newFolder => 'โฟลเดอร์ใหม่';
+
+  @override
+  String get refresh => 'โหลดใหม่';
+
+  @override
+  String get folder => 'โฟลเดอร์';
+
+  @override
+  String get folderUp => 'โฟลเดอร์ชั้นบน';
+
+  @override
+  String get goToFolder => 'ไปที่โฟลเดอร์';
+
+  @override
+  String get clearSelection => 'ยกเลิกการเลือก';
+
+  @override
+  String selectedCount(int count) {
+    return 'เลือกไว้ $count รายการ';
+  }
+
+  @override
+  String get rename => 'เปลี่ยนชื่อ';
+
+  @override
+  String get folderEmpty => 'โฟลเดอร์นี้ว่าง';
+
+  @override
+  String get hideHidden => 'ไม่แสดงไฟล์ที่ซ่อน';
+
+  @override
+  String showHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'แสดงไฟล์ที่ซ่อน $count รายการ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileLink => 'ลิงก์';
+
+  @override
+  String deleteCount(int count) {
+    return 'ลบ $count รายการ?';
+  }
+
+  @override
+  String deleteFiles(String name) {
+    return 'จะถูกลบออกจาก $name และย้อนกลับไม่ได้';
+  }
+
+  @override
+  String deleteFolders(String name) {
+    return 'โฟลเดอร์จะถูกลบพร้อมทุกอย่างข้างใน บน $name และย้อนกลับไม่ได้';
+  }
+
+  @override
+  String get nameInvalid => 'พิมพ์ชื่อโดยไม่มี /';
+
+  @override
+  String get ok => 'ตกลง';
+
+  @override
+  String get open => 'เปิด';
+
+  @override
+  String get show => 'ดู';
+
+  @override
+  String get replace => 'เขียนทับ';
+
+  @override
+  String get clearDone => 'ล้างรายการที่เสร็จ';
+
+  @override
+  String cancelCopy(String name) {
+    return 'ยกเลิก $name';
+  }
+
+  @override
+  String removeFromList(String name) {
+    return 'เอา $name ออกจากรายการ';
+  }
+
+  @override
+  String pauseCopy(String name) {
+    return 'หยุด $name ชั่วคราว';
+  }
+
+  @override
+  String resumeCopy(String name) {
+    return 'ทำต่อ $name';
+  }
+
+  @override
+  String bytesOf(String done, String total) {
+    return '$done จาก $total';
+  }
+
+  @override
+  String get copyWaiting => 'รอคิว';
+
+  @override
+  String get copyStarting => 'กำลังเริ่ม…';
+
+  @override
+  String copyPaused(String progress) {
+    return 'หยุดชั่วคราวที่ $progress';
+  }
+
+  @override
+  String get copyExists => 'มีไฟล์ชื่อนี้อยู่แล้ว จะเขียนทับไหม';
+
+  @override
+  String get copyLeftover => 'หยุดแล้ว แต่ลบส่วนที่ค้างอยู่ไม่สำเร็จ';
+
+  @override
+  String copyDone(String size) {
+    return 'เสร็จแล้ว $size';
+  }
+
+  @override
+  String copySkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เสร็จแล้ว แต่ข้ามไป $count รายการ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get skippedTitle => 'รายการที่ข้าม';
+
+  @override
+  String get skippedWhy =>
+      'ลิงก์ ไฟล์พิเศษ และชื่อที่เครื่องนี้ใช้ไม่ได้จะไม่ถูกคัดลอก';
+
+  @override
+  String get openTerminal => 'เปิดเทอร์มินัล';
+
+  @override
+  String get openFiles => 'เปิดไฟล์';
+
+  @override
+  String get forwardingNoHost =>
+      'เข้าถึงฐานข้อมูล เว็บ หรืออะไรก็ตามที่อยู่หลังเซิร์ฟเวอร์ เหมือนทำงานอยู่บนเครื่องนี้ เริ่มจากเพิ่มโฮสต์ก่อน';
+
+  @override
+  String get newForward => 'เพิ่มการส่งต่อพอร์ต';
+
+  @override
+  String get editForward => 'แก้ไขการส่งต่อพอร์ต';
+
+  @override
+  String get forwards => 'รายการส่งต่อพอร์ต';
+
+  @override
+  String forwardLocal(String to, String place) {
+    return '$to บน $place';
+  }
+
+  @override
+  String forwardDynamic(String place) {
+    return 'พร็อกซีผ่าน $place';
+  }
+
+  @override
+  String forwardRemote(String to, String place) {
+    return '$to ที่เครื่องนี้ ให้ $place ใช้';
+  }
+
+  @override
+  String get forwardGone => 'โฮสต์ที่ไม่มีแล้ว';
+
+  @override
+  String get forwardNotNow => 'โฮสต์หรืออุปกรณ์ของรายการนี้ยังใช้ไม่ได้ตอนนี้';
+
+  @override
+  String get off => 'ปิดอยู่';
+
+  @override
+  String forwardOpen(String address) {
+    return 'เปิดที่ $address';
+  }
+
+  @override
+  String forwardOpenThere(String place, String address) {
+    return 'เปิดบน $place ที่ $address';
+  }
+
+  @override
+  String get copyAddress => 'คัดลอกที่อยู่';
+
+  @override
+  String get forwardKind => 'ต้องการทำอะไร';
+
+  @override
+  String get forwardLocalKind => 'เข้าถึงสิ่งที่อยู่หลังเซิร์ฟเวอร์';
+
+  @override
+  String get forwardLocalHow =>
+      'เปิดพอร์ตบนเครื่องนี้ที่นำไปยังที่อยู่หนึ่งฝั่งโน้น';
+
+  @override
+  String get forwardDynamicKind => 'ท่องเว็บผ่านเซิร์ฟเวอร์';
+
+  @override
+  String get forwardDynamicHow =>
+      'เปิดพร็อกซี SOCKS5 บนเครื่องนี้ ตั้งค่าในเบราว์เซอร์แล้วหน้าเว็บจะโหลดผ่านฝั่งโน้น';
+
+  @override
+  String get forwardRemoteKind => 'ให้เซิร์ฟเวอร์เข้าถึงสิ่งที่อยู่ที่นี่';
+
+  @override
+  String get forwardRemoteHow =>
+      'เปิดพอร์ตบนเซิร์ฟเวอร์ที่นำมายังที่อยู่หนึ่งฝั่งนี้ โปรแกรมบนเซิร์ฟเวอร์นั้นใช้ได้';
+
+  @override
+  String get forwardThrough => 'ผ่าน';
+
+  @override
+  String get forwardThroughMissing => 'เลือกโฮสต์';
+
+  @override
+  String get choose => 'เลือก…';
+
+  @override
+  String get forwardTo => 'นำไปยัง';
+
+  @override
+  String get forwardToThere => 'ตามที่เซิร์ฟเวอร์มองเห็น เช่น localhost:5432';
+
+  @override
+  String get forwardToHere => 'ตามที่เครื่องนี้มองเห็น เช่น localhost:3000';
+
+  @override
+  String get forwardToInvalid => 'พิมพ์ที่อยู่พร้อมพอร์ต เช่น localhost:5432';
+
+  @override
+  String get forwardDeviceOnly =>
+      'อุปกรณ์ที่ลิงก์ไว้นำไปได้เฉพาะตัวเอง ใช้ localhost ตามด้วยพอร์ต';
+
+  @override
+  String get portHere => 'พอร์ตบนเครื่องนี้ (ไม่ใส่ก็ได้)';
+
+  @override
+  String get portHereHow =>
+      'ถ้าพอร์ตนี้ไม่ว่าง ระบบจะเปิดพอร์ตอื่นและแสดงให้เห็น';
+
+  @override
+  String get portThere => 'พอร์ตบนเซิร์ฟเวอร์ (ไม่ใส่ก็ได้)';
+
+  @override
+  String get portThereHow => 'เว้นว่างไว้ แล้วเซิร์ฟเวอร์จะเลือกพอร์ตที่ว่าง';
+
+  @override
+  String get portInvalid => 'พิมพ์ตัวเลข 1 ถึง 65535';
+
+  @override
+  String get deleteForwardTitle => 'ลบการส่งต่อพอร์ตนี้?';
+
+  @override
+  String get deleteForwardBody => 'ถ้าเปิดอยู่จะหยุดทันที';
 }

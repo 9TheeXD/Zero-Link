@@ -105,7 +105,8 @@ class EntityCard extends StatelessWidget {
                           Text(
                             line,
                             style: text.bodySmall?.copyWith(color: lineColor),
-                            maxLines: 1,
+                            // A coloured line is a state or a failure, to be read whole.
+                            maxLines: lineColor == null ? 1 : 3,
                             overflow: TextOverflow.ellipsis,
                           ),
                         if (below && trailing != null)

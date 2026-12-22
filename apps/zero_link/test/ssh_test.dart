@@ -79,9 +79,8 @@ void main() {
     const elsewhere = {
       // Asked, not reported.
       'UNKNOWN_HOST', 'HOST_CHANGED',
-      // Files, forwards and commands, which have no screens yet.
-      'TOO_MUCH_OUTPUT', 'CANNOT_LISTEN', 'NOT_FOUND', 'DENIED', 'EXISTS',
-      'BAD_NAME', 'CHANGED', 'REMOTE_FILES', 'LOCAL_FILES',
+      // Commands, which have no screen yet.
+      'TOO_MUCH_OUTPUT',
     };
     for (final match in sentences) {
       if (elsewhere.contains(match[1])) continue;
@@ -159,6 +158,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(field('Address'), findsNothing);
       expect(ssh.passwords, isEmpty);
+    });
+
+    testWidgets('asks before another section replaces it', (tester) async {
+      await openHosts(tester, desktop);
+      await tester.tap(find.text('New host'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('Address'), 'nas.lan');
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(find.text('nas.lan'), findsOneWidget);
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(field('Address'), findsNothing);
     });
 
     testWidgets('a failed save keeps the form', (tester) async {
@@ -359,9 +375,19 @@ void main() {
       expect(find.text('build-win, web-1'), findsOneWidget);
       await tester.tap(find.byTooltip('Close web-1').last);
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Keep open'));
+      await tester.pumpAndSettle();
+      expect(ssh.sessions, hasLength(2));
+      await tester.tap(find.byTooltip('Close web-1').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Close'));
+      await tester.pumpAndSettle();
       expect(ssh.sessions.single.title, 'build-win');
       expect(find.byType(TerminalPane), findsOneWidget);
-      ssh.close(ssh.sessions.single);
+      // Nothing left to lose in one that ended.
+      ssh.sessions.single.state = const SshEnded(code: 0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Close build-win').first);
       await tester.pumpAndSettle();
       expect(find.byType(TerminalPane), findsNothing);
       expect(find.text('New host'), findsOneWidget);

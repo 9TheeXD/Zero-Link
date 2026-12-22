@@ -10,12 +10,16 @@ import 'palette.dart';
 import 'pairing.dart';
 import 'scan_page.dart';
 import 'settings_page.dart';
+import 'src/rust/api/link.dart' as link show Grants;
+import 'ssh/files_page.dart';
+import 'ssh/forwards_page.dart';
 import 'ssh/hosts_page.dart';
 import 'ssh/key_bar.dart';
 import 'ssh/session_page.dart';
 import 'ssh/session_state.dart';
 import 'ssh/ssh.dart';
 import 'ssh/terminal.dart';
+import 'ssh/transfers.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -69,6 +73,8 @@ class _ShellState extends State<Shell> {
   DevicePanel? _panel;
   bool _panelChosen = false;
   bool _wide = false, _panelFits = false;
+
+  late final _desk = widget.ssh == null ? null : FilesDesk(widget.ssh!);
 
   late final List<Section> _sections = widget.ssh == null
       ? const [Section.devices, Section.settings]
@@ -152,17 +158,24 @@ class _ShellState extends State<Shell> {
   void _push(WidgetBuilder page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: page));
 
-  void _go(Section section) => setState(() {
-    _section = section;
-    _front = null;
-  });
+  final _hosts = GlobalKey<HostsPageState>();
 
-  void _openPanel(DevicePanel panel) {
+  /// False when the user stays with what they were typing there. Null is a phone's "More".
+  Future<bool> _go(Section? section) async {
+    if (section != _section) {
+      final leave = await _hosts.currentState?.mayLeave() ?? true;
+      if (!leave || !mounted) return false;
+    }
+    setState(() {
+      _section = section;
+      _front = null;
+    });
+    return true;
+  }
+
+  Future<void> _openPanel(DevicePanel panel) async {
     if (_panelFits) {
-      setState(() {
-        _go(Section.devices);
-        _panel = panel;
-      });
+      if (await _go(Section.devices)) setState(() => _panel = panel);
       return;
     }
     final state = widget.state;
@@ -175,15 +188,42 @@ class _ShellState extends State<Shell> {
         ),
         PeerPanel(:final peer) => PanelPage(
           title: peer.name,
-          child: PeerDetails(
-            state: state,
-            peer: peer,
-            onForgotten: () => Navigator.of(context).pop(),
-          ),
+          child: _peer(peer, onForgotten: () => Navigator.of(context).pop()),
         ),
       },
     );
   }
+
+  Widget _peer(Peer peer, {required VoidCallback onForgotten}) => PeerDetails(
+    key: ValueKey(peer.fingerprint),
+    state: widget.state,
+    peer: peer,
+    onForgotten: onForgotten,
+    onTerminal: widget.ssh == null
+        ? null
+        : () => _show(widget.ssh!.open(_device(peer))),
+    onFiles: widget.ssh == null
+        ? null
+        : () async {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+            if (await _go(Section.files)) _desk!.connect(_device(peer));
+          },
+  );
+
+  SshDevice _device(Peer peer) => SshDevice(
+    fingerprint: peer.fingerprint,
+    name: peer.name,
+    os: peer.os,
+    kind: peer.kind,
+  );
+
+  /// Linked devices that allow this now, then every saved host.
+  List<SshPlace> _places(bool Function(link.Grants) allows) => [
+    for (final peer in widget.state.peers)
+      if (peer.status == PeerStatus.connected && allows(peer.allowed))
+        _device(peer),
+    ...widget.ssh!.hosts,
+  ];
 
   void _show(SshSession session) {
     if (_wide) {
@@ -203,40 +243,44 @@ class _ShellState extends State<Shell> {
   /// Back to a host's running terminal, or a new one.
   void _openHost(SshHost host) {
     final ssh = widget.ssh!;
-    final running = ssh.sessions.where((s) => s.host?.id == host.id);
+    final running = ssh.sessions.where((s) => s.leadsTo(host));
     _show(running.lastOrNull ?? ssh.open(host));
   }
 
   Future<SshSession?> _pickSession(BuildContext context) async {
-    final ssh = widget.ssh!;
-    SshSession? opened;
-    await showPalette(
-      context,
-      [
-        for (final host in ssh.hosts)
-          _hostItem(host, () => opened = ssh.open(host)),
-      ],
-      hint: L10n.of(context).hostSearch,
-      fallback: (text) => _targetItem(text, (session) => opened = session),
-    );
-    return opened;
+    final place = await _pickPlace(context, _places((g) => g.terminal));
+    return place == null ? null : widget.ssh!.open(place);
   }
 
-  PaletteItem _hostItem(SshHost host, VoidCallback run) => (
-    icon: hostTile(host.os, size: 28),
-    title: host.name,
-    detail: host.addresses.first.host,
+  Future<SshPlace?> _pickPlace(
+    BuildContext context,
+    List<SshPlace> places,
+  ) async {
+    SshPlace? picked;
+    await showPalette(
+      context,
+      [for (final place in places) _placeItem(place, () => picked = place)],
+      hint: L10n.of(context).hostSearch,
+      fallback: (text) => _targetItem(text, (target) => picked = target),
+    );
+    return picked;
+  }
+
+  PaletteItem _placeItem(SshPlace place, VoidCallback run) => (
+    icon: placeTile(place, size: 28),
+    title: place.name,
+    detail: placeLine(L10n.of(context), widget.ssh!, place),
     run: run,
   );
 
-  PaletteItem? _targetItem(String text, ValueChanged<SshSession> opened) {
+  PaletteItem? _targetItem(String text, ValueChanged<SshTarget> picked) {
     final target = parseSshTarget(text);
     if (target == null) return null;
     return (
       icon: const IconTile(Icons.terminal, TileColors.slate, size: 28),
       title: L10n.of(context).connectTo(text.trim()),
       detail: '',
-      run: () => opened(widget.ssh!.openTarget(target)),
+      run: () => picked(target),
     );
   }
 
@@ -261,7 +305,7 @@ class _ShellState extends State<Shell> {
             run: () => _openPanel(PeerPanel(peer)),
           ),
         for (final host in ssh?.hosts ?? const <SshHost>[])
-          _hostItem(host, () => _openHost(host)),
+          _placeItem(host, () => _openHost(host)),
         if (state.ready) ...[
           action(Icons.qr_code_2, l10n.showCode, () => _openPanel(CodePanel())),
           if (state.isMobile)
@@ -279,13 +323,14 @@ class _ShellState extends State<Shell> {
             detail: l10n.goTo,
             run: () => _go(section),
           ),
-        action(Icons.update, l10n.checkUpdate, () {
-          _go(Section.settings);
-          state.checkForUpdate(manual: true);
+        action(Icons.update, l10n.checkUpdate, () async {
+          if (await _go(Section.settings)) state.checkForUpdate(manual: true);
         }),
       ],
       hint: ssh == null ? l10n.paletteHint : l10n.paletteHintSsh,
-      fallback: ssh == null ? null : (text) => _targetItem(text, _show),
+      fallback: ssh == null
+          ? null
+          : (text) => _targetItem(text, (target) => _show(ssh.open(target))),
     );
   }
 
@@ -375,7 +420,7 @@ class _ShellState extends State<Shell> {
                       sessions: tab,
                       selected: tab == _front,
                       onTap: () => _show(tab.first),
-                      onClose: () => List.of(tab).forEach(ssh.close),
+                      onClose: () => closeSessions(context, ssh, List.of(tab)),
                     ),
                   IconButton(
                     onPressed: () async {
@@ -412,11 +457,10 @@ class _ShellState extends State<Shell> {
           LiveTerminal.of(session).focus.requestFocus();
         },
         itemBuilder: (_) => [
-          if (front.last.host case final host?)
-            PopupMenuItem(
-              value: () => ssh.open(host),
-              child: Text(l10n.splitNew(host.name)),
-            ),
+          PopupMenuItem(
+            value: () => ssh.open(front.last.place),
+            child: Text(l10n.splitNew(front.last.title)),
+          ),
           for (final tab in _tabs)
             if (tab != front)
               for (final session in tab)
@@ -524,12 +568,7 @@ class _ShellState extends State<Shell> {
                         : null,
                     listNearby: false,
                   ),
-                  PeerPanel(:final peer) => PeerDetails(
-                    key: ValueKey(peer.fingerprint),
-                    state: state,
-                    peer: peer,
-                    onForgotten: close,
-                  ),
+                  PeerPanel(:final peer) => _peer(peer, onForgotten: close),
                 },
               ),
             ],
@@ -540,67 +579,84 @@ class _ShellState extends State<Shell> {
   }
 
   Widget _narrowLayout(BuildContext context) {
-    final l10n = L10n.of(context);
     final fits = _sections.length <= 4;
     final bar = fits ? _sections : _sections.take(3).toList();
     final at = _section == null ? -1 : bar.indexOf(_section!);
     final section = _section;
-    return PopScope(
-      canPop: _section != null && at >= 0,
-      onPopInvokedWithResult: (popped, _) {
-        if (!popped) {
-          setState(() => _section = _section == null ? Section.devices : null);
-        }
+    final page = _narrowPage(context, bar, at);
+    return ListenableBuilder(
+      listenable: Listenable.merge([_desk]),
+      builder: (context, _) {
+        final above = section == Section.files ? _desk!.above : null;
+        return PopScope(
+          canPop: section != null && at >= 0 && above == null,
+          onPopInvokedWithResult: (popped, _) {
+            if (popped) return;
+            if (above != null) {
+              _desk!.there!.open(above);
+            } else {
+              setState(
+                () => _section = _section == null ? Section.devices : null,
+              );
+            }
+          },
+          child: page,
+        );
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(section?.title(l10n) ?? l10n.more),
-          leading: section != null && at < 0
-              ? BackButton(onPressed: () => setState(() => _section = null))
-              : null,
-          actions: [
-            IconButton(
-              onPressed: _openPalette,
-              tooltip: l10n.search,
-              icon: const Icon(Icons.search),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
-        body: SafeArea(
-          child: section != null
-              ? _body(context, section)
-              : PageBody(
-                  children: [
-                    for (final section in _sections.skip(3))
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: EntityCard(
-                          tile: IconTile(section.icon, section.color),
-                          title: section.title(l10n),
-                          onTap: () => _go(section),
-                        ),
+    );
+  }
+
+  Widget _narrowPage(BuildContext context, List<Section> bar, int at) {
+    final l10n = L10n.of(context);
+    final fits = bar.length == _sections.length;
+    final section = _section;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(section?.title(l10n) ?? l10n.more),
+        leading: section != null && at < 0
+            ? BackButton(onPressed: () => setState(() => _section = null))
+            : null,
+        actions: [
+          IconButton(
+            onPressed: _openPalette,
+            tooltip: l10n.search,
+            icon: const Icon(Icons.search),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: SafeArea(
+        child: section != null
+            ? _body(context, section)
+            : PageBody(
+                children: [
+                  for (final section in _sections.skip(3))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: EntityCard(
+                        tile: IconTile(section.icon, section.color),
+                        title: section.title(l10n),
+                        onTap: () => _go(section),
                       ),
-                  ],
-                ),
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: at < 0 ? bar.length : at,
-          onDestinationSelected: (i) =>
-              setState(() => _section = i < bar.length ? bar[i] : null),
-          destinations: [
-            for (final section in bar)
-              NavigationDestination(
-                icon: Icon(section.icon),
-                label: section.title(l10n),
+                    ),
+                ],
               ),
-            if (!fits)
-              NavigationDestination(
-                icon: const Icon(Icons.more_horiz),
-                label: l10n.more,
-              ),
-          ],
-        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: at < 0 ? bar.length : at,
+        onDestinationSelected: (i) => _go(i < bar.length ? bar[i] : null),
+        destinations: [
+          for (final section in bar)
+            NavigationDestination(
+              icon: Icon(section.icon),
+              label: section.title(l10n),
+            ),
+          if (!fits)
+            NavigationDestination(
+              icon: const Icon(Icons.more_horiz),
+              label: l10n.more,
+            ),
+        ],
       ),
     );
   }
@@ -621,6 +677,7 @@ class _ShellState extends State<Shell> {
         ),
       ),
       Section.hosts => HostsPage(
+        key: _hosts,
         ssh: widget.ssh!,
         onOpen: _openHost,
         onShow: _show,
@@ -630,8 +687,24 @@ class _ShellState extends State<Shell> {
         listenable: state,
         builder: (context, _) => SettingsPage(state: state),
       ),
-      Section.files => _Empty(section, l10n.filesEmpty),
-      Section.forwarding => _Empty(section, l10n.forwardingEmpty),
+      Section.files => ListenableBuilder(
+        listenable: Listenable.merge([state, widget.ssh]),
+        builder: (context, _) {
+          final places = _places((g) => g.files);
+          return FilesPage(
+            desk: _desk!,
+            places: places,
+            onSearch: () => _pickPlace(context, places),
+          );
+        },
+      ),
+      Section.forwarding => ListenableBuilder(
+        listenable: state,
+        builder: (context, _) => ForwardsPage(
+          ssh: widget.ssh!,
+          devices: _places((g) => g.forward).whereType<SshDevice>().toList(),
+        ),
+      ),
       Section.snippets => _Empty(section, l10n.snippetsEmpty),
       Section.keychain => _Empty(section, l10n.keychainEmpty),
     };
@@ -774,7 +847,7 @@ class _Panes extends StatelessWidget {
   }.contains(defaultTargetPlatform);
 
   Widget _pane(BuildContext context, SshSession session) {
-    void close() => ssh.close(session);
+    void close() => closeSessions(context, ssh, [session]);
     final pane = TerminalPane(session: session, onClose: close, touch: _touch);
     if (sessions.length == 1) return pane;
     final theme = Theme.of(context);

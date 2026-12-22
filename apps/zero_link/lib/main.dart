@@ -57,7 +57,10 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> {
     if (state.isMobile) {
       _lifecycle = AppLifecycleListener(
         onHide: state.onHide,
-        onShow: state.onShow,
+        onShow: () {
+          state.onShow();
+          widget.ssh?.wake();
+        },
       );
     }
   }

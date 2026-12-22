@@ -6,9 +6,16 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'host_editor.dart';
 import 'session_page.dart';
+import 'session_state.dart';
 import 'ssh.dart';
 
 /// Distributions share the server icon; the colour is their own, their logos are not ours to use.
+Widget placeTile(SshPlace place, {double size = 40}) => switch (place) {
+  SshHost(:final os) => hostTile(os, size: size),
+  SshTarget() => hostTile(null, size: size),
+  SshDevice(:final os, :final kind) => deviceTile(os, kind, size: size),
+};
+
 IconTile hostTile(String? os, {double size = 40}) => switch (os) {
   'windows' => IconTile(Icons.window, TileColors.blue, size: size),
   'macos' => IconTile(Icons.laptop_mac, TileColors.slate, size: size),
@@ -37,10 +44,10 @@ class HostsPage extends StatefulWidget {
   final bool listSessions;
 
   @override
-  State<HostsPage> createState() => _HostsPageState();
+  State<HostsPage> createState() => HostsPageState();
 }
 
-class _HostsPageState extends State<HostsPage> {
+class HostsPageState extends State<HostsPage> {
   final _search = TextEditingController();
   String? _group;
   String? _tag;
@@ -58,15 +65,16 @@ class _HostsPageState extends State<HostsPage> {
 
   void _connect(SshTarget target) {
     _search.clear();
-    widget.onShow(widget.ssh.openTarget(target));
+    widget.onShow(widget.ssh.open(target));
   }
 
-  Future<bool> _mayLeave() async =>
+  /// Asks when something typed in the editor beside the list would be lost.
+  Future<bool> mayLeave() async =>
       await _editorKey.currentState?.mayLeave() ?? true;
 
   Future<void> _edit(Object entry) async {
     if (_wide) {
-      if (!await _mayLeave() || !mounted) return;
+      if (!await mayLeave() || !mounted) return;
       setState(() {
         _edited = entry;
         _editorKey = GlobalKey();
@@ -114,7 +122,7 @@ class _HostsPageState extends State<HostsPage> {
                   ),
                   IconButton(
                     onPressed: () async {
-                      if (await _mayLeave() && mounted) close();
+                      if (await mayLeave() && mounted) close();
                     },
                     tooltip: l10n.close,
                     icon: const Icon(Icons.close),
@@ -269,7 +277,7 @@ class _HostsPageState extends State<HostsPage> {
                 SessionCard(
                   session: session,
                   onTap: () => widget.onShow(session),
-                  onClose: () => ssh.close(session),
+                  onClose: () => closeSessions(context, ssh, [session]),
                 ),
             ],
           ),
@@ -326,7 +334,7 @@ class _HostsPageState extends State<HostsPage> {
   ].any((text) => text.toLowerCase().contains(query));
 
   Widget _card(SshHost h, L10n l10n, ThemeData theme) {
-    final running = widget.ssh.sessions.where((s) => s.host?.id == h.id).length;
+    final running = widget.ssh.sessions.where((s) => s.leadsTo(h)).length;
     final user = widget.ssh.userOf(h);
     final address = h.addresses.first.host;
     return EntityCard(

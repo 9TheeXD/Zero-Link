@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../widgets.dart';
 import 'ssh.dart';
 
 String editorTitle(L10n l10n, Object entry) => switch (entry) {
@@ -227,29 +228,12 @@ class HostEditorState extends State<HostEditor> {
   Future<void> _delete() async {
     final l10n = L10n.of(context);
     final name = _host?.name ?? _own!.name;
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.deleteTitle(name)),
-        content: Text(
-          _host != null ? l10n.deleteHostBody : l10n.deleteGroupBody,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
+    final sure = await confirmDelete(
+      context,
+      l10n.deleteTitle(name),
+      _host != null ? l10n.deleteHostBody : l10n.deleteGroupBody,
     );
-    if (sure != true) return;
+    if (!sure) return;
     try {
       await (_host != null
           ? widget.ssh.deleteHost(_host)
@@ -330,7 +314,7 @@ class HostEditorState extends State<HostEditor> {
         ),
         if (widget.ssh.keys.isNotEmpty) ...[
           gap,
-          _Choice<String?>(
+          Choice<String?>(
             label: l10n.key,
             value: widget.ssh.keys.any((k) => k.id == _key) ? _key : null,
             helper: _key != null
@@ -345,7 +329,7 @@ class HostEditorState extends State<HostEditor> {
                         id,
                   ),
             options: {
-              null: l10n.none,
+              null: l10n.keyThisDevice,
               for (final key in widget.ssh.keys) key.id: key.name,
             },
             onChanged: (key) => setState(() => _key = key),
@@ -494,7 +478,7 @@ class HostEditorState extends State<HostEditor> {
       return false;
     }
 
-    return _Choice<String?>(
+    return Choice<String?>(
       label: l10n.group,
       value: widget.ssh.group(_group) == null ? null : _group,
       options: {
@@ -532,7 +516,7 @@ class HostEditorState extends State<HostEditor> {
           ],
         ),
       if (others.isNotEmpty)
-        _Choice<String?>(
+        Choice<String?>(
           key: ValueKey(_jumps.length),
           label: _jumps.isEmpty ? l10n.jump : l10n.jumpNext,
           value: null,
@@ -545,7 +529,7 @@ class HostEditorState extends State<HostEditor> {
           },
         ),
       gap,
-      _Choice<SshProxyKind?>(
+      Choice<SshProxyKind?>(
         label: l10n.proxy,
         value: _proxyKind,
         helper: _proxyKind != null
@@ -581,7 +565,7 @@ class HostEditorState extends State<HostEditor> {
         ),
       ),
       gap,
-      _Choice<SshKeeper?>(
+      Choice<SshKeeper?>(
         label: l10n.keeper,
         value: _keeper,
         helper: l10n.keeperHow,
@@ -589,49 +573,10 @@ class HostEditorState extends State<HostEditor> {
           null: l10n.keeperAuto,
           SshKeeper.tmux: 'tmux',
           SshKeeper.screen: 'screen',
+          SshKeeper.nothing: l10n.keeperNone,
         },
         onChanged: (keeper) => setState(() => _keeper = keeper),
       ),
     ];
   }
-}
-
-class _Choice<T> extends StatelessWidget {
-  const _Choice({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.options,
-    required this.onChanged,
-    this.helper,
-  });
-
-  final String label;
-  final T value;
-  final Map<T, String> options;
-  final ValueChanged<T?> onChanged;
-  final String? helper;
-
-  @override
-  Widget build(BuildContext context) => DropdownButtonFormField<T>(
-    initialValue: value,
-    isExpanded: true,
-    borderRadius: BorderRadius.circular(12),
-    style: Theme.of(context).textTheme.bodyLarge,
-    decoration: InputDecoration(
-      labelText: label,
-      // An empty value would otherwise drop the label onto it.
-      floatingLabelBehavior: FloatingLabelBehavior.always,
-      helperText: helper,
-      helperMaxLines: 3,
-    ),
-    items: [
-      for (final MapEntry(:key, :value) in options.entries)
-        DropdownMenuItem(
-          value: key,
-          child: Text(value, overflow: TextOverflow.ellipsis),
-        ),
-    ],
-    onChanged: onChanged,
-  );
 }
