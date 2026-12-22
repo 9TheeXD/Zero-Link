@@ -2,6 +2,9 @@
 # Boots an emulator and links the real app code to `peer host` on this machine.
 set -euo pipefail
 sdk=$ANDROID_HOME/cmdline-tools/latest/bin
+# avdmanager and the emulator otherwise disagree on where devices live.
+export ANDROID_AVD_HOME=$HOME/.android/avd
+mkdir -p "$ANDROID_AVD_HOME"
 image='system-images;android-35;google_apis;x86_64'
 
 cargo build --locked -p core-net --example peer
@@ -12,9 +15,9 @@ echo no | "$sdk/avdmanager" create avd --force -n link -k "$image" > /dev/null
 "$ANDROID_HOME/emulator/emulator" -avd link -no-window -no-audio -no-boot-anim -no-snapshot \
   -gpu swiftshader_indirect > emulator.log 2>&1 &
 adb=$ANDROID_HOME/platform-tools/adb
-timeout 300 "$adb" wait-for-device
-# shellcheck disable=SC2016 # expands on the device
-timeout 300 "$adb" shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done'
+booted() { [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
+for _ in {1..150}; do booted && break; sleep 2; done
+booted || { cat emulator.log; exit 1; }
 
 # Built ahead, because the pairing code lives for five minutes.
 (cd apps/zero_link && flutter build apk --debug --target-platform android-x64 -t integration_test/link_test.dart)
