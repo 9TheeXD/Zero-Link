@@ -910,6 +910,8 @@ async fn read_frames(
                 waiting.clear();
                 let _ = commands.send(Command::NeedKeyframe);
             }
+            // The view closed, and whoever closed it stops this task too.
+            else => std::future::pending().await,
         }
         let newest_keyframe = waiting
             .values()

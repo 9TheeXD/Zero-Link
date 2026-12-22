@@ -151,7 +151,7 @@ jobs:
           cargo test -p core-media --lib --release --locked --no-run --target $t
           cargo build -p core-media --example screen --release --locked --target $t
           mkdir media-test
-          cp target/plain/$t/release/deps/core_media-*.exe media-test/core-media-tests.exe
+          find target/plain/$t/release -name 'core_media-*.exe' -exec cp {} media-test/core-media-tests.exe \;
           cp target/plain/$t/release/examples/screen.exe media-test/
           if grep -qi vcruntime140 media-test/*.exe; then echo "needs the Visual C++ runtime"; exit 1; fi
           cd media-test && ./core-media-tests.exe windows:: --test-threads=1 --nocapture
