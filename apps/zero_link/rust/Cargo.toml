@@ -1,7 +1,8 @@
 [package]
 name = "rust_lib_zero_link"
 version.workspace = true
-edition.workspace = true
+# Not the workspace edition: `cargo fmt --check` would reject the file flutter_rust_bridge generates.
+edition = "2021"
 publish.workspace = true
 
 [lib]
