@@ -1,5 +1,5 @@
 //! Mutual TLS 1.3 between self-signed certificates: the fingerprint is the identity, not the CA.
-use crate::{hex, identity::Identity};
+use crate::{hex, identity::Identity, messages};
 use anyhow::{Context, Result};
 use quinn::crypto::rustls::{QuicClientConfig, QuicServerConfig};
 use quinn::{Connection, IdleTimeout, TransportConfig, VarInt};
@@ -12,7 +12,6 @@ use rustls::{DigitallySignedStruct, DistinguishedName, Error, SignatureScheme};
 use std::{sync::Arc, time::Duration};
 
 pub const ALPN: &[u8] = b"zerolink/1";
-pub const WRONG_PEER: &str = "The device at this address is not the one you paired with";
 
 // Deprecated only for lacking post-quantum key exchange. The alternative, aws-lc, is a large C
 // library to cross-compile for every platform.
@@ -32,12 +31,12 @@ pub fn peer_fingerprint(connection: &Connection) -> Result<String> {
     Ok(fingerprint(cert))
 }
 
-pub fn client_config(identity: &Identity, server: &str) -> Result<quinn::ClientConfig> {
+pub fn client_config(identity: &Identity, server: Expected) -> Result<quinn::ClientConfig> {
     let (chain, key) = identity.tls();
     let mut tls = rustls::ClientConfig::builder_with_provider(provider().into())
         .with_protocol_versions(&[&TLS13])?
         .dangerous()
-        .with_custom_certificate_verifier(Arc::new(PinnedServer(server.into())))
+        .with_custom_certificate_verifier(Arc::new(server))
         .with_client_auth_cert(chain, key)?;
     tls.alpn_protocols = vec![ALPN.into()];
     let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
@@ -60,6 +59,9 @@ pub fn server_config(identity: &Identity) -> Result<quinn::ServerConfig> {
     Ok(config)
 }
 
+/// quinn's defaults fit video on a LAN: MTU discovery is on, a stream may have 1.25 MB in flight
+/// (100 Mbit/s at 20 ms needs 0.25 MB), and it uses Cubic. Its BBR is marked experimental and may
+/// cut sending to a few packets for 200 ms every 10 s, which would freeze the picture.
 fn transport() -> Arc<TransportConfig> {
     let mut transport = TransportConfig::default();
     transport
@@ -70,11 +72,16 @@ fn transport() -> Arc<TransportConfig> {
     transport.into()
 }
 
-/// Accepts exactly one certificate, whatever its name, issuer or dates say.
+/// Which server certificate to accept, whatever its name, issuer or dates say.
 #[derive(Debug)]
-pub struct PinnedServer(pub String);
+pub enum Expected {
+    Device(String),
+    /// For pairing by digits, where SPAKE2 proves the server afterwards. Holds our own
+    /// fingerprint, because an address may lead back to us.
+    AnyoneBut(String),
+}
 
-impl ServerCertVerifier for PinnedServer {
+impl ServerCertVerifier for Expected {
     fn verify_server_cert(
         &self,
         cert: &CertificateDer,
@@ -83,10 +90,16 @@ impl ServerCertVerifier for PinnedServer {
         _: &[u8],
         _: UnixTime,
     ) -> Result<ServerCertVerified, Error> {
-        if fingerprint(cert) != self.0 {
-            return Err(Error::General(WRONG_PEER.into()));
+        let actual = fingerprint(cert);
+        match self {
+            Self::Device(expected) if actual != *expected => {
+                Err(Error::General(messages::WRONG_DEVICE.into()))
+            }
+            Self::AnyoneBut(us) if actual == *us => {
+                Err(Error::General(messages::OWN_DEVICE.into()))
+            }
+            _ => Ok(ServerCertVerified::assertion()),
         }
-        Ok(ServerCertVerified::assertion())
     }
 
     fn verify_tls12_signature(

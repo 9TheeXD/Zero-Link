@@ -1,10 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
-import 'client_page.dart';
-import 'host_page.dart';
+import 'firewall.dart';
+import 'home_page.dart';
 import 'l10n/l10n.dart';
 import 'theme.dart';
 
@@ -15,10 +17,11 @@ void main() {
       'IBM Plex Sans Thai',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
-  final isPhone =
-      defaultTargetPlatform == TargetPlatform.android ||
-      defaultTargetPlatform == TargetPlatform.iOS;
-  runApp(ZeroLinkApp(state: AppState(isHost: !isPhone)..start()));
+  final state = AppState(
+    isMobile: Platform.isAndroid || Platform.isIOS,
+    firewall: Platform.isWindows ? Firewall() : null,
+  );
+  runApp(ZeroLinkApp(state: state..start()));
 }
 
 class ZeroLinkApp extends StatefulWidget {
@@ -37,10 +40,10 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> {
   void initState() {
     super.initState();
     final state = widget.state;
-    if (!state.isHost) {
+    if (state.isMobile) {
       _lifecycle = AppLifecycleListener(
-        onHide: state.stopDiscovery,
-        onShow: state.recheckConnections,
+        onHide: state.onHide,
+        onShow: state.onShow,
       );
     }
   }
@@ -59,8 +62,6 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> {
     darkTheme: darkTheme,
     localizationsDelegates: L10n.localizationsDelegates,
     supportedLocales: L10n.supportedLocales,
-    home: widget.state.isHost
-        ? HostPage(state: widget.state)
-        : ClientPage(state: widget.state),
+    home: HomePage(state: widget.state),
   );
 }

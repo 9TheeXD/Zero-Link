@@ -68,7 +68,7 @@ void main() {
 
   testWidgets('a manual check reports failure', (tester) async {
     // flutter_test answers every HTTP request with 400.
-    await pumpApp(tester, isHost: true);
+    await pumpApp(tester, desktop);
     await tester.ensureVisible(find.text('Check for updates'));
     await tester.tap(find.text('Check for updates'));
     await tester.pumpAndSettle();
@@ -76,7 +76,7 @@ void main() {
   });
 
   testWidgets('dismissing a release is remembered', (tester) async {
-    final state = await pumpApp(tester, isHost: true);
+    final state = await pumpApp(tester, desktop);
     state.update = newestRelease(jsonEncode([release('v0.2.0')]));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Zero-Link 0.2.0 is available'), findsOneWidget);

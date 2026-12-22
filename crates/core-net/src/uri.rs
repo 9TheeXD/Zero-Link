@@ -1,4 +1,5 @@
-use crate::{clean_name, hex, is_hex};
+use crate::messages::{BAD_CODE, detailed};
+use crate::{clean_name, is_hex};
 use anyhow::{Context, Result, ensure};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
 use std::net::IpAddr;
@@ -24,15 +25,6 @@ pub struct PairingUri {
     pub name: String,
 }
 
-pub fn new_token() -> Result<String> {
-    let mut bytes = [0; 16];
-    let random = ring::rand::SystemRandom::new();
-    ring::rand::SecureRandom::fill(&random, &mut bytes)
-        .ok()
-        .context("The system has no secure random numbers")?;
-    Ok(hex(&bytes))
-}
-
 impl PairingUri {
     pub fn build(&self) -> String {
         let hosts: Vec<_> = self.hosts.iter().map(IpAddr::to_string).collect();
@@ -47,7 +39,7 @@ impl PairingUri {
     }
 
     pub fn parse(uri: &str) -> Result<Self> {
-        Self::parse_strict(uri).context("This is not a valid Zero-Link pairing code")
+        Self::parse_strict(uri).map_err(|e| detailed(BAD_CODE, e))
     }
 
     fn parse_strict(uri: &str) -> Result<Self> {

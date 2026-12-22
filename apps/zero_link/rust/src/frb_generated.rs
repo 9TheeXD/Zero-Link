@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1079451458;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1698563494;
 
 // Section: executor
 
@@ -193,7 +193,7 @@ fn wire__crate__api__link__forget_impl(
         },
     )
 }
-fn wire__crate__api__link__new_pairing_uri_impl(
+fn wire__crate__api__link__new_pairing_code_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -201,7 +201,7 @@ fn wire__crate__api__link__new_pairing_uri_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "new_pairing_uri",
+            debug_name: "new_pairing_code",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -215,11 +215,12 @@ fn wire__crate__api__link__new_pairing_uri_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_by_user = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
-                        let output_ok = crate::api::link::new_pairing_uri()?;
+                        let output_ok = crate::api::link::new_pairing_code(api_by_user)?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -255,6 +256,44 @@ fn wire__crate__api__link__pair_impl(
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || async move {
                         let output_ok = crate::api::link::pair(api_uri).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__link__pair_with_digits_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "pair_with_digits",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_addresses = <Vec<String>>::sse_decode(&mut deserializer);
+            let api_digits = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::link::pair_with_digits(api_addresses, api_digits).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -370,6 +409,40 @@ fn wire__crate__api__link__start_host_impl(
         },
     )
 }
+fn wire__crate__api__link__stop_host_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "stop_host",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::link::stop_host()?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 
 // Section: dart2rust
 
@@ -399,12 +472,21 @@ impl SseDecode for String {
     }
 }
 
+impl SseDecode for bool {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u8().unwrap() != 0
+    }
+}
+
 impl SseDecode for crate::api::link::HostInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_fingerprint = <String>::sse_decode(deserializer);
         let mut var_port = <u16>::sse_decode(deserializer);
         let mut var_addresses = <Vec<String>>::sse_decode(deserializer);
         return crate::api::link::HostInfo {
+            fingerprint: var_fingerprint,
             port: var_port,
             addresses: var_addresses,
         };
@@ -433,6 +515,28 @@ impl SseDecode for crate::api::link::LinkEvent {
                     fingerprint: var_fingerprint,
                     micros: var_micros,
                 };
+            }
+            3 => {
+                let mut var_fingerprint = <String>::sse_decode(deserializer);
+                let mut var_name = <String>::sse_decode(deserializer);
+                let mut var_addresses = <Vec<String>>::sse_decode(deserializer);
+                return crate::api::link::LinkEvent::Nearby {
+                    fingerprint: var_fingerprint,
+                    name: var_name,
+                    addresses: var_addresses,
+                };
+            }
+            4 => {
+                let mut var_fingerprint = <String>::sse_decode(deserializer);
+                return crate::api::link::LinkEvent::NearbyGone {
+                    fingerprint: var_fingerprint,
+                };
+            }
+            5 => {
+                return crate::api::link::LinkEvent::CodeUsed;
+            }
+            6 => {
+                return crate::api::link::LinkEvent::CodeLocked;
             }
             _ => {
                 unimplemented!("");
@@ -477,14 +581,41 @@ impl SseDecode for Vec<u8> {
     }
 }
 
+impl SseDecode for Option<String> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<String>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for crate::api::link::PairingCode {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_uri = <String>::sse_decode(deserializer);
+        let mut var_digits = <Option<String>>::sse_decode(deserializer);
+        return crate::api::link::PairingCode {
+            uri: var_uri,
+            digits: var_digits,
+        };
+    }
+}
+
 impl SseDecode for crate::api::link::PeerInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_fingerprint = <String>::sse_decode(deserializer);
         let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_connected = <bool>::sse_decode(deserializer);
+        let mut var_dialable = <bool>::sse_decode(deserializer);
         return crate::api::link::PeerInfo {
             fingerprint: var_fingerprint,
             name: var_name,
+            connected: var_connected,
+            dialable: var_dialable,
         };
     }
 }
@@ -522,13 +653,6 @@ impl SseDecode for i32 {
     }
 }
 
-impl SseDecode for bool {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_u8().unwrap() != 0
-    }
-}
-
 fn pde_ffi_dispatcher_primary_impl(
     func_id: i32,
     port: flutter_rust_bridge::for_generated::MessagePort,
@@ -542,11 +666,13 @@ fn pde_ffi_dispatcher_primary_impl(
         2 => wire__crate__api__link__disconnect_impl(port, ptr, rust_vec_len, data_len),
         3 => wire__crate__api__link__events_impl(port, ptr, rust_vec_len, data_len),
         4 => wire__crate__api__link__forget_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__link__new_pairing_uri_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__link__new_pairing_code_impl(port, ptr, rust_vec_len, data_len),
         6 => wire__crate__api__link__pair_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__link__peers_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__link__start_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__link__start_host_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__link__pair_with_digits_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__link__peers_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__link__start_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__link__start_host_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__link__stop_host_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -569,6 +695,7 @@ fn pde_ffi_dispatcher_sync_impl(
 impl flutter_rust_bridge::IntoDart for crate::api::link::HostInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.fingerprint.into_into_dart().into_dart(),
             self.port.into_into_dart().into_dart(),
             self.addresses.into_into_dart().into_dart(),
         ]
@@ -600,6 +727,22 @@ impl flutter_rust_bridge::IntoDart for crate::api::link::LinkEvent {
                 micros.into_into_dart().into_dart(),
             ]
             .into_dart(),
+            crate::api::link::LinkEvent::Nearby {
+                fingerprint,
+                name,
+                addresses,
+            } => [
+                3.into_dart(),
+                fingerprint.into_into_dart().into_dart(),
+                name.into_into_dart().into_dart(),
+                addresses.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::link::LinkEvent::NearbyGone { fingerprint } => {
+                [4.into_dart(), fingerprint.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::link::LinkEvent::CodeUsed => [5.into_dart()].into_dart(),
+            crate::api::link::LinkEvent::CodeLocked => [6.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -615,11 +758,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::link::LinkEvent>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::link::PairingCode {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.uri.into_into_dart().into_dart(),
+            self.digits.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::link::PairingCode {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::link::PairingCode>
+    for crate::api::link::PairingCode
+{
+    fn into_into_dart(self) -> crate::api::link::PairingCode {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::link::PeerInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.fingerprint.into_into_dart().into_dart(),
             self.name.into_into_dart().into_dart(),
+            self.connected.into_into_dart().into_dart(),
+            self.dialable.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -654,9 +817,17 @@ impl SseEncode for String {
     }
 }
 
+impl SseEncode for bool {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u8(self as _).unwrap();
+    }
+}
+
 impl SseEncode for crate::api::link::HostInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.fingerprint, serializer);
         <u16>::sse_encode(self.port, serializer);
         <Vec<String>>::sse_encode(self.addresses, serializer);
     }
@@ -681,6 +852,26 @@ impl SseEncode for crate::api::link::LinkEvent {
                 <i32>::sse_encode(2, serializer);
                 <String>::sse_encode(fingerprint, serializer);
                 <u32>::sse_encode(micros, serializer);
+            }
+            crate::api::link::LinkEvent::Nearby {
+                fingerprint,
+                name,
+                addresses,
+            } => {
+                <i32>::sse_encode(3, serializer);
+                <String>::sse_encode(fingerprint, serializer);
+                <String>::sse_encode(name, serializer);
+                <Vec<String>>::sse_encode(addresses, serializer);
+            }
+            crate::api::link::LinkEvent::NearbyGone { fingerprint } => {
+                <i32>::sse_encode(4, serializer);
+                <String>::sse_encode(fingerprint, serializer);
+            }
+            crate::api::link::LinkEvent::CodeUsed => {
+                <i32>::sse_encode(5, serializer);
+            }
+            crate::api::link::LinkEvent::CodeLocked => {
+                <i32>::sse_encode(6, serializer);
             }
             _ => {
                 unimplemented!("");
@@ -719,11 +910,31 @@ impl SseEncode for Vec<u8> {
     }
 }
 
+impl SseEncode for Option<String> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <String>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for crate::api::link::PairingCode {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.uri, serializer);
+        <Option<String>>::sse_encode(self.digits, serializer);
+    }
+}
+
 impl SseEncode for crate::api::link::PeerInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.fingerprint, serializer);
         <String>::sse_encode(self.name, serializer);
+        <bool>::sse_encode(self.connected, serializer);
+        <bool>::sse_encode(self.dialable, serializer);
     }
 }
 
@@ -757,13 +968,6 @@ impl SseEncode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
-    }
-}
-
-impl SseEncode for bool {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_u8(self as _).unwrap();
     }
 }
 

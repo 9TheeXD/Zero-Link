@@ -16,9 +16,23 @@ pub struct PeerInfo {
     /// Lowercase hex SHA-256 of the peer's certificate. The peer's identity.
     pub fingerprint: String,
     pub name: String,
+    pub connected: bool,
+    /// This device has reached it before, so it may connect to it again by itself. False for a
+    /// peer that only ever connected to us.
+    pub dialable: bool,
+}
+
+pub struct PairingCode {
+    /// `zerolink://pair?...` for the QR code. Valid once, for 5 minutes.
+    pub uri: String,
+    /// Six digits to type on the other device, valid as long as `uri`. None after too many wrong
+    /// tries, until the user asks for a new code.
+    pub digits: Option<String>,
 }
 
 pub struct HostInfo {
+    /// This device's own, which phones need to advertise themselves.
+    pub fingerprint: String,
     pub port: u16,
     pub addresses: Vec<String>,
 }
@@ -35,6 +49,19 @@ pub enum LinkEvent {
         fingerprint: String,
         micros: u32,
     },
+    /// Desktop only: a computer seen over mDNS. A hint, not proof. Repeats when addresses change.
+    Nearby {
+        fingerprint: String,
+        name: String,
+        addresses: Vec<String>,
+    },
+    NearbyGone {
+        fingerprint: String,
+    },
+    /// The current pairing code was used, so it needs a replacement.
+    CodeUsed,
+    /// Too many wrong digits. Only the QR code works until the user asks for a new code.
+    CodeLocked,
 }
 
 /// Loads or creates this device's identity in `data_dir`. Call once, before anything else.
@@ -56,23 +83,41 @@ pub fn events(sink: StreamSink<LinkEvent>) -> Result<()> {
     Ok(())
 }
 
-/// Listens for peers and advertises over mDNS. Calling again returns the running host.
+/// Listens for peers, advertises and browses over mDNS. Calling again returns the running host.
 pub async fn start_host() -> Result<HostInfo> {
     let host = node()?.start_host().await?;
     Ok(HostInfo {
+        fingerprint: host.fingerprint,
         port: host.port,
         addresses: host.addresses.iter().map(|ip| ip.to_string()).collect(),
     })
 }
 
-/// `zerolink://pair?...` for the QR code. Valid once, for 5 minutes; replaces the last one.
-pub fn new_pairing_uri() -> Result<String> {
-    node()?.new_pairing_uri()
+/// Stops listening and drops the links that came in through it. Phones need this to get a working
+/// socket back after the OS suspended the app.
+pub fn stop_host() -> Result<()> {
+    node()?.stop_host();
+    Ok(())
+}
+
+/// Replaces the last code. `by_user` also lifts the lock after too many wrong digits.
+pub fn new_pairing_code(by_user: bool) -> Result<PairingCode> {
+    let code = node()?.new_pairing_code(by_user)?;
+    Ok(PairingCode {
+        uri: code.uri,
+        digits: code.digits,
+    })
 }
 
 /// Pairs with the host in a scanned URI, remembers it, and stays connected.
 pub async fn pair(uri: String) -> Result<PeerInfo> {
     Ok(node()?.pair(&uri).await?.into())
+}
+
+/// Pairs with the device at `addresses` ("ip:port" or "[ipv6]:port") by the six digits on its screen.
+pub async fn pair_with_digits(addresses: Vec<String>, digits: String) -> Result<PeerInfo> {
+    let peer = node()?.pair_with_digits(&addresses, &digits).await?;
+    Ok(peer.into())
 }
 
 /// Connects to a paired host. `addresses` are "ip:port" from discovery; last known ones are tried too.
@@ -101,6 +146,8 @@ impl From<Peer> for PeerInfo {
         Self {
             fingerprint: peer.fingerprint,
             name: peer.name,
+            connected: peer.connected,
+            dialable: peer.dialable,
         }
     }
 }
@@ -117,6 +164,18 @@ impl From<Event> for LinkEvent {
                 fingerprint,
                 micros,
             },
+            Event::Nearby {
+                fingerprint,
+                name,
+                addresses,
+            } => Self::Nearby {
+                fingerprint,
+                name,
+                addresses,
+            },
+            Event::NearbyGone { fingerprint } => Self::NearbyGone { fingerprint },
+            Event::CodeUsed => Self::CodeUsed,
+            Event::CodeLocked => Self::CodeLocked,
         }
     }
 }

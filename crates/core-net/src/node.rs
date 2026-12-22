@@ -1,24 +1,37 @@
-use crate::{clean_name, discovery, identity::Identity, is_hex, tls, uri, uri::PairingUri};
-use crate::{store::Store, store::StoredPeer};
-use anyhow::{Context, Result, ensure};
-use quinn::{Connection, Endpoint, EndpointConfig, TokioRuntime};
+use crate::link::Link;
+use crate::messages::{self, detailed};
+use crate::session::{How, MAX_UNAUTHENTICATED};
+use crate::store::{Store, StoredPeer};
+use crate::uri::PairingUri;
+use crate::{clean_name, discovery::Mdns, file, identity::Identity, is_hex, lan};
+use crate::{pairing, pairing::Code, pairing::PairingCode, tls};
+use anyhow::{Context, Result, bail, ensure};
+use quinn::{Connection, Endpoint, EndpointConfig, RecvStream, TokioRuntime};
 use socket2::{Domain, Socket, Type};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{Duration, Instant};
-use std::{collections::HashMap, fs, io, path::Path};
-use subtle::ConstantTimeEq;
+use std::time::Duration;
+use std::{collections::BTreeMap, fs, io, path::Path, path::PathBuf};
+use tokio::time::{Instant, sleep, timeout, timeout_at};
+use tokio::{runtime::Handle, sync::Semaphore, task::JoinHandle};
 
-const DEFAULT_PORT: u16 = 47800;
-const TOKEN_LIFETIME: Duration = Duration::from_secs(5 * 60);
+/// How long a connection that lost to a newer one stays open, so that both sides have switched
+/// before it closes and neither sees a disconnect.
+const RETIREMENT: Duration = Duration::from_secs(1);
+
+const MAX_STREAMS: u32 = 64;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Peer {
     pub fingerprint: String,
     pub name: String,
+    pub connected: bool,
+    /// We know an address where it hosts.
+    pub dialable: bool,
 }
 
 pub struct HostInfo {
+    pub fingerprint: String,
     pub port: u16,
     pub addresses: Vec<IpAddr>,
 }
@@ -26,9 +39,27 @@ pub struct HostInfo {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
     Connected(Peer),
-    Disconnected { fingerprint: String },
-    Rtt { fingerprint: String, micros: u32 },
+    Disconnected {
+        fingerprint: String,
+    },
+    Rtt {
+        fingerprint: String,
+        micros: u32,
+    },
+    /// Seen over mDNS. A claim, not proof.
+    Nearby {
+        fingerprint: String,
+        name: String,
+        addresses: Vec<String>,
+    },
+    NearbyGone {
+        fingerprint: String,
+    },
+    CodeUsed,
+    CodeLocked,
 }
+
+pub(crate) type StreamHandler = Arc<dyn Fn(String, u8, RecvStream) + Send + Sync>;
 
 /// This device on the link. Clones share the same state.
 #[derive(Clone)]
@@ -37,37 +68,79 @@ pub struct Node(Arc<Inner>);
 struct Inner {
     identity: Identity,
     name: String,
+    instance: u64,
+    /// Remembers the port, so that the addresses our peers stored stay good.
+    port_file: PathBuf,
+    /// Held while the host starts, which has to wait for the old port to come free.
+    starting: tokio::sync::Mutex<()>,
     state: Mutex<State>,
 }
 
-/// Authorization, live sessions and events change under one lock, so `forget` cannot race a
+/// Authorization, live links and events change under one lock, so `forget` cannot race a
 /// handshake and events come out in the order things happened.
 pub(crate) struct State {
     pub(crate) store: Store,
-    sessions: HashMap<String, Connection>,
-    pub(crate) token: Option<Token>,
-    host_port: Option<u16>,
+    links: BTreeMap<String, Route>,
+    /// Connections that lost to a newer one and stay open a moment longer.
+    retired: Vec<(String, Connection)>,
+    /// Highest generation used with each peer, by either side.
+    generations: BTreeMap<String, u64>,
+    pub(crate) code: Option<Code>,
+    /// Counts across codes, until the user asks for a new one.
+    pub(crate) wrong_tries: u8,
+    pub(crate) host: Option<Host>,
+    /// The last host letting go of its sockets.
+    closing: Option<JoinHandle<()>>,
+    /// By fingerprint: the mDNS service it came from, and the event that told of it.
+    pub(crate) nearby: BTreeMap<String, (String, Event)>,
     listener: Option<Box<dyn Fn(Event) + Send>>,
+    pub(crate) on_stream: Option<StreamHandler>,
 }
 
-pub(crate) struct Token {
-    pub(crate) secret: String,
-    pub(crate) expires: Instant,
+pub(crate) struct Host {
+    /// One per IP version.
+    endpoints: Vec<Endpoint>,
+    port: u16,
+    mdns: Option<Mdns>,
+    runtime: Handle,
+}
+
+/// An authorized connection.
+pub(crate) struct Route {
+    pub(crate) connection: Connection,
+    /// The peer's `Hello::instance` or `Welcome::instance`.
+    pub(crate) instance: u64,
+    /// Generation, then the fingerprint of the side that dialed: the same on both sides, so when
+    /// two devices dial each other at once they agree on which link stays.
+    pub(crate) rank: (u64, String),
 }
 
 impl Node {
     pub fn open(data_dir: &Path, name: &str) -> Result<Self> {
+        Self::load(data_dir, name).map_err(|e| detailed(messages::DATA_ERROR, e))
+    }
+
+    fn load(data_dir: &Path, name: &str) -> Result<Self> {
         fs::create_dir_all(data_dir)
             .with_context(|| format!("Cannot create {}", data_dir.display()))?;
         Ok(Self(Arc::new(Inner {
             identity: Identity::load_or_create(data_dir)?,
             name: clean_name(name),
+            instance: u64::from_be_bytes(pairing::random()?),
+            port_file: data_dir.join("port.json"),
+            starting: tokio::sync::Mutex::new(()),
             state: Mutex::new(State {
                 store: Store::load(data_dir)?,
-                sessions: HashMap::new(),
-                token: None,
-                host_port: None,
+                links: BTreeMap::new(),
+                retired: Vec::new(),
+                generations: BTreeMap::new(),
+                code: None,
+                wrong_tries: 0,
+                host: None,
+                closing: None,
+                nearby: BTreeMap::new(),
                 listener: None,
+                on_stream: None,
             }),
         })))
     }
@@ -80,82 +153,157 @@ impl Node {
         &self.0.name
     }
 
+    pub(crate) fn instance(&self) -> u64 {
+        self.0.instance
+    }
+
     pub(crate) fn state(&self) -> MutexGuard<'_, State> {
         self.0.state.lock().unwrap()
     }
 
-    /// Replaces the listener. It runs under the node's lock: it must not block or call the node.
+    /// Replaces the listener, and tells it which devices are nearby already. It runs under the
+    /// node's lock: it must not block or call the node.
     pub fn listen(&self, listener: impl Fn(Event) + Send + 'static) {
-        self.state().listener = Some(Box::new(listener));
+        let mut state = self.state();
+        state.listener = Some(Box::new(listener));
+        for (_, event) in state.nearby.values() {
+            state.emit(event.clone());
+        }
     }
 
     /// Must run inside a tokio runtime, which then serves the peers.
     pub async fn start_host(&self) -> Result<HostInfo> {
-        let mut state = self.state();
-        let port = match state.host_port {
-            Some(port) => port,
-            None => {
-                let socket = match bind(DEFAULT_PORT) {
-                    Err(e) if is_taken(&e) => bind(0),
-                    socket => socket,
-                };
-                let config = tls::server_config(self.identity())?;
-                let endpoint = endpoint(socket.context("Cannot open a UDP port")?, Some(config))?;
-                let port = endpoint.local_addr()?.port();
-                tokio::spawn(self.clone().accept_peers(endpoint));
-                if let Err(e) =
-                    discovery::advertise(&self.identity().fingerprint, self.name(), port)
-                {
-                    eprintln!("mDNS is off, pairing by QR code still works: {e:#}");
-                }
-                state.host_port = Some(port);
-                port
-            }
-        };
+        let _starting = self.0.starting.lock().await;
+        if self.state().host.is_none() {
+            let started = self.listen_for_peers().await;
+            started.map_err(|e| detailed(messages::CANNOT_HOST, e))?;
+        }
+        let port = self.state().host.as_ref().map(|host| host.port);
         Ok(HostInfo {
-            port,
-            addresses: discovery::lan_addresses(),
+            fingerprint: self.identity().fingerprint.clone(),
+            port: port.context(messages::CANNOT_HOST)?,
+            addresses: lan::addresses(),
         })
     }
 
-    pub fn new_pairing_uri(&self) -> Result<String> {
+    async fn listen_for_peers(&self) -> Result<()> {
+        // Only a preference, so a damaged file is no error. Port 0 lets the OS choose.
+        let last = file::read(&self.0.port_file).ok().flatten().unwrap_or(0);
+        let closing = self.state().closing.take();
+        let mut sockets = claim(last);
+        if let Some(closing) = closing {
+            let _ = closing.await;
+            // quinn lets go of the old sockets a moment after its endpoints are done.
+            for _ in 0..25 {
+                sockets = claim(last);
+                if !sockets.as_ref().is_err_and(is_taken) {
+                    break;
+                }
+                sleep(Duration::from_millis(20)).await;
+            }
+        }
+        // A free IPv4 port may still be taken for IPv6, so one try is not enough.
+        for _ in 0..16 {
+            if sockets.as_ref().is_err_and(is_taken) {
+                sockets = claim(0);
+            }
+        }
+        let config = tls::server_config(self.identity())?;
+        let start = |socket| endpoint(socket, Some(config.clone()));
+        let endpoints: Vec<_> = sockets?.into_iter().map(start).collect::<Result<_, _>>()?;
+        let port = endpoints[0].local_addr()?.port();
+        if port != last {
+            let _ = file::write(&self.0.port_file, &port);
+        }
         let mut state = self.state();
-        let port = state.host_port.context("Start hosting before pairing")?;
-        let hosts = discovery::lan_addresses();
-        ensure!(!hosts.is_empty(), "This device is not on a network");
-        let token = uri::new_token()?;
-        state.token = Some(Token {
-            secret: token.clone(),
-            expires: Instant::now() + TOKEN_LIFETIME,
+        let slots = Arc::new(Semaphore::new(MAX_UNAUTHENTICATED));
+        for endpoint in &endpoints {
+            tokio::spawn(self.clone().accept_peers(endpoint.clone(), slots.clone()));
+        }
+        let mdns = Mdns::start(self, port)
+            .inspect_err(|e| eprintln!("mDNS is off, pairing by code still works: {e:#}"))
+            .ok();
+        state.host = Some(Host {
+            endpoints,
+            port,
+            mdns,
+            runtime: Handle::current(),
         });
+        Ok(())
+    }
+
+    /// Links we dialed stay up. Needs no runtime.
+    pub fn stop_host(&self) {
+        let mut state = self.state();
+        let Some(host) = state.host.take() else {
+            return;
+        };
+        if let Some(mdns) = host.mdns {
+            mdns.stop();
+        }
+        for fingerprint in std::mem::take(&mut state.nearby).into_keys() {
+            state.emit(Event::NearbyGone { fingerprint });
+        }
+        let links = state.links.iter();
+        let inbound = links.filter(|(peer, link)| link.rank.1 == **peer);
+        let inbound: Vec<_> = inbound.map(|(peer, _)| peer.clone()).collect();
+        for peer in inbound {
+            state.end(&peer, "stopped listening");
+        }
+        for endpoint in &host.endpoints {
+            endpoint.close(0u32.into(), b"stopped listening");
+        }
+        state.closing = Some(host.runtime.spawn(release_port(host.endpoints)));
+    }
+
+    /// Replaces the last code. `by_user` also unlocks the digits.
+    pub fn new_pairing_code(&self, by_user: bool) -> Result<PairingCode> {
+        let mut state = self.state();
+        let port = state.host.as_ref().map(|host| host.port);
+        let port = port.context(messages::NOT_HOSTING)?;
+        let hosts = lan::addresses();
+        ensure!(!hosts.is_empty(), messages::NO_NETWORK);
+        let code = state.renew_code(by_user)?;
         let uri = PairingUri {
             hosts,
             port,
             fingerprint: self.identity().fingerprint.clone(),
-            token,
+            token: code.token.clone(),
             name: self.name().into(),
         };
-        Ok(uri.build())
+        Ok(PairingCode {
+            uri: uri.build(),
+            digits: code.digits.clone(),
+        })
     }
 
     pub async fn pair(&self, uri: &str) -> Result<Peer> {
         let uri = PairingUri::parse(uri)?;
         ensure!(
             uri.fingerprint != self.identity().fingerprint,
-            "This code belongs to this device"
+            messages::OWN_DEVICE
         );
         let addresses = uri.hosts.iter().map(|ip| (*ip, uri.port).into()).collect();
-        self.dial(&uri.fingerprint, addresses, Some(uri.token))
-            .await
+        let how = How::Token(uri.fingerprint, uri.token);
+        self.dial(how, addresses).await
+    }
+
+    /// `addresses` are "ip:port" or "[ipv6]:port".
+    pub async fn pair_with_digits(&self, addresses: &[String], digits: &str) -> Result<Peer> {
+        let six = digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_digit());
+        ensure!(six, messages::BAD_DIGITS);
+        let addresses = addresses.iter().map(|a| parse_address(a));
+        let addresses = addresses.collect::<Result<Vec<_>>>()?;
+        self.dial(How::Digits(digits.into()), addresses).await
     }
 
     /// `addresses` are hints, so malformed ones are skipped.
     pub async fn connect(&self, fingerprint: &str, addresses: &[String]) -> Result<Peer> {
         let known = self.state().store.peers().get(fingerprint).cloned();
-        let known = known.context("This device is not paired")?;
+        let known = known.context(messages::NOT_PAIRED)?;
         let mut all: Vec<SocketAddr> = addresses.iter().filter_map(|a| a.parse().ok()).collect();
         all.extend(known.addresses);
-        self.dial(fingerprint, all, None).await
+        self.dial(How::Paired(fingerprint.into()), all).await
     }
 
     pub fn disconnect(&self, fingerprint: &str) {
@@ -163,23 +311,34 @@ impl Node {
             .end(fingerprint, "disconnected by the other device");
     }
 
+    /// The current connection to a linked peer, for opening streams.
+    pub fn link(&self, fingerprint: &str) -> Option<Link> {
+        let state = self.state();
+        let route = state.links.get(fingerprint)?;
+        Some(Link {
+            peer: fingerprint.into(),
+            connection: route.connection.clone(),
+        })
+    }
+
+    /// Replaces the handler for streams that peers open, called with the peer's fingerprint and
+    /// the stream's kind. Dropping the stream refuses it, which is how to treat an unknown kind.
+    pub fn on_stream(&self, handler: impl Fn(String, u8, RecvStream) + Send + Sync + 'static) {
+        self.state().on_stream = Some(Arc::new(handler));
+    }
+
     pub fn peers(&self) -> Vec<Peer> {
         let state = self.state();
-        let peers = state.store.peers().iter();
-        peers
-            .map(|(fingerprint, peer)| Peer {
-                fingerprint: fingerprint.clone(),
-                name: peer.name.clone(),
-            })
-            .collect()
+        let peers = state.store.peers().keys();
+        peers.filter_map(|p| state.peer(p)).collect()
     }
 
     pub fn forget(&self, fingerprint: &str) -> Result<()> {
-        ensure!(is_hex(fingerprint, 64), "Not a device fingerprint");
+        ensure!(is_hex(fingerprint, 64), messages::BAD_FINGERPRINT);
         let mut state = self.state();
         let saved = state.store.remove(fingerprint);
         state.end(fingerprint, "unpaired");
-        saved
+        saved.map_err(|e| detailed(messages::DATA_ERROR, e))
     }
 }
 
@@ -190,52 +349,118 @@ impl State {
         }
     }
 
-    /// True once per token, and only before it expires.
-    pub(crate) fn redeem(&mut self, secret: &str, now: Instant) -> bool {
-        let valid = self.token.as_ref().is_some_and(|token| {
-            now < token.expires && token.secret.as_bytes().ct_eq(secret.as_bytes()).into()
-        });
-        if valid {
-            self.token = None;
-        }
-        valid
+    pub(crate) fn peer(&self, fingerprint: &str) -> Option<Peer> {
+        let stored = self.store.peers().get(fingerprint)?;
+        Some(Peer {
+            fingerprint: fingerprint.into(),
+            name: stored.name.clone(),
+            connected: self.links.contains_key(fingerprint),
+            dialable: !stored.addresses.is_empty(),
+        })
     }
 
-    /// Remembers an authorized peer and makes `connection` its only one.
+    pub(crate) fn next_generation(&mut self, peer: &str) -> u64 {
+        let last = self.generations.entry(peer.into()).or_default();
+        *last = last.saturating_add(1);
+        *last
+    }
+
+    /// Remembers an authorized peer and makes `route` its only link. False if a better one exists.
     pub(crate) fn admit(
         &mut self,
-        connection: &Connection,
-        peer: &Peer,
+        fingerprint: &str,
+        route: Route,
+        name: &str,
         addresses: Vec<SocketAddr>,
-    ) -> Result<()> {
-        if let Some(reason) = connection.close_reason() {
+    ) -> Result<bool> {
+        if let Some(reason) = route.connection.close_reason() {
             return Err(reason.into());
         }
-        let name = peer.name.clone();
-        let stored = StoredPeer { name, addresses };
-        self.store.insert(&peer.fingerprint, stored)?;
-        let session = connection.clone();
-        // shortcut: two devices dialing each other at the same instant can drop both links; pick
-        // a winner by fingerprint once a device both hosts and dials.
-        if let Some(old) = self.sessions.insert(peer.fingerprint.clone(), session) {
-            old.close(0u32.into(), b"replaced by a newer connection");
+        let last = self.generations.entry(fingerprint.into()).or_default();
+        *last = route.rank.0.max(*last);
+        // A new instance means the peer restarted, so any link to the old one is dead.
+        let better = self.links.get(fingerprint).is_some_and(|current| {
+            current.connection.close_reason().is_none()
+                && current.instance == route.instance
+                && current.rank > route.rank
+        });
+        if better {
+            return Ok(false);
         }
-        self.emit(Event::Connected(peer.clone()));
-        Ok(())
+        let before = self.peer(fingerprint);
+        let name = clean_name(name);
+        let stored = StoredPeer { name, addresses };
+        self.store.insert(fingerprint, stored)?;
+        // None were allowed until now, so no stranger ever gets a stream to a handler.
+        let streams = MAX_STREAMS.into();
+        route.connection.set_max_concurrent_uni_streams(streams);
+        if let Some(old) = self.links.insert(fingerprint.into(), route) {
+            self.retire(fingerprint, old.connection);
+        }
+        // Moving to a newer link is no news.
+        let now = self.peer(fingerprint);
+        if now != before {
+            now.into_iter().for_each(|p| self.emit(Event::Connected(p)));
+        }
+        Ok(true)
     }
 
     pub(crate) fn is_current(&self, fingerprint: &str, connection: &Connection) -> bool {
-        let current = self.sessions.get(fingerprint);
-        current.is_some_and(|c| c.stable_id() == connection.stable_id())
+        let current = self.links.get(fingerprint);
+        current.is_some_and(|l| l.connection.stable_id() == connection.stable_id())
+    }
+
+    pub(crate) fn retire(&mut self, fingerprint: &str, connection: Connection) {
+        self.retired.retain(|(_, c)| c.close_reason().is_none());
+        self.retired.push((fingerprint.into(), connection.clone()));
+        tokio::spawn(async move {
+            let _ = timeout(RETIREMENT, connection.closed()).await;
+            connection.close(0u32.into(), b"replaced by a newer connection");
+        });
     }
 
     pub(crate) fn end(&mut self, fingerprint: &str, reason: &str) {
-        if let Some(connection) = self.sessions.remove(fingerprint) {
-            connection.close(0u32.into(), reason.as_bytes());
+        for (peer, connection) in &self.retired {
+            if peer == fingerprint {
+                connection.close(0u32.into(), reason.as_bytes());
+            }
+        }
+        if let Some(link) = self.links.remove(fingerprint) {
+            link.connection.close(0u32.into(), reason.as_bytes());
             let fingerprint = fingerprint.into();
             self.emit(Event::Disconnected { fingerprint });
         }
     }
+}
+
+/// Tells the peers, then gives the sockets back even if some peers never confirm.
+async fn release_port(endpoints: Vec<Endpoint>) {
+    let deadline = Instant::now() + Duration::from_millis(300);
+    for endpoint in endpoints {
+        let told = timeout_at(deadline, endpoint.wait_idle()).await;
+        let address = endpoint.local_addr();
+        if let (Err(_), Ok(address)) = (told, address) {
+            // quinn keeps the previous socket after a rebind, so only the second one frees ours.
+            for _ in 0..2 {
+                let _ = bind(address.ip(), 0).and_then(|socket| endpoint.rebind(socket));
+            }
+        }
+    }
+}
+
+pub(crate) fn parse_address(text: &str) -> Result<SocketAddr> {
+    let text = text.trim();
+    if text.parse::<IpAddr>().is_ok() {
+        bail!(detailed(messages::NO_PORT, text));
+    }
+    match text.parse() {
+        Ok(SocketAddr::V4(a)) if a.ip().is_broadcast() => {}
+        Ok(a) if a.port() != 0 && !a.ip().is_unspecified() && !a.ip().is_multicast() => {
+            return Ok(a);
+        }
+        _ => {}
+    }
+    bail!(detailed(messages::BAD_ADDRESS, text))
 }
 
 pub(crate) fn endpoint(
@@ -246,18 +471,31 @@ pub(crate) fn endpoint(
     Endpoint::new(config, server, socket, Arc::new(TokioRuntime))
 }
 
-/// One socket for IPv4 and IPv6, or IPv4 only where the system has no IPv6.
-pub(crate) fn bind(port: u16) -> io::Result<UdpSocket> {
-    let dual_stack = || {
-        let socket = Socket::new(Domain::IPV6, Type::DGRAM, None)?;
-        socket.set_only_v6(false)?; // Windows defaults to true
-        socket.bind(&SocketAddr::from((Ipv6Addr::UNSPECIFIED, port)).into())?;
-        Ok(socket.into())
-    };
-    match dual_stack() {
-        Err(e) if port == 0 || !is_taken(&e) => UdpSocket::bind((Ipv4Addr::UNSPECIFIED, port)),
-        socket => socket,
+/// Sockets for IPv4 and, where the system has it, IPv6 on the same port, or an error if any part
+/// of the port belongs to someone else. Two sockets, because Windows lets one that serves both
+/// share a port with another program's IPv4 socket, and gives all IPv4 packets to that program.
+pub(crate) fn claim(port: u16) -> io::Result<Vec<UdpSocket>> {
+    let v4 = bind(Ipv4Addr::UNSPECIFIED, port)?;
+    let v6 = bind(Ipv6Addr::UNSPECIFIED, v4.local_addr()?.port());
+    match v6 {
+        Ok(v6) => Ok(vec![v4, v6]),
+        Err(e) if is_taken(&e) => Err(e),
+        Err(_) => Ok(vec![v4]),
     }
+}
+
+/// A socket for one IP version that no other program can share.
+pub(crate) fn bind(ip: impl Into<IpAddr>, port: u16) -> io::Result<UdpSocket> {
+    let address = SocketAddr::new(ip.into(), port);
+    let socket = Socket::new(Domain::for_address(address), Type::DGRAM, None)?;
+    if address.is_ipv6() {
+        socket.set_only_v6(true)?;
+    }
+    // Without this, Windows lets others take the port over with SO_REUSEADDR.
+    #[cfg(windows)]
+    socket.set_exclusive_address(true)?;
+    socket.bind(&address.into())?;
+    Ok(socket.into())
 }
 
 fn is_taken(error: &io::Error) -> bool {

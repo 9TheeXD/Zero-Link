@@ -9,6 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
 import 'package:path_provider/path_provider.dart';
 
+import 'firewall.dart';
 import 'src/rust/api/link.dart' as link;
 import 'src/rust/frb_generated.dart';
 import 'update_check.dart';
@@ -24,11 +25,14 @@ class Peer {
 
   /// Null until the first ping of this connection returns.
   int? rttMicros;
+
+  /// We reached it before, so we may connect to it. Otherwise it connects to us.
+  bool dialable = false;
   String? connectError;
 }
 
-/// A computer seen over mDNS. Untrusted: only a hint until TLS proves the fingerprint.
-typedef NearbyHost = ({
+/// A device seen over mDNS. Untrusted: only a hint until TLS proves the fingerprint.
+typedef NearbyDevice = ({
   String fingerprint,
   String name,
   List<String> addresses,
@@ -36,20 +40,45 @@ typedef NearbyHost = ({
 
 enum UpdateStatus { idle, checking, upToDate, failed }
 
+enum FirewallStatus { ok, blocked, asking, allowed, refused }
+
+/// What core-net says when the other device unpaired this one.
+const forgottenThere = 'The other device no longer knows this one';
+
 String errorText(Object error) =>
-    (error is AnyhowException ? error.message : '$error').split('\n').first;
+    error is AnyhowException ? error.message : '$error';
 
 bool isPairingLink(String text) {
   final uri = Uri.tryParse(text);
   return uri != null && uri.scheme == 'zerolink' && uri.host == 'pair';
 }
 
+/// An IP address with a port, which differs from device to device.
+bool isAddress(String text) {
+  final match = RegExp(r'^(?:\[(.+)\]|([^:]+)):(\d{1,5})$').firstMatch(text);
+  if (match == null) return false;
+  final port = int.parse(match[3]!);
+  final type = match[1] == null
+      ? InternetAddressType.IPv4
+      : InternetAddressType.IPv6;
+  return port > 0 &&
+      port <= 65535 &&
+      InternetAddress.tryParse(match[1] ?? match[2]!)?.type == type;
+}
+
+bool lacksPort(String address) => InternetAddress.tryParse(address) != null;
+
 class AppState extends ChangeNotifier {
-  AppState({required this.isHost, this.now = DateTime.now});
+  AppState({required this.isMobile, this.firewall, this.now = DateTime.now});
 
   static const codeLifetime = Duration(minutes: 5);
+  static const _service = '_zerolink._udp';
 
-  final bool isHost;
+  /// Phones and tablets: mDNS goes through the OS, and links die in the background.
+  final bool isMobile;
+
+  /// Null where the system has no firewall we know how to open.
+  final Firewall? firewall;
   final DateTime Function() now;
 
   bool ready = false;
@@ -57,8 +86,12 @@ class AppState extends ChangeNotifier {
   String deviceName = '';
 
   link.HostInfo? host;
-  ({String uri, DateTime expires})? pairingCode;
+
+  /// [digits] is null after too many wrong tries.
+  ({String uri, String? digits, DateTime expires})? pairingCode;
   bool pairingCodeFailed = false;
+
+  FirewallStatus firewallStatus = FirewallStatus.ok;
 
   bool discoveryFailed = false;
 
@@ -68,23 +101,32 @@ class AppState extends ChangeNotifier {
   final _peers = <String, Peer>{};
   List<Peer> get peers => List.of(_peers.values);
 
-  final _nearby = <String, NearbyHost>{};
+  /// By mDNS service name, or by fingerprint where Rust does the browsing.
+  final _nearby = <String, NearbyDevice>{};
   bool isNearby(Peer peer) =>
-      _nearby.values.any((host) => host.fingerprint == peer.fingerprint);
-  List<NearbyHost> get unpairedNearby => [
-    for (final host in _nearby.values)
-      if (!_peers.containsKey(host.fingerprint)) host,
+      _nearby.values.any((device) => device.fingerprint == peer.fingerprint);
+
+  /// Nearby devices to pair with, including those that forgot this one.
+  List<NearbyDevice> get joinable => [
+    for (final device in _nearby.values)
+      if (_peers[device.fingerprint] case final peer
+          when peer == null || peer.connectError == forgottenThere)
+        device,
   ];
 
   String? _dataDir;
-  Timer? _ticker;
-  bool _makingCode = false;
   StreamSubscription<link.LinkEvent>? _events;
+
+  Timer? _ticker;
+  int _codeViews = 0;
+  bool _makingCode = false;
 
   BonsoirDiscovery? _discovery;
   StreamSubscription<BonsoirDiscoveryEvent>? _discoveryEvents;
+  BonsoirBroadcast? _broadcast;
+  bool _hidden = false;
 
-  /// mDNS services already auto-connected since they appeared.
+  /// Keys of [_nearby] already auto-connected since they appeared.
   final _tried = <String>{};
   final _disconnectedByUser = <String>{};
 
@@ -92,7 +134,8 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _ticker?.cancel();
     _events?.cancel();
-    stopDiscovery();
+    _stopDiscovery();
+    _stopAdvertising();
     super.dispose();
   }
 
@@ -108,12 +151,9 @@ class AppState extends ChangeNotifier {
         _dataDir = dir;
         _events = link.events().listen(_onLinkEvent);
       }
-      if (isHost) host = await link.startHost();
+      host = await link.startHost();
       for (final peer in await link.peers()) {
-        _peers.putIfAbsent(
-          peer.fingerprint,
-          () => Peer(peer.fingerprint, _clean(peer.name)),
-        );
+        if (!_peers.containsKey(peer.fingerprint)) _update(peer);
       }
       ready = true;
     } catch (e) {
@@ -122,32 +162,89 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     if (!ready) return;
 
-    if (isHost) {
-      await newPairingCode();
-      _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-    } else {
-      unawaited(startDiscovery());
+    if (isMobile) {
+      unawaited(_startDiscovery());
+      unawaited(_advertise());
     }
+    // Devices can show up before the paired ones are loaded.
+    _autoConnect();
+    unawaited(_checkFirewall());
     unawaited(checkForUpdate());
   }
 
-  void _tick() {
+  Future<void> _checkFirewall() async {
+    try {
+      if (await firewall?.isAllowed() == false) {
+        firewallStatus = FirewallStatus.blocked;
+        notifyListeners();
+      }
+    } on ProcessException {
+      // Can't tell, so don't raise an alarm.
+    }
+  }
+
+  Future<void> allowFirewall() async {
+    firewallStatus = FirewallStatus.asking;
+    notifyListeners();
+    try {
+      await firewall!.allow();
+      firewallStatus = await firewall!.isAllowed()
+          ? FirewallStatus.allowed
+          : FirewallStatus.refused;
+    } on ProcessException {
+      firewallStatus = FirewallStatus.refused;
+    }
+    notifyListeners();
+  }
+
+  void closeFirewallNotice() {
+    firewallStatus = FirewallStatus.ok;
+    notifyListeners();
+  }
+
+  /// A code is made only while a screen shows it. Pair with [hideCode].
+  void showCode() {
+    _codeViews++;
+    _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    if (_needsCode) newPairingCode();
+  }
+
+  void hideCode() {
+    if (--_codeViews > 0) return;
+    _ticker?.cancel();
+    _ticker = null;
+  }
+
+  // Without a network there is no code either, so this also keeps asking until there is.
+  bool get _needsCode {
     final code = pairingCode;
-    // Without a network there is no code to show, so keep asking until there is.
-    if (code == null || !now().isBefore(code.expires)) {
+    return code == null || !now().isBefore(code.expires);
+  }
+
+  void _tick() {
+    if (_needsCode) {
       newPairingCode();
     } else {
       notifyListeners();
     }
   }
 
-  Future<void> newPairingCode() async {
+  void _replaceCode() {
+    pairingCode = null;
+    if (_codeViews > 0) newPairingCode();
+  }
+
+  /// Only [byUser] turns the digits back on after too many wrong tries.
+  Future<void> newPairingCode({bool byUser = false}) async {
     if (_makingCode) return;
     _makingCode = true;
     final expires = now().add(codeLifetime);
     try {
+      final port = host?.port;
       host = await link.startHost();
-      pairingCode = (uri: await link.newPairingUri(), expires: expires);
+      if (isMobile && !_hidden && host!.port != port) unawaited(_advertise());
+      final code = await link.newPairingCode(byUser: byUser);
+      pairingCode = (uri: code.uri, digits: code.digits, expires: expires);
       pairingCodeFailed = false;
     } catch (_) {
       pairingCode = null;
@@ -160,13 +257,7 @@ class AppState extends ChangeNotifier {
   void _onLinkEvent(link.LinkEvent event) {
     switch (event) {
       case link.LinkEvent_Connected(:final peer):
-        _peers.putIfAbsent(peer.fingerprint, () => Peer(peer.fingerprint, ''))
-          ..name = _clean(peer.name)
-          ..status = PeerStatus.connected
-          ..rttMicros = null
-          ..connectError = null;
-        // The event doesn't say whether the code was used, and a used code can't pair again.
-        if (isHost) newPairingCode();
+        _update(peer).status = PeerStatus.connected;
       case link.LinkEvent_Disconnected(:final fingerprint):
         _peers[fingerprint]
           ?..status = PeerStatus.disconnected
@@ -175,20 +266,48 @@ class AppState extends ChangeNotifier {
         _peers[fingerprint]
           ?..status = PeerStatus.connected
           ..rttMicros = micros;
+      case link.LinkEvent_Nearby(
+        :final fingerprint,
+        :final name,
+        :final addresses,
+      ):
+        _deviceSeen(fingerprint, fingerprint, name, addresses);
+      case link.LinkEvent_NearbyGone(:final fingerprint):
+        _deviceGone(fingerprint);
+      case link.LinkEvent_CodeUsed():
+        _replaceCode();
+      case link.LinkEvent_CodeLocked():
+        if (pairingCode case final code?) {
+          pairingCode = (uri: code.uri, digits: null, expires: code.expires);
+        }
     }
     notifyListeners();
   }
 
-  /// Throws when the code is refused or the computer can't be reached.
-  Future<void> pair(String uri) async {
-    final info = await link.pair(uri: uri);
+  /// Takes over what Rust knows about a peer when the app or a connection starts.
+  Peer _update(link.PeerInfo info) =>
+      _peers.putIfAbsent(info.fingerprint, () => Peer(info.fingerprint, ''))
+        ..name = _clean(info.name)
+        ..status = info.connected
+            ? PeerStatus.connected
+            : PeerStatus.disconnected
+        ..dialable = info.dialable
+        ..rttMicros = null
+        ..connectError = null;
+
+  /// Throws when the code is refused or the device can't be reached.
+  Future<void> pair(String uri) async => _paired(await link.pair(uri: uri));
+
+  /// Like [pair], with the six digits on the screen of the device at [addresses].
+  Future<void> pairWithDigits(List<String> addresses, String digits) async =>
+      _paired(await link.pairWithDigits(addresses: addresses, digits: digits));
+
+  void _paired(link.PeerInfo info) {
     _disconnectedByUser.remove(info.fingerprint);
-    _peers.putIfAbsent(
-        info.fingerprint,
-        () => Peer(info.fingerprint, _clean(info.name)),
-      )
-      ..status = PeerStatus.connected
-      ..connectError = null;
+    // The connected event normally came first, and pings may have followed it.
+    if (_peers[info.fingerprint]?.status != PeerStatus.connected) {
+      _update(info).status = PeerStatus.connected;
+    }
     notifyListeners();
   }
 
@@ -203,8 +322,8 @@ class AppState extends ChangeNotifier {
       await link.connect(
         fingerprint: peer.fingerprint,
         addresses: {
-          for (final host in _nearby.values)
-            if (host.fingerprint == peer.fingerprint) ...host.addresses,
+          for (final device in _nearby.values)
+            if (device.fingerprint == peer.fingerprint) ...device.addresses,
         }.toList(),
       );
       if (peer.status == PeerStatus.connecting) {
@@ -244,15 +363,45 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> startDiscovery() async {
-    await stopDiscovery();
+  /// Lets other devices find this one. Without it, its code and address still work.
+  Future<void> _advertise() async {
+    await _stopAdvertising();
+    final host = this.host!;
+    try {
+      final broadcast = _broadcast = BonsoirBroadcast(
+        service: BonsoirService(
+          name: host.fingerprint.substring(0, 16),
+          type: _service,
+          port: host.port,
+          attributes: {'fp': host.fingerprint, 'name': _clean(deviceName)},
+        ),
+      );
+      await broadcast.initialize();
+      if (_broadcast == broadcast) await broadcast.start();
+    } catch (_) {
+      _broadcast = null;
+    }
+  }
+
+  Future<void> _stopAdvertising() async {
+    final broadcast = _broadcast;
+    _broadcast = null;
+    try {
+      if (broadcast != null && broadcast.isReady) await broadcast.stop();
+    } catch (_) {
+      // The platform already ended it.
+    }
+  }
+
+  Future<void> _startDiscovery() async {
+    await _stopDiscovery();
     discoveryFailed = false;
     _nearby.clear();
     _tried.clear();
     notifyListeners();
     BonsoirDiscovery? discovery;
     try {
-      _discovery = discovery = BonsoirDiscovery(type: '_zerolink._udp');
+      _discovery = discovery = BonsoirDiscovery(type: _service);
       await discovery.initialize();
       if (_discovery != discovery) return;
       _discoveryEvents = discovery.eventStream!.listen(
@@ -271,7 +420,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> stopDiscovery() async {
+  Future<void> _stopDiscovery() async {
     final discovery = _discovery;
     final events = _discoveryEvents;
     _discovery = null;
@@ -292,64 +441,116 @@ class AppState extends ChangeNotifier {
             .ignore();
       case BonsoirDiscoveryServiceResolvedEvent(:final service) ||
           BonsoirDiscoveryServiceUpdatedEvent(:final service):
-        _onHostSeen(service);
+        _onServiceSeen(service);
       case BonsoirDiscoveryServiceLostEvent(:final service):
-        _nearby.remove(service.name);
-        _tried.remove(service.name);
+        _deviceGone(service.name);
         notifyListeners();
       default:
     }
   }
 
-  void _onHostSeen(BonsoirService service) {
-    final fingerprint = service.attributes['fp'] ?? '';
-    final addresses = [
-      for (final text in service.hostAddresses.take(8))
-        if (InternetAddress.tryParse(text) case final address?)
-          // A scoped address (fe80::1%wlan0) means nothing outside this lookup.
-          if (!text.contains('%'))
-            address.type == InternetAddressType.IPv6
-                ? '[$text]:${service.port}'
-                : '$text:${service.port}',
-    ];
-    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(fingerprint) ||
-        service.port < 1 ||
-        service.port > 65535 ||
-        addresses.isEmpty ||
-        // Anyone on the network can advertise; don't let them fill the list.
-        (_nearby.length >= 32 && !_nearby.containsKey(service.name))) {
-      return;
-    }
-    _nearby[service.name] = (
-      fingerprint: fingerprint,
-      name: _clean(service.attributes['name'] ?? service.name),
-      addresses: addresses,
+  void _onServiceSeen(BonsoirService service) {
+    if (service.port < 1 || service.port > 65535) return;
+    _deviceSeen(
+      service.name,
+      service.attributes['fp'] ?? '',
+      service.attributes['name'] ?? service.name,
+      [
+        for (final text in service.hostAddresses.take(8))
+          if (InternetAddress.tryParse(text) case final address?)
+            // A scoped address (fe80::1%wlan0) means nothing outside this lookup.
+            if (!text.contains('%'))
+              address.type == InternetAddressType.IPv6
+                  ? '[$text]:${service.port}'
+                  : '$text:${service.port}',
+      ],
     );
     notifyListeners();
+  }
 
-    final peer = _peers[fingerprint];
-    if (peer != null &&
-        peer.status == PeerStatus.disconnected &&
-        !_disconnectedByUser.contains(fingerprint) &&
-        _tried.add(service.name)) {
-      connect(peer);
+  void _deviceSeen(
+    String key,
+    String fingerprint,
+    String name,
+    List<String> addresses,
+  ) {
+    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(fingerprint) ||
+        fingerprint == host?.fingerprint ||
+        addresses.isEmpty ||
+        // Anyone on the network can advertise; don't let them fill the list.
+        (_nearby.length >= 32 && !_nearby.containsKey(key))) {
+      return;
+    }
+    _nearby[key] = (
+      fingerprint: fingerprint,
+      name: _clean(name),
+      addresses: addresses,
+    );
+    _autoConnect();
+  }
+
+  void _deviceGone(String key) {
+    _nearby.remove(key);
+    _tried.remove(key);
+  }
+
+  /// Connects to paired devices in reach, once per appearance.
+  void _autoConnect() {
+    if (!ready) return;
+    for (final MapEntry(:key, value: device) in _nearby.entries) {
+      final peer = _peers[device.fingerprint];
+      if (peer != null &&
+          peer.dialable &&
+          peer.status == PeerStatus.disconnected &&
+          !_disconnectedByUser.contains(device.fingerprint) &&
+          _tried.add(key)) {
+        connect(peer);
+      }
     }
   }
 
-  /// The OS may have cut sockets and mDNS while the phone app was in the background.
-  Future<void> recheckConnections() async {
+  /// The app left the screen of a phone or tablet.
+  void onHide() {
+    _hidden = true;
+    _stopDiscovery();
+    _stopAdvertising();
+  }
+
+  /// Back on screen: the OS may have cut sockets and mDNS in the meantime.
+  Future<void> onShow() async {
+    _hidden = false;
     if (!ready) return;
     for (final peer in _peers.values) {
       peer.rttMicros = null;
     }
-    unawaited(startDiscovery());
+    unawaited(_startDiscovery());
     await Future<void>.delayed(const Duration(seconds: 3));
+    if (_hidden) return;
+
     for (final peer in peers) {
-      if (peer.status == PeerStatus.connected && peer.rttMicros == null) {
+      if (peer.dialable &&
+          peer.status == PeerStatus.connected &&
+          peer.rttMicros == null) {
         await _drop(peer);
         unawaited(connect(peer));
       }
     }
+    final reached = peers.any((p) => !p.dialable && p.rttMicros != null);
+    if (!reached) {
+      try {
+        await link.stopHost();
+        host = await link.startHost();
+      } catch (_) {
+        // Connecting out still works, and the next return to the app tries again.
+      }
+      _replaceCode();
+    }
+    if (_hidden) return;
+    await _advertise();
+    notifyListeners();
+    // The old socket took links with it that came from devices we can reach ourselves.
+    await Future<void>.delayed(const Duration(seconds: 1));
+    if (!_hidden) _autoConnect();
   }
 
   File get _updateFile => File('$_dataDir/update_check.json');

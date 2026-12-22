@@ -48,6 +48,9 @@ ThemeData _theme(ColorScheme colors) {
     colorScheme: colors,
     fontFamily: 'IBM Plex Sans Thai',
     scaffoldBackgroundColor: colors.surface,
+    // Desktops would shrink every button to 40 px.
+    visualDensity: VisualDensity.standard,
+    materialTapTargetSize: MaterialTapTargetSize.padded,
   );
   TextStyle style(double size, double height, FontWeight weight) => TextStyle(
     fontFamily: 'IBM Plex Sans Thai',
@@ -106,6 +109,19 @@ ThemeData _theme(ColorScheme colors) {
       style: button(border: BorderSide(color: colors.outline)),
     ),
     textButtonTheme: TextButtonThemeData(style: button()),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: button(border: BorderSide(color: colors.outline)).copyWith(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? colors.primary : null,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? colors.onPrimary
+              : colors.onSurface,
+        ),
+      ),
+    ),
     iconButtonTheme: IconButtonThemeData(style: button()),
     inputDecorationTheme: InputDecorationTheme(
       border: OutlineInputBorder(

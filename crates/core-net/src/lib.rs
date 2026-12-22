@@ -1,9 +1,15 @@
 //! Device identity, pairing and the QUIC link between paired devices.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod discovery;
 mod file;
 mod frame;
 mod identity;
+mod lan;
+mod link;
+mod messages;
 mod node;
+mod pairing;
+mod reach;
 mod session;
 mod store;
 mod tls;
@@ -12,7 +18,24 @@ mod uri;
 #[cfg(test)]
 mod tests;
 
+pub use link::Link;
 pub use node::{Event, HostInfo, Node, Peer};
+pub use pairing::PairingCode;
+pub use quinn;
+
+/// Dart does mDNS on phones, through the OS.
+#[cfg(any(target_os = "android", target_os = "ios"))]
+mod discovery {
+    pub struct Mdns;
+
+    impl Mdns {
+        pub fn start(_: &crate::Node, _: u16) -> anyhow::Result<Self> {
+            Ok(Self)
+        }
+
+        pub fn stop(self) {}
+    }
+}
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()

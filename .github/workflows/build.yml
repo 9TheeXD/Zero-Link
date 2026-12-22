@@ -69,12 +69,12 @@ jobs:
         run: |
           docker run --rm -e ZL_VERSION -v "$PWD/packaging/arch:/pkg" archlinux:base-devel bash -euc '
             useradd builder && chown -R builder /pkg && cd /pkg
-            pacman -Syu --noconfirm gtk3 mesa xorg-server-xvfb xorg-xauth
+            pacman -Syu --noconfirm iproute2 gtk3 mesa xorg-server-xvfb xorg-xauth
             runuser -u builder -- makepkg --nodeps
             pacman -U --noconfirm ./*.pkg.tar.zst
             xvfb-run -a zero-link &
             for _ in {1..30}; do
-              grep -qi ":BAB8 " /proc/net/udp /proc/net/udp6 && exit 0 # port 47800
+              ss -Hlunp | grep zero_link | grep -qv ":5353 " && exit 0 # 5353 is mDNS
               sleep 1
             done
             echo "zero-link never opened its port"; exit 1'
@@ -161,6 +161,21 @@ jobs:
           & $makensis -V2 "-DVERSION=$env:ZL_VERSION" "-DBUNDLE=$release" "-DOUT=$dist\Zero-Link-$env:ZL_VERSION-windows-x64-setup.exe" packaging\windows\installer.nsi
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Compress-Archive "$release\*" "$dist\Zero-Link-$env:ZL_VERSION-windows-x64-portable.zip"
+      - name: The app's own firewall helper replaces a block rule
+        shell: pwsh
+        run: |
+          $exe = "$env:RUNNER_TEMP\it's a test\zero_link.exe"
+          netsh advfirewall firewall add rule name=blocked dir=in action=block "program=$exe"
+          Push-Location $env:APP
+          $script = dart run tool/firewall_script.dart $exe | Select-Object -Last 1
+          Pop-Location
+          powershell -NoProfile -NonInteractive -EncodedCommand $script
+          if ($LASTEXITCODE) { throw 'the script failed' }
+          netsh advfirewall firewall show rule name="Zero-Link ($exe)" verbose
+          if ($LASTEXITCODE) { throw 'no rule' }
+          netsh advfirewall firewall show rule name=blocked
+          if (-not $LASTEXITCODE) { throw 'the block rule is still there' }
+          exit 0
       - name: Install, start and uninstall it
         shell: pwsh
         run: |
@@ -170,7 +185,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'the installer left no firewall rule' }
           $app = Start-Process $exe -PassThru
           $tries = 0
-          while (-not (Get-NetUDPEndpoint -LocalPort 47800 -OwningProcess $app.Id -ErrorAction Ignore)) {
+          while (-not (Get-NetUDPEndpoint -OwningProcess $app.Id -ErrorAction Ignore | Where-Object LocalPort -ne 5353)) { # 5353 is mDNS
             if ($app.HasExited) { throw "app exited with $($app.ExitCode)" }
             if (++$tries -gt 30) { throw 'app never opened its port' }
             Start-Sleep 1

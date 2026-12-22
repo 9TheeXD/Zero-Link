@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -5,30 +6,151 @@ import 'app_state.dart';
 import 'l10n/l10n.dart';
 import 'update_check.dart';
 
-/// Says in the user's language why pairing or connecting failed.
-// shortcut: matches core-net's English messages and shows others as they are; use an error enum once the bridge has one.
-String explainFailure(L10n l10n, String error) => switch (error) {
-  _ when error.contains('already used or has expired') => l10n.codeRefused,
-  _ when error.contains('no longer knows') => l10n.unpairedThere,
-  _ when error.contains('incompatible versions') => l10n.versionMismatch,
-  _ when error.startsWith('No answer') => l10n.noAnswer,
-  _ => l10n.linkFailed(error),
-};
+// shortcut: these are the sentences of core-net's messages.rs, matched as text; use an error enum once the bridge has one.
+const _noAnswer = 'No answer from the other device';
+const _unreachable = 'The other device cannot be reached from this network';
+const _wrongDigits = 'The digits are wrong';
+const _digitsLocked = 'Too many wrong digits';
 
-/// Two panes side by side when wide, one scrolling column when not.
+/// The digits need typing again, but the address was right.
+bool isDigitsFailure(String error) =>
+    const {_wrongDigits, _digitsLocked}.contains(error.split('\n').first);
+
+/// Says in the user's language why something failed.
+String explainFailure(L10n l10n, String error) =>
+    switch (error.split('\n').first) {
+      _noAnswer => l10n.noAnswer,
+      _unreachable => l10n.unreachable,
+      _wrongDigits => l10n.wrongDigits,
+      _digitsLocked => l10n.lockedThere,
+      forgottenThere => l10n.unpairedThere,
+      'The device at this address is not the one you paired with' =>
+        l10n.wrongDevice,
+      'This code or address belongs to this device' => l10n.ownDevice,
+      'No address is known for the other device' => l10n.noAddress,
+      'Zero-Link is not open on the other device' => l10n.notOpen,
+      'Could not connect to the other device' => l10n.cannotConnect,
+      'The other device closed the connection' => l10n.closedThere,
+      'The other device could not accept the connection' => l10n.refusedThere,
+      'The two devices run incompatible versions of Zero-Link' =>
+        l10n.versionMismatch,
+      'This device is not paired' => l10n.unpairedHere,
+      'This code was already used or has expired' => l10n.codeRefused,
+      'This is not a valid Zero-Link pairing code' => l10n.notOurCode,
+      'The code must be six digits' => l10n.digitsMissing,
+      'This is not a valid address' => l10n.ipAddressInvalid,
+      'The address needs a port' => l10n.portMissing,
+      'This device is not on a network' => l10n.noNetwork,
+      'This device could not start listening' => l10n.cannotHost,
+      'The data of Zero-Link on this device could not be read or saved' =>
+        l10n.dataError,
+      'The link is not started' => l10n.notStarted,
+      final other => l10n.linkFailed(other),
+    };
+
+/// Why it failed, what to look at next when nothing answered, and the details.
+class Failure extends StatelessWidget {
+  const Failure(this.error, {super.key});
+
+  final String error;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final details = error.split('\n').skip(1).join('\n').trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            explainFailure(l10n, error),
+            style: text.bodyMedium?.copyWith(color: theme.colorScheme.error),
+          ),
+        ),
+        for (final step in [
+          if (error.startsWith(_noAnswer)) ...[
+            l10n.noAnswerOpen,
+            l10n.noAnswerFirewall,
+          ],
+          if (error.startsWith(_noAnswer) ||
+              error.startsWith(_unreachable)) ...[
+            if (error.startsWith(_unreachable) &&
+                defaultTargetPlatform == TargetPlatform.iOS)
+              l10n.localNetworkSetting,
+            l10n.noAnswerWifi,
+            l10n.noAnswerVpn,
+          ],
+        ])
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(child: Text('–', style: text.bodyMedium)),
+                const SizedBox(width: 8),
+                Expanded(child: Text(step, style: text.bodyMedium)),
+              ],
+            ),
+          ),
+        if (details.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: SelectableText(details, style: text.bodySmall),
+          ),
+      ],
+    );
+  }
+}
+
+/// One centred column under a title, for a step on its own screen.
+class PanelPage extends StatelessWidget {
+  const PanelPage({super.key, required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: SafeArea(child: PanelBody(child: child)),
+  );
+}
+
+class PanelBody extends StatelessWidget {
+  const PanelBody({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// The app's frame: notices on top, the main column, and a side panel or bottom actions.
 class AppPage extends StatelessWidget {
   const AppPage({
     super.key,
     required this.state,
-    required this.main,
     required this.side,
-    this.bottom,
+    required this.bottom,
+    required this.child,
   });
 
   final AppState state;
-  final Widget main;
-  final Widget side;
+  final Widget? side;
   final Widget? bottom;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +190,8 @@ class AppPage extends StatelessWidget {
         bottom: false,
         child: Column(
           children: [
+            if (state.firewallStatus != FirewallStatus.ok)
+              _FirewallNotice(state: state),
             if (state.update case final update?)
               _UpdateNotice(state: state, release: update),
             Expanded(
@@ -81,20 +205,16 @@ class AppPage extends StatelessWidget {
                           : _StartFailed(state: state),
                     );
                   }
-                  if (box.maxWidth < 840) {
-                    return _pane(
-                      box,
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [main, const SizedBox(height: 40), side],
-                      ),
-                    );
-                  }
+                  final side = this.side;
+                  if (side == null) return _pane(box, child);
                   final sideWidth = (box.maxWidth * 0.3).clamp(392.0, 520.0);
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(child: _pane(box, main)),
+                      // Without groups, Tab hops between the panes line by line.
+                      Expanded(
+                        child: FocusTraversalGroup(child: _pane(box, child)),
+                      ),
                       Container(
                         width: sideWidth,
                         decoration: BoxDecoration(
@@ -103,10 +223,12 @@ class AppPage extends StatelessWidget {
                             left: BorderSide(color: colors.outlineVariant),
                           ),
                         ),
-                        child: SingleChildScrollView(
-                          primary: false,
-                          padding: const EdgeInsets.fromLTRB(32, 28, 32, 32),
-                          child: side,
+                        child: FocusTraversalGroup(
+                          child: SingleChildScrollView(
+                            primary: false,
+                            padding: const EdgeInsets.fromLTRB(32, 28, 32, 32),
+                            child: side,
+                          ),
                         ),
                       ),
                     ],
@@ -168,10 +290,99 @@ class _StartFailed extends StatelessWidget {
       children: [
         Text(l10n.startFailed, style: text.headlineSmall),
         const SizedBox(height: 8),
-        SelectableText(state.startError!, style: text.bodySmall),
+        Failure(state.startError!),
         const SizedBox(height: 20),
         FilledButton(onPressed: state.start, child: Text(l10n.tryAgain)),
       ],
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice({
+    required this.text,
+    required this.onClose,
+    this.detail,
+    this.action,
+  });
+
+  final String text;
+  final String? detail;
+  final Widget? action;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 16,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(text, style: theme.textTheme.bodyMedium),
+                        if (detail case final detail?)
+                          Text(detail, style: theme.textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                ),
+                ?action,
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onClose,
+            tooltip: L10n.of(context).close,
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FirewallNotice extends StatelessWidget {
+  const _FirewallNotice({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final status = state.firewallStatus;
+    final asking = status == FirewallStatus.asking;
+    final done = status == FirewallStatus.allowed;
+    return _Notice(
+      text: switch (status) {
+        FirewallStatus.allowed => l10n.firewallAllowed,
+        FirewallStatus.refused => l10n.firewallRefused,
+        _ => l10n.firewallBlocked,
+      },
+      detail: done ? null : l10n.firewallWhat,
+      action: done
+          ? null
+          : FilledButton(
+              onPressed: asking ? null : state.allowFirewall,
+              child: Text(asking ? l10n.firewallAsking : l10n.firewallAllow),
+            ),
+      onClose: state.closeFirewallNotice,
     );
   }
 }
@@ -185,52 +396,22 @@ class _UpdateNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
-        border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+    return _Notice(
+      text: l10n.updateAvailable(release.tag.substring(1)),
+      action: TextButton(
+        onPressed: () async {
+          final messenger = ScaffoldMessenger.of(context);
+          final opened = await launchUrl(
+            release.page,
+            mode: LaunchMode.externalApplication,
+          ).catchError((_) => false);
+          if (!opened) {
+            messenger.showSnackBar(SnackBar(content: Text(l10n.openFailed)));
+          }
+        },
+        child: Text(l10n.viewRelease),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              children: [
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    l10n.updateAvailable(release.tag.substring(1)),
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    final opened = await launchUrl(
-                      release.page,
-                      mode: LaunchMode.externalApplication,
-                    ).catchError((_) => false);
-                    if (!opened) {
-                      messenger.showSnackBar(
-                        SnackBar(content: Text(l10n.openFailed)),
-                      );
-                    }
-                  },
-                  child: Text(l10n.viewRelease),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: state.dismissUpdate,
-            tooltip: l10n.close,
-            icon: const Icon(Icons.close),
-          ),
-        ],
-      ),
+      onClose: state.dismissUpdate,
     );
   }
 }
@@ -300,18 +481,10 @@ class _VersionLine extends StatelessWidget {
 
 /// One paired device: name, link state, round trip.
 class PeerRow extends StatelessWidget {
-  const PeerRow({
-    super.key,
-    required this.state,
-    required this.peer,
-    required this.status,
-    this.actions = const [],
-  });
+  const PeerRow({super.key, required this.state, required this.peer});
 
   final AppState state;
   final Peer peer;
-  final String status;
-  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -319,6 +492,12 @@ class PeerRow extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final connected = peer.status == PeerStatus.connected;
+    final status = switch (peer.status) {
+      PeerStatus.connected => l10n.connected,
+      PeerStatus.connecting => l10n.connecting,
+      _ when !peer.dialable => l10n.connectsToUs,
+      _ => state.isNearby(peer) ? l10n.nearby : l10n.notFound,
+    };
     final identity = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -346,11 +525,32 @@ class PeerRow extends StatelessWidget {
         ),
       ],
     );
-    final buttons = Wrap(
+    Widget buttons({required bool wide}) => Wrap(
       spacing: 12,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        ...actions,
+        if (peer.dialable)
+          if (connected)
+            OutlinedButton(
+              onPressed: () => state.disconnect(peer),
+              child: Text(l10n.disconnect),
+            )
+          else
+            OutlinedButton(
+              onPressed: peer.status == PeerStatus.connecting
+                  ? null
+                  : () => state.connect(peer),
+              child: Text(l10n.connect),
+            )
+        else if (wide)
+          // Keeps the round trips of all rows in one column.
+          Visibility.maintain(
+            visible: false,
+            child: OutlinedButton(
+              onPressed: null,
+              child: Text(l10n.disconnect),
+            ),
+          ),
         TextButton(
           onPressed: () => _confirmForget(context),
           style: TextButton.styleFrom(
@@ -376,7 +576,10 @@ class PeerRow extends StatelessWidget {
                     const SizedBox(width: 16),
                     _RoundTrip(peer.rttMicros),
                   ],
-                  if (room >= 560) ...[const SizedBox(width: 24), buttons],
+                  if (room >= 560) ...[
+                    const SizedBox(width: 24),
+                    buttons(wide: true),
+                  ],
                 ],
               ),
               if (connected && room < 280)
@@ -390,18 +593,13 @@ class PeerRow extends StatelessWidget {
               if (peer.connectError case final error?)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      explainFailure(l10n, error),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.error,
-                      ),
-                    ),
-                  ),
+                  child: Failure(error),
                 ),
               if (room < 560)
-                Padding(padding: const EdgeInsets.only(top: 8), child: buttons),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: buttons(wide: false),
+                ),
             ],
           );
         },

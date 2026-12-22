@@ -9,19 +9,35 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:zero_link/app_state.dart';
+import 'package:zero_link/firewall.dart';
 import 'package:zero_link/main.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/frb_generated.dart';
 
 final fpA = 'a' * 64;
 final fpB = 'b' * 64;
+final fpOwn = '0' * 64;
+
+PeerInfo peer(
+  String fingerprint,
+  String name, {
+  bool connected = false,
+  bool dialable = true,
+}) => PeerInfo(
+  fingerprint: fingerprint,
+  name: name,
+  connected: connected,
+  dialable: dialable,
+);
 
 class FakeRust extends RustLibApi {
   late StreamController<LinkEvent> events;
   late List<PeerInfo> paired;
   late List<String> calls;
-  late bool failStart, failPair, failConnect;
-  late int codes;
+  late bool failStart, failConnect;
+  String? pairError;
+  late int codes, port;
+  late bool locked;
 
   /// Holds connect() open until completed.
   Completer<void>? connectGate;
@@ -30,8 +46,10 @@ class FakeRust extends RustLibApi {
     events = StreamController();
     paired = [];
     calls = [];
-    failStart = failPair = failConnect = false;
+    failStart = failConnect = locked = false;
+    pairError = null;
     codes = 0;
+    port = 51734;
     connectGate = null;
   }
 
@@ -50,26 +68,48 @@ class FakeRust extends RustLibApi {
   @override
   Future<HostInfo> crateApiLinkStartHost() async {
     if (failStart) throw Exception('port in use');
-    return const HostInfo(port: 47800, addresses: ['192.168.1.20']);
+    return HostInfo(
+      fingerprint: fpOwn,
+      port: port,
+      addresses: const ['192.168.1.20'],
+    );
   }
 
   @override
-  Future<String> crateApiLinkNewPairingUri() async =>
-      'zerolink://pair?h=192.168.1.20,10.8.0.2&p=47800&f=$fpA'
-      '&t=token-${++codes}-Zk3vQ9mXw2Lr8TbN5cYh&n=desk';
+  Future<void> crateApiLinkStopHost() async {
+    calls.add('stopHost');
+    port = 40022;
+  }
 
   @override
-  Future<PeerInfo> crateApiLinkPair({required String uri}) async {
-    calls.add('pair $uri');
-    if (failPair) {
-      throw AnyhowException(
-        'This code was already used or has expired. Show a new one on the PC',
-      );
-    }
-    final peer = PeerInfo(fingerprint: fpA, name: 'desk');
-    paired.add(peer);
-    events.add(LinkEvent.connected(peer: peer));
-    return peer;
+  Future<PairingCode> crateApiLinkNewPairingCode({required bool byUser}) async {
+    if (byUser) locked = false;
+    codes++;
+    return PairingCode(
+      uri:
+          'zerolink://pair?h=192.168.1.20,10.8.0.2&p=$port&f=$fpOwn'
+          '&t=token-$codes-Zk3vQ9mXw2Lr8TbN5cYh&n=desk',
+      digits: locked ? null : '${codes}23456',
+    );
+  }
+
+  @override
+  Future<PeerInfo> crateApiLinkPair({required String uri}) =>
+      _pair('pair $uri');
+
+  @override
+  Future<PeerInfo> crateApiLinkPairWithDigits({
+    required List<String> addresses,
+    required String digits,
+  }) => _pair('digits ${addresses.join(',')} $digits');
+
+  Future<PeerInfo> _pair(String call) async {
+    calls.add(call);
+    if (pairError case final error?) throw AnyhowException(error);
+    final info = peer(fpA, 'desk', connected: true);
+    paired.add(info);
+    events.add(LinkEvent.connected(peer: info));
+    return info;
   }
 
   @override
@@ -79,7 +119,11 @@ class FakeRust extends RustLibApi {
   }) async {
     calls.add('connect ${fingerprint[0]} ${addresses.join(',')}');
     await connectGate?.future;
-    if (failConnect) throw AnyhowException('No answer. Check that');
+    if (failConnect) {
+      throw AnyhowException(
+        'No answer from the other device\nTried 192.168.1.20:53124',
+      );
+    }
     final peer = _peer(fingerprint);
     events.add(LinkEvent.connected(peer: peer));
     return peer;
@@ -102,26 +146,32 @@ class FakeRust extends RustLibApi {
 }
 
 class FakeBonsoir extends BonsoirPlatformInterface {
-  late FakeDiscovery discovery;
+  late FakeAction<BonsoirDiscoveryEvent> discovery;
+
+  /// What this device advertises, and nothing while it doesn't.
+  BonsoirService? advertised;
 
   @override
   BonsoirAction<BonsoirDiscoveryEvent> createDiscoveryAction(
     String type, {
     bool printLogs = false,
-  }) => discovery = FakeDiscovery();
+  }) => discovery = FakeAction();
 
   @override
   BonsoirAction<BonsoirBroadcastEvent> createBroadcastAction(
     BonsoirService service, {
     bool printLogs = false,
-  }) => throw UnimplementedError();
+  }) => FakeAction(
+    onStart: () => advertised = service,
+    onStop: () => advertised = null,
+  );
 
   void appear(String name, String fingerprint) => discovery.events.add(
     BonsoirDiscoveryServiceResolvedEvent(
       service: BonsoirService(
         name: name,
         type: '_zerolink._udp',
-        port: 47800,
+        port: 53124,
         hostAddresses: ['192.168.1.20'],
         attributes: {'fp': fingerprint, 'name': name},
       ),
@@ -135,18 +185,21 @@ class FakeBonsoir extends BonsoirPlatformInterface {
   );
 }
 
-class FakeDiscovery extends BonsoirAction<BonsoirDiscoveryEvent>
+class FakeAction<T extends BonsoirEvent> extends BonsoirAction<T>
     with ServiceResolver {
-  final events = StreamController<BonsoirDiscoveryEvent>.broadcast();
+  FakeAction({this.onStart, this.onStop});
+
+  final VoidCallback? onStart, onStop;
+  final events = StreamController<T>.broadcast();
 
   @override
-  Stream<BonsoirDiscoveryEvent> get eventStream => events.stream;
+  Stream<T> get eventStream => events.stream;
   @override
   Future<void> initialize() async {}
   @override
-  Future<void> start() async {}
+  Future<void> start() async => onStart?.call();
   @override
-  Future<void> stop() async {}
+  Future<void> stop() async => onStop?.call();
   @override
   bool get isReady => true;
   @override
@@ -197,6 +250,17 @@ class FakeCamera extends MobileScannerPlatform {
   Future<void> dispose() async {}
 }
 
+class FakeFirewall extends Firewall {
+  bool allowed = false, userAgrees = true;
+
+  @override
+  Future<bool> isAllowed() async => allowed;
+  @override
+  Future<void> allow() async => allowed = userAgrees;
+}
+
+const desktop = Size(1280, 860), phone = Size(390, 844);
+
 final rust = FakeRust();
 final bonsoir = FakeBonsoir();
 late FakeCamera camera;
@@ -210,6 +274,7 @@ void useFakes() {
   });
   setUp(() {
     rust.reset();
+    bonsoir.advertised = null;
     MobileScannerController.resetPlatformSessionOwner();
     MobileScannerPlatform.instance = camera = FakeCamera();
     dataDir = Directory.systemTemp.createTempSync('zero_link_test');
@@ -222,8 +287,19 @@ void useFakes() {
   tearDown(() => dataDir.deleteSync(recursive: true));
 }
 
-Future<AppState> pumpApp(WidgetTester tester, {required bool isHost}) async {
-  final state = AppState(isHost: isHost, now: tester.binding.clock.now);
+Future<AppState> pumpApp(
+  WidgetTester tester,
+  Size size, {
+  Firewall? firewall,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final state = AppState(
+    isMobile: size != desktop,
+    firewall: firewall,
+    now: tester.binding.clock.now,
+  );
   addTearDown(state.dispose);
   state.start();
   await tester.pumpWidget(ZeroLinkApp(state: state));
@@ -236,4 +312,22 @@ Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     await tester.pump();
   }
+}
+
+/// Desktops hear of nearby devices from Rust.
+void nearby(String fingerprint, String name) => rust.events.add(
+  LinkEvent.nearby(
+    fingerprint: fingerprint,
+    name: name,
+    addresses: ['192.168.1.30:60871'],
+  ),
+);
+
+void hideAndShow(WidgetTester tester, {void Function()? whileHidden}) {
+  final go = tester.binding.handleAppLifecycleStateChanged;
+  go(AppLifecycleState.inactive);
+  go(AppLifecycleState.hidden);
+  whileHidden?.call();
+  go(AppLifecycleState.inactive);
+  go(AppLifecycleState.resumed);
 }

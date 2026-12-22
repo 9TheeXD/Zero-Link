@@ -25,34 +25,70 @@ class L10nTh extends L10n {
   String get cancel => 'ยกเลิก';
 
   @override
-  String get thisComputer => 'คอมพิวเตอร์เครื่องนี้';
+  String get thisDevice => 'เครื่องนี้';
 
   @override
-  String get listening => 'รอการเชื่อมต่อที่';
+  String get addressLabel => 'ที่อยู่';
 
   @override
   String get noNetwork => 'ยังไม่ได้เชื่อมต่อเครือข่าย';
 
   @override
-  String get codeNeedsNetwork =>
-      'รหัสจะแสดงเมื่อคอมพิวเตอร์เครื่องนี้เชื่อมต่อเครือข่ายแล้ว';
-
-  @override
   String get pairedDevices => 'อุปกรณ์ที่จับคู่แล้ว';
 
   @override
-  String get noPairedDevices =>
-      'ยังไม่มีอุปกรณ์ที่จับคู่ เมื่อโทรศัพท์สแกนรหัสแล้วจะแสดงที่นี่';
+  String get emptyHow =>
+      'ยังไม่มีอุปกรณ์ที่จับคู่ วิธีจับคู่คือให้เครื่องหนึ่งแสดงรหัส แล้วสแกนหรือพิมพ์รหัสนั้นบนอีกเครื่อง เครื่องไหนเป็นฝ่ายแสดงก็ได้';
 
   @override
-  String get pairPhone => 'จับคู่โทรศัพท์';
+  String get foundNearby => 'พบในเครือข่าย';
 
   @override
-  String get pairPhoneHow =>
-      'เปิด Zero-Link บนโทรศัพท์ แตะ “เพิ่มคอมพิวเตอร์” แล้วสแกนรหัสนี้';
+  String get searching => 'กำลังค้นหาอุปกรณ์ที่เปิด Zero-Link ในเครือข่ายนี้…';
+
+  @override
+  String get searchNone =>
+      'อุปกรณ์อื่นในเครือข่ายที่เปิด Zero-Link อยู่จะแสดงที่นี่';
+
+  @override
+  String get searchFailed =>
+      'ค้นหาในเครือข่ายนี้ไม่ได้ แต่ยังจับคู่ด้วยรหัสได้';
+
+  @override
+  String get notPaired => 'ยังไม่ได้จับคู่';
+
+  @override
+  String get pair => 'จับคู่';
+
+  @override
+  String get pairDevice => 'จับคู่อุปกรณ์';
+
+  @override
+  String get onlyOneSide => 'ทำจากเครื่องเดียวพอ แล้วทั้งสองเครื่องจะจับคู่กัน';
+
+  @override
+  String get showCode => 'แสดงรหัส';
+
+  @override
+  String get enterCode => 'กรอกรหัส';
+
+  @override
+  String get scanCode => 'สแกนรหัส';
+
+  @override
+  String get showCodeHow => 'ใช้อีกเครื่องสแกนรหัสนี้ หรือพิมพ์ตัวเลข 6 หลัก';
 
   @override
   String get pairingCode => 'คิวอาร์โค้ดสำหรับจับคู่';
+
+  @override
+  String digitsSpoken(String digits) {
+    return 'ตัวเลขสำหรับจับคู่: $digits';
+  }
+
+  @override
+  String get digitsLocked =>
+      'ปิดใช้ตัวเลขแล้วเพราะกรอกผิดหลายครั้ง คิวอาร์โค้ดยังใช้ได้ หากต้องการตัวเลขใหม่ ให้กด “สร้างรหัสใหม่”';
 
   @override
   String codeExpires(String time) {
@@ -63,16 +99,65 @@ class L10nTh extends L10n {
   String get codeFailed => 'สร้างรหัสจับคู่ไม่สำเร็จ';
 
   @override
+  String get codeNeedsNetwork =>
+      'รหัสจะแสดงเมื่อเครื่องนี้เชื่อมต่อเครือข่ายแล้ว';
+
+  @override
   String get newCode => 'สร้างรหัสใหม่';
 
   @override
-  String get copyLink => 'คัดลอกลิงก์';
+  String get keepOpen =>
+      'เปิดหน้าจอ Zero-Link บนเครื่องนี้ไว้ อุปกรณ์อื่นเชื่อมต่อเข้ามาได้เฉพาะตอนที่แอปเปิดอยู่';
 
   @override
-  String get linkCopied => 'คัดลอกลิงก์แล้ว';
+  String get enterCodeHow =>
+      'กด “แสดงรหัส” บนอีกเครื่อง แล้วเลือกเครื่องนั้นที่นี่';
 
   @override
-  String get pairingLink => 'ลิงก์จับคู่';
+  String get useAddress => 'ไม่พบเครื่องนั้น? กรอกที่อยู่แทน';
+
+  @override
+  String get useAddressHow =>
+      'กด “แสดงรหัส” บนอีกเครื่อง แล้วพิมพ์ที่อยู่และตัวเลขที่เครื่องนั้นแสดง';
+
+  @override
+  String get addressWithDigits =>
+      'ถ้าอีกเครื่องไม่พบเครื่องนี้ ให้พิมพ์ที่อยู่นี้ด้วย';
+
+  @override
+  String get enterCodeHowWide =>
+      'กด “แสดงรหัส” บนอีกเครื่อง แล้วเลือกเครื่องนั้นจาก “พบในเครือข่าย”';
+
+  @override
+  String typeDigitsFrom(String name) {
+    return 'พิมพ์ตัวเลข 6 หลักที่แสดงบน $name';
+  }
+
+  @override
+  String get openShowCode =>
+      'ถ้ายังไม่เห็นตัวเลข ให้กด “แสดงรหัส” บนเครื่องนั้น';
+
+  @override
+  String get chooseOther => 'เลือกเครื่องอื่น';
+
+  @override
+  String get ipAddress => 'ที่อยู่ (IP:พอร์ต)';
+
+  @override
+  String get ipAddressHint => 'แสดงอยู่กับตัวเลขบนอีกเครื่อง';
+
+  @override
+  String get ipAddressInvalid => 'พิมพ์ที่อยู่แบบ 192.168.1.20:53124';
+
+  @override
+  String get portMissing =>
+      'ยังไม่มีพอร์ต พิมพ์เครื่องหมาย : และตัวเลขที่ตามหลังด้วย แต่ละเครื่องใช้เลขไม่เหมือนกัน';
+
+  @override
+  String get sixDigits => 'ตัวเลข 6 หลัก';
+
+  @override
+  String get digitsMissing => 'พิมพ์ตัวเลขให้ครบ 6 หลัก';
 
   @override
   String get connected => 'เชื่อมต่อแล้ว';
@@ -81,13 +166,14 @@ class L10nTh extends L10n {
   String get connecting => 'กำลังเชื่อมต่อ…';
 
   @override
-  String get notConnected => 'ไม่ได้เชื่อมต่อ';
-
-  @override
   String get nearby => 'อยู่ในเครือข่าย ยังไม่ได้เชื่อมต่อ';
 
   @override
   String get notFound => 'ไม่พบในเครือข่ายนี้';
+
+  @override
+  String get connectsToUs =>
+      'ไม่ได้เชื่อมต่อ เครื่องนั้นจะเป็นฝ่ายเชื่อมต่อเข้ามา';
 
   @override
   String get measuring => 'กำลังวัด…';
@@ -122,20 +208,64 @@ class L10nTh extends L10n {
   String get forgetFailed => 'เลิกจับคู่ไม่สำเร็จ';
 
   @override
+  String get wrongDigits =>
+      'ตัวเลขไม่ถูกต้อง ดูที่หน้าจออีกเครื่องแล้วพิมพ์ใหม่';
+
+  @override
+  String get lockedThere =>
+      'กรอกผิดหลายครั้งเกินไป กด “สร้างรหัสใหม่” บนอีกเครื่อง แล้วพิมพ์ตัวเลขชุดใหม่';
+
+  @override
   String get codeRefused =>
-      'รหัสนี้ถูกใช้ไปแล้วหรือหมดอายุ สร้างรหัสใหม่บนคอมพิวเตอร์ แล้วลองอีกครั้ง';
+      'รหัสนี้ถูกใช้ไปแล้วหรือหมดอายุ สร้างรหัสใหม่บนอีกเครื่อง แล้วลองอีกครั้ง';
 
   @override
   String get unpairedThere =>
-      'คอมพิวเตอร์ไม่รู้จักโทรศัพท์เครื่องนี้แล้ว จับคู่ใหม่ด้วยรหัสใหม่';
+      'อีกเครื่องไม่รู้จักเครื่องนี้แล้ว ให้จับคู่ใหม่ด้วยรหัสใหม่';
 
   @override
   String get versionMismatch =>
       'เวอร์ชันของสองเครื่องใช้ร่วมกันไม่ได้ อัปเดต Zero-Link ทั้งสองเครื่อง';
 
   @override
-  String get noAnswer =>
-      'คอมพิวเตอร์ไม่ตอบกลับ ตรวจสอบว่าเปิด Zero-Link บนคอมพิวเตอร์อยู่ และทั้งสองเครื่องอยู่ในเครือข่ายเดียวกัน';
+  String get wrongDevice =>
+      'อุปกรณ์ที่ตอบกลับไม่ใช่เครื่องที่จับคู่ไว้ ให้จับคู่ใหม่ด้วยรหัสใหม่';
+
+  @override
+  String get unreachable =>
+      'ไปไม่ถึงอีกเครื่องจากเครือข่ายนี้ ลองตรวจสอบดังนี้';
+
+  @override
+  String get ownDevice =>
+      'นั่นคือเครื่องนี้เอง ใช้รหัสหรือที่อยู่ของอีกเครื่อง';
+
+  @override
+  String get noAddress =>
+      'ยังไม่รู้ที่อยู่ของอีกเครื่อง เปิด Zero-Link บนเครื่องนั้นเพื่อให้ค้นหาเจอ หรือจับคู่ใหม่';
+
+  @override
+  String get notOpen =>
+      'อีกเครื่องไม่ได้เปิด Zero-Link อยู่ เปิดบนเครื่องนั้นแล้วลองอีกครั้ง';
+
+  @override
+  String get cannotConnect => 'เชื่อมต่อกับอีกเครื่องไม่สำเร็จ';
+
+  @override
+  String get closedThere => 'อีกเครื่องปิดการเชื่อมต่อ';
+
+  @override
+  String get refusedThere => 'อีกเครื่องรับการเชื่อมต่อไม่ได้ ลองอีกครั้ง';
+
+  @override
+  String get unpairedHere =>
+      'อุปกรณ์นี้ไม่ได้จับคู่ไว้แล้ว ให้จับคู่ใหม่ด้วยรหัสใหม่';
+
+  @override
+  String get cannotHost => 'เครื่องนี้เปิดรับการเชื่อมต่อไม่สำเร็จ';
+
+  @override
+  String get dataError =>
+      'อ่านหรือบันทึกข้อมูลของ Zero-Link บนเครื่องนี้ไม่สำเร็จ';
 
   @override
   String linkFailed(String reason) {
@@ -143,66 +273,41 @@ class L10nTh extends L10n {
   }
 
   @override
-  String get computers => 'คอมพิวเตอร์';
+  String get noAnswer => 'อีกเครื่องไม่ตอบกลับ ลองตรวจสอบดังนี้';
 
   @override
-  String get addComputer => 'เพิ่มคอมพิวเตอร์';
+  String get noAnswerOpen =>
+      'เปิด Zero-Link บนเครื่องนั้นอยู่ ถ้าเป็นโทรศัพท์หรือแท็บเล็ตต้องเปิดค้างไว้บนหน้าจอ';
 
   @override
-  String get emptyTitle => 'เชื่อมคอมพิวเตอร์เครื่องแรก';
+  String get noAnswerFirewall =>
+      'ถ้าเป็น Windows ไฟร์วอลล์ต้องอนุญาต Zero-Link แล้ว ถ้ายัง ในแอปบนเครื่องนั้นจะมีปุ่ม “อนุญาต”';
 
   @override
-  String get emptyStep1 => 'เปิด Zero-Link บนคอมพิวเตอร์';
+  String get noAnswerWifi =>
+      'ทั้งสองเครื่องอยู่ในเครือข่ายเดียวกัน และไม่ใช่ Wi-Fi สำหรับแขก';
 
   @override
-  String get emptyStep2 => 'ให้ทั้งสองเครื่องอยู่ในเครือข่ายเดียวกัน';
+  String get localNetworkSetting =>
+      'เปิดสวิตช์ Zero-Link ไว้ใน การตั้งค่า > ความเป็นส่วนตัวและความปลอดภัย > เครือข่ายท้องถิ่น';
 
   @override
-  String get emptyStep3 =>
-      'แตะ “เพิ่มคอมพิวเตอร์” แล้วสแกนรหัสบนหน้าจอคอมพิวเตอร์';
+  String get notStarted => 'Zero-Link ทำงานไม่สมบูรณ์ ปิดแล้วเปิดใหม่อีกครั้ง';
 
   @override
-  String get foundNearby => 'พบในเครือข่าย';
+  String get noAnswerVpn => 'ปิด VPN ทั้งสองเครื่อง';
 
   @override
-  String get searching => 'กำลังค้นหาคอมพิวเตอร์ในเครือข่ายนี้…';
-
-  @override
-  String get searchNone =>
-      'คอมพิวเตอร์เครื่องอื่นในเครือข่ายที่เปิด Zero-Link อยู่จะแสดงที่นี่';
-
-  @override
-  String get searchFailed =>
-      'ค้นหาในเครือข่ายนี้ไม่ได้ แต่ยังเพิ่มคอมพิวเตอร์ด้วยรหัสได้';
-
-  @override
-  String get nearbyUnpaired =>
-      'ยังไม่ได้จับคู่ สแกนรหัสบนหน้าจอเครื่องนั้นเพื่อจับคู่';
-
-  @override
-  String get scanHow => 'เล็งกล้องไปที่รหัสบนหน้าจอคอมพิวเตอร์';
+  String get scanHow => 'เล็งกล้องไปที่รหัสบนหน้าจออีกเครื่อง';
 
   @override
   String get notOurCode => 'รหัสนี้ไม่ใช่ของ Zero-Link';
 
   @override
-  String get pasteInstead => 'วางลิงก์แทน';
+  String get enterInstead => 'พิมพ์ตัวเลข 6 หลักแทน';
 
   @override
   String get scanInstead => 'สแกนด้วยกล้อง';
-
-  @override
-  String get pasteHow =>
-      'กด “คัดลอกลิงก์” บนคอมพิวเตอร์ ส่งมาที่โทรศัพท์เครื่องนี้ แล้ววางที่นี่';
-
-  @override
-  String get paste => 'วาง';
-
-  @override
-  String get pair => 'จับคู่';
-
-  @override
-  String get linkInvalid => 'วางลิงก์ให้ครบ ลิงก์ต้องขึ้นต้นด้วย zerolink://';
 
   @override
   String get pairing => 'กำลังจับคู่…';
@@ -215,13 +320,35 @@ class L10nTh extends L10n {
 
   @override
   String get cameraDeniedBody =>
-      'อนุญาตให้ Zero-Link ใช้กล้องในการตั้งค่าของโทรศัพท์ หรือวางลิงก์จากคอมพิวเตอร์แทน';
+      'อนุญาตให้ Zero-Link ใช้กล้องในการตั้งค่าของเครื่องนี้ หรือพิมพ์ตัวเลข 6 หลักแทน';
 
   @override
   String get cameraUnavailable => 'ใช้กล้องไม่ได้';
 
   @override
-  String get cameraUnavailableBody => 'วางลิงก์จากคอมพิวเตอร์แทนได้';
+  String get cameraUnavailableBody => 'พิมพ์ตัวเลข 6 หลักแทนได้';
+
+  @override
+  String get firewallBlocked =>
+      'ไฟร์วอลล์ของ Windows อาจบล็อกไม่ให้อุปกรณ์อื่นเชื่อมต่อมาที่พีซีเครื่องนี้';
+
+  @override
+  String get firewallWhat =>
+      'ปุ่ม “อนุญาต” จะเปิดไฟร์วอลล์ให้แอปนี้เท่านั้น และเฉพาะในเครือข่ายภายใน';
+
+  @override
+  String get firewallAllow => 'อนุญาต';
+
+  @override
+  String get firewallAsking => 'กำลังรอ Windows…';
+
+  @override
+  String get firewallAllowed =>
+      'ไฟร์วอลล์ของ Windows อนุญาต Zero-Link แล้ว อุปกรณ์อื่นเชื่อมต่อมาที่พีซีเครื่องนี้ได้';
+
+  @override
+  String get firewallRefused =>
+      'ยังไม่มีการเปลี่ยนแปลง ไฟร์วอลล์จึงอาจยังบล็อกพีซีเครื่องนี้อยู่ ต้องให้ผู้ดูแลระบบอนุมัติใน Windows';
 
   @override
   String versionBeta(String version) {

@@ -4,6 +4,8 @@ use core_proto::{Body, Envelope};
 use prost::Message;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
+/// Pings and replies must not wait behind video.
+pub const CONTROL_PRIORITY: i32 = i32::MAX;
 const MAX_FRAME: usize = 64 * 1024;
 
 /// Not cancel safe: dropping this half way loses the frame boundary.

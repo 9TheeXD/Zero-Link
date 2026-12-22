@@ -1,26 +1,24 @@
 //! The life of one connection: dial or accept, `Hello` and its answer, then pings until it ends.
-use crate::node::{Event, Node, Peer, bind, endpoint};
-use crate::{clean_name, frame, tls};
-use anyhow::{Result, anyhow, bail};
+use crate::messages::{self, detailed};
+use crate::node::{Event, Node, Peer, Route};
+use crate::pairing::{self, Attempt, CLIENT_PROOF, HOST_PROOF};
+use crate::{frame, frame::CONTROL_PRIORITY, tls, tls::Expected};
+use anyhow::{Context, Error, Result, anyhow, bail, ensure};
 use core_proto::{Body, Hello, PROTOCOL_VERSION, RejectReason, Welcome};
-use quinn::{Connection, ConnectionError, Endpoint, Incoming, RecvStream, SendStream};
-use std::collections::BTreeSet;
+use quinn::{Connection, Endpoint, Incoming, RecvStream, SendStream};
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use tokio::io::AsyncReadExt;
 use tokio::sync::Semaphore;
-use tokio::task::JoinSet;
 use tokio::time::{MissedTickBehavior, interval, timeout};
 
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
 // shortcut: one cap for the whole LAN, so a flooder can block logins; cap per address before
 // opening this to the internet.
-const MAX_UNAUTHENTICATED: usize = 32;
-const MAX_CANDIDATES: usize = 16;
+pub(crate) const MAX_UNAUTHENTICATED: usize = 32;
 const MAX_STORED_ADDRESSES: usize = 8;
 const PING_INTERVAL: Duration = Duration::from_secs(1);
-const NO_ANSWER: &str =
-    "No answer. Check that both devices are on the same network and Zero-Link is open on the PC";
 
 struct Session {
     peer: String,
@@ -29,9 +27,16 @@ struct Session {
     recv: RecvStream,
 }
 
+/// How to know the host we dial, and what makes it let us in.
+pub(crate) enum How {
+    Paired(String),
+    /// Fingerprint and one-time token, from the QR code.
+    Token(String, String),
+    Digits(String),
+}
+
 impl Node {
-    pub(crate) async fn accept_peers(self, endpoint: Endpoint) {
-        let slots = Arc::new(Semaphore::new(MAX_UNAUTHENTICATED));
+    pub(crate) async fn accept_peers(self, endpoint: Endpoint, slots: Arc<Semaphore>) {
         while let Some(incoming) = endpoint.accept().await {
             let Ok(slot) = slots.clone().try_acquire_owned() else {
                 incoming.refuse();
@@ -39,150 +44,205 @@ impl Node {
             };
             let node = self.clone();
             tokio::spawn(async move {
-                let session = timeout(HANDSHAKE_TIMEOUT, node.authorize(incoming)).await;
+                let guest = timeout(HANDSHAKE_TIMEOUT, node.authorize(incoming)).await;
                 drop(slot);
-                if let Ok(Ok(session)) = session {
-                    let name = node.name().into();
-                    node.run(session, Some(Body::Welcome(Welcome { name })))
-                        .await;
+                if let Ok(Ok((session, welcome))) = guest {
+                    node.run(session, Some(Body::Welcome(welcome))).await;
                 }
             });
         }
     }
 
-    /// Nothing but the `Hello` is read from a peer that has not passed this.
-    async fn authorize(&self, incoming: Incoming) -> Result<Session> {
+    async fn authorize(&self, incoming: Incoming) -> Result<(Session, Welcome)> {
         let connection = incoming.await?;
         let peer = tls::peer_fingerprint(&connection)?;
-        let (mut send, mut recv) = connection.accept_bi().await?;
-        let Body::Hello(hello) = frame::read(&mut recv).await? else {
-            bail!("expected Hello");
-        };
-        if let Err(reason) = self.admit_guest(&connection, &peer, hello) {
-            frame::write(&mut send, Body::Reject(reason.into())).await?;
-            // Closing now could overtake the answer. The client closes once it has read it.
-            let _ = timeout(Duration::from_secs(1), connection.closed()).await;
-            connection.close(0u32.into(), b"rejected");
-            bail!("rejected: {reason:?}");
-        }
-        Ok(Session {
+        let (send, recv) = connection.accept_bi().await?;
+        let _ = send.set_priority(CONTROL_PRIORITY);
+        let mut session = Session {
             peer,
             connection,
             send,
             recv,
-        })
+        };
+        match self.interview(&mut session).await? {
+            Ok(welcome) => Ok((session, welcome)),
+            Err(reason) => {
+                frame::write(&mut session.send, Body::Reject(reason.into())).await?;
+                // Closing now could overtake the answer. The client closes once it has read it.
+                let _ = timeout(Duration::from_secs(1), session.connection.closed()).await;
+                session.connection.close(0u32.into(), b"rejected");
+                bail!("rejected: {reason:?}")
+            }
+        }
+    }
+
+    /// The outer error is a peer that breaks the protocol, which gets no answer.
+    async fn interview(&self, session: &mut Session) -> Result<Result<Welcome, RejectReason>> {
+        let Body::Hello(hello) = frame::read(&mut session.recv).await? else {
+            bail!("expected Hello");
+        };
+        if hello.version != PROTOCOL_VERSION {
+            return Ok(Err(RejectReason::VersionMismatch));
+        }
+        let mut proof = None;
+        if let Some(message) = &hello.digits_message {
+            let us = &self.identity().fingerprint;
+            let started = self.state().start_digits(&session.peer, us, message);
+            let (attempt, answer) = match started {
+                Ok(started) => started,
+                Err(reason) => return Ok(Err(reason)),
+            };
+            frame::write(&mut session.send, Body::Challenge(answer)).await?;
+            let Body::Confirm(client_proof) = frame::read(&mut session.recv).await? else {
+                bail!("expected Confirm");
+            };
+            proof = Some((attempt, client_proof));
+        }
+        Ok(self.admit_guest(session, hello, proof))
     }
 
     fn admit_guest(
         &self,
-        connection: &Connection,
-        fingerprint: &str,
+        session: &Session,
         hello: Hello,
-    ) -> Result<(), RejectReason> {
-        if hello.version != PROTOCOL_VERSION {
-            return Err(RejectReason::VersionMismatch);
-        }
+        digits: Option<(Attempt, Vec<u8>)>,
+    ) -> Result<Welcome, RejectReason> {
         let mut state = self.state();
-        let token = hello.pairing_token;
-        let invited = token.is_some_and(|t| state.redeem(&t, Instant::now()));
-        let known = state.store.peers().get(fingerprint).cloned();
-        if !invited && known.is_none() {
-            return Err(RejectReason::NotPaired);
+        let known = state.store.peers().get(&session.peer).cloned();
+        let mut proof = None;
+        if let Some((attempt, client_proof)) = digits {
+            proof = Some(state.check_digits(&attempt, &client_proof)?);
+        } else {
+            let token = hello.pairing_token;
+            let invited = token.is_some_and(|t| state.redeem_token(&t));
+            if !invited && known.is_none() {
+                return Err(RejectReason::NotPaired);
+            }
         }
-        let peer = Peer {
-            fingerprint: fingerprint.into(),
-            name: clean_name(&hello.name),
+        let route = Route {
+            connection: session.connection.clone(),
+            instance: hello.instance,
+            rank: (hello.generation, session.peer.clone()),
         };
         let addresses = known.map(|k| k.addresses).unwrap_or_default();
-        let admitted = state.admit(connection, &peer, addresses);
-        admitted.map_err(|_| RejectReason::Internal)
-    }
-
-    /// Connects to whichever address answers first and proves to be `fingerprint`.
-    pub(crate) async fn dial(
-        &self,
-        fingerprint: &str,
-        addresses: Vec<SocketAddr>,
-        token: Option<String>,
-    ) -> Result<Peer> {
-        let mut failure = None;
-        let attempt = self.dial_any(fingerprint, addresses, token, &mut failure);
-        match timeout(HANDSHAKE_TIMEOUT, attempt).await {
-            Ok(result) => result,
-            Err(_) => Err(failure.unwrap_or(anyhow!(NO_ANSWER))),
+        match state.admit(&session.peer, route, &hello.name, addresses) {
+            Ok(true) => Ok(Welcome {
+                name: self.name().into(),
+                instance: self.instance(),
+                proof,
+            }),
+            Ok(false) => Err(RejectReason::Superseded),
+            Err(_) => Err(RejectReason::Internal),
         }
     }
 
-    async fn dial_any(
-        &self,
-        fingerprint: &str,
-        addresses: Vec<SocketAddr>,
-        token: Option<String>,
-        failure: &mut Option<anyhow::Error>,
-    ) -> Result<Peer> {
-        let config = tls::client_config(self.identity(), fingerprint)?;
-        // A fresh socket each time, because phones invalidate old ones when the network changes.
-        let endpoint = endpoint(bind(0)?, None)?;
-        let mut seen = BTreeSet::new();
-        let fresh = addresses.iter().filter(|a| seen.insert(**a));
-        let mut attempts = JoinSet::new();
-        for address in fresh.take(MAX_CANDIDATES).copied() {
-            let connecting = endpoint.connect_with(config.clone(), address, "zerolink");
-            attempts.spawn(async move { anyhow::Ok((connecting?.await?, address)) });
-        }
-        let (connection, address) = loop {
-            match attempts.join_next().await {
-                Some(Ok(Ok(winner))) => break winner,
-                Some(Ok(Err(e))) => {
-                    let e = readable(e);
-                    if failure.is_none() || e.to_string() == tls::WRONG_PEER {
-                        *failure = Some(e);
-                    }
-                }
-                Some(Err(e)) => return Err(e.into()),
-                None => return Err(failure.take().unwrap_or(anyhow!(NO_ANSWER))),
-            }
+    pub(crate) async fn dial(&self, how: How, addresses: Vec<SocketAddr>) -> Result<Peer> {
+        let expected = match &how {
+            How::Paired(host) | How::Token(host, _) => Expected::Device(host.clone()),
+            How::Digits(_) => Expected::AnyoneBut(self.identity().fingerprint.clone()),
         };
-        drop(attempts);
+        let (connection, address) = self.reach(expected, &addresses).await?;
+        let greeting = self.greet(how, addresses, connection, address);
+        let greeted = timeout(HANDSHAKE_TIMEOUT, greeting).await;
+        greeted.unwrap_or_else(|_| Err(detailed(messages::CLOSED, "It stopped answering.")))
+    }
 
-        let pairing = token.is_some();
-        let (mut send, mut recv) = connection.open_bi().await.map_err(|e| readable(e.into()))?;
-        let hello = Hello {
+    async fn greet(
+        &self,
+        how: How,
+        addresses: Vec<SocketAddr>,
+        connection: Connection,
+        address: SocketAddr,
+    ) -> Result<Peer> {
+        let lost = |e: Error| detailed(messages::CLOSED, e);
+        let us = &self.identity().fingerprint;
+        let host = tls::peer_fingerprint(&connection).map_err(lost)?;
+        let stream = connection.open_bi().await;
+        let (mut send, mut recv) = stream.map_err(|e| lost(e.into()))?;
+        let _ = send.set_priority(CONTROL_PRIORITY);
+        let mut hello = Hello {
             version: PROTOCOL_VERSION,
             name: self.name().into(),
-            pairing_token: token,
+            instance: self.instance(),
+            generation: self.state().next_generation(&host),
+            ..Hello::default()
         };
-        frame::write(&mut send, Body::Hello(hello)).await?;
-        let name = match frame::read(&mut recv).await {
-            Ok(Body::Welcome(welcome)) => clean_name(&welcome.name),
-            Ok(Body::Reject(reason)) => bail!(explain(reason, pairing)),
-            Ok(_) => bail!("The other device sent an unexpected answer"),
-            Err(e) => return Err(e.context("The other device closed the connection")),
+        let mut pake = None;
+        match &how {
+            How::Paired(_) => {}
+            How::Token(_, token) => hello.pairing_token = Some(token.clone()),
+            How::Digits(digits) => {
+                let (state, message) = pairing::start_client(digits, us, &host);
+                pake = Some(state);
+                hello.digits_message = Some(message);
+            }
+        }
+        let generation = hello.generation;
+        let hello = frame::write(&mut send, Body::Hello(hello)).await;
+        hello.map_err(lost)?;
+        let mut answer = frame::read(&mut recv).await.map_err(lost)?;
+        let mut key = None;
+        if let (Some(pake), Body::Challenge(message)) = (pake, &answer) {
+            let secret = pake.finish(message).map_err(|e| lost(anyhow!("{e}")))?;
+            let proof = Body::Confirm(pairing::prove(&secret, CLIENT_PROOF));
+            frame::write(&mut send, proof).await.map_err(lost)?;
+            key = Some(secret);
+            answer = frame::read(&mut recv).await.map_err(lost)?;
+        }
+        let welcome = match answer {
+            Body::Welcome(welcome) => welcome,
+            Body::Reject(reason) => {
+                let reason = RejectReason::try_from(reason).unwrap_or(RejectReason::Internal);
+                let current = self.state().peer(&host).filter(|p| p.connected);
+                return match current {
+                    Some(peer) if reason == RejectReason::Superseded => Ok(peer),
+                    _ => Err(explain(reason, &how)),
+                };
+            }
+            _ => bail!(detailed(messages::CLOSED, "It sent an unexpected answer.")),
         };
-        let peer = Peer {
-            fingerprint: fingerprint.into(),
-            name,
+        if let How::Digits(_) = how {
+            // Until here the host could be anyone.
+            let proof = welcome.proof.unwrap_or_default();
+            let proven = key.is_some_and(|key| pairing::proves(&key, HOST_PROOF, &proof));
+            ensure!(proven, messages::WRONG_DIGITS);
+        }
+        let route = Route {
+            connection: connection.clone(),
+            instance: welcome.instance,
+            rank: (generation, us.clone()),
         };
-        {
+        let peer = {
             let mut state = self.state();
-            let known = state.store.peers().get(fingerprint).cloned();
+            let known = state.store.peers().get(&host).cloned();
             // `forget` may have run while we were waiting for the answer.
-            if !pairing && known.is_none() {
-                bail!("This device is not paired");
+            if matches!(how, How::Paired(_)) && known.is_none() {
+                bail!(messages::NOT_PAIRED);
             }
             // Only addresses from the QR code or that proved themselves are worth keeping.
-            let mut keep = vec![address];
-            let old = if pairing {
-                addresses
-            } else {
-                known.map(|k| k.addresses).unwrap_or_default()
+            let old = match how {
+                How::Token(..) => addresses,
+                _ => known.map(|k| k.addresses).unwrap_or_default(),
             };
-            keep.extend(old.into_iter().filter(|a| *a != address));
+            let mut keep = vec![address];
+            for mut other in old {
+                // A host has one port for all its addresses, and it may have moved.
+                other.set_port(address.port());
+                if !keep.contains(&other) {
+                    keep.push(other);
+                }
+            }
             keep.truncate(MAX_STORED_ADDRESSES);
-            state.admit(&connection, &peer, keep)?;
-        }
+            let admitted = state.admit(&host, route, &welcome.name, keep);
+            let admitted = admitted.map_err(lost)?;
+            if !admitted {
+                state.retire(&host, connection.clone());
+            }
+            state.peer(&host).context(messages::CLOSED)?
+        };
+        // Even a link on its way out has to run: dropping its streams would end it too early.
         let session = Session {
-            peer: peer.fingerprint.clone(),
+            peer: host,
             connection,
             send,
             recv,
@@ -235,9 +295,15 @@ impl Node {
                 }
             }
         };
+        let streams = async {
+            while let Ok(stream) = connection.accept_uni().await {
+                tokio::spawn(self.clone().hand_over(peer.clone(), stream));
+            }
+        };
         tokio::select! {
             _ = pings => {}
             _ = replies => {}
+            () = streams => {}
         }
         connection.close(0u32.into(), b"session ended");
         let mut state = self.state();
@@ -247,25 +313,25 @@ impl Node {
     }
 }
 
-fn explain(reason: i32, pairing: bool) -> &'static str {
-    match RejectReason::try_from(reason) {
-        Ok(RejectReason::VersionMismatch) => {
-            "The two devices run incompatible versions of Zero-Link. Update both"
+impl Node {
+    async fn hand_over(self, peer: String, mut stream: RecvStream) {
+        if let Ok(kind) = stream.read_u8().await {
+            let handler = self.state().on_stream.clone();
+            if let Some(handler) = handler {
+                handler(peer, kind, stream);
+            }
         }
-        Ok(RejectReason::NotPaired) if pairing => {
-            "This code was already used or has expired. Show a new one on the PC"
-        }
-        Ok(RejectReason::NotPaired) => "The PC no longer knows this device. Pair again",
-        _ => "The PC could not accept the connection",
     }
 }
 
-fn readable(error: anyhow::Error) -> anyhow::Error {
-    match error.downcast_ref() {
-        Some(ConnectionError::TransportError(e)) if e.reason.contains(tls::WRONG_PEER) => {
-            anyhow!(tls::WRONG_PEER)
-        }
-        Some(ConnectionError::TimedOut) => anyhow!(NO_ANSWER),
-        _ => anyhow!("Could not connect: {error:#}"),
-    }
+fn explain(reason: RejectReason, how: &How) -> Error {
+    let sentence = match (reason, how) {
+        (RejectReason::VersionMismatch, _) => messages::VERSION_MISMATCH,
+        (RejectReason::NotPaired, How::Paired(_)) => messages::FORGOTTEN,
+        (RejectReason::NotPaired, _) => messages::CODE_EXPIRED,
+        (RejectReason::WrongDigits, _) => messages::WRONG_DIGITS,
+        (RejectReason::DigitsLocked, _) => messages::DIGITS_LOCKED,
+        (RejectReason::Internal | RejectReason::Superseded, _) => messages::REFUSED,
+    };
+    anyhow!(sentence)
 }

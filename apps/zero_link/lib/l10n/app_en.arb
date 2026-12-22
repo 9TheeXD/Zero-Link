@@ -5,85 +5,170 @@
   "tryAgain": "Try again",
   "close": "Close",
   "cancel": "Cancel",
-
-  "thisComputer": "This computer",
-  "listening": "Listening on",
+  "thisDevice": "This device",
+  "addressLabel": "Address",
   "noNetwork": "Not connected to a network",
-  "codeNeedsNetwork": "The code appears once this computer is on a network.",
   "pairedDevices": "Paired devices",
-  "noPairedDevices": "No paired devices yet. A phone appears here after it scans the code.",
-  "pairPhone": "Pair a phone",
-  "pairPhoneHow": "Open Zero-Link on the phone, tap Add computer, then scan this code.",
+  "emptyHow": "No paired devices yet. To pair two devices, show the code on one and scan or type it on the other. Either one can show it.",
+  "foundNearby": "Found nearby",
+  "searching": "Looking for devices with Zero-Link open on this network…",
+  "searchNone": "Other devices with Zero-Link open on this network show up here.",
+  "searchFailed": "Couldn't search this network. You can still pair with a code.",
+  "notPaired": "Not paired",
+  "pair": "Pair",
+  "pairDevice": "Pair a device",
+  "onlyOneSide": "Do this on one device only. Both will be paired.",
+  "showCode": "Show code",
+  "enterCode": "Enter code",
+  "scanCode": "Scan code",
+  "showCodeHow": "On the other device, scan this code or type the six digits.",
   "pairingCode": "Pairing QR code",
+  "digitsSpoken": "Pairing digits: {digits}",
+  "@digitsSpoken": {
+    "placeholders": {
+      "digits": {
+        "type": "String"
+      }
+    }
+  },
+  "digitsLocked": "The digits are off after too many wrong tries. The QR code still works. For new digits, choose New code.",
   "codeExpires": "Expires in {time}",
-  "@codeExpires": { "placeholders": { "time": { "type": "String" } } },
+  "@codeExpires": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "codeFailed": "Couldn't make a pairing code",
+  "codeNeedsNetwork": "The code appears once this device is on a network.",
   "newCode": "New code",
-  "copyLink": "Copy link",
-  "linkCopied": "Link copied",
-  "pairingLink": "Pairing link",
-
+  "keepOpen": "Keep Zero-Link on screen here. Other devices can reach this one only while it is open.",
+  "enterCodeHow": "Choose Show code on the other device, then pick it here.",
+  "useAddress": "Not listed? Enter its address",
+  "useAddressHow": "Choose Show code on the other device, then type the address and digits it shows.",
+  "addressWithDigits": "If this device isn't listed on the other one, type this address there too:",
+  "enterCodeHowWide": "Choose Show code on the other device, then pick it under Found nearby.",
+  "typeDigitsFrom": "Type the six digits shown on {name}",
+  "@typeDigitsFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "openShowCode": "If you see no digits there, choose Show code on that device.",
+  "chooseOther": "Choose another device",
+  "ipAddress": "Address (IP:port)",
+  "ipAddressHint": "Shown with the digits on the other device",
+  "ipAddressInvalid": "Type an address like 192.168.1.20:53124",
+  "portMissing": "The port is missing. Add the colon and the number after it. Every device has its own.",
+  "sixDigits": "Six digits",
+  "digitsMissing": "Type all six digits",
   "connected": "Connected",
   "connecting": "Connecting…",
-  "notConnected": "Not connected",
   "nearby": "Nearby, not connected",
   "notFound": "Not found on this network",
+  "connectsToUs": "Not connected. That device connects to this one.",
   "measuring": "Measuring…",
   "roundTrip": "round trip",
   "roundTripSpoken": "Round trip {time} milliseconds",
-  "@roundTripSpoken": { "placeholders": { "time": { "type": "String" } } },
+  "@roundTripSpoken": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "connect": "Connect",
   "disconnect": "Disconnect",
   "forget": "Forget",
   "forgetTitle": "Forget {name}?",
-  "@forgetTitle": { "placeholders": { "name": { "type": "String" } } },
+  "@forgetTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "forgetBody": "It will be disconnected. To connect again, pair with a new code.",
   "forgetFailed": "Couldn't forget this device",
-  "codeRefused": "This code was already used or has expired. Make a new code on the computer, then try again.",
-  "unpairedThere": "The computer no longer knows this phone. Pair again with a new code.",
+  "wrongDigits": "Those digits are wrong. Check the other screen and type them again.",
+  "lockedThere": "Too many wrong tries. Choose New code on the other device, then type the new digits.",
+  "codeRefused": "This code was already used or has expired. Make a new code on the other device, then try again.",
+  "unpairedThere": "The other device no longer knows this one. Pair them again with a new code.",
   "versionMismatch": "The two devices run versions that can't work together. Update Zero-Link on both.",
-  "noAnswer": "No answer from the computer. Check that Zero-Link is open there and both are on the same network.",
+  "wrongDevice": "A different device answered at that address. Pair again with a new code.",
+  "unreachable": "The other device can't be reached from this network. Check these:",
+  "ownDevice": "That is this device. Use the code or address of the other one.",
+  "noAddress": "This device doesn't know the other one's address. Open Zero-Link there so it can be found, or pair again.",
+  "notOpen": "Zero-Link is not open on the other device. Open it there, then try again.",
+  "cannotConnect": "Couldn't connect to the other device.",
+  "closedThere": "The other device closed the connection.",
+  "refusedThere": "The other device couldn't accept the connection. Try again.",
+  "unpairedHere": "This device is no longer paired. Pair it again with a new code.",
+  "cannotHost": "This device couldn't start listening for connections.",
+  "dataError": "Couldn't read or save Zero-Link's data on this device.",
   "linkFailed": "Something went wrong: {reason}",
-  "@linkFailed": { "placeholders": { "reason": { "type": "String" } } },
-
-  "computers": "Computers",
-  "addComputer": "Add computer",
-  "emptyTitle": "Link your first computer",
-  "emptyStep1": "Open Zero-Link on the computer.",
-  "emptyStep2": "Keep both on the same network.",
-  "emptyStep3": "Tap Add computer and scan the code on its screen.",
-  "foundNearby": "Found nearby",
-  "searching": "Looking for computers on this network…",
-  "searchNone": "Other computers running Zero-Link on this network show up here.",
-  "searchFailed": "Couldn't search this network. You can still add a computer with its code.",
-  "nearbyUnpaired": "Not paired. Scan the code on its screen to pair.",
-
-  "scanHow": "Point the camera at the code on the computer's screen.",
+  "@linkFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "noAnswer": "No answer from the other device. Check these:",
+  "noAnswerOpen": "Zero-Link is open there, and on screen if it is a phone or tablet.",
+  "noAnswerFirewall": "If it runs Windows, its firewall allows Zero-Link. If not, the app there shows an Allow button.",
+  "noAnswerWifi": "Both are on the same network, not a guest Wi-Fi.",
+  "localNetworkSetting": "In Settings, Privacy & Security, Local Network, Zero-Link is turned on.",
+  "notStarted": "Zero-Link is not running properly. Close it and open it again.",
+  "noAnswerVpn": "VPN is off on both.",
+  "scanHow": "Point the camera at the code on the other device's screen.",
   "notOurCode": "That isn't a Zero-Link code.",
-  "pasteInstead": "Paste a link instead",
+  "enterInstead": "Enter the six digits instead",
   "scanInstead": "Scan with the camera",
-  "pasteHow": "On the computer, choose Copy link, send it to this phone, then paste it here.",
-  "paste": "Paste",
-  "pair": "Pair",
-  "linkInvalid": "Paste the whole link. It starts with zerolink://",
   "pairing": "Pairing…",
   "pairFailed": "Couldn't pair",
   "cameraDenied": "Camera access is off",
-  "cameraDeniedBody": "Allow the camera for Zero-Link in the phone's settings, or paste the link from the computer.",
+  "cameraDeniedBody": "Allow the camera for Zero-Link in this device's settings, or enter the six digits.",
   "cameraUnavailable": "No camera available",
-  "cameraUnavailableBody": "Paste the link from the computer instead.",
-
+  "cameraUnavailableBody": "Enter the six digits instead.",
+  "firewallBlocked": "Windows Firewall may block other devices from reaching this PC.",
+  "firewallWhat": "Allow opens the firewall for this app only, on your local network only.",
+  "firewallAllow": "Allow",
+  "firewallAsking": "Waiting for Windows…",
+  "firewallAllowed": "Windows Firewall now allows Zero-Link. Other devices can reach this PC.",
+  "firewallRefused": "Nothing was changed, so the firewall may still block this PC. Windows needs an administrator to approve it.",
   "versionBeta": "Version {version} Beta",
-  "@versionBeta": { "placeholders": { "version": { "type": "String" } } },
+  "@versionBeta": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "version": "Version {version}",
-  "@version": { "placeholders": { "version": { "type": "String" } } },
+  "@version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "versionDev": "Development build",
   "checkUpdate": "Check for updates",
   "checkingUpdate": "Checking…",
   "upToDate": "You have the latest version",
   "updateFailed": "Couldn't check for updates",
   "updateAvailable": "Zero-Link {version} is available",
-  "@updateAvailable": { "placeholders": { "version": { "type": "String" } } },
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "viewRelease": "View release",
   "openFailed": "Couldn't open the browser",
   "licences": "Licences"

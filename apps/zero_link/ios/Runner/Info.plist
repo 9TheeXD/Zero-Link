@@ -36,9 +36,9 @@
 		<string>_zerolink._udp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Zero-Link uses the camera to scan the pairing code on your computer. ใช้กล้องเพื่อสแกนรหัสจับคู่บนคอมพิวเตอร์</string>
+	<string>Zero-Link uses the camera to scan the pairing code on your other device. ใช้กล้องเพื่อสแกนรหัสจับคู่บนอุปกรณ์อีกเครื่อง</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Zero-Link finds and connects to your computer on the same network. ใช้ค้นหาและเชื่อมต่อคอมพิวเตอร์ในเครือข่ายเดียวกัน</string>
+	<string>Zero-Link finds and connects to your other devices on the same network. ใช้ค้นหาและเชื่อมต่ออุปกรณ์อื่นของคุณในเครือข่ายเดียวกัน</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -1,4 +1,5 @@
-//! Manual test: `peer host <dir>` on one machine, `peer pair <dir> <uri>` on the other.
+//! Manual test: `peer host <dir>` on one machine, then on the other `peer pair <dir> <uri>` or
+//! `peer digits <dir> <address> <digits>`.
 use core_net::{Event, Node};
 use std::{env, path::Path};
 
@@ -20,7 +21,9 @@ async fn main() -> anyhow::Result<()> {
             let node = open(dir)?;
             let info = node.start_host().await?;
             println!("Port {}, addresses {:?}", info.port, info.addresses);
-            println!("{}", node.new_pairing_uri()?);
+            let code = node.new_pairing_code(true)?;
+            println!("{}", code.uri);
+            println!("Digits {}", code.digits.unwrap_or_default());
             node
         }
         ["pair", dir, uri] => {
@@ -28,7 +31,15 @@ async fn main() -> anyhow::Result<()> {
             println!("Paired with {}", node.pair(uri).await?.name);
             node
         }
-        _ => anyhow::bail!("usage: peer host <dir> | peer pair <dir> <uri>"),
+        ["digits", dir, address, digits] => {
+            let node = open(dir)?;
+            let peer = node.pair_with_digits(&[address.into()], digits).await?;
+            println!("Paired with {}", peer.name);
+            node
+        }
+        _ => anyhow::bail!(
+            "usage: peer host <dir> | peer pair <dir> <uri> | peer digits <dir> <address> <digits>"
+        ),
     };
     std::future::pending().await
 }

@@ -1,11 +1,11 @@
 //! Wire messages. Every frame on the control stream is one `Envelope`.
 
 /// Bump when an old peer could misread a message. Peers must match exactly.
-pub const PROTOCOL_VERSION: u32 = 1;
+pub const PROTOCOL_VERSION: u32 = 2;
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Envelope {
-    #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5")]
+    #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5, 6, 7")]
     pub body: Option<Body>,
 }
 
@@ -23,6 +23,12 @@ pub enum Body {
     Ping(u64),
     #[prost(uint64, tag = "5")]
     Pong(u64),
+    /// Host to client: the SPAKE2 answer to `Hello::digits_message`.
+    #[prost(bytes, tag = "6")]
+    Challenge(Vec<u8>),
+    /// Client to host: proof that the client derived the same key, so typed the right digits.
+    #[prost(bytes, tag = "7")]
+    Confirm(Vec<u8>),
 }
 
 /// First message of every connection, client to host.
@@ -34,12 +40,27 @@ pub struct Hello {
     pub name: String,
     #[prost(string, optional, tag = "3")]
     pub pairing_token: Option<String>,
+    /// The client's SPAKE2 message, when pairing by digits.
+    #[prost(bytes, optional, tag = "4")]
+    pub digits_message: Option<Vec<u8>>,
+    /// Random per app start: tells a restarted peer from one that dials twice.
+    #[prost(uint64, tag = "5")]
+    pub instance: u64,
+    /// Higher than any connection the client knew when it dialed. With two live connections, both
+    /// sides keep the higher one.
+    #[prost(uint64, tag = "6")]
+    pub generation: u64,
 }
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Welcome {
     #[prost(string, tag = "1")]
     pub name: String,
+    #[prost(uint64, tag = "2")]
+    pub instance: u64,
+    /// The host's side of `Confirm`, when pairing by digits.
+    #[prost(bytes, optional, tag = "3")]
+    pub proof: Option<Vec<u8>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, prost::Enumeration)]
@@ -47,6 +68,10 @@ pub struct Welcome {
 pub enum RejectReason {
     Internal = 0,
     VersionMismatch = 1,
-    /// Neither paired nor holding a valid pairing token.
+    /// Neither paired nor holding a valid pairing code.
     NotPaired = 2,
+    WrongDigits = 3,
+    DigitsLocked = 4,
+    /// The two devices dialed each other and the other connection stays.
+    Superseded = 5,
 }

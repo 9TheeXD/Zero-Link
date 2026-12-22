@@ -22,16 +22,29 @@ Future<void> start({required String dataDir, required String deviceName}) =>
 /// Link events from now on. One listener at a time; a new one replaces the old.
 Stream<LinkEvent> events() => RustLib.instance.api.crateApiLinkEvents();
 
-/// Listens for peers and advertises over mDNS. Calling again returns the running host.
+/// Listens for peers, advertises and browses over mDNS. Calling again returns the running host.
 Future<HostInfo> startHost() => RustLib.instance.api.crateApiLinkStartHost();
 
-/// `zerolink://pair?...` for the QR code. Valid once, for 5 minutes; replaces the last one.
-Future<String> newPairingUri() =>
-    RustLib.instance.api.crateApiLinkNewPairingUri();
+/// Stops listening and drops the links that came in through it. Phones need this to get a working
+/// socket back after the OS suspended the app.
+Future<void> stopHost() => RustLib.instance.api.crateApiLinkStopHost();
+
+/// Replaces the last code. `by_user` also lifts the lock after too many wrong digits.
+Future<PairingCode> newPairingCode({required bool byUser}) =>
+    RustLib.instance.api.crateApiLinkNewPairingCode(byUser: byUser);
 
 /// Pairs with the host in a scanned URI, remembers it, and stays connected.
 Future<PeerInfo> pair({required String uri}) =>
     RustLib.instance.api.crateApiLinkPair(uri: uri);
+
+/// Pairs with the device at `addresses` ("ip:port" or "[ipv6]:port") by the six digits on its screen.
+Future<PeerInfo> pairWithDigits({
+  required List<String> addresses,
+  required String digits,
+}) => RustLib.instance.api.crateApiLinkPairWithDigits(
+  addresses: addresses,
+  digits: digits,
+);
 
 /// Connects to a paired host. `addresses` are "ip:port" from discovery; last known ones are tried too.
 Future<PeerInfo> connect({
@@ -53,19 +66,26 @@ Future<void> forget({required String fingerprint}) =>
     RustLib.instance.api.crateApiLinkForget(fingerprint: fingerprint);
 
 class HostInfo {
+  /// This device's own, which phones need to advertise themselves.
+  final String fingerprint;
   final int port;
   final List<String> addresses;
 
-  const HostInfo({required this.port, required this.addresses});
+  const HostInfo({
+    required this.fingerprint,
+    required this.port,
+    required this.addresses,
+  });
 
   @override
-  int get hashCode => port.hashCode ^ addresses.hashCode;
+  int get hashCode => fingerprint.hashCode ^ port.hashCode ^ addresses.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is HostInfo &&
           runtimeType == other.runtimeType &&
+          fingerprint == other.fingerprint &&
           port == other.port &&
           addresses == other.addresses;
 }
@@ -84,17 +104,68 @@ sealed class LinkEvent with _$LinkEvent {
     required String fingerprint,
     required int micros,
   }) = LinkEvent_Rtt;
+
+  /// Desktop only: a computer seen over mDNS. A hint, not proof. Repeats when addresses change.
+  const factory LinkEvent.nearby({
+    required String fingerprint,
+    required String name,
+    required List<String> addresses,
+  }) = LinkEvent_Nearby;
+  const factory LinkEvent.nearbyGone({required String fingerprint}) =
+      LinkEvent_NearbyGone;
+
+  /// The current pairing code was used, so it needs a replacement.
+  const factory LinkEvent.codeUsed() = LinkEvent_CodeUsed;
+
+  /// Too many wrong digits. Only the QR code works until the user asks for a new code.
+  const factory LinkEvent.codeLocked() = LinkEvent_CodeLocked;
+}
+
+class PairingCode {
+  /// `zerolink://pair?...` for the QR code. Valid once, for 5 minutes.
+  final String uri;
+
+  /// Six digits to type on the other device, valid as long as `uri`. None after too many wrong
+  /// tries, until the user asks for a new code.
+  final String? digits;
+
+  const PairingCode({required this.uri, this.digits});
+
+  @override
+  int get hashCode => uri.hashCode ^ digits.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PairingCode &&
+          runtimeType == other.runtimeType &&
+          uri == other.uri &&
+          digits == other.digits;
 }
 
 class PeerInfo {
   /// Lowercase hex SHA-256 of the peer's certificate. The peer's identity.
   final String fingerprint;
   final String name;
+  final bool connected;
 
-  const PeerInfo({required this.fingerprint, required this.name});
+  /// This device has reached it before, so it may connect to it again by itself. False for a
+  /// peer that only ever connected to us.
+  final bool dialable;
+
+  const PeerInfo({
+    required this.fingerprint,
+    required this.name,
+    required this.connected,
+    required this.dialable,
+  });
 
   @override
-  int get hashCode => fingerprint.hashCode ^ name.hashCode;
+  int get hashCode =>
+      fingerprint.hashCode ^
+      name.hashCode ^
+      connected.hashCode ^
+      dialable.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -102,5 +173,7 @@ class PeerInfo {
       other is PeerInfo &&
           runtimeType == other.runtimeType &&
           fingerprint == other.fingerprint &&
-          name == other.name;
+          name == other.name &&
+          connected == other.connected &&
+          dialable == other.dialable;
 }

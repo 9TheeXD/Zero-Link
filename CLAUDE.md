@@ -1,10 +1,10 @@
 # Zero-Link
 
-Low-latency screen and control link between PC (Windows, Arch Linux) and mobile (Android, iOS). LAN/USB only for now.
+Low-latency screen and control link between any two devices: Windows, Arch Linux, Android, iOS, iPadOS. LAN/USB only for now.
 
 ## Layout
 
-- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. Add a crate only when there is code for it.
+- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. Add a crate only when there is code for it.
 - `apps/zero_link`: Flutter app. `rust/src/api/link.rs` is the only Rust surface Dart sees; it forwards to `core-net`.
 - Video frames never cross the FFI bridge. They go out as GPU texture handles.
 - After changing `rust/src/api`, run `flutter_rust_bridge_codegen generate` (2.13.0) in `apps/zero_link` and commit the output.
@@ -26,7 +26,14 @@ Low-latency screen and control link between PC (Windows, Arch Linux) and mobile 
 ## Link contract
 
 - mDNS service `_zerolink._udp`, TXT `fp` = lowercase hex SHA-256 of the host certificate, `name` = device name. It is a hint only: `fp` must match a paired peer, and TLS proves it.
-- Default UDP port 47800; a free port if that is taken.
+- No fixed port. The OS assigns one, free on both IPv4 and IPv6, and the device tries it again next time. QR, mDNS and the address on screen carry it. Never depend on a port being free or ask the user to close another app.
 - Pairing URI: `zerolink://pair?h=<ip,ip>&p=<port>&f=<fp>&t=<one-time token>&n=<name>`.
 - Six digits (SPAKE2, bound to both certificate fingerprints, both sides confirm) pair devices without a camera. Three wrong tries lock the digits until the user asks for new ones. The QR token is separate.
-- Desktop hosts, dials, advertises and browses (`mdns-sd` in Rust), so PCs link to each other. Mobile only dials, and browses with the OS service (`bonsoir` in Dart), because raw multicast on iOS needs an Apple entitlement and on Android a multicast lock.
+- Every device is equal: each one hosts, dials, advertises and browses, so any pair links (PC, phone, tablet, any OS). Desktop does mDNS with `mdns-sd` in Rust. Mobile does it with the OS service (`bonsoir` in Dart), because raw multicast on iOS needs an Apple entitlement and on Android a multicast lock.
+
+## Media and input contract
+
+- H.264 everywhere, through the OS encoder and decoder (Media Foundation, GStreamer, MediaCodec, VideoToolbox), so one path covers every GPU vendor.
+- Each frame is one QUIC unidirectional stream. The sender skips frames before encoding while earlier ones are still in flight; a lost reference asks for a keyframe.
+- Input goes on its own reliable stream with a higher priority than video. Anything held is released when the link ends.
+- Being paired is not permission. Viewing this screen and controlling this device are allowed per paired device, off until its owner turns them on.

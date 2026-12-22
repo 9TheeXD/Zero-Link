@@ -1,12 +1,12 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'app_state.dart';
 import 'l10n/l10n.dart';
+import 'pairing.dart';
 import 'widgets.dart';
 
-enum _Step { scan, paste, pairing, failed }
+enum _Step { scan, pairing, failed }
 
 class ScanPage extends StatefulWidget {
   const ScanPage({super.key, required this.state});
@@ -18,19 +18,10 @@ class ScanPage extends StatefulWidget {
 }
 
 class _ScanPageState extends State<ScanPage> {
-  final _link = TextEditingController();
   _Step _step = _Step.scan;
-  _Step _source = _Step.scan;
   bool _wrongCode = false;
-  bool _linkInvalid = false;
   String _error = '';
   int _cameraTry = 0;
-
-  @override
-  void dispose() {
-    _link.dispose();
-    super.dispose();
-  }
 
   void _onDetect(BarcodeCapture capture) {
     // More frames can arrive before the camera stops.
@@ -48,23 +39,12 @@ class _ScanPageState extends State<ScanPage> {
     }
   }
 
-  void _submitLink() {
-    final text = _link.text.trim();
-    if (isPairingLink(text)) {
-      _pair(text);
-    } else {
-      setState(() => _linkInvalid = true);
-    }
-  }
-
   void _show(_Step step) => setState(() {
     _step = step;
     _wrongCode = false;
-    _linkInvalid = false;
   });
 
   Future<void> _pair(String uri) async {
-    _source = _step;
     _show(_Step.pairing);
     try {
       await widget.state.pair(uri);
@@ -72,7 +52,6 @@ class _ScanPageState extends State<ScanPage> {
     } catch (e) {
       if (!mounted) return;
       _error = errorText(e);
-      _link.clear();
       _show(_Step.failed);
     }
   }
@@ -80,81 +59,97 @@ class _ScanPageState extends State<ScanPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.addComputer)),
-      body: SafeArea(
-        child: switch (_step) {
-          _Step.scan => _scan(l10n),
-          _Step.paste => _body(_paste(l10n)),
-          _Step.pairing => _body([
+    final text = Theme.of(context).textTheme;
+    final enterInstead = TextButton(
+      onPressed: () => Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => EnterCodePage(state: widget.state),
+        ),
+      ),
+      child: Text(l10n.enterInstead),
+    );
+    return switch (_step) {
+      _Step.scan => Scaffold(
+        appBar: AppBar(title: Text(l10n.scanCode)),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(child: _camera(l10n)),
+              Padding(padding: const EdgeInsets.all(8), child: enterInstead),
+            ],
+          ),
+        ),
+      ),
+      _Step.pairing => PanelPage(
+        title: l10n.scanCode,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Semantics(
               liveRegion: true,
-              child: Text(
-                l10n.pairing,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
+              child: Text(l10n.pairing, style: text.headlineSmall),
             ),
             const SizedBox(height: 16),
             if (!MediaQuery.disableAnimationsOf(context))
               const LinearProgressIndicator(),
-          ]),
-          _Step.failed => _body([
-            ..._message(l10n.pairFailed, explainFailure(l10n, _error)),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: () => _show(_source),
-              child: Text(l10n.tryAgain),
-            ),
-          ]),
-        },
-      ),
-    );
-  }
-
-  Widget _body(List<Widget> children) => Align(
-    alignment: Alignment.topCenter,
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
+          ],
         ),
       ),
-    ),
-  );
+      _Step.failed => PanelPage(
+        title: l10n.scanCode,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.pairFailed, style: text.headlineSmall),
+            const SizedBox(height: 8),
+            Failure(_error),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () => _show(_Step.scan),
+              child: Text(l10n.tryAgain),
+            ),
+            const SizedBox(height: 4),
+            enterInstead,
+          ],
+        ),
+      ),
+    };
+  }
 
-  List<Widget> _message(String title, String body) => [
-    Semantics(
-      liveRegion: true,
-      child: Text(title, style: Theme.of(context).textTheme.headlineSmall),
-    ),
-    const SizedBox(height: 8),
-    Text(body, style: Theme.of(context).textTheme.bodyLarge),
-  ];
-
-  Widget _scan(L10n l10n) {
-    final colors = Theme.of(context).colorScheme;
-    final camera = MobileScanner(
+  Widget _camera(L10n l10n) {
+    final theme = Theme.of(context);
+    return MobileScanner(
       key: ValueKey(_cameraTry),
       onDetect: _onDetect,
       errorBuilder: (context, error) {
         final denied =
             error.errorCode == MobileScannerErrorCode.permissionDenied;
         return ColoredBox(
-          color: colors.surface,
-          child: _body([
-            ..._message(
-              denied ? l10n.cameraDenied : l10n.cameraUnavailable,
-              denied ? l10n.cameraDeniedBody : l10n.cameraUnavailableBody,
+          color: theme.colorScheme.surface,
+          child: PanelBody(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    denied ? l10n.cameraDenied : l10n.cameraUnavailable,
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  denied ? l10n.cameraDeniedBody : l10n.cameraUnavailableBody,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                const SizedBox(height: 20),
+                OutlinedButton(
+                  onPressed: () => setState(() => _cameraTry++),
+                  child: Text(l10n.tryAgain),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            OutlinedButton(
-              onPressed: () => setState(() => _cameraTry++),
-              child: Text(l10n.tryAgain),
-            ),
-          ]),
+          ),
         );
       },
       overlayBuilder: (context, box) {
@@ -187,8 +182,9 @@ class _ScanPageState extends State<ScanPage> {
                   child: Text(
                     _wrongCode ? l10n.notOurCode : l10n.scanHow,
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: Colors.white),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
@@ -197,51 +193,5 @@ class _ScanPageState extends State<ScanPage> {
         );
       },
     );
-    return Column(
-      children: [
-        Expanded(child: camera),
-        Padding(
-          padding: const EdgeInsets.all(8),
-          child: TextButton(
-            onPressed: () => _show(_Step.paste),
-            child: Text(l10n.pasteInstead),
-          ),
-        ),
-      ],
-    );
   }
-
-  List<Widget> _paste(L10n l10n) => [
-    Text(l10n.pasteHow, style: Theme.of(context).textTheme.bodyLarge),
-    const SizedBox(height: 20),
-    TextField(
-      controller: _link,
-      autofocus: true,
-      autocorrect: false,
-      enableSuggestions: false,
-      keyboardType: TextInputType.url,
-      minLines: 1,
-      maxLines: 4,
-      decoration: InputDecoration(
-        labelText: l10n.pairingLink,
-        errorText: _linkInvalid ? l10n.linkInvalid : null,
-        suffixIcon: IconButton(
-          tooltip: l10n.paste,
-          icon: const Icon(Icons.content_paste, size: 20),
-          onPressed: () async {
-            final data = await Clipboard.getData(Clipboard.kTextPlain);
-            if (mounted) _link.text = data?.text ?? '';
-          },
-        ),
-      ),
-      onSubmitted: (_) => _submitLink(),
-    ),
-    const SizedBox(height: 16),
-    FilledButton(onPressed: _submitLink, child: Text(l10n.pair)),
-    const SizedBox(height: 4),
-    TextButton(
-      onPressed: () => _show(_Step.scan),
-      child: Text(l10n.scanInstead),
-    ),
-  ];
 }
