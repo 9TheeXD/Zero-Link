@@ -26,12 +26,7 @@ until grep -q zerolink:// host.log; do sleep 1; done
 
 # The emulator reaches this machine at 10.0.2.2.
 uri=$(grep -om1 'zerolink://[^ ]*' host.log | sed -E 's/h=[^&]*/h=10.0.2.2/')
-link_test() {
-  (cd apps/zero_link && flutter test integration_test/link_test.dart -d emulator-5554 \
-    --dart-define=PAIRING_URI_HEX="$(printf %s "$uri" | xxd -p | tr -d '\n')")
-}
-# adb sometimes drops a fresh emulator once. The code works once, so this can't hide a failed link.
-back() { timeout 60 "$adb" wait-for-device && sleep 10 && booted; }
-link_test || { back && link_test; } || { cat host.log; tail -20 emulator.log; "$adb" devices; "$adb" logcat -d -s flutter -t 200; exit 1; }
+(cd apps/zero_link && ../../tools/emulator-flutter-test.sh integration_test/link_test.dart \
+  --dart-define=PAIRING_URI_HEX="$(printf %s "$uri" | xxd -p | tr -d '\n')") || { cat host.log; tail -20 emulator.log; "$adb" devices; "$adb" logcat -d -s flutter -t 200; exit 1; }
 cat host.log
 apps/zero_link/packages/zl_video/tool/emulator_test.sh

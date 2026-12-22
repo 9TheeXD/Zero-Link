@@ -166,7 +166,7 @@ void main() {
       await tester.pumpAndSettle();
       camera.see('https://example.com');
       await settle(tester);
-      expect(find.text("That isn't a Zero-Link code."), findsOneWidget);
+      expect(find.text("That isn't a Zero Link code."), findsOneWidget);
 
       camera.see(uri, frames: 3);
       await tester.pumpAndSettle();

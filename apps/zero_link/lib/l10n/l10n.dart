@@ -103,7 +103,7 @@ abstract class L10n {
   /// No description provided for @startFailed.
   ///
   /// In en, this message translates to:
-  /// **'Zero-Link couldn\'t start'**
+  /// **'Zero Link couldn\'t start'**
   String get startFailed;
 
   /// No description provided for @tryAgain.
@@ -157,13 +157,13 @@ abstract class L10n {
   /// No description provided for @searching.
   ///
   /// In en, this message translates to:
-  /// **'Looking for devices with Zero-Link open on this network…'**
+  /// **'Looking for devices with Zero Link open on this network…'**
   String get searching;
 
   /// No description provided for @searchNone.
   ///
   /// In en, this message translates to:
-  /// **'Other devices with Zero-Link open on this network show up here.'**
+  /// **'Other devices with Zero Link open on this network show up here.'**
   String get searchNone;
 
   /// No description provided for @searchFailed.
@@ -247,7 +247,7 @@ abstract class L10n {
   /// No description provided for @keepOpen.
   ///
   /// In en, this message translates to:
-  /// **'Keep Zero-Link on screen here. Other devices can reach this one only while it is open.'**
+  /// **'Keep Zero Link on screen here. Other devices can reach this one only while it is open.'**
   String get keepOpen;
 
   /// No description provided for @enterCodeHow.
@@ -445,7 +445,7 @@ abstract class L10n {
   /// No description provided for @versionMismatch.
   ///
   /// In en, this message translates to:
-  /// **'The two devices run versions that can\'t work together. Update Zero-Link on both.'**
+  /// **'The two devices run versions that can\'t work together. Update Zero Link on both.'**
   String get versionMismatch;
 
   /// No description provided for @wrongDevice.
@@ -469,13 +469,13 @@ abstract class L10n {
   /// No description provided for @noAddress.
   ///
   /// In en, this message translates to:
-  /// **'This device doesn\'t know the other one\'s address. Open Zero-Link there so it can be found, or pair again.'**
+  /// **'This device doesn\'t know the other one\'s address. Open Zero Link there so it can be found, or pair again.'**
   String get noAddress;
 
   /// No description provided for @notOpen.
   ///
   /// In en, this message translates to:
-  /// **'Zero-Link is not open on the other device. Open it there, then try again.'**
+  /// **'Zero Link is not open on the other device. Open it there, then try again.'**
   String get notOpen;
 
   /// No description provided for @cannotConnect.
@@ -511,7 +511,7 @@ abstract class L10n {
   /// No description provided for @dataError.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t read or save Zero-Link\'s data on this device.'**
+  /// **'Couldn\'t read or save Zero Link\'s data on this device.'**
   String get dataError;
 
   /// No description provided for @linkFailed.
@@ -529,13 +529,13 @@ abstract class L10n {
   /// No description provided for @noAnswerOpen.
   ///
   /// In en, this message translates to:
-  /// **'Zero-Link is open there, and on screen if it is a phone or tablet.'**
+  /// **'Zero Link is open there, and on screen if it is a phone or tablet.'**
   String get noAnswerOpen;
 
   /// No description provided for @noAnswerFirewall.
   ///
   /// In en, this message translates to:
-  /// **'If it runs Windows, its firewall allows Zero-Link. If not, the app there shows an Allow button.'**
+  /// **'If it runs Windows, its firewall allows Zero Link. If not, the app there shows an Allow button.'**
   String get noAnswerFirewall;
 
   /// No description provided for @noAnswerWifi.
@@ -547,13 +547,13 @@ abstract class L10n {
   /// No description provided for @localNetworkSetting.
   ///
   /// In en, this message translates to:
-  /// **'In Settings, Privacy & Security, Local Network, Zero-Link is turned on.'**
+  /// **'In Settings, Privacy & Security, Local Network, Zero Link is turned on.'**
   String get localNetworkSetting;
 
   /// No description provided for @notStarted.
   ///
   /// In en, this message translates to:
-  /// **'Zero-Link is not running properly. Close it and open it again.'**
+  /// **'Zero Link is not running properly. Close it and open it again.'**
   String get notStarted;
 
   /// No description provided for @noAnswerVpn.
@@ -571,7 +571,7 @@ abstract class L10n {
   /// No description provided for @notOurCode.
   ///
   /// In en, this message translates to:
-  /// **'That isn\'t a Zero-Link code.'**
+  /// **'That isn\'t a Zero Link code.'**
   String get notOurCode;
 
   /// No description provided for @enterInstead.
@@ -607,7 +607,7 @@ abstract class L10n {
   /// No description provided for @cameraDeniedBody.
   ///
   /// In en, this message translates to:
-  /// **'Allow the camera for Zero-Link in this device\'s settings, or enter the six digits.'**
+  /// **'Allow the camera for Zero Link in this device\'s settings, or enter the six digits.'**
   String get cameraDeniedBody;
 
   /// No description provided for @cameraUnavailable.
@@ -649,7 +649,7 @@ abstract class L10n {
   /// No description provided for @firewallAllowed.
   ///
   /// In en, this message translates to:
-  /// **'Windows Firewall now allows Zero-Link. Other devices can reach this PC.'**
+  /// **'Windows Firewall now allows Zero Link. Other devices can reach this PC.'**
   String get firewallAllowed;
 
   /// No description provided for @firewallRefused.
@@ -700,10 +700,28 @@ abstract class L10n {
   /// **'Couldn\'t check for updates'**
   String get updateFailed;
 
+  /// No description provided for @updateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get updateNow;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {percent}%'**
+  String updateDownloading(int percent);
+
+  /// No description provided for @updateInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The update couldn\'t be installed. You can download it from the release page.'**
+  String get updateInstallFailed;
+
   /// No description provided for @updateAvailable.
   ///
   /// In en, this message translates to:
-  /// **'Zero-Link {version} is available'**
+  /// **'Zero Link {version} is available'**
   String updateAvailable(String version);
 
   /// No description provided for @viewRelease.
@@ -1327,7 +1345,7 @@ abstract class L10n {
   /// No description provided for @keeperHow.
   ///
   /// In en, this message translates to:
-  /// **'If the connection drops, tmux or screen on the server keeps your programs alive. Zero-Link uses them only if they are already there.'**
+  /// **'If the connection drops, tmux or screen on the server keeps your programs alive. Zero Link uses them only if they are already there.'**
   String get keeperHow;
 
   /// No description provided for @keeperAuto.
@@ -1483,7 +1501,7 @@ abstract class L10n {
   /// No description provided for @sshBadKey.
   ///
   /// In en, this message translates to:
-  /// **'This file isn\'t a private key Zero-Link can read.'**
+  /// **'This file isn\'t a private key Zero Link can read.'**
   String get sshBadKey;
 
   /// No description provided for @sshKeyLocked.
@@ -1771,7 +1789,7 @@ abstract class L10n {
   /// No description provided for @screenAllowHow.
   ///
   /// In en, this message translates to:
-  /// **'To see its screen here, open Zero-Link on {name}, choose this device and turn on “{setting}”.'**
+  /// **'To see its screen here, open Zero Link on {name}, choose this device and turn on “{setting}”.'**
   String screenAllowHow(String name, String setting);
 
   /// No description provided for @screenBusy.
@@ -1819,7 +1837,7 @@ abstract class L10n {
   /// No description provided for @viewOnlyHow.
   ///
   /// In en, this message translates to:
-  /// **'To use mouse and keyboard from here, open Zero-Link on {name}, choose this device and turn on “{setting}”.'**
+  /// **'To use mouse and keyboard from here, open Zero Link on {name}, choose this device and turn on “{setting}”.'**
   String viewOnlyHow(String name, String setting);
 
   /// No description provided for @keyboard.

@@ -18,10 +18,10 @@ String explainSshFailure(L10n l10n, String error) =>
       'The SSH server refused the login' => l10n.sshLoginRefused,
       'The SSH connection was closed' => l10n.sshClosed,
       'The other side does not allow this' => l10n.sshNotAllowed,
-      'The data of Zero-Link on this device could not be read or saved' =>
+      'The data of Zero Link on this device could not be read or saved' =>
         l10n.saveFailed,
       'These SSH settings cannot be used' => l10n.sshWrongSettings,
-      'This is not a private key Zero-Link can read' => l10n.sshBadKey,
+      'This is not a private key Zero Link can read' => l10n.sshBadKey,
       'This private key needs its passphrase' => l10n.sshKeyLocked,
       'The passphrase of this private key is wrong' => l10n.sshBadPassphrase,
       'This device could not start listening' => l10n.sshCannotListen,
@@ -270,7 +270,7 @@ class SessionQuestion extends StatelessWidget {
           Text(label, style: text.bodySmall),
           SelectableText(
             value,
-            style: text.bodyMedium?.copyWith(fontFamily: 'Zero-Link Mono'),
+            style: text.bodyMedium?.copyWith(fontFamily: 'Zero Link Mono'),
           ),
         ],
       ),

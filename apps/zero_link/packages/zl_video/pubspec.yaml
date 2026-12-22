@@ -1,5 +1,5 @@
 name: zl_video
-description: "The texture a Zero-Link video decoder draws to."
+description: "The texture a Zero Link video decoder draws to."
 version: 0.0.1
 publish_to: 'none'
 

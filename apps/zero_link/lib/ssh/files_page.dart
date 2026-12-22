@@ -401,7 +401,7 @@ class FilePane extends StatelessWidget {
                     child: Text(
                       shown,
                       style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(fontFamily: 'Zero-Link Mono'),
+                          ?.copyWith(fontFamily: 'Zero Link Mono'),
                     ),
                   ),
                 ),

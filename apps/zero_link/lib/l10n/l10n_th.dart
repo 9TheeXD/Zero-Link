@@ -13,7 +13,7 @@ class L10nTh extends L10n {
   String get starting => 'กำลังเริ่มต้น…';
 
   @override
-  String get startFailed => 'เริ่ม Zero-Link ไม่สำเร็จ';
+  String get startFailed => 'เริ่ม Zero Link ไม่สำเร็จ';
 
   @override
   String get tryAgain => 'ลองอีกครั้ง';
@@ -41,11 +41,11 @@ class L10nTh extends L10n {
   String get foundNearby => 'พบในเครือข่าย';
 
   @override
-  String get searching => 'กำลังค้นหาอุปกรณ์ที่เปิด Zero-Link ในเครือข่ายนี้…';
+  String get searching => 'กำลังค้นหาอุปกรณ์ที่เปิด Zero Link ในเครือข่ายนี้…';
 
   @override
   String get searchNone =>
-      'อุปกรณ์อื่นในเครือข่ายที่เปิด Zero-Link อยู่จะแสดงที่นี่';
+      'อุปกรณ์อื่นในเครือข่ายที่เปิด Zero Link อยู่จะแสดงที่นี่';
 
   @override
   String get searchFailed =>
@@ -95,7 +95,7 @@ class L10nTh extends L10n {
 
   @override
   String get keepOpen =>
-      'เปิดหน้าจอ Zero-Link บนเครื่องนี้ไว้ อุปกรณ์อื่นเชื่อมต่อเข้ามาได้เฉพาะตอนที่แอปเปิดอยู่';
+      'เปิดหน้าจอ Zero Link บนเครื่องนี้ไว้ อุปกรณ์อื่นเชื่อมต่อเข้ามาได้เฉพาะตอนที่แอปเปิดอยู่';
 
   @override
   String get enterCodeHow =>
@@ -213,7 +213,7 @@ class L10nTh extends L10n {
 
   @override
   String get versionMismatch =>
-      'เวอร์ชันของสองเครื่องใช้ร่วมกันไม่ได้ อัปเดต Zero-Link ทั้งสองเครื่อง';
+      'เวอร์ชันของสองเครื่องใช้ร่วมกันไม่ได้ อัปเดต Zero Link ทั้งสองเครื่อง';
 
   @override
   String get wrongDevice =>
@@ -229,11 +229,11 @@ class L10nTh extends L10n {
 
   @override
   String get noAddress =>
-      'ยังไม่รู้ที่อยู่ของอีกเครื่อง เปิด Zero-Link บนเครื่องนั้นเพื่อให้ค้นหาเจอ หรือจับคู่ใหม่';
+      'ยังไม่รู้ที่อยู่ของอีกเครื่อง เปิด Zero Link บนเครื่องนั้นเพื่อให้ค้นหาเจอ หรือจับคู่ใหม่';
 
   @override
   String get notOpen =>
-      'อีกเครื่องไม่ได้เปิด Zero-Link อยู่ เปิดบนเครื่องนั้นแล้วลองอีกครั้ง';
+      'อีกเครื่องไม่ได้เปิด Zero Link อยู่ เปิดบนเครื่องนั้นแล้วลองอีกครั้ง';
 
   @override
   String get cannotConnect => 'เชื่อมต่อกับอีกเครื่องไม่สำเร็จ';
@@ -253,7 +253,7 @@ class L10nTh extends L10n {
 
   @override
   String get dataError =>
-      'อ่านหรือบันทึกข้อมูลของ Zero-Link บนเครื่องนี้ไม่สำเร็จ';
+      'อ่านหรือบันทึกข้อมูลของ Zero Link บนเครื่องนี้ไม่สำเร็จ';
 
   @override
   String linkFailed(String reason) {
@@ -265,11 +265,11 @@ class L10nTh extends L10n {
 
   @override
   String get noAnswerOpen =>
-      'เปิด Zero-Link บนเครื่องนั้นอยู่ ถ้าเป็นโทรศัพท์หรือแท็บเล็ตต้องเปิดค้างไว้บนหน้าจอ';
+      'เปิด Zero Link บนเครื่องนั้นอยู่ ถ้าเป็นโทรศัพท์หรือแท็บเล็ตต้องเปิดค้างไว้บนหน้าจอ';
 
   @override
   String get noAnswerFirewall =>
-      'ถ้าเป็น Windows ไฟร์วอลล์ต้องอนุญาต Zero-Link แล้ว ถ้ายัง ในแอปบนเครื่องนั้นจะมีปุ่ม “อนุญาต”';
+      'ถ้าเป็น Windows ไฟร์วอลล์ต้องอนุญาต Zero Link แล้ว ถ้ายัง ในแอปบนเครื่องนั้นจะมีปุ่ม “อนุญาต”';
 
   @override
   String get noAnswerWifi =>
@@ -277,10 +277,10 @@ class L10nTh extends L10n {
 
   @override
   String get localNetworkSetting =>
-      'เปิดสวิตช์ Zero-Link ไว้ใน การตั้งค่า > ความเป็นส่วนตัวและความปลอดภัย > เครือข่ายท้องถิ่น';
+      'เปิดสวิตช์ Zero Link ไว้ใน การตั้งค่า > ความเป็นส่วนตัวและความปลอดภัย > เครือข่ายท้องถิ่น';
 
   @override
-  String get notStarted => 'Zero-Link ทำงานไม่สมบูรณ์ ปิดแล้วเปิดใหม่อีกครั้ง';
+  String get notStarted => 'Zero Link ทำงานไม่สมบูรณ์ ปิดแล้วเปิดใหม่อีกครั้ง';
 
   @override
   String get noAnswerVpn => 'ปิด VPN ทั้งสองเครื่อง';
@@ -289,7 +289,7 @@ class L10nTh extends L10n {
   String get scanHow => 'เล็งกล้องไปที่รหัสบนหน้าจออีกเครื่อง';
 
   @override
-  String get notOurCode => 'รหัสนี้ไม่ใช่ของ Zero-Link';
+  String get notOurCode => 'รหัสนี้ไม่ใช่ของ Zero Link';
 
   @override
   String get enterInstead => 'พิมพ์ตัวเลข 6 หลักแทน';
@@ -308,7 +308,7 @@ class L10nTh extends L10n {
 
   @override
   String get cameraDeniedBody =>
-      'อนุญาตให้ Zero-Link ใช้กล้องในการตั้งค่าของเครื่องนี้ หรือพิมพ์ตัวเลข 6 หลักแทน';
+      'อนุญาตให้ Zero Link ใช้กล้องในการตั้งค่าของเครื่องนี้ หรือพิมพ์ตัวเลข 6 หลักแทน';
 
   @override
   String get cameraUnavailable => 'ใช้กล้องไม่ได้';
@@ -332,7 +332,7 @@ class L10nTh extends L10n {
 
   @override
   String get firewallAllowed =>
-      'ไฟร์วอลล์ของ Windows อนุญาต Zero-Link แล้ว อุปกรณ์อื่นเชื่อมต่อมาที่พีซีเครื่องนี้ได้';
+      'ไฟร์วอลล์ของ Windows อนุญาต Zero Link แล้ว อุปกรณ์อื่นเชื่อมต่อมาที่พีซีเครื่องนี้ได้';
 
   @override
   String get firewallRefused =>
@@ -364,8 +364,20 @@ class L10nTh extends L10n {
   String get updateFailed => 'ตรวจหาอัปเดตไม่สำเร็จ';
 
   @override
+  String get updateNow => 'อัปเดตเลย';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'กำลังโหลด $percent%';
+  }
+
+  @override
+  String get updateInstallFailed =>
+      'ติดตั้งอัปเดตไม่สำเร็จ โหลดเองได้จากหน้ารุ่นใหม่';
+
+  @override
   String updateAvailable(String version) {
-    return 'มี Zero-Link $version ให้อัปเดต';
+    return 'มี Zero Link $version ให้อัปเดต';
   }
 
   @override
@@ -723,7 +735,7 @@ class L10nTh extends L10n {
 
   @override
   String get keeperHow =>
-      'ถ้าการเชื่อมต่อหลุด tmux หรือ screen บนเซิร์ฟเวอร์จะช่วยให้โปรแกรมทำงานต่อ Zero-Link จะใช้เฉพาะเมื่อมีติดตั้งอยู่แล้ว';
+      'ถ้าการเชื่อมต่อหลุด tmux หรือ screen บนเซิร์ฟเวอร์จะช่วยให้โปรแกรมทำงานต่อ Zero Link จะใช้เฉพาะเมื่อมีติดตั้งอยู่แล้ว';
 
   @override
   String get keeperAuto => 'ใช้ตัวที่มีอยู่';
@@ -820,7 +832,7 @@ class L10nTh extends L10n {
   String get sshClosed => 'เซิร์ฟเวอร์ปิดการเชื่อมต่อ';
 
   @override
-  String get sshBadKey => 'ไฟล์นี้ไม่ใช่กุญแจส่วนตัวที่ Zero-Link อ่านได้';
+  String get sshBadKey => 'ไฟล์นี้ไม่ใช่กุญแจส่วนตัวที่ Zero Link อ่านได้';
 
   @override
   String get sshKeyLocked => 'กุญแจนี้ต้องใช้รหัสผ่านของกุญแจ';
@@ -997,7 +1009,7 @@ class L10nTh extends L10n {
 
   @override
   String screenAllowHow(String name, String setting) {
-    return 'ถ้าต้องการดูหน้าจอจากเครื่องนี้ ให้เปิด Zero-Link บน $name เลือกเครื่องนี้ แล้วเปิด “$setting”';
+    return 'ถ้าต้องการดูหน้าจอจากเครื่องนี้ ให้เปิด Zero Link บน $name เลือกเครื่องนี้ แล้วเปิด “$setting”';
   }
 
   @override
@@ -1034,7 +1046,7 @@ class L10nTh extends L10n {
 
   @override
   String viewOnlyHow(String name, String setting) {
-    return 'ถ้าต้องการใช้เมาส์และคีย์บอร์ดจากเครื่องนี้ ให้เปิด Zero-Link บน $name เลือกเครื่องนี้ แล้วเปิด “$setting”';
+    return 'ถ้าต้องการใช้เมาส์และคีย์บอร์ดจากเครื่องนี้ ให้เปิด Zero Link บน $name เลือกเครื่องนี้ แล้วเปิด “$setting”';
   }
 
   @override

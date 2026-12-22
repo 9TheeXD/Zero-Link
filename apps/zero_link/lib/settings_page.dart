@@ -57,7 +57,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ),
                 _Setting(
-                  title: 'Zero-Link',
+                  title: 'Zero Link',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -90,7 +90,7 @@ class SettingsPage extends StatelessWidget {
                           FilledButton.tonal(
                             onPressed: () => showLicensePage(
                               context: context,
-                              applicationName: 'Zero-Link',
+                              applicationName: 'Zero Link',
                               applicationVersion: appVersion,
                             ),
                             child: Text(l10n.licences),

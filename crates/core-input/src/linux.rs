@@ -43,7 +43,7 @@ impl Os {
             keys.insert(button_code(button));
         }
         let device = builder()?
-            .name("Zero-Link keyboard and mouse")
+            .name("Zero Link keyboard and mouse")
             .with_keys(&keys)?
             .with_relative_axes(&AttributeSet::from_iter([
                 RelativeAxisCode::REL_X,
@@ -56,7 +56,7 @@ impl Os {
             .build()?;
         let axis = |code| UinputAbsSetup::new(code, AbsInfo::new(0, 0, 65535, 0, 0, 0));
         let pointer = builder()?
-            .name("Zero-Link pointer")
+            .name("Zero Link pointer")
             // Never pressed: udev only takes it for a mouse if it has a button.
             .with_keys(&AttributeSet::from_iter([KeyCode::BTN_LEFT]))?
             .with_absolute_axis(&axis(AbsoluteAxisCode::ABS_X))?
@@ -181,7 +181,7 @@ mod tests {
         let mut injector = Injector::new()?;
         let mut device = open(&mut injector.os.device)?;
         let mut pointer = open(&mut injector.os.pointer)?;
-        assert_eq!(pointer.name(), Some("Zero-Link pointer"));
+        assert_eq!(pointer.name(), Some("Zero Link pointer"));
 
         let button = |down| Input::Button {
             button: Button::Back,

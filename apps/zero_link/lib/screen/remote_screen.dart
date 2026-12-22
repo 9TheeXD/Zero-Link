@@ -78,7 +78,7 @@ class RemoteScreen extends ChangeNotifier {
   ui.Size? size;
   ViewEvent_Stats? stats;
 
-  /// The system there just kept input from Zero-Link.
+  /// The system there just kept input from Zero Link.
   bool inputBlocked = false;
   final cursor = ValueNotifier<RemoteCursor?>(null);
 

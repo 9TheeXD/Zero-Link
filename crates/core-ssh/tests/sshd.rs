@@ -173,7 +173,7 @@ async fn commands_and_terminals() {
         (&b"out\n"[..], &b"err\n"[..])
     );
     assert_eq!(output.code, Some(7));
-    assert!(client.shells().await.unwrap().is_empty()); // no Zero-Link here
+    assert!(client.shells().await.unwrap().is_empty()); // no Zero Link here
 
     let (input, mut output) = client.shell(80, 24, "xterm-256color", None).await.unwrap();
     input

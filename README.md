@@ -1,8 +1,8 @@
-# Zero-Link
+# Zero Link
 
 เชื่อมเครื่องไหนกับเครื่องไหนก็ได้ (Windows, Arch Linux, Android, iPhone, iPad) ผ่าน LAN โดยตรง เข้ารหัสทั้งเส้นทาง ไม่ต้องมีบัญชี ไม่ผ่านเซิร์ฟเวอร์กลาง
 
-สถานะ: **Beta** ตอนนี้จับคู่ เชื่อมต่อ และวัดเวลาไปกลับได้ ยังส่งภาพหน้าจอไม่ได้
+สถานะ: **Beta** จับคู่ได้ทุกเครื่อง ดูและคุมคอม Windows จาก Android ได้ ส่วนอื่นกำลังทำ
 
 ## ติดตั้ง
 
@@ -10,12 +10,14 @@
 
 | ระบบ | ไฟล์ | หมายเหตุ |
 |---|---|---|
-| Windows 10/11 | `*-windows-x64-setup.exe` | เปิด firewall ให้เฉพาะแอปนี้ เฉพาะเครื่องใน LAN เดียวกัน |
-| Windows แบบไม่ติดตั้ง | `*-windows-x64-portable.zip` | แตก zip แล้วเปิด `zero_link.exe` กดอนุญาต firewall ในแอป |
-| Arch Linux | `*.pkg.tar.zst` | `sudo pacman -U <ไฟล์>` |
-| Linux อื่น | `*-linux-x64.tar.gz` | ต้องมี GTK 3 |
-| Android 7+ (arm64) | `*.apk` | ต้องอนุญาตให้ติดตั้งแอปนอก Store |
-| iOS | `*-ios-unsigned.ipa` | เซ็นเองผ่าน SideStore, AltStore หรือ Sideloadly |
+| Windows 10/11 | `ZeroLink-…-Windows.exe` | เปิด firewall ให้เฉพาะแอปนี้ เฉพาะเครื่องใน LAN เดียวกัน |
+| Windows แบบไม่ติดตั้ง | `ZeroLink-…-Windows-Portable.zip` | แตก zip แล้วเปิด `zero_link.exe` กดอนุญาต firewall ในแอป |
+| Arch Linux | `ZeroLink-…-Arch.pkg.tar.zst` | `sudo pacman -U <ไฟล์>` |
+| Linux อื่น | `ZeroLink-…-Linux.tar.gz` | ต้องมี GTK 3 |
+| Android 7+ (arm64) | `ZeroLink-…-Android.apk` | ต้องอนุญาตให้ติดตั้งแอปนอก Store |
+| iOS | `ZeroLink-…-iOS.ipa` | เซ็นเองผ่าน SideStore, AltStore หรือ Sideloadly |
+
+Windows และ Android อัปเดตจากในแอปได้เลย ระบบอื่นแอปจะพาไปหน้าโหลด
 
 ไฟล์ Windows ไม่มีลายเซ็น SmartScreen จึงเตือนตอนเปิด ตรวจไฟล์ได้กับ `SHA256SUMS.txt`
 
@@ -32,7 +34,7 @@
 Android ลงทับรุ่นเก่าได้เมื่อเซ็นด้วยกุญแจเดิมเท่านั้น สร้างครั้งเดียวใน WSL หรือ Linux แล้ว**เก็บ `zerolink.p12` กับรหัสผ่านสำรองไว้**
 
 ```bash
-openssl req -x509 -newkey rsa:4096 -sha256 -days 10000 -subj "/CN=Zero-Link" -keyout key.pem -out cert.pem
+openssl req -x509 -newkey rsa:4096 -sha256 -days 10000 -subj "/CN=Zero Link" -keyout key.pem -out cert.pem
 openssl pkcs12 -export -name zerolink -inkey key.pem -in cert.pem -out zerolink.p12
 base64 -w0 zerolink.p12
 ```

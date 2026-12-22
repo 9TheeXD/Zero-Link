@@ -95,7 +95,7 @@ def main(mono_path, thai_path, out):
         font = merge.Merger().merge([f"{folder}/mono.ttf", f"{folder}/thai.ttf"])
     # The licence reserves the name Plex for the originals.
     weight = font["name"].getDebugName(17) or font["name"].getDebugName(2)
-    names = {1: "Zero-Link Mono", 2: weight, 4: f"Zero-Link Mono {weight}", 6: f"ZeroLinkMono-{weight.replace(' ', '')}"}
+    names = {1: "Zero Link Mono", 2: weight, 4: f"Zero Link Mono {weight}", 6: f"ZeroLinkMono-{weight.replace(' ', '')}"}
     font["name"].names = [n for n in font["name"].names if n.nameID in (0, 13, 14)]
     for number, text in names.items():
         font["name"].setName(text, number, 3, 1, 0x409)

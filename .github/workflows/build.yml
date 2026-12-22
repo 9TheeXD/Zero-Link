@@ -71,7 +71,7 @@ jobs:
           mkdir dist
           cp -r "$APP/build/linux/x64/release/bundle" dist/zero-link
           cp "$APP/assets/icon/icon.png" dist/zero-link/zero-link.png
-          tar -C dist -czf "packaging/arch/Zero-Link-$ZL_VERSION-linux-x64.tar.gz" zero-link
+          tar -C dist -czf "packaging/arch/ZeroLink-$ZL_VERSION-Linux.tar.gz" zero-link
       - name: Arch package, installed and started until it listens for peers
         run: |
           docker run --rm -e ZL_VERSION -v "$PWD/packaging/arch:/pkg" archlinux:base-devel bash -euc '
@@ -85,13 +85,11 @@ jobs:
               sleep 1
             done
             echo "zero-link never opened its port"; exit 1'
+      - run: sudo mv packaging/arch/*.pkg.tar.zst "packaging/arch/ZeroLink-$ZL_VERSION-Arch.pkg.tar.zst"
       - uses: actions/upload-artifact@v7
-        with:
-          name: linux
-          if-no-files-found: error
-          path: |
-            packaging/arch/*.tar.gz
-            packaging/arch/*.pkg.tar.zst
+        with: { path: packaging/arch/ZeroLink-*-Linux.tar.gz, archive: false, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { path: packaging/arch/ZeroLink-*-Arch.pkg.tar.zst, archive: false, if-no-files-found: error }
 
   android:
     needs: version
@@ -124,9 +122,9 @@ jobs:
         working-directory: ${{ env.APP }}
       - run: |
           mkdir dist
-          cp "$APP/build/app/outputs/flutter-apk/app-release.apk" "dist/Zero-Link-$ZL_VERSION-android-arm64.apk"
+          cp "$APP/build/app/outputs/flutter-apk/app-release.apk" "dist/ZeroLink-$ZL_VERSION-Android.apk"
       - uses: actions/upload-artifact@v7
-        with: { name: android, path: dist/*, if-no-files-found: error }
+        with: { path: dist/*.apk, archive: false, if-no-files-found: error }
 
   android-link:
     runs-on: ubuntu-latest
@@ -185,9 +183,9 @@ jobs:
           $dist = New-Item -ItemType Directory dist
           $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress }
-          & $makensis -V2 "-DVERSION=$env:ZL_VERSION" "-DBUNDLE=$release" "-DOUT=$dist\Zero-Link-$env:ZL_VERSION-windows-x64-setup.exe" packaging\windows\installer.nsi
+          & $makensis -V2 "-DVERSION=$env:ZL_VERSION" "-DBUNDLE=$release" "-DOUT=$dist\ZeroLink-$env:ZL_VERSION-Windows.exe" packaging\windows\installer.nsi
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Compress-Archive "$release\*" "$dist\Zero-Link-$env:ZL_VERSION-windows-x64-portable.zip"
+          Compress-Archive "$release\*" "$dist\ZeroLink-$env:ZL_VERSION-Windows-Portable.zip"
       - name: The app's own firewall helper replaces a block rule
         shell: pwsh
         run: |
@@ -198,7 +196,7 @@ jobs:
           Pop-Location
           powershell -NoProfile -NonInteractive -EncodedCommand $script
           if ($LASTEXITCODE) { throw 'the script failed' }
-          netsh advfirewall firewall show rule name="Zero-Link ($exe)" verbose
+          netsh advfirewall firewall show rule name="Zero Link ($exe)" verbose
           if ($LASTEXITCODE) { throw 'no rule' }
           netsh advfirewall firewall show rule name=blocked
           if (-not $LASTEXITCODE) { throw 'the block rule is still there' }
@@ -206,9 +204,9 @@ jobs:
       - name: Install, start and uninstall it
         shell: pwsh
         run: |
-          Start-Process (Get-Item dist\*-setup.exe) /S -Wait
-          $exe = "$env:ProgramFiles\Zero-Link\zero_link.exe"
-          netsh advfirewall firewall show rule name="Zero-Link ($exe)" verbose
+          Start-Process (Get-Item dist\*.exe) /S -Wait
+          $exe = "$env:ProgramFiles\Zero Link\zero_link.exe"
+          netsh advfirewall firewall show rule name="Zero Link ($exe)" verbose
           if ($LASTEXITCODE) { throw 'the installer left no firewall rule' }
           $app = Start-Process $exe -PassThru
           $tries = 0
@@ -217,12 +215,25 @@ jobs:
             if (++$tries -gt 30) { throw 'app never opened its port' }
             Start-Sleep 1
           }
+          # The app updates itself like this: setup starts while the app is still closing, then opens it again.
+          $update = Start-Process (Get-Item dist\*.exe) '/S /UPDATE' -PassThru
+          Start-Sleep 3
           Stop-Process $app; $app.WaitForExit()
-          Start-Process "$env:ProgramFiles\Zero-Link\uninstall.exe" /S -Wait
+          $update.WaitForExit()
+          if ($update.ExitCode) { throw "the update exited with $($update.ExitCode)" }
+          $tries = 0
+          while (-not ($app = Get-Process zero_link -ErrorAction Ignore)) {
+            if (++$tries -gt 30) { throw 'the update did not open the app again' }
+            Start-Sleep 1
+          }
+          Stop-Process $app; $app.WaitForExit()
+          Start-Process "$env:ProgramFiles\Zero Link\uninstall.exe" /S -Wait
           Start-Sleep 5
           if (Test-Path $exe) { throw 'uninstall left the app behind' }
       - uses: actions/upload-artifact@v7
-        with: { name: windows, path: dist/*, if-no-files-found: error }
+        with: { path: dist/*.exe, archive: false, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { path: dist/*.zip, archive: false, if-no-files-found: error }
 
   ios:
     needs: version
@@ -238,9 +249,9 @@ jobs:
         run: |
           mkdir -p dist Payload
           cp -R "$APP/build/ios/iphoneos/Runner.app" Payload/
-          zip -qry "dist/Zero-Link-$ZL_VERSION-ios-unsigned.ipa" Payload
+          zip -qry "dist/ZeroLink-$ZL_VERSION-iOS.ipa" Payload
       - uses: actions/upload-artifact@v7
-        with: { name: ios, path: dist/*, if-no-files-found: error }
+        with: { path: dist/*.ipa, archive: false, if-no-files-found: error }
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -258,6 +269,6 @@ jobs:
       - run: |
           cd dist
           sha256sum -- * > SHA256SUMS.txt
-          beta=() title="Zero-Link $ZL_VERSION"
+          beta=() title="Zero Link $ZL_VERSION"
           if [[ $ZL_VERSION == 0.* ]]; then beta=(--prerelease) title+=" Beta"; fi
           gh release create "v$ZL_VERSION" --target "$GITHUB_SHA" --title "$title" --generate-notes "${beta[@]}" -- *

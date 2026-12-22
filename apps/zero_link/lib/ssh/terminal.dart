@@ -242,7 +242,7 @@ class _PasteDialog extends StatelessWidget {
                   child: Text(
                     text.replaceAll(hidden, '\u{FFFD}'),
                     style: TextStyle(
-                      fontFamily: 'Zero-Link Mono',
+                      fontFamily: 'Zero Link Mono',
                       fontSize: 13,
                       height: 1.38,
                       color: colors.foreground,
@@ -510,7 +510,7 @@ class _TerminalPaneState extends State<TerminalPane> {
       theme: colors,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       textStyle: TerminalStyle(
-        fontFamily: 'Zero-Link Mono',
+        fontFamily: 'Zero Link Mono',
         // Two marks above a Thai letter and one below fit this.
         height: 1.38,
         fontSize: _live.fontSize,

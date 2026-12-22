@@ -13,7 +13,7 @@ class L10nEn extends L10n {
   String get starting => 'Starting…';
 
   @override
-  String get startFailed => 'Zero-Link couldn\'t start';
+  String get startFailed => 'Zero Link couldn\'t start';
 
   @override
   String get tryAgain => 'Try again';
@@ -42,11 +42,11 @@ class L10nEn extends L10n {
 
   @override
   String get searching =>
-      'Looking for devices with Zero-Link open on this network…';
+      'Looking for devices with Zero Link open on this network…';
 
   @override
   String get searchNone =>
-      'Other devices with Zero-Link open on this network show up here.';
+      'Other devices with Zero Link open on this network show up here.';
 
   @override
   String get searchFailed =>
@@ -97,7 +97,7 @@ class L10nEn extends L10n {
 
   @override
   String get keepOpen =>
-      'Keep Zero-Link on screen here. Other devices can reach this one only while it is open.';
+      'Keep Zero Link on screen here. Other devices can reach this one only while it is open.';
 
   @override
   String get enterCodeHow =>
@@ -214,7 +214,7 @@ class L10nEn extends L10n {
 
   @override
   String get versionMismatch =>
-      'The two devices run versions that can\'t work together. Update Zero-Link on both.';
+      'The two devices run versions that can\'t work together. Update Zero Link on both.';
 
   @override
   String get wrongDevice =>
@@ -230,11 +230,11 @@ class L10nEn extends L10n {
 
   @override
   String get noAddress =>
-      'This device doesn\'t know the other one\'s address. Open Zero-Link there so it can be found, or pair again.';
+      'This device doesn\'t know the other one\'s address. Open Zero Link there so it can be found, or pair again.';
 
   @override
   String get notOpen =>
-      'Zero-Link is not open on the other device. Open it there, then try again.';
+      'Zero Link is not open on the other device. Open it there, then try again.';
 
   @override
   String get cannotConnect => 'Couldn\'t connect to the other device.';
@@ -256,7 +256,7 @@ class L10nEn extends L10n {
 
   @override
   String get dataError =>
-      'Couldn\'t read or save Zero-Link\'s data on this device.';
+      'Couldn\'t read or save Zero Link\'s data on this device.';
 
   @override
   String linkFailed(String reason) {
@@ -268,22 +268,22 @@ class L10nEn extends L10n {
 
   @override
   String get noAnswerOpen =>
-      'Zero-Link is open there, and on screen if it is a phone or tablet.';
+      'Zero Link is open there, and on screen if it is a phone or tablet.';
 
   @override
   String get noAnswerFirewall =>
-      'If it runs Windows, its firewall allows Zero-Link. If not, the app there shows an Allow button.';
+      'If it runs Windows, its firewall allows Zero Link. If not, the app there shows an Allow button.';
 
   @override
   String get noAnswerWifi => 'Both are on the same network, not a guest Wi-Fi.';
 
   @override
   String get localNetworkSetting =>
-      'In Settings, Privacy & Security, Local Network, Zero-Link is turned on.';
+      'In Settings, Privacy & Security, Local Network, Zero Link is turned on.';
 
   @override
   String get notStarted =>
-      'Zero-Link is not running properly. Close it and open it again.';
+      'Zero Link is not running properly. Close it and open it again.';
 
   @override
   String get noAnswerVpn => 'VPN is off on both.';
@@ -293,7 +293,7 @@ class L10nEn extends L10n {
       'Point the camera at the code on the other device\'s screen.';
 
   @override
-  String get notOurCode => 'That isn\'t a Zero-Link code.';
+  String get notOurCode => 'That isn\'t a Zero Link code.';
 
   @override
   String get enterInstead => 'Enter the six digits instead';
@@ -312,7 +312,7 @@ class L10nEn extends L10n {
 
   @override
   String get cameraDeniedBody =>
-      'Allow the camera for Zero-Link in this device\'s settings, or enter the six digits.';
+      'Allow the camera for Zero Link in this device\'s settings, or enter the six digits.';
 
   @override
   String get cameraUnavailable => 'No camera available';
@@ -336,7 +336,7 @@ class L10nEn extends L10n {
 
   @override
   String get firewallAllowed =>
-      'Windows Firewall now allows Zero-Link. Other devices can reach this PC.';
+      'Windows Firewall now allows Zero Link. Other devices can reach this PC.';
 
   @override
   String get firewallRefused =>
@@ -368,8 +368,20 @@ class L10nEn extends L10n {
   String get updateFailed => 'Couldn\'t check for updates';
 
   @override
+  String get updateNow => 'Update now';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Downloading $percent%';
+  }
+
+  @override
+  String get updateInstallFailed =>
+      'The update couldn\'t be installed. You can download it from the release page.';
+
+  @override
   String updateAvailable(String version) {
-    return 'Zero-Link $version is available';
+    return 'Zero Link $version is available';
   }
 
   @override
@@ -732,7 +744,7 @@ class L10nEn extends L10n {
 
   @override
   String get keeperHow =>
-      'If the connection drops, tmux or screen on the server keeps your programs alive. Zero-Link uses them only if they are already there.';
+      'If the connection drops, tmux or screen on the server keeps your programs alive. Zero Link uses them only if they are already there.';
 
   @override
   String get keeperAuto => 'Whichever is there';
@@ -830,7 +842,7 @@ class L10nEn extends L10n {
   String get sshClosed => 'The server closed the connection.';
 
   @override
-  String get sshBadKey => 'This file isn\'t a private key Zero-Link can read.';
+  String get sshBadKey => 'This file isn\'t a private key Zero Link can read.';
 
   @override
   String get sshKeyLocked => 'This key needs its passphrase.';
@@ -1008,7 +1020,7 @@ class L10nEn extends L10n {
 
   @override
   String screenAllowHow(String name, String setting) {
-    return 'To see its screen here, open Zero-Link on $name, choose this device and turn on “$setting”.';
+    return 'To see its screen here, open Zero Link on $name, choose this device and turn on “$setting”.';
   }
 
   @override
@@ -1045,7 +1057,7 @@ class L10nEn extends L10n {
 
   @override
   String viewOnlyHow(String name, String setting) {
-    return 'To use mouse and keyboard from here, open Zero-Link on $name, choose this device and turn on “$setting”.';
+    return 'To use mouse and keyboard from here, open Zero Link on $name, choose this device and turn on “$setting”.';
   }
 
   @override

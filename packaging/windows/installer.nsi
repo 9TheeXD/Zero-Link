@@ -2,20 +2,22 @@
 Unicode true
 !include MUI2.nsh
 !include x64.nsh
+!include FileFunc.nsh
 
+; Never shown. Keeping it makes a new version land on top of the first ones, wherever they are.
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zero-Link"
 ; The app looks for this exact name to tell whether phones can reach it.
-!define RULE "Zero-Link ($INSTDIR\zero_link.exe)"
+!define RULE "Zero Link ($INSTDIR\zero_link.exe)"
 
-Name "Zero-Link"
+Name "Zero Link"
 OutFile "${OUT}"
-InstallDir "$PROGRAMFILES64\Zero-Link"
+InstallDir "$PROGRAMFILES64\Zero Link"
 InstallDirRegKey HKLM "${KEY}" "InstallLocation"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey ProductName "Zero-Link"
-VIAddVersionKey FileDescription "Zero-Link Setup"
+VIAddVersionKey ProductName "Zero Link"
+VIAddVersionKey FileDescription "Zero Link Setup"
 VIAddVersionKey FileVersion "${VERSION}"
 VIAddVersionKey LegalCopyright "9TheeXD"
 
@@ -36,12 +38,17 @@ FunctionEnd
 
 ; A running .exe cannot be opened for writing.
 !macro WaitForExit
+  StrCpy $1 0
   retry:
   IfFileExists "$INSTDIR\zero_link.exe" 0 closed
   ClearErrors
   FileOpen $0 "$INSTDIR\zero_link.exe" a
   IfErrors 0 free
-  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Close Zero-Link, then try again." /SD IDCANCEL IDRETRY retry
+  ; An app that is updating itself needs a moment to close.
+  IntOp $1 $1 + 1
+  Sleep 500
+  IntCmp $1 20 0 retry
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Close Zero Link, then try again." /SD IDCANCEL IDRETRY retry
   Abort
   free:
   FileClose $0
@@ -58,13 +65,14 @@ Section
   SetOutPath "$INSTDIR"
   File /r "${BUNDLE}\*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\Zero-Link.lnk" "$INSTDIR\zero_link.exe"
+  Delete "$SMPROGRAMS\Zero-Link.lnk" ; its name in the first builds
+  CreateShortcut "$SMPROGRAMS\Zero Link.lnk" "$INSTDIR\zero_link.exe"
 
   ; Also removes the block rules Windows adds when someone cancels its firewall prompt.
   nsExec::Exec 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\zero_link.exe"'
   nsExec::Exec 'netsh advfirewall firewall add rule name="${RULE}" dir=in action=allow protocol=UDP profile=any remoteip=localsubnet program="$INSTDIR\zero_link.exe"'
 
-  WriteRegStr HKLM "${KEY}" "DisplayName" "Zero-Link"
+  WriteRegStr HKLM "${KEY}" "DisplayName" "Zero Link"
   WriteRegStr HKLM "${KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKLM "${KEY}" "Publisher" "9TheeXD"
   WriteRegStr HKLM "${KEY}" "DisplayIcon" "$INSTDIR\zero_link.exe"
@@ -72,6 +80,13 @@ Section
   WriteRegStr HKLM "${KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegDWORD HKLM "${KEY}" "NoModify" 1
   WriteRegDWORD HKLM "${KEY}" "NoRepair" 1
+
+  ; The app updates itself with: setup.exe /S /UPDATE
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/UPDATE" $1
+  IfErrors +2
+  Call LaunchAsUser
 SectionEnd
 
 Section Uninstall
@@ -79,7 +94,7 @@ Section Uninstall
   SetRegView 64
   !insertmacro WaitForExit
   nsExec::Exec 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\zero_link.exe"'
-  Delete "$SMPROGRAMS\Zero-Link.lnk"
+  Delete "$SMPROGRAMS\Zero Link.lnk"
   RMDir /r "$INSTDIR\data"
   Delete "$INSTDIR\*.dll"
   Delete "$INSTDIR\zero_link.exe"

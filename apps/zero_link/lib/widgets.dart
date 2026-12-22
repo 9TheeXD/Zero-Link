@@ -28,21 +28,21 @@ String explainFailure(L10n l10n, String error) =>
         l10n.wrongDevice,
       'This code or address belongs to this device' => l10n.ownDevice,
       'No address is known for the other device' => l10n.noAddress,
-      'Zero-Link is not open on the other device' => l10n.notOpen,
+      'Zero Link is not open on the other device' => l10n.notOpen,
       'Could not connect to the other device' => l10n.cannotConnect,
       'The other device closed the connection' => l10n.closedThere,
       'The other device could not accept the connection' => l10n.refusedThere,
-      'The two devices run incompatible versions of Zero-Link' =>
+      'The two devices run incompatible versions of Zero Link' =>
         l10n.versionMismatch,
       'This device is not paired' => l10n.unpairedHere,
       'This code was already used or has expired' => l10n.codeRefused,
-      'This is not a valid Zero-Link pairing code' => l10n.notOurCode,
+      'This is not a valid Zero Link pairing code' => l10n.notOurCode,
       'The code must be six digits' => l10n.digitsMissing,
       'This is not a valid address' => l10n.ipAddressInvalid,
       'The address needs a port' => l10n.portMissing,
       'This device is not on a network' => l10n.noNetwork,
       'This device could not start listening' => l10n.cannotHost,
-      'The data of Zero-Link on this device could not be read or saved' =>
+      'The data of Zero Link on this device could not be read or saved' =>
         l10n.dataError,
       'The link is not started' => l10n.notStarted,
       final other => l10n.linkFailed(other),
@@ -256,21 +256,34 @@ class UpdateNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    final progress = state.updateProgress;
     return _Notice(
       text: l10n.updateAvailable(release.tag.substring(1)),
-      action: TextButton(
-        onPressed: () async {
-          final messenger = ScaffoldMessenger.of(context);
-          final opened = await launchUrl(
-            release.page,
-            mode: LaunchMode.externalApplication,
-          ).catchError((_) => false);
-          if (!opened) {
-            messenger.showSnackBar(SnackBar(content: Text(l10n.openFailed)));
-          }
-        },
-        child: Text(l10n.viewRelease),
-      ),
+      detail: state.updateInstallFailed ? l10n.updateInstallFailed : null,
+      action: release.file != null && !state.updateInstallFailed
+          ? FilledButton(
+              onPressed: progress == null ? state.installUpdate : null,
+              child: Text(
+                progress == null
+                    ? l10n.updateNow
+                    : l10n.updateDownloading((progress * 100).floor()),
+              ),
+            )
+          : TextButton(
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                final opened = await launchUrl(
+                  release.page,
+                  mode: LaunchMode.externalApplication,
+                ).catchError((_) => false);
+                if (!opened) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(l10n.openFailed)),
+                  );
+                }
+              },
+              child: Text(l10n.viewRelease),
+            ),
       onClose: state.dismissUpdate,
     );
   }

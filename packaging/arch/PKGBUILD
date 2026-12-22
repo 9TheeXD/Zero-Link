@@ -11,7 +11,7 @@ depends=('gtk3' 'glibc' 'libstdc++')
 provides=('zero-link')
 conflicts=('zero-link')
 options=('!strip' '!debug')
-source=("Zero-Link-$pkgver-linux-x64.tar.gz" 'zero-link.desktop' '70-zero-link-uinput.rules')
+source=("ZeroLink-$pkgver-Linux.tar.gz" 'zero-link.desktop' '70-zero-link-uinput.rules')
 sha256sums=('SKIP' 'SKIP' 'SKIP')
 
 package() {

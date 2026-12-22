@@ -171,7 +171,7 @@ sealed class ViewEvent with _$ViewEvent {
     required int decodeMicros,
   }) = ViewEvent_Stats;
 
-  /// The other device's system keeps input from Zero-Link there, for example while a window that
+  /// The other device's system keeps input from Zero Link there, for example while a window that
   /// runs as administrator is in front. At most once a second.
   const factory ViewEvent.inputBlocked() = ViewEvent_InputBlocked;
 

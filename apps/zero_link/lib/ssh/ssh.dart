@@ -77,7 +77,7 @@ class SshTarget extends SshPlace {
       user == null ? formatAddress(address) : '$user@${formatAddress(address)}';
 }
 
-/// A linked Zero-Link device. SSH runs inside the link, as far as its owner allows.
+/// A linked Zero Link device. SSH runs inside the link, as far as its owner allows.
 class SshDevice extends SshPlace {
   const SshDevice({
     required this.fingerprint,

@@ -79,7 +79,7 @@ pub enum ViewEvent {
         transfer_micros: u32,
         decode_micros: u32,
     },
-    /// The other device's system keeps input from Zero-Link there, for example while a window that
+    /// The other device's system keeps input from Zero Link there, for example while a window that
     /// runs as administrator is in front. At most once a second.
     InputBlocked,
     /// Always the last one. `detail` is for finding errors, in English.

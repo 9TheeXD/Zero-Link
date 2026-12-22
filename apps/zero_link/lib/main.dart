@@ -19,7 +19,7 @@ void main() {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
       'IBM Plex Sans Thai',
-      'Zero-Link Mono (IBM Plex Mono and Sans Thai)',
+      'Zero Link Mono (IBM Plex Mono and Sans Thai)',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
   final state = AppState(
@@ -78,7 +78,7 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Zero-Link',
+    title: 'Zero Link',
     debugShowCheckedModeBanner: false,
     theme: lightTheme,
     darkTheme: darkTheme,

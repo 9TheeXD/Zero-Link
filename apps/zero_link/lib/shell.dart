@@ -405,7 +405,7 @@ class _ShellState extends State<Shell> {
         children: [
           TabItem(
             tile: const _Mark(24),
-            title: 'Zero-Link',
+            title: 'Zero Link',
             selected: _front == null,
             onTap: () => setState(() => _front = null),
           ),
@@ -493,7 +493,7 @@ class _ShellState extends State<Shell> {
                     const SizedBox(width: 10),
                     Flexible(
                       child: Text(
-                        'Zero-Link',
+                        'Zero Link',
                         style: theme.textTheme.titleMedium,
                       ),
                     ),

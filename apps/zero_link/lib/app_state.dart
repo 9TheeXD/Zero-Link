@@ -156,6 +156,10 @@ class AppState extends ChangeNotifier {
   UpdateStatus updateStatus = UpdateStatus.idle;
   Release? update;
 
+  /// From 0 to 1 while an update is downloaded or handed to the system, else null.
+  double? updateProgress;
+  bool updateInstallFailed = false;
+
   link.DeviceKind get _kind {
     if (!isMobile) return link.DeviceKind.computer;
     final display = PlatformDispatcher.instance.displays.first;
@@ -707,7 +711,10 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
     try {
-      final release = newestRelease(await fetchReleases());
+      final release = newestRelease(
+        await fetchReleases(),
+        suffix: installableSuffix,
+      );
       _writeFile(_updates, 'checked', now().toIso8601String());
       final isNewer =
           release != null &&
@@ -721,6 +728,27 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       updateStatus = manual ? UpdateStatus.failed : UpdateStatus.idle;
     }
+    notifyListeners();
+  }
+
+  Future<void> installUpdate() async {
+    final file = update?.file;
+    if (file == null || updateProgress != null) return;
+    updateProgress = 0;
+    updateInstallFailed = false;
+    notifyListeners();
+    try {
+      await startInstall(
+        await downloadUpdate(file, (progress) {
+          final shown = (updateProgress! * 100).floor();
+          updateProgress = progress;
+          if ((progress * 100).floor() != shown) notifyListeners();
+        }),
+      );
+    } catch (_) {
+      updateInstallFailed = true;
+    }
+    updateProgress = null;
     notifyListeners();
   }
 

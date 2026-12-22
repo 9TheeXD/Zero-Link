@@ -23,5 +23,5 @@ flutter pub add "zl_video:{path: $package}" 'dev:integration_test:{sdk: flutter}
 if [ "${1-}" = --build-only ]; then
   exec flutter build apk --debug --target-platform android-x64 -t integration_test/texture_test.dart
 fi
-flutter test integration_test/texture_test.dart -d emulator-5554 \
+"$root/tools/emulator-flutter-test.sh" integration_test/texture_test.dart \
   || { "$ANDROID_HOME/platform-tools/adb" logcat -d -t 400; exit 1; }

@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "starting": "Starting…",
-  "startFailed": "Zero-Link couldn't start",
+  "startFailed": "Zero Link couldn't start",
   "tryAgain": "Try again",
   "close": "Close",
   "cancel": "Cancel",
@@ -10,8 +10,8 @@
   "pairedDevices": "Paired devices",
   "emptyHow": "No paired devices yet. To pair two devices, show the code on one and scan or type it on the other. Either one can show it.",
   "foundNearby": "Found nearby",
-  "searching": "Looking for devices with Zero-Link open on this network…",
-  "searchNone": "Other devices with Zero-Link open on this network show up here.",
+  "searching": "Looking for devices with Zero Link open on this network…",
+  "searchNone": "Other devices with Zero Link open on this network show up here.",
   "searchFailed": "Couldn't search this network. You can still pair with a code.",
   "pair": "Pair",
   "showCode": "Show code",
@@ -39,7 +39,7 @@
   "codeFailed": "Couldn't make a pairing code",
   "codeNeedsNetwork": "The code appears once this device is on a network.",
   "newCode": "New code",
-  "keepOpen": "Keep Zero-Link on screen here. Other devices can reach this one only while it is open.",
+  "keepOpen": "Keep Zero Link on screen here. Other devices can reach this one only while it is open.",
   "enterCodeHow": "Choose Show code on the other device, then pick it here.",
   "useAddress": "Not listed? Enter its address",
   "useAddressHow": "Choose Show code on the other device, then type the address and digits it shows.",
@@ -93,18 +93,18 @@
   "lockedThere": "Too many wrong tries. Choose New code on the other device, then type the new digits.",
   "codeRefused": "This code was already used or has expired. Make a new code on the other device, then try again.",
   "unpairedThere": "The other device no longer knows this one. Pair them again with a new code.",
-  "versionMismatch": "The two devices run versions that can't work together. Update Zero-Link on both.",
+  "versionMismatch": "The two devices run versions that can't work together. Update Zero Link on both.",
   "wrongDevice": "A different device answered at that address. Pair again with a new code.",
   "unreachable": "The other device can't be reached from this network. Check these:",
   "ownDevice": "That is this device. Use the code or address of the other one.",
-  "noAddress": "This device doesn't know the other one's address. Open Zero-Link there so it can be found, or pair again.",
-  "notOpen": "Zero-Link is not open on the other device. Open it there, then try again.",
+  "noAddress": "This device doesn't know the other one's address. Open Zero Link there so it can be found, or pair again.",
+  "notOpen": "Zero Link is not open on the other device. Open it there, then try again.",
   "cannotConnect": "Couldn't connect to the other device.",
   "closedThere": "The other device closed the connection.",
   "refusedThere": "The other device couldn't accept the connection. Try again.",
   "unpairedHere": "This device is no longer paired. Pair it again with a new code.",
   "cannotHost": "This device couldn't start listening for connections.",
-  "dataError": "Couldn't read or save Zero-Link's data on this device.",
+  "dataError": "Couldn't read or save Zero Link's data on this device.",
   "linkFailed": "Something went wrong: {reason}",
   "@linkFailed": {
     "placeholders": {
@@ -114,27 +114,27 @@
     }
   },
   "noAnswer": "No answer from the other device. Check these:",
-  "noAnswerOpen": "Zero-Link is open there, and on screen if it is a phone or tablet.",
-  "noAnswerFirewall": "If it runs Windows, its firewall allows Zero-Link. If not, the app there shows an Allow button.",
+  "noAnswerOpen": "Zero Link is open there, and on screen if it is a phone or tablet.",
+  "noAnswerFirewall": "If it runs Windows, its firewall allows Zero Link. If not, the app there shows an Allow button.",
   "noAnswerWifi": "Both are on the same network, not a guest Wi-Fi.",
-  "localNetworkSetting": "In Settings, Privacy & Security, Local Network, Zero-Link is turned on.",
-  "notStarted": "Zero-Link is not running properly. Close it and open it again.",
+  "localNetworkSetting": "In Settings, Privacy & Security, Local Network, Zero Link is turned on.",
+  "notStarted": "Zero Link is not running properly. Close it and open it again.",
   "noAnswerVpn": "VPN is off on both.",
   "scanHow": "Point the camera at the code on the other device's screen.",
-  "notOurCode": "That isn't a Zero-Link code.",
+  "notOurCode": "That isn't a Zero Link code.",
   "enterInstead": "Enter the six digits instead",
   "scanInstead": "Scan with the camera",
   "pairing": "Pairing…",
   "pairFailed": "Couldn't pair",
   "cameraDenied": "Camera access is off",
-  "cameraDeniedBody": "Allow the camera for Zero-Link in this device's settings, or enter the six digits.",
+  "cameraDeniedBody": "Allow the camera for Zero Link in this device's settings, or enter the six digits.",
   "cameraUnavailable": "No camera available",
   "cameraUnavailableBody": "Enter the six digits instead.",
   "firewallBlocked": "Windows Firewall may block other devices from reaching this PC.",
   "firewallWhat": "Allow opens the firewall for this app only, on your local network only.",
   "firewallAllow": "Allow",
   "firewallAsking": "Waiting for Windows…",
-  "firewallAllowed": "Windows Firewall now allows Zero-Link. Other devices can reach this PC.",
+  "firewallAllowed": "Windows Firewall now allows Zero Link. Other devices can reach this PC.",
   "firewallRefused": "Nothing was changed, so the firewall may still block this PC. Windows needs an administrator to approve it.",
   "versionBeta": "Version {version} Beta",
   "@versionBeta": {
@@ -157,7 +157,17 @@
   "checkingUpdate": "Checking…",
   "upToDate": "You have the latest version",
   "updateFailed": "Couldn't check for updates",
-  "updateAvailable": "Zero-Link {version} is available",
+  "updateNow": "Update now",
+  "updateDownloading": "Downloading {percent}%",
+  "@updateDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "updateInstallFailed": "The update couldn't be installed. You can download it from the release page.",
+  "updateAvailable": "Zero Link {version} is available",
   "@updateAvailable": {
     "placeholders": {
       "version": {
@@ -354,7 +364,7 @@
   "startup": "Run after connecting",
   "startupHow": "For example: cd /srv/app",
   "keeper": "Keep programs running",
-  "keeperHow": "If the connection drops, tmux or screen on the server keeps your programs alive. Zero-Link uses them only if they are already there.",
+  "keeperHow": "If the connection drops, tmux or screen on the server keeps your programs alive. Zero Link uses them only if they are already there.",
   "keeperAuto": "Whichever is there",
   "deleteTitle": "Delete {name}?",
   "@deleteTitle": {
@@ -435,7 +445,7 @@
   "sshCannotConnect": "Couldn't connect to the server.",
   "sshLoginRefused": "The server refused the login. Check the user name and the password or key.",
   "sshClosed": "The server closed the connection.",
-  "sshBadKey": "This file isn't a private key Zero-Link can read.",
+  "sshBadKey": "This file isn't a private key Zero Link can read.",
   "sshKeyLocked": "This key needs its passphrase.",
   "sshBadPassphrase": "The passphrase of this key is wrong.",
   "trustNew": "First connection to {address}",
@@ -546,7 +556,7 @@
       }
     }
   },
-  "screenAllowHow": "To see its screen here, open Zero-Link on {name}, choose this device and turn on “{setting}”.",
+  "screenAllowHow": "To see its screen here, open Zero Link on {name}, choose this device and turn on “{setting}”.",
   "@screenAllowHow": {
     "placeholders": {
       "name": {
@@ -599,7 +609,7 @@
     }
   },
   "viewOnly": "View only",
-  "viewOnlyHow": "To use mouse and keyboard from here, open Zero-Link on {name}, choose this device and turn on “{setting}”.",
+  "viewOnlyHow": "To use mouse and keyboard from here, open Zero Link on {name}, choose this device and turn on “{setting}”.",
   "@viewOnlyHow": {
     "placeholders": {
       "name": {

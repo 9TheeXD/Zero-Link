@@ -4,7 +4,7 @@ import 'dart:io';
 /// Windows Firewall access for this program. Free of Flutter, so CI can run the real script.
 class Firewall {
   /// The installer and CI use this exact name.
-  static String ruleName(String exe) => 'Zero-Link ($exe)';
+  static String ruleName(String exe) => 'Zero Link ($exe)';
 
   /// Must run elevated. Exits 0 once the rule is in place.
   static String script(String exe) {
@@ -14,7 +14,7 @@ class Firewall {
 \$exe = '$path'
 \$netsh = "\$env:SystemRoot\\System32\\netsh.exe"
 & \$netsh advfirewall firewall delete rule name=all dir=in "program=\$exe" | Out-Null
-& \$netsh advfirewall firewall add rule "name=Zero-Link (\$exe)" dir=in action=allow protocol=UDP profile=any remoteip=localsubnet "program=\$exe" | Out-Null
+& \$netsh advfirewall firewall add rule "name=Zero Link (\$exe)" dir=in action=allow protocol=UDP profile=any remoteip=localsubnet "program=\$exe" | Out-Null
 exit \$LASTEXITCODE
 ''';
   }

@@ -14,7 +14,7 @@ pub const CANNOT_CONNECT: &str = "Could not connect to the SSH server";
 pub const LOGIN_REFUSED: &str = "The SSH server refused the login";
 pub const CLOSED: &str = "The SSH connection was closed";
 pub const REFUSED: &str = "The other side does not allow this";
-pub const BAD_KEY: &str = "This is not a private key Zero-Link can read";
+pub const BAD_KEY: &str = "This is not a private key Zero Link can read";
 pub const KEY_LOCKED: &str = "This private key needs its passphrase";
 pub const BAD_PASSPHRASE: &str = "The passphrase of this private key is wrong";
 pub const TOO_MUCH_OUTPUT: &str = "The command printed too much";
@@ -26,7 +26,7 @@ pub const BAD_NAME: &str = "This name cannot be used on this device";
 pub const CHANGED: &str = "The file changed while it was copied";
 pub const REMOTE_FILES: &str = "The other side could not do this with its files";
 pub const LOCAL_FILES: &str = "This device could not read or write its files";
-pub const DATA_ERROR: &str = "The data of Zero-Link on this device could not be read or saved";
+pub const DATA_ERROR: &str = "The data of Zero Link on this device could not be read or saved";
 
 pub fn detailed(sentence: &str, detail: impl Display) -> Error {
     anyhow!("{sentence}\n{detail:#}")

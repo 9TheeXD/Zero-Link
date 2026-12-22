@@ -73,7 +73,7 @@ impl Node {
 }
 
 /// quinn hides what the OS says about unreachable addresses, so a plain socket asks as well. The
-/// one byte is not QUIC, so a listening Zero-Link ignores it.
+/// one byte is not QUIC, so a listening Zero Link ignores it.
 fn probe(address: SocketAddr) -> io::Result<UdpSocket> {
     let any: IpAddr = match address {
         SocketAddr::V4(_) => Ipv4Addr::UNSPECIFIED.into(),
@@ -121,7 +121,7 @@ fn diagnose(probes: Vec<(SocketAddr, io::Result<UdpSocket>)>) -> Error {
         let why = "If it is open there, a firewall on that device refuses it.";
         detailed(messages::NOT_OPEN, format!("Tried {tried}. {why}"))
     } else {
-        let why = "The firewall of the other device may be blocking Zero-Link, or the Wi-Fi may \
+        let why = "The firewall of the other device may be blocking Zero Link, or the Wi-Fi may \
                    be keeping devices apart.";
         detailed(messages::NO_ANSWER, format!("Tried {tried}. {why}"))
     }

@@ -40,7 +40,7 @@ void main() {
     firewall.userAgrees = true;
     await tester.tap(find.text('Allow'));
     await settle(tester);
-    expect(find.textContaining('now allows Zero-Link'), findsOneWidget);
+    expect(find.textContaining('now allows Zero Link'), findsOneWidget);
     expect(find.text('Allow'), findsNothing);
   });
 
