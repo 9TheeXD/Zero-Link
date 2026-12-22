@@ -424,7 +424,11 @@ fn software_changes_its_bitrate_without_a_keyframe() -> Result<()> {
         let mut sum = 0;
         for i in 0..50 {
             let seed = sender.time as u32;
-            let frame = sender.send(false, |x, y| [noise(seed, x, y)[0], 128, 128])?;
+            // Noise all over takes more than the lower rate even at the worst quality.
+            let frame = sender.send(false, |x, y| match x {
+                0..320 => [noise(seed, x, y)[0], 128, 128],
+                _ => [128; 3],
+            })?;
             // The first ones still follow the old rate.
             if i >= 20 {
                 assert!(!frame.keyframe);
@@ -434,9 +438,9 @@ fn software_changes_its_bitrate_without_a_keyframe() -> Result<()> {
         Ok(sum)
     };
     let before = bytes(&mut sender)?;
-    sender.encoder.set_bitrate(1_000_000)?;
+    sender.encoder.set_bitrate(3_000_000)?;
     let after = bytes(&mut sender)?;
-    println!("30 frames: {before} bytes at 8 Mbit/s, {after} at 1 Mbit/s");
+    println!("30 frames: {before} bytes at 8 Mbit/s, {after} at 3 Mbit/s");
     assert!(after * 2 < before, "{before} then {after}");
     Ok(())
 }
