@@ -78,7 +78,7 @@ jobs:
             pacman -U --noconfirm ./*.pkg.tar.zst
             xvfb-run -a zero-link &
             for _ in {1..30}; do
-              ss -Hlunp | grep zero_link | grep -qv ":5353 " && exit 0 # 5353 is mDNS
+              ss -Hlunp | grep "zero[-_]link" | grep -qv ":5353 " && exit 0 # 5353 is mDNS
               sleep 1
             done
             echo "zero-link never opened its port"; exit 1'
