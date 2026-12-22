@@ -121,6 +121,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: android, path: dist/*, if-no-files-found: error }
 
+  windows-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test -p core-net --locked
+
   windows:
     needs: version
     runs-on: windows-latest
@@ -152,6 +158,8 @@ jobs:
         run: |
           Start-Process (Get-Item dist\*-setup.exe) /S -Wait
           $exe = "$env:ProgramFiles\Zero-Link\zero_link.exe"
+          netsh advfirewall firewall show rule name="Zero-Link ($exe)" verbose
+          if ($LASTEXITCODE) { throw 'the installer left no firewall rule' }
           $app = Start-Process $exe -PassThru
           $tries = 0
           while (-not (Get-NetUDPEndpoint -LocalPort 47800 -OwningProcess $app.Id -ErrorAction Ignore)) {
@@ -186,7 +194,7 @@ jobs:
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [version, check, linux, android, windows, ios]
+    needs: [version, check, windows-tests, linux, android, windows, ios]
     runs-on: ubuntu-latest
     permissions:
       contents: write

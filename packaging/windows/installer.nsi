@@ -4,7 +4,8 @@ Unicode true
 !include x64.nsh
 
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zero-Link"
-!define RULE "Zero-Link"
+; The app looks for this exact name to tell whether phones can reach it.
+!define RULE "Zero-Link ($INSTDIR\zero_link.exe)"
 
 Name "Zero-Link"
 OutFile "${OUT}"
@@ -59,8 +60,9 @@ Section
   WriteUninstaller "$INSTDIR\uninstall.exe"
   CreateShortcut "$SMPROGRAMS\Zero-Link.lnk" "$INSTDIR\zero_link.exe"
 
-  nsExec::Exec 'netsh advfirewall firewall delete rule name="${RULE}"'
-  nsExec::Exec 'netsh advfirewall firewall add rule name="${RULE}" dir=in action=allow protocol=UDP profile=private program="$INSTDIR\zero_link.exe"'
+  ; Also removes the block rules Windows adds when someone cancels its firewall prompt.
+  nsExec::Exec 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\zero_link.exe"'
+  nsExec::Exec 'netsh advfirewall firewall add rule name="${RULE}" dir=in action=allow protocol=UDP profile=any remoteip=localsubnet program="$INSTDIR\zero_link.exe"'
 
   WriteRegStr HKLM "${KEY}" "DisplayName" "Zero-Link"
   WriteRegStr HKLM "${KEY}" "DisplayVersion" "${VERSION}"
@@ -76,7 +78,7 @@ Section Uninstall
   ${DisableX64FSRedirection}
   SetRegView 64
   !insertmacro WaitForExit
-  nsExec::Exec 'netsh advfirewall firewall delete rule name="${RULE}"'
+  nsExec::Exec 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\zero_link.exe"'
   Delete "$SMPROGRAMS\Zero-Link.lnk"
   RMDir /r "$INSTDIR\data"
   Delete "$INSTDIR\*.dll"

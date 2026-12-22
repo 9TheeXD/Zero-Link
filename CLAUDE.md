@@ -20,6 +20,7 @@ Low-latency screen and control link between PC (Windows, Arch Linux) and mobile 
 
 - No store accounts: Android ships as a sideloaded `.apk`, iOS as an unsigned `.ipa`, all from GitHub Releases.
 - Everything from the network is untrusted until the peer's certificate fingerprint is pinned.
+- Inbound UDP is allowed on Windows by a rule named `Zero-Link (<full exe path>)`: this program only, any profile (Windows calls most home networks Public), local subnet only.
 - Drop video frames before the encoder, never after: later frames reference them.
 
 ## Link contract
@@ -27,4 +28,5 @@ Low-latency screen and control link between PC (Windows, Arch Linux) and mobile 
 - mDNS service `_zerolink._udp`, TXT `fp` = lowercase hex SHA-256 of the host certificate, `name` = device name. It is a hint only: `fp` must match a paired peer, and TLS proves it.
 - Default UDP port 47800; a free port if that is taken.
 - Pairing URI: `zerolink://pair?h=<ip,ip>&p=<port>&f=<fp>&t=<one-time token>&n=<name>`.
-- Desktop hosts and advertises (`mdns-sd` in Rust). Mobile browses with the OS service (`bonsoir` in Dart), because raw multicast on iOS needs an Apple entitlement and on Android a multicast lock.
+- Six digits (SPAKE2, bound to both certificate fingerprints, both sides confirm) pair devices without a camera. Three wrong tries lock the digits until the user asks for new ones. The QR token is separate.
+- Desktop hosts, dials, advertises and browses (`mdns-sd` in Rust), so PCs link to each other. Mobile only dials, and browses with the OS service (`bonsoir` in Dart), because raw multicast on iOS needs an Apple entitlement and on Android a multicast lock.
