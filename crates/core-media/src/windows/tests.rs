@@ -1,9 +1,12 @@
 use super::api::*;
-use super::gpu::{Convert, Gpu, Scaler, describe};
-use super::mft::MediaFoundation;
+use super::decode::Codec;
+use super::encode::{Config, Encoder, Notes, candidates};
+use super::gpu::{Convert, Gpu, Scaler, ToneMap, describe};
+use super::mft::{self, MediaFoundation};
+use super::nal::References;
 use super::pipeline::{Choice, Layout, Pipeline};
 use crate::{Decoded, Frame, Output, Settings};
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::HANDLE;
@@ -17,6 +20,14 @@ const BLUE: [u8; 3] = [0, 0, 255];
 const GREY: [u8; 3] = [128, 128, 128];
 /// Top left, top right, bottom left, bottom right.
 const CORNERS: [[u8; 3]; 4] = [RED, GREEN, BLUE, GREY];
+
+/// The same in BT.709 limited range.
+const YUV: [[u8; 3]; 4] = [
+    [63, 102, 240],
+    [173, 42, 26],
+    [32, 240, 118],
+    [126, 128, 128],
+];
 
 const SDR: Layout = Layout {
     size: SIZE,
@@ -90,9 +101,15 @@ struct Sender {
 }
 
 impl Sender {
-    fn new(gpu: Gpu, layout: Layout, settings: Settings) -> Result<Self> {
+    /// Microsoft's software encoder, or one of the others by its number.
+    fn new(layout: Layout, settings: Settings, encoder: Option<usize>) -> Result<Self> {
         let media = MediaFoundation::start()?;
-        let mut choice = Choice::default();
+        let gpu = Gpu::default()?;
+        let software = candidates(&gpu)?.len().saturating_sub(1);
+        let mut choice = Choice {
+            skip: encoder.unwrap_or(software),
+            ..Default::default()
+        };
         let pipeline = Pipeline::new(&gpu, layout, settings, &mut choice)?;
         println!("{}, {:?}", pipeline.encoder.name, choice.notes.0);
         Ok(Self {
@@ -105,7 +122,7 @@ impl Sender {
     }
 
     fn corners() -> Result<Self> {
-        let this = Self::new(Gpu::warp()?, SDR, SETTINGS)?;
+        let this = Self::new(SDR, SETTINGS, None)?;
         fill_corners(&this.gpu, &this.pipeline.image);
         Ok(this)
     }
@@ -186,8 +203,9 @@ impl Viewer {
 }
 
 #[test]
+#[ignore = "needs a GPU with video support"]
 fn colours_are_bt709_limited() -> Result<()> {
-    let gpu = Gpu::warp()?;
+    let gpu = Gpu::default()?;
     let none = D3D11_RESOURCE_MISC_FLAG(0);
     let from = gpu.texture(SIZE, DXGI_FORMAT_B8G8R8A8_UNORM, none)?;
     fill_corners(&gpu, &from);
@@ -195,15 +213,7 @@ fn colours_are_bt709_limited() -> Result<()> {
     let scaler = Scaler::new(&gpu, Convert::RgbToYuv, SIZE, (320, 180), 0)?;
     scaler.run(&scaler.input(&from)?, &scaler.output(&to)?)?;
     let (data, pitch) = read(&gpu, &to)?;
-    for (i, want) in [
-        [63, 102, 240],
-        [173, 42, 26],
-        [32, 240, 118],
-        [126, 128, 128],
-    ]
-    .into_iter()
-    .enumerate()
-    {
+    for (i, want) in YUV.into_iter().enumerate() {
         let (x, y) = (80 + 160 * (i % 2), 44 + 90 * (i / 2));
         let chroma = (180 + y / 2) * pitch + x;
         let got = [data[y * pitch + x], data[chroma], data[chroma + 1]];
@@ -214,6 +224,7 @@ fn colours_are_bt709_limited() -> Result<()> {
 }
 
 #[test]
+#[ignore = "needs a GPU with video support"]
 fn every_frame_goes_through_at_once() -> Result<()> {
     let mut sender = Sender::corners()?;
     let mut viewer = Viewer::new()?;
@@ -226,90 +237,212 @@ fn every_frame_goes_through_at_once() -> Result<()> {
     Ok(())
 }
 
+/// New noise in blocks of 8 for every frame, or there is nothing to spend bits on.
+fn noise(seed: u32, x: u32, y: u32) -> [u8; 4] {
+    (seed ^ (x / 8 * 71 + y / 8 * 1009))
+        .wrapping_mul(2_654_435_761)
+        .rotate_left(11)
+        .wrapping_mul(2_654_435_761)
+        .to_le_bytes()
+}
+
+/// Tries every encoder and only then fails, since each run on a real PC is precious.
 #[test]
-fn the_encoder_of_this_pc_works() -> Result<()> {
-    let mut sender = Sender::new(
-        Gpu::default()?,
-        Layout {
-            size: (1920, 1080),
-            ..SDR
-        },
-        SETTINGS,
-    )?;
+#[ignore = "needs a GPU with video support"]
+fn the_encoders_of_this_pc_work() -> Result<()> {
+    let _media = MediaFoundation::start()?;
+    let count = candidates(&Gpu::default()?)?.len();
+    let failed: Vec<_> = (0..count)
+        .filter_map(|i| Some(format!("{i}: {:#}", try_encoder(i).err()?)))
+        .collect();
+    ensure!(
+        count > 0 && failed.is_empty(),
+        "of {count} failed: {failed:?}"
+    );
+    Ok(())
+}
+
+fn try_encoder(number: usize) -> Result<()> {
+    let size = (1920, 1080);
+    let mut sender = Sender::new(Layout { size, ..SDR }, SETTINGS, Some(number))?;
     fill(&sender.gpu, &sender.pipeline.image, |x, y| {
-        let [r, g, b] = CORNERS[corner((x, y), (1920, 1080))];
+        let [r, g, b] = CORNERS[corner((x, y), size)];
         [b, g, r, 255]
     });
-    let mut viewer = Viewer::new()?;
-    for i in 0..30 {
-        // Hardware may buffer, which is reported and not an error.
+    let (mut keyframes, mut took) = (Vec::new(), Vec::new());
+    // Hardware may buffer, which is printed and not a failure.
+    let mut run = |sender: &mut Sender, keyframe| -> Result<Vec<Frame>> {
         sender.time += 16_667;
         let mut frames = Vec::new();
-        sender
-            .pipeline
-            .encode(sender.time, i == 15, &mut sender.choice, &mut |f| {
-                frames.push(f)
-            })?;
-        for frame in frames {
+        let (convert, encode) =
+            sender
+                .pipeline
+                .encode(sender.time, keyframe, &mut sender.choice, &mut |f| {
+                    frames.push(f)
+                })?;
+        took.push(convert + encode);
+        ensure!(
+            sender.choice.skip == number,
+            "gave up: {:?}",
+            sender.choice.notes.0
+        );
+        Ok(frames)
+    };
+    let mut viewer = Viewer::new()?;
+    for i in 0..60 {
+        for frame in run(&mut sender, i == 30)? {
+            if frame.keyframe {
+                keyframes.push(i);
+            }
             viewer.push(frame)?;
         }
     }
-    let encoder = &sender.pipeline.encoder;
+    viewer.check(size, CORNERS);
+
+    let mut bytes = |sender: &mut Sender| -> Result<usize> {
+        let mut sum = 0;
+        for i in 0..50 {
+            let seed = sender.time as u32;
+            fill(&sender.gpu, &sender.pipeline.image, |x, y| {
+                noise(seed, x, y)
+            });
+            let frames = run(sender, false)?;
+            // The first ones still follow the old rate.
+            if i >= 20 {
+                sum += frames.iter().map(|f| f.data.len()).sum::<usize>();
+            }
+        }
+        Ok(sum)
+    };
+    sender.pipeline.set_bitrate(30_000_000)?;
+    let before = bytes(&mut sender)?;
+    sender.pipeline.set_bitrate(6_000_000)?;
+    let after = bytes(&mut sender)?;
+    took.sort();
     println!(
-        "{} holds {}, {:?}",
-        encoder.name, encoder.held, sender.choice.notes.0
+        "{number}: {} holds {}, keyframes {keyframes:?}, median {:?}, max {:?}, \
+         30 frames of noise {before} then {after} bytes, {:?}",
+        sender.pipeline.encoder.name,
+        sender.pipeline.encoder.held,
+        took[took.len() / 2],
+        took[took.len() - 1],
+        sender.choice.notes.0,
     );
-    viewer.check((1920, 1080), CORNERS);
+    ensure!(keyframes.len() == 2, "keyframes at {keyframes:?}");
+    ensure!(
+        after * 2 < before,
+        "the bitrate did not change: {before}, {after}"
+    );
     Ok(())
 }
 
+/// Microsoft's encoder and decoder without any GPU.
+struct Software {
+    encoder: Encoder,
+    time: u64,
+    _media: MediaFoundation,
+}
+
+impl Software {
+    fn new() -> Result<Self> {
+        let media = MediaFoundation::start()?;
+        let config = Config {
+            size: SIZE,
+            fps: SETTINGS.fps,
+            bits_per_second: SETTINGS.bits_per_second,
+        };
+        let mut notes = Notes::default();
+        let (encoder, _) = Encoder::open(&Gpu::warp()?, config, 0, &mut notes)?;
+        println!("{}, {:?}", encoder.name, notes.0);
+        Ok(Self {
+            encoder,
+            time: 0,
+            _media: media,
+        })
+    }
+
+    /// Exactly one frame has to come out.
+    fn send(&mut self, keyframe: bool, pixel: impl Fn(u32, u32) -> [u8; 3]) -> Result<Frame> {
+        let (w, h) = SIZE;
+        let luma = (0..w * h).map(|i| pixel(i % w, i / w)[0]);
+        let chroma = (0..w * h / 4).flat_map(|i| {
+            let [_, u, v] = pixel(i % (w / 2) * 2, i / (w / 2) * 2);
+            [u, v]
+        });
+        let picture = mft::memory(&luma.chain(chroma).collect::<Vec<u8>>())?;
+        self.time += 16_667;
+        let mut frames = Vec::new();
+        self.encoder
+            .encode(&picture, self.time, keyframe, &mut |f| frames.push(f))?;
+        assert_eq!(frames.len(), 1, "{} buffers", self.encoder.name);
+        assert_eq!(frames[0].time, self.time);
+        Ok(frames.remove(0))
+    }
+}
+
 #[test]
-fn a_keyframe_comes_when_asked_for() -> Result<()> {
-    let mut sender = Sender::corners()?;
+fn software_sends_each_frame_at_once_and_keyframes_on_request() -> Result<()> {
+    let mut sender = Software::new()?;
+    let decoder = Codec::new(None)?;
+    let mut references = References::default();
     for i in 0..30 {
         let wanted = i % 10 == 5;
-        let frame = sender.send(wanted)?;
+        let frame = sender.send(wanted, |x, y| YUV[corner((x, y), SIZE)])?;
         assert_eq!(frame.keyframe, wanted || i == 0, "frame {i}");
+        assert!(references.follows(&frame.data), "frame {i}");
+        let picture = decoder
+            .decode(&frame)?
+            .with_context(|| format!("frame {i} is held"))?;
+        let (width, height) = decoder.coded_size()?;
+        let (w, h) = (width as usize, height as usize);
+        let data = mft::with_bytes(&picture, <[u8]>::to_vec)?;
+        for (c, want) in YUV.into_iter().enumerate() {
+            let (x, y) = (160 + 320 * (c % 2), 90 + 180 * (c / 2));
+            let chroma = (h + y / 2) * w + x;
+            let got = [data[y * w + x], data[chroma], data[chroma + 1]];
+            let near = got.iter().zip(want).all(|(&a, b)| a.abs_diff(b) <= 5);
+            assert!(near, "frame {i}, corner {c} is {got:?}, not {want:?}");
+        }
+        // A viewer may join at any keyframe.
         if frame.keyframe {
-            // A viewer that joins here has all it needs.
-            let mut viewer = Viewer::new()?;
-            viewer.show(frame);
-            viewer.check(SIZE, CORNERS);
+            assert!(
+                Codec::new(None)?.decode(&frame)?.is_some(),
+                "frame {i} alone"
+            );
         }
     }
+    sender.send(false, |_, _| [16, 128, 128])?;
+    let after_a_lost_one = sender.send(false, |_, _| [16, 128, 128])?;
+    assert!(!references.follows(&after_a_lost_one.data));
     Ok(())
 }
 
 #[test]
-fn the_bitrate_changes_without_a_keyframe() -> Result<()> {
-    let mut sender = Sender::new(Gpu::warp()?, SDR, SETTINGS)?;
-    let frames = |sender: &mut Sender, count: u32| -> Result<usize> {
-        let mut bytes = 0;
-        for _ in 0..count {
+fn software_changes_its_bitrate_without_a_keyframe() -> Result<()> {
+    let mut sender = Software::new()?;
+    let bytes = |sender: &mut Software| -> Result<usize> {
+        let mut sum = 0;
+        for i in 0..50 {
             let seed = sender.time as u32;
-            // New noise in blocks of 8 for every frame, or there is nothing to spend bits on.
-            fill(&sender.gpu, &sender.pipeline.image, |x, y| {
-                (seed ^ (x / 8 * 71 + y / 8 * 1009))
-                    .wrapping_mul(2_654_435_761)
-                    .rotate_left(11)
-                    .wrapping_mul(2_654_435_761)
-                    .to_le_bytes()
-            });
-            bytes += sender.send(false)?.data.len();
+            let frame = sender.send(false, |x, y| [noise(seed, x, y)[0], 128, 128])?;
+            // The first ones still follow the old rate.
+            if i >= 20 {
+                assert!(!frame.keyframe);
+                sum += frame.data.len();
+            }
         }
-        Ok(bytes)
+        Ok(sum)
     };
-    frames(&mut sender, 20)?;
-    let before = frames(&mut sender, 30)?;
-    sender.pipeline.set_bitrate(1_000_000)?;
-    frames(&mut sender, 20)?;
-    let after = frames(&mut sender, 30)?;
+    let before = bytes(&mut sender)?;
+    sender.encoder.set_bitrate(1_000_000)?;
+    let after = bytes(&mut sender)?;
     println!("30 frames: {before} bytes at 8 Mbit/s, {after} at 1 Mbit/s");
     assert!(after * 2 < before, "{before} then {after}");
     Ok(())
 }
 
 #[test]
+#[ignore = "needs a GPU with video support"]
 fn the_viewer_follows_a_new_resolution() -> Result<()> {
     let mut viewer = Viewer::new()?;
     let mut sender = Sender::corners()?;
@@ -321,7 +454,7 @@ fn the_viewer_follows_a_new_resolution() -> Result<()> {
         max_size: 320,
         ..SETTINGS
     };
-    let mut sender = Sender::new(sender.gpu, SDR, settings)?;
+    let mut sender = Sender::new(SDR, settings, None)?;
     fill_corners(&sender.gpu, &sender.pipeline.image);
     for i in 0..3 {
         let frame = sender.send(false)?;
@@ -336,6 +469,7 @@ fn the_viewer_follows_a_new_resolution() -> Result<()> {
 }
 
 #[test]
+#[ignore = "needs a GPU with video support"]
 fn a_lost_or_broken_frame_asks_for_a_keyframe() -> Result<()> {
     let mut sender = Sender::corners()?;
     let mut viewer = Viewer::new()?;
@@ -357,37 +491,61 @@ fn a_lost_or_broken_frame_asks_for_a_keyframe() -> Result<()> {
     Ok(())
 }
 
-#[test]
-fn an_hdr_desktop_keeps_its_white() -> Result<()> {
-    // Windows shows white at 200 nits here, and linear 0.2140 is grey 128 in sRGB.
-    let white = 2.5;
-    let layout = Layout {
-        format: DXGI_FORMAT_R16G16B16A16_FLOAT,
-        white,
-        ..SDR
-    };
-    let mut sender = Sender::new(Gpu::warp()?, layout, SETTINGS)?;
-    // 2.5, 0.535 (2.5 * 0.2140), 10.0 (a highlight) and 0 as half floats.
+const HDR: Layout = Layout {
+    format: DXGI_FORMAT_R16G16B16A16_FLOAT,
+    white: 2.5, // 200 nits
+    ..SDR
+};
+const HDR_SHOWN: [[u8; 3]; 4] = [[255; 3], GREY, [255; 3], [0; 3]];
+
+fn fill_hdr(gpu: &Gpu, texture: &ID3D11Texture2D) {
+    // Half floats: white, linear 0.2140 of it which is grey 128 in sRGB, a highlight of 10.0, black.
     let levels = [0x4100_u16, 0x3848, 0x4900, 0];
-    fill(&sender.gpu, &sender.pipeline.image, |x, y| {
+    fill(gpu, texture, |x, y| {
         let [low, high] = levels[corner((x, y), SIZE)].to_le_bytes();
         [low, high, low, high, low, high, 0, 0x3c]
     });
-    let mut viewer = Viewer::new()?;
-    for _ in 0..5 {
-        viewer.show(sender.send(false)?);
+}
+
+#[test]
+fn hdr_white_becomes_white() -> Result<()> {
+    let gpu = Gpu::warp()?;
+    let none = D3D11_RESOURCE_MISC_FLAG(0);
+    let hdr = gpu.texture(SIZE, HDR.format, none)?;
+    let sdr = gpu.texture(SIZE, SDR.format, none)?;
+    fill_hdr(&gpu, &hdr);
+    ToneMap::new(&gpu, &hdr, &sdr, HDR.white)?.run(&gpu);
+    let (data, pitch) = read(&gpu, &sdr)?;
+    for (i, want) in HDR_SHOWN.into_iter().enumerate() {
+        let at = (90 + 180 * (i / 2)) * pitch + (160 + 320 * (i % 2)) * 4;
+        let got = &data[at..at + 3];
+        let near = got.iter().zip(want).all(|(&a, b)| a.abs_diff(b) <= 1);
+        assert!(near, "corner {i} is {got:?}, not {want:?}");
     }
-    viewer.check(SIZE, [[255; 3], GREY, [255; 3], [0; 3]]);
     Ok(())
 }
 
 #[test]
+#[ignore = "needs a GPU with video support"]
+fn an_hdr_desktop_keeps_its_white() -> Result<()> {
+    let mut sender = Sender::new(HDR, SETTINGS, None)?;
+    fill_hdr(&sender.gpu, &sender.pipeline.image);
+    let mut viewer = Viewer::new()?;
+    for _ in 0..5 {
+        viewer.show(sender.send(false)?);
+    }
+    viewer.check(SIZE, HDR_SHOWN);
+    Ok(())
+}
+
+#[test]
+#[ignore = "needs a GPU with video support"]
 fn a_rotated_display_comes_out_upright() -> Result<()> {
     let layout = Layout {
         quarter_turns: 1,
         ..SDR
     };
-    let mut sender = match Sender::new(Gpu::warp()?, layout, SETTINGS) {
+    let mut sender = match Sender::new(layout, SETTINGS, None) {
         Err(e) if format!("{e:#}").contains("rotate") => {
             println!("skipped: {e:#}");
             return Ok(());

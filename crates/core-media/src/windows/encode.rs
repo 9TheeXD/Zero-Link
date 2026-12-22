@@ -8,7 +8,6 @@ use std::mem::ManuallyDrop;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{E_NOTIMPL, LUID, VARIANT_BOOL};
-use windows::Win32::Graphics::Direct3D11::ID3D11Texture2D;
 use windows::Win32::Graphics::Dxgi::IDXGIDevice;
 use windows::Win32::Media::MediaFoundation::*;
 use windows::Win32::System::Com::CoTaskMemFree;
@@ -211,21 +210,16 @@ impl Encoder {
         .context("change bitrate")
     }
 
-    /// Encodes one NV12 texture and waits for it, because anything started in the meantime would
-    /// only be late. The texture may be reused once `MAX_HELD` more frames went in.
+    /// Encodes one NV12 picture and waits for it, because anything started in the meantime would
+    /// only be late. Its texture may be reused once `MAX_HELD` more frames went in.
     pub fn encode(
         &mut self,
-        texture: &ID3D11Texture2D,
+        picture: &IMFMediaBuffer,
         time: u64,
         keyframe: bool,
         output: &mut dyn FnMut(Frame),
     ) -> Result<()> {
-        let sample = unsafe {
-            let buffer = MFCreateDXGISurfaceBuffer(&ID3D11Texture2D::IID, texture, 0, false)?;
-            // It starts out empty as far as Media Foundation is concerned.
-            buffer.SetCurrentLength(buffer.cast::<IMF2DBuffer>()?.GetContiguousLength()?)?;
-            mft::sample(&buffer, time, 1_000_000 / u64::from(self.config.fps))?
-        };
+        let sample = mft::sample(picture, time, 1_000_000 / u64::from(self.config.fps))?;
         // The first frame is one anyway, and loading a driver can take a while.
         let patience = if self.started {
             if keyframe {
@@ -349,7 +343,7 @@ impl Encoder {
 }
 
 /// Hardware encoders of this GPU, then software.
-fn candidates(gpu: &Gpu) -> Result<Vec<IMFActivate>> {
+pub fn candidates(gpu: &Gpu) -> Result<Vec<IMFActivate>> {
     let mut attributes = None;
     let luid = unsafe {
         MFCreateAttributes(&mut attributes, 1)?;

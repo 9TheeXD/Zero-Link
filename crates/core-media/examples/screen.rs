@@ -1,5 +1,6 @@
-//! `screen <seconds> <out.h264>` captures the primary display at 60 fps and prints how long each
-//! step takes. Play a video or move a window meanwhile, a still screen sends nothing.
+//! `screen <seconds> [out.h264]` captures the primary display at 60 fps and prints how long each
+//! step takes. Play a video or move a window meanwhile, a still screen sends nothing. Keeps nothing
+//! of what it saw, unless given a file.
 
 #[cfg(windows)]
 fn main() -> anyhow::Result<()> {
@@ -10,9 +11,9 @@ fn main() -> anyhow::Result<()> {
     use std::time::{Duration, Instant};
 
     let mut args = std::env::args().skip(1);
-    let usage = "usage: screen <seconds> <out.h264>";
+    let usage = "usage: screen <seconds> [out.h264]";
     let seconds: u64 = args.next().context(usage)?.parse().context(usage)?;
-    let mut file = std::io::BufWriter::new(std::fs::File::create(args.next().context(usage)?)?);
+    let mut file = args.next().map(std::fs::File::create).transpose()?;
 
     let displays = displays()?;
     for d in &displays {
@@ -49,7 +50,9 @@ fn main() -> anyhow::Result<()> {
         if let Ok(output) = outputs.recv_timeout(Duration::from_millis(100)) {
             match output? {
                 Output::Frame(frame) => {
-                    file.write_all(&frame.data)?;
+                    if let Some(file) = &mut file {
+                        file.write_all(&frame.data)?;
+                    }
                     sizes.push(frame.data.len());
                     keyframes += u32::from(frame.keyframe);
                     size = (frame.width, frame.height);
@@ -71,7 +74,6 @@ fn main() -> anyhow::Result<()> {
         "stopped in {:.1} ms",
         stopping.elapsed().as_secs_f64() * 1000.0
     );
-    file.flush()?;
 
     println!(
         "encoder: {}, holds back {} frames",

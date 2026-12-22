@@ -90,8 +90,75 @@ impl Decoder {
     }
 }
 
+/// The transform alone, which also runs on a PC without a GPU.
+pub struct Codec(IMFTransform);
+
+impl Codec {
+    pub fn new(gpu: Option<&Gpu>) -> Result<Self> {
+        let mft: IMFTransform =
+            unsafe { CoCreateInstance(&CLSID_MSH264DecoderMFT, None, CLSCTX_INPROC_SERVER) }
+                .context("this Windows has no H.264 decoder")?;
+        unsafe {
+            // Show each frame at once instead of filling the reorder buffer first.
+            mft.GetAttributes()?.SetUINT32(&MF_LOW_LATENCY, 1)?;
+        }
+        if let Some(gpu) = gpu {
+            let manager = mft::device_manager(gpu)?;
+            let manager = manager.as_raw() as usize;
+            // A GPU that cannot decode leaves it to the CPU.
+            let _ = unsafe { mft.ProcessMessage(MFT_MESSAGE_SET_D3D_MANAGER, manager) };
+        }
+        let kind = mft::video_type(&MFVideoFormat_H264, (1920, 1080), 60)?;
+        unsafe { mft.SetInputType(0, &kind, 0) }.context("decoder input")?;
+        choose_nv12(&mft)?;
+        unsafe { mft.ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, 0) }?;
+        unsafe { mft.ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, 0) }?;
+        Ok(Self(mft))
+    }
+
+    /// The newest picture that came out, if any.
+    pub fn decode(&self, frame: &Frame) -> Result<Option<IMFSample>> {
+        let input = mft::sample(&mft::memory(&frame.data)?, frame.time, 0)?;
+        let mut newest = None;
+        let result = unsafe { self.0.ProcessInput(0, &input, 0) };
+        if result
+            .as_ref()
+            .is_err_and(|e| e.code() == MF_E_NOTACCEPTING)
+        {
+            self.drain(&mut newest)?;
+            unsafe { self.0.ProcessInput(0, &input, 0) }?;
+        } else {
+            result?;
+        }
+        self.drain(&mut newest)?;
+        if let Some(sample) = &newest {
+            let corrupt = unsafe { sample.GetUINT32(&MFSampleExtension_FrameCorruption) } == Ok(1);
+            ensure!(!corrupt, "corrupt frame");
+        }
+        Ok(newest)
+    }
+
+    fn drain(&self, newest: &mut Option<IMFSample>) -> Result<()> {
+        loop {
+            match mft::output(&self.0, 0) {
+                Ok(Some(sample)) => *newest = Some(sample),
+                Ok(None) => return Ok(()),
+                Err(e) if e.code() == MF_E_TRANSFORM_STREAM_CHANGE => choose_nv12(&self.0)?,
+                Err(e) => return Err(e.into()),
+            }
+        }
+    }
+
+    /// Larger than the picture, whose size a macroblock has to divide.
+    pub fn coded_size(&self) -> Result<(u32, u32)> {
+        let kind = unsafe { self.0.GetOutputCurrentType(0) }?;
+        let size = unsafe { kind.GetUINT64(&MF_MT_FRAME_SIZE) }?;
+        Ok(((size >> 32) as u32, size as u32))
+    }
+}
+
 struct Session {
-    mft: IMFTransform,
+    codec: Codec,
     gpu: Gpu,
     drawn: Owned<HANDLE>,
     screen: Option<Screen>,
@@ -100,25 +167,10 @@ struct Session {
 impl Session {
     fn new() -> Result<Self> {
         let gpu = Gpu::default()?;
-        let mft: IMFTransform =
-            unsafe { CoCreateInstance(&CLSID_MSH264DecoderMFT, None, CLSCTX_INPROC_SERVER) }
-                .context("this Windows has no H.264 decoder")?;
-        unsafe {
-            // Show each frame at once instead of filling the reorder buffer first.
-            mft.GetAttributes()?.SetUINT32(&MF_LOW_LATENCY, 1)?;
-        }
-        let manager = mft::device_manager(&gpu)?;
-        // Without a GPU that decodes it falls back to the CPU.
-        let _ =
-            unsafe { mft.ProcessMessage(MFT_MESSAGE_SET_D3D_MANAGER, manager.as_raw() as usize) };
-        let kind = mft::video_type(&MFVideoFormat_H264, (1920, 1080), 60)?;
-        unsafe { mft.SetInputType(0, &kind, 0) }.context("decoder input")?;
-        choose_nv12(&mft)?;
-        unsafe { mft.ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, 0) }?;
-        unsafe { mft.ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, 0) }?;
+        let codec = Codec::new(Some(&gpu))?;
         let drawn = unsafe { Owned::new(CreateEventW(None, false, false, None)?) };
         Ok(Self {
-            mft,
+            codec,
             gpu,
             drawn,
             screen: None,
@@ -127,46 +179,11 @@ impl Session {
 
     /// True when it showed something.
     fn decode(&mut self, frame: &Frame, target: &mut Target) -> Result<bool> {
-        let input = unsafe {
-            let len = u32::try_from(frame.data.len())?;
-            let buffer = MFCreateMemoryBuffer(len)?;
-            let mut data = std::ptr::null_mut();
-            buffer.Lock(&mut data, None, None)?;
-            data.copy_from_nonoverlapping(frame.data.as_ptr(), frame.data.len());
-            buffer.Unlock()?;
-            buffer.SetCurrentLength(len)?;
-            mft::sample(&buffer, frame.time, 0)?
-        };
-        let mut newest = None;
-        let result = unsafe { self.mft.ProcessInput(0, &input, 0) };
-        if result
-            .as_ref()
-            .is_err_and(|e| e.code() == MF_E_NOTACCEPTING)
-        {
-            self.drain(&mut newest)?;
-            unsafe { self.mft.ProcessInput(0, &input, 0) }?;
-        } else {
-            result?;
-        }
-        self.drain(&mut newest)?;
-        let Some(sample) = newest else {
+        let Some(sample) = self.codec.decode(frame)? else {
             return Ok(false);
         };
-        let corrupt = unsafe { sample.GetUINT32(&MFSampleExtension_FrameCorruption) } == Ok(1);
-        ensure!(!corrupt, "corrupt frame");
         self.show(&sample, (frame.width.into(), frame.height.into()), target)?;
         Ok(true)
-    }
-
-    fn drain(&self, newest: &mut Option<IMFSample>) -> Result<()> {
-        loop {
-            match mft::output(&self.mft, 0) {
-                Ok(Some(sample)) => *newest = Some(sample),
-                Ok(None) => return Ok(()),
-                Err(e) if e.code() == MF_E_TRANSFORM_STREAM_CHANGE => choose_nv12(&self.mft)?,
-                Err(e) => return Err(e.into()),
-            }
-        }
     }
 
     fn show(&mut self, sample: &IMFSample, size: (u32, u32), target: &mut Target) -> Result<()> {
@@ -183,19 +200,12 @@ impl Session {
                 ))
             })
             .ok();
-        // Larger than the picture, whose size a macroblock has to divide.
         let coded = match &decoded {
             Some((texture, _)) => {
                 let desc = describe(texture);
                 (desc.Width, desc.Height)
             }
-            None => unsafe {
-                let size = self
-                    .mft
-                    .GetOutputCurrentType(0)?
-                    .GetUINT64(&MF_MT_FRAME_SIZE)?;
-                ((size >> 32) as u32, size as u32)
-            },
+            None => self.codec.coded_size()?,
         };
         let size = (size.0.min(coded.0), size.1.min(coded.1));
         if self

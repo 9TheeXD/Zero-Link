@@ -140,6 +140,24 @@ jobs:
       - run: cargo test -p core-net -p core-input --locked -- --nocapture
       # One capture per display in a process, so one test at a time.
       - run: cargo test -p core-media --locked -- --nocapture --test-threads=1
+      # For real PCs: the runner has no GPU with video support.
+      - name: Media tests as plain programs
+        shell: bash
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+          CARGO_TARGET_DIR: target/plain
+        run: |
+          t=x86_64-pc-windows-msvc
+          cargo test -p core-media --lib --release --locked --no-run --target $t
+          cargo build -p core-media --example screen --release --locked --target $t
+          mkdir media-test
+          cp target/plain/$t/release/deps/core_media-*.exe media-test/core-media-tests.exe
+          cp target/plain/$t/release/examples/screen.exe media-test/
+          if grep -qi vcruntime140 media-test/*.exe; then echo "needs the Visual C++ runtime"; exit 1; fi
+          cd media-test && ./core-media-tests.exe windows:: --test-threads=1 --nocapture
+      - uses: actions/upload-artifact@v7
+        if: github.ref != 'refs/heads/main' # a release takes every artifact
+        with: { name: media-test, path: media-test/*.exe, if-no-files-found: error }
 
   windows:
     needs: version

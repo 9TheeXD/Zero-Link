@@ -2,9 +2,10 @@
 use super::gpu::Gpu;
 use anyhow::{Context, Result};
 use std::mem::ManuallyDrop;
+use windows::Win32::Graphics::Direct3D11::ID3D11Texture2D;
 use windows::Win32::Media::MediaFoundation::*;
 use windows::Win32::System::Com::{CO_MTA_USAGE_COOKIE, CoDecrementMTAUsage, CoIncrementMTAUsage};
-use windows::core::GUID;
+use windows::core::{GUID, Interface};
 
 /// Keeps COM and Media Foundation running. It does not depend on a thread, so the owner may move
 /// between threads or live on one with a single threaded apartment.
@@ -54,6 +55,28 @@ pub fn video_type(subtype: &GUID, (width, height): (u32, u32), fps: u32) -> Resu
         kind.SetUINT32(&MF_MT_YUV_MATRIX, MFVideoTransferMatrix_BT709.0 as u32)?;
         kind.SetUINT32(&MF_MT_VIDEO_NOMINAL_RANGE, MFNominalRange_16_235.0 as u32)?;
         Ok(kind)
+    }
+}
+
+pub fn memory(data: &[u8]) -> Result<IMFMediaBuffer> {
+    let len = u32::try_from(data.len())?;
+    unsafe {
+        let buffer = MFCreateMemoryBuffer(len)?;
+        let mut to = std::ptr::null_mut();
+        buffer.Lock(&mut to, None, None)?;
+        to.copy_from_nonoverlapping(data.as_ptr(), data.len());
+        buffer.Unlock()?;
+        buffer.SetCurrentLength(len)?;
+        Ok(buffer)
+    }
+}
+
+pub fn surface(texture: &ID3D11Texture2D) -> Result<IMFMediaBuffer> {
+    unsafe {
+        let buffer = MFCreateDXGISurfaceBuffer(&ID3D11Texture2D::IID, texture, 0, false)?;
+        // It starts out empty as far as Media Foundation is concerned.
+        buffer.SetCurrentLength(buffer.cast::<IMF2DBuffer>()?.GetContiguousLength()?)?;
+        Ok(buffer)
     }
 }
 

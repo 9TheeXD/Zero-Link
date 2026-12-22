@@ -1,6 +1,7 @@
 //! From an image of the desktop to encoded frames, all on the GPU.
 use super::encode::{Config, Encoder, MAX_HELD, Notes};
 use super::gpu::{Convert, Gpu, Scaler, ToneMap};
+use super::mft;
 use super::plan::fit;
 use crate::{Frame, Settings};
 use anyhow::{Context, Result};
@@ -119,7 +120,9 @@ impl Pipeline {
         self.scaler.run(&self.input, view)?;
         unsafe { self.gpu.context.Flush() };
         let converted = Instant::now();
-        while let Err(e) = self.encoder.encode(texture, time, keyframe, output) {
+        while let Err(e) = mft::surface(texture)
+            .and_then(|picture| self.encoder.encode(&picture, time, keyframe, output))
+        {
             // Then no encoder can work, and everything has to be made again.
             unsafe { self.gpu.device.GetDeviceRemovedReason() }.context("GPU reset")?;
             // shortcut: a passing fault gives up this encoder until the capture starts again, retry

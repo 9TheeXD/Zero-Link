@@ -20,23 +20,29 @@ impl Gpu {
         Self::create(Some(adapter), D3D_DRIVER_TYPE_UNKNOWN)
     }
 
-    /// The adapter Flutter also renders with, or software rendering on a machine without a GPU.
+    /// The adapter Flutter also renders with.
     pub fn default() -> Result<Self> {
-        Self::create(None, D3D_DRIVER_TYPE_HARDWARE).or_else(|_| Self::warp())
+        Self::create(None, D3D_DRIVER_TYPE_HARDWARE)
     }
 
+    /// Software rendering, for tests: it has shaders but no video device.
+    #[cfg(test)]
     pub fn warp() -> Result<Self> {
         Self::create(None, D3D_DRIVER_TYPE_WARP)
     }
 
     fn create(adapter: Option<&IDXGIAdapter>, driver: D3D_DRIVER_TYPE) -> Result<Self> {
         let (mut device, mut context) = (None, None);
+        let mut flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
+        if driver != D3D_DRIVER_TYPE_WARP {
+            flags |= D3D11_CREATE_DEVICE_VIDEO_SUPPORT;
+        }
         unsafe {
             D3D11CreateDevice(
                 adapter,
                 driver,
                 HMODULE::default(),
-                D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_VIDEO_SUPPORT,
+                flags,
                 None,
                 D3D11_SDK_VERSION,
                 Some(&mut device),
