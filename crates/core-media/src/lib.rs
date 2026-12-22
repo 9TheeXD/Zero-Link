@@ -1,0 +1,112 @@
+//! Screen capture, H.264 encode and decode. Each OS has one module with the same functions;
+//! pixels stay on the GPU inside it. This file holds what they share.
+pub mod stream;
+
+#[cfg(target_os = "android")]
+mod android;
+#[cfg(target_os = "android")]
+pub use android::Decoder;
+#[cfg(any(target_os = "android", test))]
+#[path = "android/sps.rs"]
+mod sps;
+
+use bytes::Bytes;
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+use std::time::Duration;
+
+/// One access unit, Annex B, no B-frames. SPS and PPS come in front of every keyframe.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Frame {
+    pub keyframe: bool,
+    /// Capture time, microseconds, on the sender's monotonic clock.
+    pub time: u64,
+    pub width: u16,
+    pub height: u16,
+    pub data: Bytes,
+}
+
+/// Travels apart from the video so the viewer can draw it without waiting for a frame.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Cursor {
+    /// Hotspot position in captured pixels.
+    pub x: i32,
+    pub y: i32,
+    pub visible: bool,
+    /// Only when it changed.
+    pub shape: Option<CursorShape>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CursorShape {
+    pub width: u16,
+    pub height: u16,
+    pub hotspot_x: u16,
+    pub hotspot_y: u16,
+    /// Straight alpha, `width * height * 4` bytes.
+    pub rgba: Bytes,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Output {
+    Frame(Frame),
+    Cursor(Cursor),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Display {
+    pub id: String,
+    pub name: String,
+    pub width: u32,
+    pub height: u32,
+    pub primary: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Settings {
+    /// The longer side is scaled down to this. Never scaled up.
+    pub max_size: u32,
+    pub fps: u32,
+    pub bits_per_second: u32,
+}
+
+/// What a decoder reports, from any thread.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Decoded {
+    /// A frame went to the screen, this long after `push` took it.
+    Shown(Duration),
+    /// The frames that later ones reference are gone.
+    NeedKeyframe,
+}
+
+/// Must not block or call back into the decoder.
+pub type DecoderEvents = Arc<dyn Fn(Decoded) + Send + Sync>;
+
+// Every capturing OS module provides:
+//   pub fn displays() -> Result<Vec<Display>>
+//   pub struct Capture; dropping it stops the capture
+//   impl Capture {
+//       /// `ready` is asked before each encode; false skips the frame, which is the only safe
+//       /// place to drop one. Offer the newest skipped frame again until `ready` takes it, or
+//       /// the last change before the screen goes still never shows. `output` runs on the
+//       /// capture thread and must not block.
+//       pub fn start(display: &str, settings: Settings,
+//           ready: impl Fn() -> bool + Send + 'static,
+//           output: impl FnMut(Result<Output>) + Send + 'static) -> Result<Self>
+//       /// Also when the screen is still, because a new viewer has nothing to show yet.
+//       pub fn request_keyframe(&self)
+//       pub fn set_bitrate(&self, bits_per_second: u32)
+//   }
+// Every viewing OS module provides:
+//   pub struct Decoder;
+//   impl Decoder {
+//       /// `target` is what that OS renders to.
+//       pub fn new(target, events: DecoderEvents) -> Result<Self>
+//       /// Shows the newest frame, without a queue. Blocks while the decoder is full, which is
+//       /// what slows the sender down. Ignores frames until a keyframe when it has no state. An
+//       /// error is final.
+//       pub fn push(&mut self, frame: Frame) -> Result<()>
+//   }
+
+#[cfg(any(windows, test))]
+pub mod windows;

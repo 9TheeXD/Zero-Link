@@ -138,6 +138,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: cargo test -p core-net -p core-input --locked -- --nocapture
+      # One capture per display in a process, so one test at a time.
+      - run: cargo test -p core-media --locked -- --nocapture --test-threads=1
 
   windows:
     needs: version
