@@ -67,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1698563494;
+  int get rustContentHash => 1109898543;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -100,6 +100,11 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<List<PeerInfo>> crateApiLinkPeers();
+
+  Future<void> crateApiLinkSetGrants({
+    required String fingerprint,
+    required Grants grants,
+  });
 
   Future<void> crateApiLinkStart({
     required String dataDir,
@@ -359,6 +364,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "peers", argNames: []);
 
   @override
+  Future<void> crateApiLinkSetGrants({
+    required String fingerprint,
+    required Grants grants,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(fingerprint, serializer);
+          sse_encode_box_autoadd_grants(grants, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiLinkSetGrantsConstMeta,
+        argValues: [fingerprint, grants],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLinkSetGrantsConstMeta => const TaskConstMeta(
+    debugName: "set_grants",
+    argNames: ["fingerprint", "grants"],
+  );
+
+  @override
   Future<void> crateApiLinkStart({
     required String dataDir,
     required String deviceName,
@@ -372,7 +411,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 10,
             port: port_,
           );
         },
@@ -401,7 +440,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 11,
             port: port_,
           );
         },
@@ -428,7 +467,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 12,
             port: port_,
           );
         },
@@ -471,9 +510,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Grants dco_decode_box_autoadd_grants(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_grants(raw);
+  }
+
+  @protected
   PeerInfo dco_decode_box_autoadd_peer_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_peer_info(raw);
+  }
+
+  @protected
+  Grants dco_decode_grants(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return Grants(
+      view: dco_decode_bool(arr[0]),
+      control: dco_decode_bool(arr[1]),
+      terminal: dco_decode_bool(arr[2]),
+      files: dco_decode_bool(arr[3]),
+      forward: dco_decode_bool(arr[4]),
+    );
   }
 
   @protected
@@ -498,23 +558,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           peer: dco_decode_box_autoadd_peer_info(raw[1]),
         );
       case 1:
-        return LinkEvent_Disconnected(fingerprint: dco_decode_String(raw[1]));
+        return LinkEvent_Changed(
+          peer: dco_decode_box_autoadd_peer_info(raw[1]),
+        );
       case 2:
+        return LinkEvent_Disconnected(fingerprint: dco_decode_String(raw[1]));
+      case 3:
         return LinkEvent_Rtt(
           fingerprint: dco_decode_String(raw[1]),
           micros: dco_decode_u_32(raw[2]),
         );
-      case 3:
+      case 4:
         return LinkEvent_Nearby(
           fingerprint: dco_decode_String(raw[1]),
           name: dco_decode_String(raw[2]),
           addresses: dco_decode_list_String(raw[3]),
         );
-      case 4:
-        return LinkEvent_NearbyGone(fingerprint: dco_decode_String(raw[1]));
       case 5:
-        return LinkEvent_CodeUsed();
+        return LinkEvent_NearbyGone(fingerprint: dco_decode_String(raw[1]));
       case 6:
+        return LinkEvent_CodeUsed();
+      case 7:
         return LinkEvent_CodeLocked();
       default:
         throw Exception("unreachable");
@@ -561,13 +625,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PeerInfo dco_decode_peer_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return PeerInfo(
       fingerprint: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
       connected: dco_decode_bool(arr[2]),
       dialable: dco_decode_bool(arr[3]),
+      dialedByUs: dco_decode_bool(arr[4]),
+      granted: dco_decode_grants(arr[5]),
+      allowed: dco_decode_grants(arr[6]),
     );
   }
 
@@ -624,9 +691,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Grants sse_decode_box_autoadd_grants(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_grants(deserializer));
+  }
+
+  @protected
   PeerInfo sse_decode_box_autoadd_peer_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_peer_info(deserializer));
+  }
+
+  @protected
+  Grants sse_decode_grants(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_view = sse_decode_bool(deserializer);
+    var var_control = sse_decode_bool(deserializer);
+    var var_terminal = sse_decode_bool(deserializer);
+    var var_files = sse_decode_bool(deserializer);
+    var var_forward = sse_decode_bool(deserializer);
+    return Grants(
+      view: var_view,
+      control: var_control,
+      terminal: var_terminal,
+      files: var_files,
+      forward: var_forward,
+    );
   }
 
   @protected
@@ -652,13 +742,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_peer = sse_decode_box_autoadd_peer_info(deserializer);
         return LinkEvent_Connected(peer: var_peer);
       case 1:
+        var var_peer = sse_decode_box_autoadd_peer_info(deserializer);
+        return LinkEvent_Changed(peer: var_peer);
+      case 2:
         var var_fingerprint = sse_decode_String(deserializer);
         return LinkEvent_Disconnected(fingerprint: var_fingerprint);
-      case 2:
+      case 3:
         var var_fingerprint = sse_decode_String(deserializer);
         var var_micros = sse_decode_u_32(deserializer);
         return LinkEvent_Rtt(fingerprint: var_fingerprint, micros: var_micros);
-      case 3:
+      case 4:
         var var_fingerprint = sse_decode_String(deserializer);
         var var_name = sse_decode_String(deserializer);
         var var_addresses = sse_decode_list_String(deserializer);
@@ -667,12 +760,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           name: var_name,
           addresses: var_addresses,
         );
-      case 4:
+      case 5:
         var var_fingerprint = sse_decode_String(deserializer);
         return LinkEvent_NearbyGone(fingerprint: var_fingerprint);
-      case 5:
-        return LinkEvent_CodeUsed();
       case 6:
+        return LinkEvent_CodeUsed();
+      case 7:
         return LinkEvent_CodeLocked();
       default:
         throw UnimplementedError('');
@@ -736,11 +829,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_name = sse_decode_String(deserializer);
     var var_connected = sse_decode_bool(deserializer);
     var var_dialable = sse_decode_bool(deserializer);
+    var var_dialedByUs = sse_decode_bool(deserializer);
+    var var_granted = sse_decode_grants(deserializer);
+    var var_allowed = sse_decode_grants(deserializer);
     return PeerInfo(
       fingerprint: var_fingerprint,
       name: var_name,
       connected: var_connected,
       dialable: var_dialable,
+      dialedByUs: var_dialedByUs,
+      granted: var_granted,
+      allowed: var_allowed,
     );
   }
 
@@ -812,12 +911,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_grants(Grants self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_grants(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_peer_info(
     PeerInfo self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_peer_info(self, serializer);
+  }
+
+  @protected
+  void sse_encode_grants(Grants self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.view, serializer);
+    sse_encode_bool(self.control, serializer);
+    sse_encode_bool(self.terminal, serializer);
+    sse_encode_bool(self.files, serializer);
+    sse_encode_bool(self.forward, serializer);
   }
 
   @protected
@@ -835,11 +950,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case LinkEvent_Connected(peer: final peer):
         sse_encode_i_32(0, serializer);
         sse_encode_box_autoadd_peer_info(peer, serializer);
-      case LinkEvent_Disconnected(fingerprint: final fingerprint):
+      case LinkEvent_Changed(peer: final peer):
         sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_peer_info(peer, serializer);
+      case LinkEvent_Disconnected(fingerprint: final fingerprint):
+        sse_encode_i_32(2, serializer);
         sse_encode_String(fingerprint, serializer);
       case LinkEvent_Rtt(fingerprint: final fingerprint, micros: final micros):
-        sse_encode_i_32(2, serializer);
+        sse_encode_i_32(3, serializer);
         sse_encode_String(fingerprint, serializer);
         sse_encode_u_32(micros, serializer);
       case LinkEvent_Nearby(
@@ -847,17 +965,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         name: final name,
         addresses: final addresses,
       ):
-        sse_encode_i_32(3, serializer);
+        sse_encode_i_32(4, serializer);
         sse_encode_String(fingerprint, serializer);
         sse_encode_String(name, serializer);
         sse_encode_list_String(addresses, serializer);
       case LinkEvent_NearbyGone(fingerprint: final fingerprint):
-        sse_encode_i_32(4, serializer);
+        sse_encode_i_32(5, serializer);
         sse_encode_String(fingerprint, serializer);
       case LinkEvent_CodeUsed():
-        sse_encode_i_32(5, serializer);
-      case LinkEvent_CodeLocked():
         sse_encode_i_32(6, serializer);
+      case LinkEvent_CodeLocked():
+        sse_encode_i_32(7, serializer);
     }
   }
 
@@ -916,6 +1034,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.name, serializer);
     sse_encode_bool(self.connected, serializer);
     sse_encode_bool(self.dialable, serializer);
+    sse_encode_bool(self.dialedByUs, serializer);
+    sse_encode_grants(self.granted, serializer);
+    sse_encode_grants(self.allowed, serializer);
   }
 
   @protected

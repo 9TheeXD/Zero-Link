@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zero_link/app_state.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 
 import 'fakes.dart';
@@ -17,17 +18,19 @@ void main() {
     await settle(tester);
     expect(find.text('Pixel 9'), findsOneWidget);
     expect(find.text('Connected'), findsOneWidget);
-    expect(find.text('Measuring…'), findsOneWidget);
 
     rust.events.add(LinkEvent.rtt(fingerprint: fpB, micros: 1840));
     await settle(tester);
-    expect(find.textContaining('1.84', findRichText: true), findsOneWidget);
+    expect(find.text('1.84 ms'), findsOneWidget);
 
     rust.events.add(LinkEvent.disconnected(fingerprint: fpB));
     await settle(tester);
-    expect(find.textContaining('connects to this one'), findsOneWidget);
+    expect(find.text('Not connected'), findsOneWidget);
     expect(find.text('Connect'), findsNothing);
-    expect(find.textContaining('1.84', findRichText: true), findsNothing);
+    expect(find.text('1.84 ms'), findsNothing);
+    await tester.tap(find.text('Pixel 9'));
+    await tester.pump();
+    expect(find.textContaining('connects to this one'), findsOneWidget);
   });
 
   testWidgets('a link that outlived the UI shows as connected', (tester) async {
@@ -35,6 +38,19 @@ void main() {
     await pumpApp(tester, phone);
     expect(find.text('Connected'), findsOneWidget);
   });
+
+  Future<void> openDesk(WidgetTester tester) async {
+    await tester.tap(find.text('desk').first);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> closeDesk(WidgetTester tester) async {
+    final close = find.byTooltip('Close');
+    close.evaluate().isEmpty
+        ? await tester.pageBack()
+        : await tester.tap(close);
+    await tester.pumpAndSettle();
+  }
 
   for (final (name, size) in [('phone', phone), ('desktop', desktop)]) {
     void appear(String name, String fingerprint) => size == phone
@@ -50,7 +66,7 @@ void main() {
       rust.paired = [peer(fpA, 'desk'), peer(fpB, 'Pixel 9', dialable: false)];
       rust.failConnect = true;
       await pumpApp(tester, size);
-      expect(find.text('Not found on this network'), findsOneWidget);
+      expect(find.text('Not connected'), findsNWidgets(2));
 
       appear('stranger', 'c' * 64);
       appear('Pixel 9', fpB);
@@ -62,7 +78,10 @@ void main() {
       expect(rust.calls.length, 1);
       expect(rust.calls.single, startsWith('connect a '));
       expect(find.text('stranger'), findsOneWidget);
+      expect(find.text("Couldn't connect"), findsOneWidget);
+      await openDesk(tester);
       expect(find.textContaining('No answer from the other'), findsOneWidget);
+      await closeDesk(tester);
 
       rust.failConnect = false;
       vanish('desk', fpA);
@@ -77,8 +96,10 @@ void main() {
       await pumpApp(tester, size);
       appear('desk', fpA);
       await settle(tester);
+      await openDesk(tester);
       await tester.tap(find.text('Disconnect'));
-      await settle(tester);
+      await tester.pumpAndSettle();
+      await closeDesk(tester);
       vanish('desk', fpA);
       appear('desk', fpA);
       await settle(tester);
@@ -145,7 +166,7 @@ void main() {
   testWidgets('back on screen, a live incoming link is left alone', (
     tester,
   ) async {
-    rust.paired = [peer(fpB, 'iPad', connected: true, dialable: false)];
+    rust.paired = [peer(fpB, 'iPad', connected: true)];
     await pumpApp(tester, phone);
     hideAndShow(tester);
     await settle(tester);
@@ -155,9 +176,52 @@ void main() {
     expect(rust.calls, isEmpty);
   });
 
+  testWidgets('permissions start off and are turned on one by one', (
+    tester,
+  ) async {
+    rust.paired = [peer(fpA, 'desk', connected: true)];
+    await pumpApp(tester, const Size(1280, 1100));
+    await openDesk(tester);
+    final switches = find.byType(Switch);
+    expect(switches, findsNWidgets(5));
+    expect(tester.widgetList<Switch>(switches).every((s) => !s.value), isTrue);
+    expect(find.textContaining('has not turned on anything'), findsOneWidget);
+
+    await tester.tap(find.text('See this screen'));
+    await tester.tap(find.text('Use files'));
+    await settle(tester);
+    expect(rust.calls, ['grant a view', 'grant a view,files']);
+
+    rust.events.add(
+      LinkEvent.changed(
+        peer: peer(
+          fpA,
+          'desk',
+          connected: true,
+          allowed: noGrants.set(Permission.terminal, true),
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(find.text('desk lets this device: open a terminal'), findsOne);
+    expect(tester.widgetList<Switch>(switches).any((s) => s.value), isFalse);
+
+    rust.failSave = true;
+    await tester.tap(find.text('Open a terminal'));
+    await settle(tester);
+    expect(find.textContaining("couldn't be saved"), findsOneWidget);
+    expect(
+      tester.widgetList<Switch>(switches).where((s) => s.value),
+      hasLength(1),
+    );
+  });
+
   testWidgets('forget asks first', (tester) async {
     rust.paired = [peer(fpB, 'Pixel 9')];
     await pumpApp(tester, desktop);
+    await tester.tap(find.text('Pixel 9'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Forget'));
     await tester.tap(find.text('Forget'));
     await tester.pumpAndSettle();
     expect(find.text('Forget Pixel 9?'), findsOneWidget);
@@ -180,7 +244,7 @@ void main() {
     rust.failStart = false;
     await tester.tap(find.text('Try again'));
     await settle(tester);
-    expect(find.text('Pair a device'), findsOneWidget);
+    expect(find.text('This device'), findsOneWidget);
   });
 
   testWidgets('fits a 360px phone in Thai with doubled text', (tester) async {

@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'app_state.dart';
+import 'cards.dart';
 import 'l10n/l10n.dart';
 import 'scan_page.dart';
 import 'src/rust/api/link.dart' show HostInfo;
+import 'theme.dart';
 import 'widgets.dart';
 
 /// This device's code, for the other device to scan or type.
@@ -181,55 +183,25 @@ class Addresses extends StatelessWidget {
   }
 }
 
-class NearbyList extends StatelessWidget {
-  const NearbyList({super.key, required this.devices, required this.onPick});
+class NearbyCard extends StatelessWidget {
+  const NearbyCard({super.key, required this.device, required this.onPick});
 
-  final List<NearbyDevice> devices;
+  final NearbyDevice device;
   final ValueChanged<NearbyDevice> onPick;
 
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    final theme = Theme.of(context);
-    return Column(
-      children: [
-        for (final device in devices) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        device.name,
-                        style: theme.textTheme.titleMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      // Tells devices of the same name apart.
-                      Text(
-                        '${l10n.notPaired} · ${device.addresses.first}',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                OutlinedButton(
-                  onPressed: () => onPick(device),
-                  child: Text(
-                    l10n.pair,
-                    semanticsLabel: '${l10n.pair} ${device.name}',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(),
-        ],
-      ],
+    return EntityCard(
+      tile: const IconTile(Icons.devices, TileColors.slate),
+      title: device.name,
+      // Tells devices of the same name apart.
+      line: device.addresses.first,
+      onTap: () => onPick(device),
+      trailing: FilledButton.tonal(
+        onPressed: () => onPick(device),
+        child: Text(l10n.pair, semanticsLabel: '${l10n.pair} ${device.name}'),
+      ),
     );
   }
 }
@@ -290,7 +262,6 @@ class _EnterCodeState extends State<EnterCode> {
             ),
             if (widget.listNearby) ...[
               const SizedBox(height: 12),
-              const Divider(),
               if (state.joinable.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16),
@@ -299,11 +270,15 @@ class _EnterCodeState extends State<EnterCode> {
                   ),
                 )
               else
-                NearbyList(devices: state.joinable, onPick: widget.onTarget),
+                for (final device in state.joinable)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: NearbyCard(device: device, onPick: widget.onTarget),
+                  ),
             ],
             const SizedBox(height: 16),
             if (widget.onScan case final onScan?) ...[
-              OutlinedButton.icon(
+              FilledButton.tonalIcon(
                 onPressed: onScan,
                 icon: const Icon(Icons.qr_code_scanner, size: 20),
                 label: Text(l10n.scanInstead),

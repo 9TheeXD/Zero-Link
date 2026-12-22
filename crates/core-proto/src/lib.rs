@@ -1,11 +1,12 @@
 //! Wire messages. Every frame on the control stream is one `Envelope`.
+use serde::{Deserialize, Serialize};
 
 /// Bump when an old peer could misread a message. Peers must match exactly.
-pub const PROTOCOL_VERSION: u32 = 2;
+pub const PROTOCOL_VERSION: u32 = 3;
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Envelope {
-    #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5, 6, 7")]
+    #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5, 6, 7, 8")]
     pub body: Option<Body>,
 }
 
@@ -29,6 +30,28 @@ pub enum Body {
     /// Client to host: proof that the client derived the same key, so typed the right digits.
     #[prost(bytes, tag = "7")]
     Confirm(Vec<u8>),
+    /// What the sender lets the receiver do, after the handshake and on every change.
+    #[prost(message, tag = "8")]
+    Allowed(Grants),
+}
+
+/// What one device lets another do. Also stored with the peer; anything missing there is off.
+#[derive(Clone, Copy, PartialEq, prost::Message, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Grants {
+    /// See the screen.
+    #[prost(bool, tag = "1")]
+    pub view: bool,
+    /// Use mouse and keyboard.
+    #[prost(bool, tag = "2")]
+    pub control: bool,
+    #[prost(bool, tag = "3")]
+    pub terminal: bool,
+    #[prost(bool, tag = "4")]
+    pub files: bool,
+    /// Reach network ports.
+    #[prost(bool, tag = "5")]
+    pub forward: bool,
 }
 
 /// First message of every connection, client to host.

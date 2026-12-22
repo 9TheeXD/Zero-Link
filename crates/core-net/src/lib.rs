@@ -18,6 +18,7 @@ mod uri;
 #[cfg(test)]
 mod tests;
 
+pub use core_proto::Grants;
 pub use link::Link;
 pub use node::{Event, HostInfo, Node, Peer};
 pub use pairing::PairingCode;

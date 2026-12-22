@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'link.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `node`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`
 
 /// Loads or creates this device's identity in `data_dir`. Call once, before anything else.
 Future<void> start({required String dataDir, required String deviceName}) =>
@@ -61,9 +61,58 @@ Future<void> disconnect({required String fingerprint}) =>
 /// Every paired device, connected or not.
 Future<List<PeerInfo>> peers() => RustLib.instance.api.crateApiLinkPeers();
 
+/// Replaces what a paired peer may do on this device. Works at once, also on what is running, and
+/// also when this returns an error because saving failed.
+Future<void> setGrants({required String fingerprint, required Grants grants}) =>
+    RustLib.instance.api.crateApiLinkSetGrants(
+      fingerprint: fingerprint,
+      grants: grants,
+    );
+
 /// Unpairs and disconnects.
 Future<void> forget({required String fingerprint}) =>
     RustLib.instance.api.crateApiLinkForget(fingerprint: fingerprint);
+
+/// What one device lets another do. All off after pairing.
+class Grants {
+  /// See the screen.
+  final bool view;
+
+  /// Use mouse and keyboard.
+  final bool control;
+  final bool terminal;
+  final bool files;
+
+  /// Reach network ports.
+  final bool forward;
+
+  const Grants({
+    required this.view,
+    required this.control,
+    required this.terminal,
+    required this.files,
+    required this.forward,
+  });
+
+  @override
+  int get hashCode =>
+      view.hashCode ^
+      control.hashCode ^
+      terminal.hashCode ^
+      files.hashCode ^
+      forward.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Grants &&
+          runtimeType == other.runtimeType &&
+          view == other.view &&
+          control == other.control &&
+          terminal == other.terminal &&
+          files == other.files &&
+          forward == other.forward;
+}
 
 class HostInfo {
   /// This device's own, which phones need to advertise themselves.
@@ -96,6 +145,10 @@ sealed class LinkEvent with _$LinkEvent {
 
   const factory LinkEvent.connected({required PeerInfo peer}) =
       LinkEvent_Connected;
+
+  /// Something else about a peer is different now, linked or not: what either side allows, its
+  /// name, or who dialed.
+  const factory LinkEvent.changed({required PeerInfo peer}) = LinkEvent_Changed;
   const factory LinkEvent.disconnected({required String fingerprint}) =
       LinkEvent_Disconnected;
 
@@ -153,11 +206,24 @@ class PeerInfo {
   /// peer that only ever connected to us.
   final bool dialable;
 
+  /// This device dialed the current link. False when it came in through our host, or without one.
+  final bool dialedByUs;
+
+  /// What the peer may do on this device. Its owner decides, with `set_grants`.
+  final Grants granted;
+
+  /// What this device may do on the peer, while linked. Only for showing what will work: the
+  /// peer checks every use itself.
+  final Grants allowed;
+
   const PeerInfo({
     required this.fingerprint,
     required this.name,
     required this.connected,
     required this.dialable,
+    required this.dialedByUs,
+    required this.granted,
+    required this.allowed,
   });
 
   @override
@@ -165,7 +231,10 @@ class PeerInfo {
       fingerprint.hashCode ^
       name.hashCode ^
       connected.hashCode ^
-      dialable.hashCode;
+      dialable.hashCode ^
+      dialedByUs.hashCode ^
+      granted.hashCode ^
+      allowed.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -175,5 +244,8 @@ class PeerInfo {
           fingerprint == other.fingerprint &&
           name == other.name &&
           connected == other.connected &&
-          dialable == other.dialable;
+          dialable == other.dialable &&
+          dialedByUs == other.dialedByUs &&
+          granted == other.granted &&
+          allowed == other.allowed;
 }

@@ -6,3 +6,4 @@ publish.workspace = true
 
 [dependencies]
 prost = "0.14"
+serde = { version = "1", features = ["derive"] }

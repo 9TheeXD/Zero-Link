@@ -1,10 +1,10 @@
 # Zero-Link
 
-Low-latency screen and control link between any two devices: Windows, Arch Linux, Android, iOS, iPadOS. LAN/USB only for now.
+Low-latency screen and control link between any two devices: Windows, Arch Linux, Android, iOS, iPadOS. Links between devices are LAN/USB only for now; the SSH client reaches any server.
 
 ## Layout
 
-- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. Add a crate only when there is code for it.
+- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. Add a crate only when there is code for it.
 - `apps/zero_link`: Flutter app. `rust/src/api/link.rs` is the only Rust surface Dart sees; it forwards to `core-net`.
 - Video frames never cross the FFI bridge. They go out as GPU texture handles.
 - After changing `rust/src/api`, run `flutter_rust_bridge_codegen generate` (2.13.0) in `apps/zero_link` and commit the output.
@@ -37,3 +37,10 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Each frame is one QUIC unidirectional stream. The sender skips frames before encoding while earlier ones are still in flight; a lost reference asks for a keyframe.
 - Input goes on its own reliable stream with a higher priority than video. Anything held is released when the link ends.
 - Being paired is not permission. Viewing this screen and controlling this device are allowed per paired device, off until its owner turns them on.
+
+## SSH contract
+
+- Hosts are saved, with several addresses tried in turn. A session reconnects by itself and says truthfully whether what was running survived.
+- To a linked device, SSH runs inside the link: no extra port, no password, and only with that device's terminal, files or forward permission.
+- A changed host key is never accepted by itself. Nothing is ever installed on a server.
+- Secrets live in one encrypted file whose key is in the OS keystore. The UI can set them, not read them back.

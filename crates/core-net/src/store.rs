@@ -1,5 +1,7 @@
 use crate::file;
-use anyhow::Result;
+use crate::messages::{self, detailed};
+use anyhow::{Context, Result};
+use core_proto::Grants;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, net::SocketAddr, path::Path, path::PathBuf};
 
@@ -8,6 +10,9 @@ pub struct StoredPeer {
     pub name: String,
     /// Where it last answered as a host, best first. Empty for a peer that only dials us.
     pub addresses: Vec<SocketAddr>,
+    /// What it may do on this device.
+    #[serde(default)]
+    pub grants: Grants,
 }
 
 /// Paired devices by certificate fingerprint. Being in here is what "paired" means.
@@ -39,6 +44,14 @@ impl Store {
     }
 
     /// Takes effect in memory even if saving fails, so access is always revoked.
+    pub fn set_grants(&mut self, fingerprint: &str, grants: Grants) -> Result<()> {
+        let peer = self.peers.get_mut(fingerprint);
+        peer.context(messages::NOT_PAIRED)?.grants = grants;
+        let saved = file::write(&self.path, &self.peers);
+        saved.map_err(|e| detailed(messages::DATA_ERROR, e))
+    }
+
+    /// Takes effect in memory even if saving fails, like `set_grants`.
     pub fn remove(&mut self, fingerprint: &str) -> Result<()> {
         self.peers.remove(fingerprint);
         file::write(&self.path, &self.peers)

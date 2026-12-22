@@ -20,6 +20,25 @@ pub struct PeerInfo {
     /// This device has reached it before, so it may connect to it again by itself. False for a
     /// peer that only ever connected to us.
     pub dialable: bool,
+    /// This device dialed the current link. False when it came in through our host, or without one.
+    pub dialed_by_us: bool,
+    /// What the peer may do on this device. Its owner decides, with `set_grants`.
+    pub granted: Grants,
+    /// What this device may do on the peer, while linked. Only for showing what will work: the
+    /// peer checks every use itself.
+    pub allowed: Grants,
+}
+
+/// What one device lets another do. All off after pairing.
+pub struct Grants {
+    /// See the screen.
+    pub view: bool,
+    /// Use mouse and keyboard.
+    pub control: bool,
+    pub terminal: bool,
+    pub files: bool,
+    /// Reach network ports.
+    pub forward: bool,
 }
 
 pub struct PairingCode {
@@ -39,6 +58,11 @@ pub struct HostInfo {
 
 pub enum LinkEvent {
     Connected {
+        peer: PeerInfo,
+    },
+    /// Something else about a peer is different now, linked or not: what either side allows, its
+    /// name, or who dialed.
+    Changed {
         peer: PeerInfo,
     },
     Disconnected {
@@ -136,6 +160,12 @@ pub fn peers() -> Result<Vec<PeerInfo>> {
     Ok(node()?.peers().into_iter().map(PeerInfo::from).collect())
 }
 
+/// Replaces what a paired peer may do on this device. Works at once, also on what is running, and
+/// also when this returns an error because saving failed.
+pub fn set_grants(fingerprint: String, grants: Grants) -> Result<()> {
+    node()?.set_grants(&fingerprint, grants.into())
+}
+
 /// Unpairs and disconnects.
 pub fn forget(fingerprint: String) -> Result<()> {
     node()?.forget(&fingerprint)
@@ -148,6 +178,33 @@ impl From<Peer> for PeerInfo {
             name: peer.name,
             connected: peer.connected,
             dialable: peer.dialable,
+            dialed_by_us: peer.dialed_by_us,
+            granted: peer.granted.into(),
+            allowed: peer.allowed.into(),
+        }
+    }
+}
+
+impl From<core_net::Grants> for Grants {
+    fn from(grants: core_net::Grants) -> Self {
+        Self {
+            view: grants.view,
+            control: grants.control,
+            terminal: grants.terminal,
+            files: grants.files,
+            forward: grants.forward,
+        }
+    }
+}
+
+impl From<Grants> for core_net::Grants {
+    fn from(grants: Grants) -> Self {
+        Self {
+            view: grants.view,
+            control: grants.control,
+            terminal: grants.terminal,
+            files: grants.files,
+            forward: grants.forward,
         }
     }
 }
@@ -156,6 +213,7 @@ impl From<Event> for LinkEvent {
     fn from(event: Event) -> Self {
         match event {
             Event::Connected(peer) => Self::Connected { peer: peer.into() },
+            Event::Changed(peer) => Self::Changed { peer: peer.into() },
             Event::Disconnected { fingerprint } => Self::Disconnected { fingerprint },
             Event::Rtt {
                 fingerprint,

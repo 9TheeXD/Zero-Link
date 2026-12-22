@@ -6,7 +6,6 @@
   "close": "Close",
   "cancel": "Cancel",
   "thisDevice": "This device",
-  "addressLabel": "Address",
   "noNetwork": "Not connected to a network",
   "pairedDevices": "Paired devices",
   "emptyHow": "No paired devices yet. To pair two devices, show the code on one and scan or type it on the other. Either one can show it.",
@@ -14,10 +13,7 @@
   "searching": "Looking for devices with Zero-Link open on this network…",
   "searchNone": "Other devices with Zero-Link open on this network show up here.",
   "searchFailed": "Couldn't search this network. You can still pair with a code.",
-  "notPaired": "Not paired",
   "pair": "Pair",
-  "pairDevice": "Pair a device",
-  "onlyOneSide": "Do this on one device only. Both will be paired.",
   "showCode": "Show code",
   "enterCode": "Enter code",
   "scanCode": "Scan code",
@@ -171,5 +167,110 @@
   },
   "viewRelease": "View release",
   "openFailed": "Couldn't open the browser",
-  "licences": "Licences"
+  "licences": "Licences",
+  "devices": "Devices",
+  "hosts": "Hosts",
+  "files": "Files",
+  "forwarding": "Port forwarding",
+  "snippets": "Snippets",
+  "keychain": "Keychain",
+  "settings": "Settings",
+  "more": "More",
+  "search": "Search",
+  "paletteHint": "Search devices, settings and actions",
+  "paletteHintSsh": "Search, or type user@host to connect",
+  "nothingFound": "Nothing found",
+  "goTo": "Go to",
+  "connectTo": "Connect to {target}",
+  "@connectTo": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "closeSession": "Close {name}",
+  "@closeSession": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notConnected": "Not connected",
+  "connectFailed": "Couldn't connect",
+  "hostSearch": "Find a host or type user@host",
+  "hostPressEnter": "Press Enter to connect.",
+  "newHost": "New host",
+  "groups": "Groups",
+  "hostCount": "{count, plural, =1{1 host} other{{count} hosts}}",
+  "@hostCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionCount": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@sessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hostsEmpty": "No hosts yet. A host is any server you reach over SSH. Save it once, then open it with one tap.",
+  "filesEmpty": "Open a host to browse its files and copy them to and from this device.",
+  "forwardingEmpty": "No forwards yet. A forward makes a port on one machine reachable from the other, through SSH.",
+  "snippetsEmpty": "No snippets yet. Save a command you use often, then run it on any host.",
+  "keychainEmpty": "No keys yet. Keys and passwords you save here are encrypted and never shown again.",
+  "language": "Language",
+  "appearance": "Appearance",
+  "likeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "permissionsTitle": "What {name} may do here",
+  "@permissionsTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "permissionsHow": "Turn on only what you need. Turning one off stops it at once.",
+  "permissionNotSaved": "This works now, but couldn't be saved. It will be back as it was after a restart.",
+  "viewTitle": "See this screen",
+  "viewWhat": "Everything on it, including messages and passwords that appear.",
+  "controlTitle": "Control this device",
+  "controlWhat": "Move the mouse and type, as if sitting in front of it.",
+  "terminalTitle": "Open a terminal",
+  "terminalWhat": "Run any command with your account, without asking you.",
+  "filesTitle": "Use files",
+  "filesWhat": "Read, change and delete any file your account can.",
+  "forwardTitle": "Reach the network from here",
+  "forwardWhat": "Connect to services on this device and on networks it can reach.",
+  "allowsYou": "{name} lets this device: {what}",
+  "@allowsYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "allowsNothing": "{name} has not turned on anything for this device yet.",
+  "@allowsNothing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mayView": "see its screen",
+  "mayControl": "control it",
+  "mayTerminal": "open a terminal",
+  "mayFiles": "use its files",
+  "mayForward": "reach its network"
 }

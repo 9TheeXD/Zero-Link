@@ -4,7 +4,7 @@ use crate::node::{Event, Node, Peer, Route};
 use crate::pairing::{self, Attempt, CLIENT_PROOF, HOST_PROOF};
 use crate::{frame, frame::CONTROL_PRIORITY, tls, tls::Expected};
 use anyhow::{Context, Error, Result, anyhow, bail, ensure};
-use core_proto::{Body, Hello, PROTOCOL_VERSION, RejectReason, Welcome};
+use core_proto::{Body, Grants, Hello, PROTOCOL_VERSION, RejectReason, Welcome};
 use quinn::{Connection, Endpoint, Incoming, RecvStream, SendStream};
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
@@ -123,6 +123,7 @@ impl Node {
             connection: session.connection.clone(),
             instance: hello.instance,
             rank: (hello.generation, session.peer.clone()),
+            allowed: Grants::default(),
         };
         let addresses = known.map(|k| k.addresses).unwrap_or_default();
         match state.admit(&session.peer, route, &hello.name, addresses) {
@@ -211,6 +212,7 @@ impl Node {
             connection: connection.clone(),
             instance: welcome.instance,
             rank: (generation, us.clone()),
+            allowed: Grants::default(),
         };
         let peer = {
             let mut state = self.state();
@@ -268,13 +270,26 @@ impl Node {
             }
             let mut ticks = interval(PING_INTERVAL);
             ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
-            for number in 1u64.. {
-                ticks.tick().await;
-                let mut send = send.lock().await;
-                *sent.lock().unwrap() = (number, Instant::now());
-                frame::write(&mut *send, Body::Ping(number)).await?;
+            let mut number = 0;
+            let mut grants = self.watch_grants(&peer);
+            grants.mark_changed();
+            loop {
+                tokio::select! {
+                    _ = ticks.tick() => {
+                        number += 1;
+                        let mut send = send.lock().await;
+                        *sent.lock().unwrap() = (number, Instant::now());
+                        frame::write(&mut *send, Body::Ping(number)).await?;
+                    }
+                    changed = grants.changed() => {
+                        if changed.is_err() {
+                            break anyhow::Ok(());
+                        }
+                        let now = *grants.borrow();
+                        frame::write(&mut *send.lock().await, Body::Allowed(now)).await?;
+                    }
+                }
             }
-            anyhow::Ok(())
         };
         let replies = async {
             loop {
@@ -291,6 +306,7 @@ impl Node {
                             });
                         }
                     }
+                    Body::Allowed(now) => self.state().set_allowed(&peer, &connection, now),
                     _ => break anyhow::Ok(()),
                 }
             }
@@ -300,10 +316,17 @@ impl Node {
                 tokio::spawn(self.clone().hand_over(peer.clone(), stream));
             }
         };
+        // Never the control stream: `authorize` took that one, and only hosts get one.
+        let bi_streams = async {
+            while let Ok((send, recv)) = connection.accept_bi().await {
+                tokio::spawn(self.clone().hand_over_bi(peer.clone(), send, recv));
+            }
+        };
         tokio::select! {
             _ = pings => {}
             _ = replies => {}
             () = streams => {}
+            () = bi_streams => {}
         }
         connection.close(0u32.into(), b"session ended");
         let mut state = self.state();
@@ -319,6 +342,15 @@ impl Node {
             let handler = self.state().on_stream.clone();
             if let Some(handler) = handler {
                 handler(peer, kind, stream);
+            }
+        }
+    }
+
+    async fn hand_over_bi(self, peer: String, send: SendStream, mut recv: RecvStream) {
+        if let Ok(kind) = recv.read_u8().await {
+            let handler = self.state().on_bi_stream.clone();
+            if let Some(handler) = handler {
+                handler(peer, kind, send, recv);
             }
         }
     }

@@ -1,5 +1,5 @@
 use crate::frame::CONTROL_PRIORITY;
-use quinn::{Connection, ConnectionError, ConnectionStats, SendStream, WriteError};
+use quinn::{Connection, ConnectionError, ConnectionStats, RecvStream, SendStream, WriteError};
 
 /// One connection to an authorized peer. If the peer reconnects, this one closes and
 /// `Node::link` gives the new one.
@@ -14,10 +14,17 @@ impl Link {
     /// Opens a one-way stream. Data of a higher `priority` goes out first; pings go before all.
     /// Waits while the peer has too many of our streams open.
     pub async fn open(&self, kind: u8, priority: i32) -> Result<SendStream, WriteError> {
-        let mut stream = self.connection.open_uni().await?;
-        let _ = stream.set_priority(priority.min(CONTROL_PRIORITY - 1));
-        stream.write_all(&[kind]).await?;
-        Ok(stream)
+        start(self.connection.open_uni().await?, kind, priority).await
+    }
+
+    /// Opens a two-way stream, under the rules of `open`. The `priority` is for our half.
+    pub async fn open_bi(
+        &self,
+        kind: u8,
+        priority: i32,
+    ) -> Result<(SendStream, RecvStream), WriteError> {
+        let (send, recv) = self.connection.open_bi().await?;
+        Ok((start(send, kind, priority).await?, recv))
     }
 
     /// Round trip, congestion window, losses and more.
@@ -29,4 +36,10 @@ impl Link {
     pub async fn closed(&self) -> ConnectionError {
         self.connection.closed().await
     }
+}
+
+async fn start(mut stream: SendStream, kind: u8, priority: i32) -> Result<SendStream, WriteError> {
+    let _ = stream.set_priority(priority.min(CONTROL_PRIORITY - 1));
+    stream.write_all(&[kind]).await?;
+    Ok(stream)
 }

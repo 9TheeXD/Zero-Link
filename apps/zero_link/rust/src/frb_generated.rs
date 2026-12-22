@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1698563494;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1109898543;
 
 // Section: executor
 
@@ -336,6 +336,42 @@ fn wire__crate__api__link__peers_impl(
         },
     )
 }
+fn wire__crate__api__link__set_grants_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_grants",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_fingerprint = <String>::sse_decode(&mut deserializer);
+            let api_grants = <crate::api::link::Grants>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::link::set_grants(api_fingerprint, api_grants)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__link__start_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -479,6 +515,24 @@ impl SseDecode for bool {
     }
 }
 
+impl SseDecode for crate::api::link::Grants {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_view = <bool>::sse_decode(deserializer);
+        let mut var_control = <bool>::sse_decode(deserializer);
+        let mut var_terminal = <bool>::sse_decode(deserializer);
+        let mut var_files = <bool>::sse_decode(deserializer);
+        let mut var_forward = <bool>::sse_decode(deserializer);
+        return crate::api::link::Grants {
+            view: var_view,
+            control: var_control,
+            terminal: var_terminal,
+            files: var_files,
+            forward: var_forward,
+        };
+    }
+}
+
 impl SseDecode for crate::api::link::HostInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -503,12 +557,16 @@ impl SseDecode for crate::api::link::LinkEvent {
                 return crate::api::link::LinkEvent::Connected { peer: var_peer };
             }
             1 => {
+                let mut var_peer = <crate::api::link::PeerInfo>::sse_decode(deserializer);
+                return crate::api::link::LinkEvent::Changed { peer: var_peer };
+            }
+            2 => {
                 let mut var_fingerprint = <String>::sse_decode(deserializer);
                 return crate::api::link::LinkEvent::Disconnected {
                     fingerprint: var_fingerprint,
                 };
             }
-            2 => {
+            3 => {
                 let mut var_fingerprint = <String>::sse_decode(deserializer);
                 let mut var_micros = <u32>::sse_decode(deserializer);
                 return crate::api::link::LinkEvent::Rtt {
@@ -516,7 +574,7 @@ impl SseDecode for crate::api::link::LinkEvent {
                     micros: var_micros,
                 };
             }
-            3 => {
+            4 => {
                 let mut var_fingerprint = <String>::sse_decode(deserializer);
                 let mut var_name = <String>::sse_decode(deserializer);
                 let mut var_addresses = <Vec<String>>::sse_decode(deserializer);
@@ -526,16 +584,16 @@ impl SseDecode for crate::api::link::LinkEvent {
                     addresses: var_addresses,
                 };
             }
-            4 => {
+            5 => {
                 let mut var_fingerprint = <String>::sse_decode(deserializer);
                 return crate::api::link::LinkEvent::NearbyGone {
                     fingerprint: var_fingerprint,
                 };
             }
-            5 => {
+            6 => {
                 return crate::api::link::LinkEvent::CodeUsed;
             }
-            6 => {
+            7 => {
                 return crate::api::link::LinkEvent::CodeLocked;
             }
             _ => {
@@ -611,11 +669,17 @@ impl SseDecode for crate::api::link::PeerInfo {
         let mut var_name = <String>::sse_decode(deserializer);
         let mut var_connected = <bool>::sse_decode(deserializer);
         let mut var_dialable = <bool>::sse_decode(deserializer);
+        let mut var_dialedByUs = <bool>::sse_decode(deserializer);
+        let mut var_granted = <crate::api::link::Grants>::sse_decode(deserializer);
+        let mut var_allowed = <crate::api::link::Grants>::sse_decode(deserializer);
         return crate::api::link::PeerInfo {
             fingerprint: var_fingerprint,
             name: var_name,
             connected: var_connected,
             dialable: var_dialable,
+            dialed_by_us: var_dialedByUs,
+            granted: var_granted,
+            allowed: var_allowed,
         };
     }
 }
@@ -670,9 +734,10 @@ fn pde_ffi_dispatcher_primary_impl(
         6 => wire__crate__api__link__pair_impl(port, ptr, rust_vec_len, data_len),
         7 => wire__crate__api__link__pair_with_digits_impl(port, ptr, rust_vec_len, data_len),
         8 => wire__crate__api__link__peers_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__link__start_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__link__start_host_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__link__stop_host_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__link__set_grants_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__link__start_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__link__start_host_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__link__stop_host_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -691,6 +756,25 @@ fn pde_ffi_dispatcher_sync_impl(
 
 // Section: rust2dart
 
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::link::Grants {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.view.into_into_dart().into_dart(),
+            self.control.into_into_dart().into_dart(),
+            self.terminal.into_into_dart().into_dart(),
+            self.files.into_into_dart().into_dart(),
+            self.forward.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::link::Grants {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::link::Grants> for crate::api::link::Grants {
+    fn into_into_dart(self) -> crate::api::link::Grants {
+        self
+    }
+}
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::link::HostInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -715,14 +799,17 @@ impl flutter_rust_bridge::IntoDart for crate::api::link::LinkEvent {
             crate::api::link::LinkEvent::Connected { peer } => {
                 [0.into_dart(), peer.into_into_dart().into_dart()].into_dart()
             }
+            crate::api::link::LinkEvent::Changed { peer } => {
+                [1.into_dart(), peer.into_into_dart().into_dart()].into_dart()
+            }
             crate::api::link::LinkEvent::Disconnected { fingerprint } => {
-                [1.into_dart(), fingerprint.into_into_dart().into_dart()].into_dart()
+                [2.into_dart(), fingerprint.into_into_dart().into_dart()].into_dart()
             }
             crate::api::link::LinkEvent::Rtt {
                 fingerprint,
                 micros,
             } => [
-                2.into_dart(),
+                3.into_dart(),
                 fingerprint.into_into_dart().into_dart(),
                 micros.into_into_dart().into_dart(),
             ]
@@ -732,17 +819,17 @@ impl flutter_rust_bridge::IntoDart for crate::api::link::LinkEvent {
                 name,
                 addresses,
             } => [
-                3.into_dart(),
+                4.into_dart(),
                 fingerprint.into_into_dart().into_dart(),
                 name.into_into_dart().into_dart(),
                 addresses.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::link::LinkEvent::NearbyGone { fingerprint } => {
-                [4.into_dart(), fingerprint.into_into_dart().into_dart()].into_dart()
+                [5.into_dart(), fingerprint.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::link::LinkEvent::CodeUsed => [5.into_dart()].into_dart(),
-            crate::api::link::LinkEvent::CodeLocked => [6.into_dart()].into_dart(),
+            crate::api::link::LinkEvent::CodeUsed => [6.into_dart()].into_dart(),
+            crate::api::link::LinkEvent::CodeLocked => [7.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -783,6 +870,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::link::PeerInfo {
             self.name.into_into_dart().into_dart(),
             self.connected.into_into_dart().into_dart(),
             self.dialable.into_into_dart().into_dart(),
+            self.dialed_by_us.into_into_dart().into_dart(),
+            self.granted.into_into_dart().into_dart(),
+            self.allowed.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -824,6 +914,17 @@ impl SseEncode for bool {
     }
 }
 
+impl SseEncode for crate::api::link::Grants {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.view, serializer);
+        <bool>::sse_encode(self.control, serializer);
+        <bool>::sse_encode(self.terminal, serializer);
+        <bool>::sse_encode(self.files, serializer);
+        <bool>::sse_encode(self.forward, serializer);
+    }
+}
+
 impl SseEncode for crate::api::link::HostInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -841,15 +942,19 @@ impl SseEncode for crate::api::link::LinkEvent {
                 <i32>::sse_encode(0, serializer);
                 <crate::api::link::PeerInfo>::sse_encode(peer, serializer);
             }
-            crate::api::link::LinkEvent::Disconnected { fingerprint } => {
+            crate::api::link::LinkEvent::Changed { peer } => {
                 <i32>::sse_encode(1, serializer);
+                <crate::api::link::PeerInfo>::sse_encode(peer, serializer);
+            }
+            crate::api::link::LinkEvent::Disconnected { fingerprint } => {
+                <i32>::sse_encode(2, serializer);
                 <String>::sse_encode(fingerprint, serializer);
             }
             crate::api::link::LinkEvent::Rtt {
                 fingerprint,
                 micros,
             } => {
-                <i32>::sse_encode(2, serializer);
+                <i32>::sse_encode(3, serializer);
                 <String>::sse_encode(fingerprint, serializer);
                 <u32>::sse_encode(micros, serializer);
             }
@@ -858,20 +963,20 @@ impl SseEncode for crate::api::link::LinkEvent {
                 name,
                 addresses,
             } => {
-                <i32>::sse_encode(3, serializer);
+                <i32>::sse_encode(4, serializer);
                 <String>::sse_encode(fingerprint, serializer);
                 <String>::sse_encode(name, serializer);
                 <Vec<String>>::sse_encode(addresses, serializer);
             }
             crate::api::link::LinkEvent::NearbyGone { fingerprint } => {
-                <i32>::sse_encode(4, serializer);
+                <i32>::sse_encode(5, serializer);
                 <String>::sse_encode(fingerprint, serializer);
             }
             crate::api::link::LinkEvent::CodeUsed => {
-                <i32>::sse_encode(5, serializer);
+                <i32>::sse_encode(6, serializer);
             }
             crate::api::link::LinkEvent::CodeLocked => {
-                <i32>::sse_encode(6, serializer);
+                <i32>::sse_encode(7, serializer);
             }
             _ => {
                 unimplemented!("");
@@ -935,6 +1040,9 @@ impl SseEncode for crate::api::link::PeerInfo {
         <String>::sse_encode(self.name, serializer);
         <bool>::sse_encode(self.connected, serializer);
         <bool>::sse_encode(self.dialable, serializer);
+        <bool>::sse_encode(self.dialed_by_us, serializer);
+        <crate::api::link::Grants>::sse_encode(self.granted, serializer);
+        <crate::api::link::Grants>::sse_encode(self.allowed, serializer);
     }
 }
 

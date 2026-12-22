@@ -40,7 +40,7 @@ pub fn client_config(identity: &Identity, server: Expected) -> Result<quinn::Cli
         .with_client_auth_cert(chain, key)?;
     tls.alpn_protocols = vec![ALPN.into()];
     let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
-    config.transport_config(transport());
+    config.transport_config(transport(0));
     Ok(config)
 }
 
@@ -55,19 +55,21 @@ pub fn server_config(identity: &Identity) -> Result<quinn::ServerConfig> {
     tls.send_tls13_tickets = 0;
     let tls = QuicServerConfig::try_from(tls)?;
     let mut config = quinn::ServerConfig::with_crypto(Arc::new(tls));
-    config.transport_config(transport());
+    config.transport_config(transport(1));
     Ok(config)
 }
 
 /// quinn's defaults fit video on a LAN: MTU discovery is on, a stream may have 1.25 MB in flight
 /// (100 Mbit/s at 20 ms needs 0.25 MB), and it uses Cubic. Its BBR is marked experimental and may
 /// cut sending to a few packets for 200 ms every 10 s, which would freeze the picture.
-fn transport() -> Arc<TransportConfig> {
+///
+/// The other side can open nothing but the control stream until `State::admit` lets it.
+fn transport(control_streams: u32) -> Arc<TransportConfig> {
     let mut transport = TransportConfig::default();
     transport
         .keep_alive_interval(Some(Duration::from_secs(1)))
         .max_idle_timeout(Some(IdleTimeout::from(VarInt::from_u32(4_000))))
-        .max_concurrent_bidi_streams(1u32.into())
+        .max_concurrent_bidi_streams(control_streams.into())
         .max_concurrent_uni_streams(0u32.into());
     transport.into()
 }

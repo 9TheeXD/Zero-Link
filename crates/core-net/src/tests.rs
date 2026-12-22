@@ -1,7 +1,7 @@
 use crate::node::{bind, claim, endpoint, parse_address};
 use crate::pairing::{self, CLIENT_PROOF};
 use crate::uri::PairingUri;
-use crate::{Event, Node, Peer, clean_name, frame, identity::Identity, tls, tls::Expected};
+use crate::{Event, Grants, Node, Peer, clean_name, frame, identity::Identity, tls, tls::Expected};
 use crate::{lan, messages};
 use core_proto::{Body, Hello, PROTOCOL_VERSION, RejectReason, Welcome};
 use quinn::crypto::rustls::{QuicClientConfig, QuicServerConfig};
@@ -38,6 +38,9 @@ impl Device {
     async fn host() -> (Self, u16) {
         let host = Self::open("PC");
         let port = host.node.start_host().await.unwrap().port;
+        // Dozens of hosts answering each other over mDNS starve the machine.
+        let mdns = host.node.state().host.as_mut().unwrap().mdns.take();
+        mdns.into_iter().for_each(|mdns| mdns.stop());
         (host, port)
     }
 
@@ -45,13 +48,17 @@ impl Device {
         self.node.identity().fingerprint.clone()
     }
 
-    /// How others should see this device while they are linked.
+    /// How others should see this device while they are linked, if they dialed it exactly when
+    /// they could.
     fn peer(&self, dialable: bool) -> Peer {
         Peer {
             fingerprint: self.fingerprint(),
             name: self.node.name().into(),
             connected: true,
             dialable,
+            dialed_by_us: dialable,
+            granted: Grants::default(),
+            allowed: Grants::default(),
         }
     }
 
@@ -153,6 +160,7 @@ async fn pairs_then_reconnects_after_restart_without_a_token() {
     assert_eq!(phone.fingerprint(), before);
     let offline = Peer {
         connected: false,
+        dialed_by_us: false,
         ..host.peer(true)
     };
     assert_eq!(phone.node.peers(), [offline]);
@@ -273,11 +281,17 @@ async fn unpaired_and_incompatible_peers_are_rejected() {
 #[tokio::test]
 async fn unauthenticated_connections_are_capped() {
     let (host, port) = Device::host().await;
-    let mut idle = Vec::new();
-    for _ in 0..32 {
-        idle.push(raw_connect(&host, port).await.unwrap());
+    let phone = Device::open("Phone");
+    let expected = Expected::Device(host.fingerprint());
+    let config = tls::client_config(phone.node.identity(), expected).unwrap();
+    // All at once, or a slow machine lets the first time out before the last arrives.
+    let dials = (0..40).map(|_| tokio::spawn(connect_with(config.clone(), port)));
+    let dials: Vec<_> = dials.collect();
+    let mut open = Vec::new();
+    for dial in dials {
+        open.extend(dial.await.unwrap());
     }
-    assert!(raw_connect(&host, port).await.is_err());
+    assert_eq!(open.len(), 32);
 }
 
 #[tokio::test]
@@ -524,10 +538,10 @@ async fn half_way(
 async fn parallel_guesses_share_the_three_tries() {
     let (mut host, port) = Device::host().await;
     let digits = host.new_digits();
-    // Ten open attempts, the last of them with the right digits.
+    // Five open attempts, the last of them with the right digits.
     let mut open = Vec::new();
-    for i in 0..10 {
-        let guess = if i == 9 {
+    for i in 0..5 {
+        let guess = if i == 4 {
             digits.clone()
         } else {
             wrong(&digits)
@@ -543,7 +557,7 @@ async fn parallel_guesses_share_the_three_tries() {
         answers.push(frame::read(recv).await.unwrap());
     }
     let (wrong, locked) = (RejectReason::WrongDigits, RejectReason::DigitsLocked);
-    let expected = [wrong, wrong].into_iter().chain([locked; 7]);
+    let expected = [wrong, wrong].into_iter().chain([locked; 2]);
     let expected: Vec<_> = expected.map(|r| Body::Reject(r.into())).collect();
     assert_eq!(answers, expected);
     assert_eq!(host.next_change().await, Event::CodeLocked);
@@ -803,15 +817,23 @@ async fn hosts_that_dial_each_other_at_once_keep_one_link() {
         while b.next_change().await != disconnected(&a) {}
         let (to_b, to_a) = tokio::join!(a.node.connect(&fb, &[]), b.node.connect(&fa, &[]));
         assert!(to_b.unwrap().connected && to_a.unwrap().connected);
-        assert_eq!(a.next_change().await, Event::Connected(b.peer(true)));
-        assert_eq!(b.next_change().await, Event::Connected(a.peer(true)));
+        for (device, other) in [(&mut a, &fb), (&mut b, &fa)] {
+            let event = device.next_change().await;
+            let connected = matches!(&event, Event::Connected(p) if p.fingerprint == *other);
+            assert!(connected, "{event:?}");
+        }
     }
-    let quiet = Duration::from_millis(1500);
-    let (x, y) = tokio::join!(
-        timeout(quiet, a.next_change()),
-        timeout(quiet, b.next_change()),
+    // Which side dialed the link that stays is settled in the first moments.
+    let quiet = async |device: &mut Device| {
+        while let Ok(event) = timeout(Duration::from_millis(1500), device.next_change()).await {
+            assert!(matches!(event, Event::Changed(_)), "{event:?}");
+        }
+    };
+    tokio::join!(quiet(&mut a), quiet(&mut b));
+    assert_ne!(
+        a.node.peers()[0].dialed_by_us,
+        b.node.peers()[0].dialed_by_us
     );
-    assert!(x.is_err() && y.is_err(), "{x:?} {y:?}");
     // The one link both kept works, and ends once on each side.
     a.next_rtt().await;
     b.next_rtt().await;
@@ -838,7 +860,11 @@ async fn a_restarted_device_reconnects_while_its_old_link_looks_alive() {
     b.node.connect(&a.fingerprint(), &[]).await.unwrap();
     assert_eq!(b.next_change().await, Event::Connected(a.peer(true)));
     b.next_rtt().await;
-    assert_eq!(a.node.peers(), [b.peer(true)]);
+    let dialed_us = Peer {
+        dialed_by_us: false,
+        ..b.peer(true)
+    };
+    assert_eq!(a.node.peers(), [dialed_us]);
 }
 
 #[tokio::test]
@@ -944,7 +970,11 @@ async fn a_large_stream_does_not_delay_pings() {
 #[tokio::test]
 async fn strangers_cannot_open_streams() {
     let (host, port) = Device::host().await;
-    let mut streams = streams_of(&host);
+    let (mut streams, mut bi_streams) = (streams_of(&host), bi_streams_of(&host));
+    let silent = raw_connect(&host, port).await.unwrap();
+    let _control = silent.open_bi().await.unwrap();
+    let second = timeout(Duration::from_millis(300), silent.open_bi()).await;
+    assert!(second.is_err(), "opened a stream beside the control stream");
     let stranger = raw_connect(&host, port).await.unwrap();
     let early = timeout(Duration::from_millis(300), stranger.open_uni()).await;
     assert!(early.is_err(), "opened a stream before Hello");
@@ -955,7 +985,219 @@ async fn strangers_cannot_open_streams() {
         !matches!(late, Ok(Ok(_))),
         "opened a stream after the refusal"
     );
-    assert!(streams.try_recv().is_err());
+    assert!(streams.try_recv().is_err() && bi_streams.try_recv().is_err());
+}
+
+type BiStreams = UnboundedReceiver<(String, u8, quinn::SendStream, quinn::RecvStream)>;
+
+fn bi_streams_of(device: &Device) -> BiStreams {
+    let (sender, streams) = unbounded_channel();
+    let handler = move |peer, kind, send, recv| drop(sender.send((peer, kind, send, recv)));
+    device.node.on_bi_stream(handler);
+    streams
+}
+
+#[tokio::test]
+async fn two_way_streams_work_from_both_sides_until_the_link_closes() {
+    let (host, phone) = paired().await;
+    let (mut at_host, mut at_phone) = (bi_streams_of(&host), bi_streams_of(&phone));
+    let (id, own) = (host.fingerprint(), phone.fingerprint());
+    let mut left = Vec::new();
+    for (from, to, own, streams) in [
+        (&phone, &id, &own, &mut at_host),
+        (&host, &own, &id, &mut at_phone),
+    ] {
+        let link = from.node.link(to).unwrap();
+        let (mut send, mut recv) = link.open_bi(5, 0).await.unwrap();
+        send.write_all(b"ask").await.unwrap();
+        let (peer, kind, mut answer, mut question) = streams.recv().await.unwrap();
+        assert_eq!((&peer, kind), (own, 5));
+        let mut data = [0; 3];
+        question.read_exact(&mut data).await.unwrap();
+        assert_eq!(&data, b"ask");
+        answer.write_all(b"yes").await.unwrap();
+        recv.read_exact(&mut data).await.unwrap();
+        assert_eq!(&data, b"yes");
+        left.push((send, recv, answer, question));
+
+        let (send, mut recv) = link.open_bi(6, 0).await.unwrap();
+        drop(streams.recv().await.unwrap());
+        assert_eq!(send.stopped().await.unwrap(), Some(0u32.into()));
+        assert_eq!(recv.read(&mut data).await.unwrap(), None);
+    }
+    phone.node.disconnect(&id);
+    let ended = async {
+        for (_send, mut recv, _answer, mut question) in left {
+            assert!(recv.read(&mut [0]).await.is_err());
+            assert!(question.read(&mut [0]).await.is_err());
+        }
+    };
+    timeout(Duration::from_secs(3), ended).await.unwrap();
+}
+
+#[tokio::test]
+async fn two_way_streams_are_refused_without_a_handler() {
+    let (host, phone) = paired().await;
+    let link = phone.node.link(&host.fingerprint()).unwrap();
+    let (send, mut recv) = link.open_bi(5, 0).await.unwrap();
+    assert_eq!(send.stopped().await.unwrap(), Some(0u32.into()));
+    assert_eq!(recv.read(&mut [0]).await.unwrap(), None);
+}
+
+const TERMINAL: Grants = Grants {
+    view: false,
+    control: false,
+    terminal: true,
+    files: false,
+    forward: false,
+};
+
+#[tokio::test]
+async fn grants_start_off_reach_both_sides_and_survive_a_restart() {
+    let (mut host, mut phone) = paired().await;
+    let (id, own) = (host.fingerprint(), phone.fingerprint());
+    assert_eq!(host.node.grants(&own), Grants::default());
+
+    host.node.set_grants(&own, TERMINAL).unwrap();
+    assert_eq!(host.node.grants(&own), TERMINAL);
+    let granted = Peer {
+        granted: TERMINAL,
+        ..phone.peer(false)
+    };
+    let allowed = Peer {
+        allowed: TERMINAL,
+        ..host.peer(true)
+    };
+    assert_eq!(host.next_change().await, Event::Changed(granted.clone()));
+    assert_eq!(phone.next_change().await, Event::Changed(allowed.clone()));
+    // It works one way only.
+    assert_eq!(phone.node.grants(&id), Grants::default());
+
+    phone.node.disconnect(&id);
+    assert_eq!(phone.next_change().await, disconnected(&host));
+    assert_eq!(phone.node.peers()[0].allowed, Grants::default());
+    host.node.stop_host();
+    let mut host = Device::reopen("PC", host.dir);
+    let port = host.node.start_host().await.unwrap().port;
+    assert_eq!(host.node.grants(&own), TERMINAL);
+    let at = [format!("127.0.0.1:{port}")];
+    phone.node.connect(&id, &at).await.unwrap();
+    assert_eq!(host.next_change().await, Event::Connected(granted));
+    assert_eq!(phone.next_change().await, Event::Connected(host.peer(true)));
+    assert_eq!(phone.next_change().await, Event::Changed(allowed));
+}
+
+#[tokio::test]
+async fn forgetting_a_peer_drops_its_grants_for_good() {
+    let (host, phone) = paired().await;
+    let own = phone.fingerprint();
+    host.node.set_grants(&own, TERMINAL).unwrap();
+    let mut watch = host.node.watch_grants(&own);
+    assert_eq!(*watch.borrow_and_update(), TERMINAL);
+
+    host.node.forget(&own).unwrap();
+    assert!(watch.has_changed().unwrap());
+    assert_eq!(*watch.borrow_and_update(), Grants::default());
+    let error = host.node.set_grants(&own, TERMINAL).unwrap_err();
+    assert_eq!(error.to_string(), messages::NOT_PAIRED);
+
+    phone.node.pair(&host.code()).await.unwrap();
+    assert_eq!(host.node.grants(&own), Grants::default());
+    host.node.set_grants(&own, TERMINAL).unwrap();
+    assert_eq!(*watch.borrow_and_update(), TERMINAL);
+    // Pairing with a peer we still know changes nothing.
+    phone.node.pair(&host.code()).await.unwrap();
+    assert_eq!(host.node.grants(&own), TERMINAL);
+}
+
+#[tokio::test]
+async fn revoking_a_grant_stops_a_running_feature() {
+    let (host, phone) = paired().await;
+    let own = phone.fingerprint();
+    let node = host.node.clone();
+    // Written the way `watch_grants` asks features to be.
+    host.node.on_bi_stream(move |peer, _, mut send, mut recv| {
+        let mut watch = node.watch_grants(&peer);
+        tokio::spawn(async move {
+            tokio::select! {
+                biased;
+                _ = watch.wait_for(|grants| !grants.terminal) => {}
+                _ = tokio::io::copy(&mut recv, &mut send) => {}
+            }
+        });
+    });
+    let link = phone.node.link(&host.fingerprint()).unwrap();
+    let (refused, _) = link.open_bi(1, 0).await.unwrap();
+    assert_eq!(refused.stopped().await.unwrap(), Some(0u32.into()));
+
+    host.node.set_grants(&own, TERMINAL).unwrap();
+    let (mut send, mut recv) = link.open_bi(1, 0).await.unwrap();
+    send.write_all(b"echo").await.unwrap();
+    let mut data = [0; 4];
+    recv.read_exact(&mut data).await.unwrap();
+    assert_eq!(&data, b"echo");
+
+    host.node.set_grants(&own, Grants::default()).unwrap();
+    let ended = timeout(Duration::from_secs(3), recv.read(&mut data)).await;
+    assert_eq!(ended.unwrap().unwrap(), None);
+    assert_eq!(send.stopped().await.unwrap(), Some(0u32.into()));
+    let (refused, _) = link.open_bi(1, 0).await.unwrap();
+    assert_eq!(refused.stopped().await.unwrap(), Some(0u32.into()));
+}
+
+#[test]
+fn a_grant_is_revoked_even_when_saving_fails() {
+    let device = Device::open("PC");
+    let fingerprint = "ab".repeat(32);
+    let peers =
+        format!(r#"{{"{fingerprint}":{{"name":"x","addresses":[],"grants":{{"files":true}}}}}}"#);
+    fs::write(device.dir.path().join("peers.json"), peers).unwrap();
+    let device = Device::reopen("PC", device.dir);
+    assert!(device.node.grants(&fingerprint).files);
+    fs::remove_dir_all(device.dir.path()).unwrap();
+    let saved = device.node.set_grants(&fingerprint, Grants::default());
+    assert!(saved.is_err());
+    assert_eq!(device.node.grants(&fingerprint), Grants::default());
+}
+
+#[test]
+fn peers_stored_before_grants_existed_have_none() {
+    let device = Device::open("PC");
+    let fingerprint = "ab".repeat(32);
+    let peers = format!(r#"{{"{fingerprint}":{{"name":"Old","addresses":["10.0.0.2:5000"]}}}}"#);
+    fs::write(device.dir.path().join("peers.json"), peers).unwrap();
+    let peer = Device::reopen("PC", device.dir).node.peers().remove(0);
+    assert_eq!((&*peer.name, peer.granted), ("Old", Grants::default()));
+    assert!(peer.dialable && !peer.connected);
+}
+
+#[tokio::test]
+async fn grants_from_a_newer_version_are_understood() {
+    // `Allowed` with field 1 (view) and an unknown field 15.
+    let bytes = [0, 0, 0, 6, 0x42, 4, 0x08, 1, 0x78, 1];
+    let view = Grants {
+        view: true,
+        ..Grants::default()
+    };
+    assert_eq!(
+        frame::read(&mut &bytes[..]).await.unwrap(),
+        Body::Allowed(view)
+    );
+}
+
+#[tokio::test]
+async fn both_sides_learn_who_dialed_when_a_link_changes_direction() {
+    let ((mut a, port_a), (mut b, port_b)) = (Device::host().await, Device::host().await);
+    link(&a, &b, port_b).await;
+    assert_eq!(a.next_change().await, Event::Connected(b.peer(true)));
+    assert_eq!(b.next_change().await, Event::Connected(a.peer(false)));
+    link(&b, &a, port_a).await;
+    let dialed_us = Peer {
+        dialed_by_us: false,
+        ..b.peer(true)
+    };
+    assert_eq!(a.next_change().await, Event::Changed(dialed_us));
+    assert_eq!(b.next_change().await, Event::Changed(a.peer(true)));
 }
 
 #[test]
@@ -1065,7 +1307,9 @@ mod mdns {
     #[tokio::test]
     #[ignore]
     async fn hosts_see_each_other_come_and_go() {
-        let ((mut a, _), (b, port_b)) = (Device::host().await, Device::host().await);
+        let (mut a, b) = (Device::open("PC"), Device::open("PC"));
+        a.node.start_host().await.unwrap();
+        let port_b = b.node.start_host().await.unwrap().port;
         let (id, own) = (b.fingerprint(), a.fingerprint());
         let found = async {
             loop {

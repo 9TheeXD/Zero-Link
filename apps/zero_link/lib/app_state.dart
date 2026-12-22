@@ -28,7 +28,41 @@ class Peer {
 
   /// We reached it before, so we may connect to it. Otherwise it connects to us.
   bool dialable = false;
+
+  /// We made the current link. Otherwise it came in through our host.
+  bool dialedByUs = false;
+
+  /// What it may do on this device, and what this device may do there.
+  link.Grants granted = noGrants, allowed = noGrants;
   String? connectError;
+}
+
+const noGrants = link.Grants(
+  view: false,
+  control: false,
+  terminal: false,
+  files: false,
+  forward: false,
+);
+
+enum Permission { view, control, terminal, files, forward }
+
+extension GrantsByPermission on link.Grants {
+  bool has(Permission permission) => switch (permission) {
+    Permission.view => view,
+    Permission.control => control,
+    Permission.terminal => terminal,
+    Permission.files => files,
+    Permission.forward => forward,
+  };
+
+  link.Grants set(Permission permission, bool on) => link.Grants(
+    view: permission == Permission.view ? on : view,
+    control: permission == Permission.control ? on : control,
+    terminal: permission == Permission.terminal ? on : terminal,
+    files: permission == Permission.files ? on : files,
+    forward: permission == Permission.forward ? on : forward,
+  );
 }
 
 /// A device seen over mDNS. Untrusted: only a hint until TLS proves the fingerprint.
@@ -69,16 +103,26 @@ bool isAddress(String text) {
 bool lacksPort(String address) => InternetAddress.tryParse(address) != null;
 
 class AppState extends ChangeNotifier {
-  AppState({required this.isMobile, this.firewall, this.now = DateTime.now});
+  AppState({
+    required this.isMobile,
+    this.firewall,
+    this.permissions = const {},
+    this.now = DateTime.now,
+  });
 
   static const codeLifetime = Duration(minutes: 5);
   static const _service = '_zerolink._udp';
+  static const _updates = 'update_check.json';
+  static const _settings = 'settings.json';
 
   /// Phones and tablets: mDNS goes through the OS, and links die in the background.
   final bool isMobile;
 
   /// Null where the system has no firewall we know how to open.
   final Firewall? firewall;
+
+  /// The permissions whose feature is in this build, so a switch never does nothing.
+  final Set<Permission> permissions;
   final DateTime Function() now;
 
   bool ready = false;
@@ -94,6 +138,12 @@ class AppState extends ChangeNotifier {
   FirewallStatus firewallStatus = FirewallStatus.ok;
 
   bool discoveryFailed = false;
+
+  /// `th` or `en`; null follows the system.
+  String? language;
+
+  /// `light` or `dark`; null follows the system.
+  String? theme;
 
   UpdateStatus updateStatus = UpdateStatus.idle;
   Release? update;
@@ -145,10 +195,13 @@ class AppState extends ChangeNotifier {
     try {
       if (!RustLib.instance.initialized) await RustLib.init();
       if (_events == null) {
-        final dir = (await getApplicationSupportDirectory()).path;
+        final dir = _dataDir = (await getApplicationSupportDirectory()).path;
+        final saved = _readFile(_settings);
+        if (saved['language'] case 'th' || 'en') language = saved['language'];
+        if (saved['theme'] case 'light' || 'dark') theme = saved['theme'];
+        notifyListeners();
         deviceName = await _readDeviceName();
         await link.start(dataDir: dir, deviceName: deviceName);
-        _dataDir = dir;
         _events = link.events().listen(_onLinkEvent);
       }
       host = await link.startHost();
@@ -258,6 +311,8 @@ class AppState extends ChangeNotifier {
     switch (event) {
       case link.LinkEvent_Connected(:final peer):
         _update(peer).status = PeerStatus.connected;
+      case link.LinkEvent_Changed(:final peer):
+        if (_peers[peer.fingerprint] case final known?) _describe(known, peer);
       case link.LinkEvent_Disconnected(:final fingerprint):
         _peers[fingerprint]
           ?..status = PeerStatus.disconnected
@@ -286,14 +341,32 @@ class AppState extends ChangeNotifier {
 
   /// Takes over what Rust knows about a peer when the app or a connection starts.
   Peer _update(link.PeerInfo info) =>
-      _peers.putIfAbsent(info.fingerprint, () => Peer(info.fingerprint, ''))
-        ..name = _clean(info.name)
+      _describe(
+          _peers.putIfAbsent(
+            info.fingerprint,
+            () => Peer(info.fingerprint, ''),
+          ),
+          info,
+        )
         ..status = info.connected
             ? PeerStatus.connected
             : PeerStatus.disconnected
-        ..dialable = info.dialable
         ..rttMicros = null
         ..connectError = null;
+
+  Peer _describe(Peer peer, link.PeerInfo info) => peer
+    ..name = _clean(info.name)
+    ..dialable = info.dialable
+    ..dialedByUs = info.dialedByUs
+    ..granted = info.granted
+    ..allowed = info.allowed;
+
+  /// Throws when it could not be saved; it holds until the app closes even then.
+  Future<void> setPermission(Peer peer, Permission permission, bool on) async {
+    peer.granted = peer.granted.set(permission, on);
+    notifyListeners();
+    await link.setGrants(fingerprint: peer.fingerprint, grants: peer.granted);
+  }
 
   /// Throws when the code is refused or the device can't be reached.
   Future<void> pair(String uri) async => _paired(await link.pair(uri: uri));
@@ -535,7 +608,7 @@ class AppState extends ChangeNotifier {
         unawaited(connect(peer));
       }
     }
-    final reached = peers.any((p) => !p.dialable && p.rttMicros != null);
+    final reached = peers.any((p) => !p.dialedByUs && p.rttMicros != null);
     if (!reached) {
       try {
         await link.stopHost();
@@ -553,31 +626,41 @@ class AppState extends ChangeNotifier {
     if (!_hidden) _autoConnect();
   }
 
-  File get _updateFile => File('$_dataDir/update_check.json');
-
-  Map<String, dynamic> _readUpdateFile() {
+  Map<String, dynamic> _readFile(String name) {
     try {
-      return jsonDecode(_updateFile.readAsStringSync()) as Map<String, dynamic>;
+      final text = File('$_dataDir/$name').readAsStringSync();
+      return jsonDecode(text) as Map<String, dynamic>;
     } catch (_) {
       return {};
     }
   }
 
-  void _writeUpdateFile(String key, String value) {
+  void _writeFile(String name, String key, String? value) {
     try {
-      _updateFile.writeAsStringSync(
-        jsonEncode({..._readUpdateFile(), key: value}),
-      );
+      File('$_dataDir/$name')
+          .writeAsStringSync(jsonEncode({..._readFile(name), key: value}));
     } on FileSystemException {
-      // Worst case the next launch checks again.
+      // Worst case it is checked or chosen again next time.
     }
+  }
+
+  void setLanguage(String? value) {
+    language = value;
+    _writeFile(_settings, 'language', value);
+    notifyListeners();
+  }
+
+  void setTheme(String? value) {
+    theme = value;
+    _writeFile(_settings, 'theme', value);
+    notifyListeners();
   }
 
   /// Runs quietly at launch, at most once a day; [manual] always runs and reports.
   Future<void> checkForUpdate({bool manual = false}) async {
     if (updateStatus == UpdateStatus.checking) return;
     final current = parseVersion(appVersion);
-    final saved = _readUpdateFile();
+    final saved = _readFile(_updates);
     if (!manual) {
       final last = DateTime.tryParse('${saved['checked']}');
       if (current == null ||
@@ -591,7 +674,7 @@ class AppState extends ChangeNotifier {
     }
     try {
       final release = newestRelease(await fetchReleases());
-      _writeUpdateFile('checked', now().toIso8601String());
+      _writeFile(_updates, 'checked', now().toIso8601String());
       final isNewer =
           release != null &&
           compareVersions(release.version, current ?? (0, 0, 0)) > 0;
@@ -608,7 +691,7 @@ class AppState extends ChangeNotifier {
   }
 
   void dismissUpdate() {
-    _writeUpdateFile('dismissed', update!.tag);
+    _writeFile(_updates, 'dismissed', update!.tag);
     update = null;
     notifyListeners();
   }

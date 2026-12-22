@@ -69,7 +69,8 @@ void main() {
   testWidgets('a manual check reports failure', (tester) async {
     // flutter_test answers every HTTP request with 400.
     await pumpApp(tester, desktop);
-    await tester.ensureVisible(find.text('Check for updates'));
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Check for updates'));
     await tester.pumpAndSettle();
     expect(find.textContaining("Couldn't check for updates"), findsOneWidget);
@@ -80,7 +81,7 @@ void main() {
     state.update = newestRelease(jsonEncode([release('v0.2.0')]));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Zero-Link 0.2.0 is available'), findsOneWidget);
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(find.byTooltip('Close').first);
     await tester.pump();
     expect(find.text('Zero-Link 0.2.0 is available'), findsNothing);
     final saved = File('${dataDir.path}/update_check.json').readAsStringSync();

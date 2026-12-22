@@ -1,23 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Layers are told apart by lightness: [surface] is the page, the containers from low to
+/// highest are sidebar, top bar, card, and whatever is hovered, selected or floating.
 const _light = ColorScheme(
   brightness: Brightness.light,
   primary: Color(0xFF00664F),
   onPrimary: Color(0xFFFFFFFF),
   secondary: Color(0xFF00664F),
   onSecondary: Color(0xFFFFFFFF),
+  secondaryContainer: Color(0xFFDCE2EF),
+  onSecondaryContainer: Color(0xFF131A2E),
   error: Color(0xFFA8281C),
   onError: Color(0xFFFFFFFF),
-  surface: Color(0xFFFBFCFB),
-  onSurface: Color(0xFF141A18),
-  onSurfaceVariant: Color(0xFF54605B),
-  surfaceContainerLow: Color(0xFFF1F4F2),
-  surfaceContainer: Color(0xFFF1F4F2),
+  surface: Color(0xFFF0F3F9),
+  onSurface: Color(0xFF131A2E),
+  onSurfaceVariant: Color(0xFF50597A),
+  surfaceContainerLow: Color(0xFFE5E9F3),
+  surfaceContainer: Color(0xFFDAE0ED),
   surfaceContainerHigh: Color(0xFFFFFFFF),
-  outline: Color(0xFF75817C),
-  outlineVariant: Color(0xFFD9DFDC),
-  inverseSurface: Color(0xFF202826),
-  onInverseSurface: Color(0xFFEEF3F1),
+  surfaceContainerHighest: Color(0xFFCFD7E8),
+  outline: Color(0xFF727C9C),
+  outlineVariant: Color(0xFFD3DAE8),
+  inverseSurface: Color(0xFF1D2542),
+  onInverseSurface: Color(0xFFEEF1FA),
 );
 
 const _dark = ColorScheme(
@@ -26,19 +31,32 @@ const _dark = ColorScheme(
   onPrimary: Color(0xFF00251B),
   secondary: Color(0xFF5FD6B2),
   onSecondary: Color(0xFF00251B),
+  secondaryContainer: Color(0xFF2E3861),
+  onSecondaryContainer: Color(0xFFEEF1FA),
   error: Color(0xFFFFA396),
   onError: Color(0xFF3D0600),
-  surface: Color(0xFF101413),
-  onSurface: Color(0xFFE6ECE9),
-  onSurfaceVariant: Color(0xFFA0ADA7),
-  surfaceContainerLow: Color(0xFF171D1B),
-  surfaceContainer: Color(0xFF171D1B),
-  surfaceContainerHigh: Color(0xFF1F2624),
-  outline: Color(0xFF75827D),
-  outlineVariant: Color(0xFF2B3431),
-  inverseSurface: Color(0xFFE6ECE9),
-  onInverseSurface: Color(0xFF141A18),
+  surface: Color(0xFF0D1226),
+  onSurface: Color(0xFFEEF1FA),
+  onSurfaceVariant: Color(0xFFA3ADCB),
+  surfaceContainerLow: Color(0xFF141B36),
+  surfaceContainer: Color(0xFF1A2243),
+  surfaceContainerHigh: Color(0xFF1D2547),
+  surfaceContainerHighest: Color(0xFF2E3861),
+  outline: Color(0xFF7782A6),
+  outlineVariant: Color(0xFF2B3456),
+  inverseSurface: Color(0xFFEEF1FA),
+  onInverseSurface: Color(0xFF131A2E),
 );
+
+/// Icon tiles, the same in both themes. White on each is at least 4.5:1.
+abstract final class TileColors {
+  static const blue = Color(0xFF2A63D4);
+  static const teal = Color(0xFF0C7565);
+  static const orange = Color(0xFFC2410C);
+  static const pink = Color(0xFFB81D5B);
+  static const violet = Color(0xFF6B4BC9);
+  static const slate = Color(0xFF56627F);
+}
 
 final lightTheme = _theme(_light);
 final darkTheme = _theme(_dark);
@@ -63,32 +81,35 @@ ThemeData _theme(ColorScheme colors) {
   );
   final text = base.textTheme.copyWith(
     displaySmall: style(40, 1.1, FontWeight.w400),
-    headlineSmall: style(26, 1.35, FontWeight.w600),
-    titleLarge: style(20, 1.4, FontWeight.w600),
-    titleMedium: style(17, 1.45, FontWeight.w600),
-    bodyLarge: style(16, 1.55, FontWeight.w400),
-    bodyMedium: style(15, 1.55, FontWeight.w400),
+    headlineSmall: style(22, 1.4, FontWeight.w600),
+    titleLarge: style(18, 1.4, FontWeight.w600),
+    titleMedium: style(16, 1.45, FontWeight.w600),
+    titleSmall: style(15, 1.4, FontWeight.w500),
+    bodyLarge: style(15, 1.55, FontWeight.w400),
+    bodyMedium: style(14, 1.55, FontWeight.w400),
     bodySmall: style(
       13,
       1.5,
       FontWeight.w400,
     ).copyWith(color: colors.onSurfaceVariant),
-    labelLarge: style(15, 1.4, FontWeight.w500),
+    labelLarge: style(14, 1.4, FontWeight.w500),
   );
 
-  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(6));
-  ButtonStyle button({BorderSide? border}) => ButtonStyle(
-    minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
+  final focusRing = WidgetStateProperty.resolveWith(
+    (states) => states.contains(WidgetState.focused)
+        ? BorderSide(color: colors.onSurface, width: 2)
+        : null,
+  );
+  final button = ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(Size(48, 40)),
     padding: const WidgetStatePropertyAll(
-      EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     ),
+    iconSize: const WidgetStatePropertyAll(18),
     shape: WidgetStatePropertyAll(shape),
     textStyle: WidgetStatePropertyAll(text.labelLarge),
-    side: WidgetStateProperty.resolveWith(
-      (states) => states.contains(WidgetState.focused)
-          ? BorderSide(color: colors.onSurface, width: 2)
-          : border,
-    ),
+    side: focusRing,
   );
 
   return base.copyWith(
@@ -102,15 +123,46 @@ ThemeData _theme(ColorScheme colors) {
       backgroundColor: colors.surface,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: text.titleMedium,
+      titleTextStyle: text.titleLarge,
     ),
-    filledButtonTheme: FilledButtonThemeData(style: button()),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: button(border: BorderSide(color: colors.outline)),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 68,
+      backgroundColor: colors.surfaceContainerLow,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: colors.surfaceContainerHighest,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          size: 22,
+          color: states.contains(WidgetState.selected)
+              ? colors.onSurface
+              : colors.onSurfaceVariant,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => text.bodySmall?.copyWith(
+          fontWeight: FontWeight.w500,
+          color: states.contains(WidgetState.selected)
+              ? colors.onSurface
+              : colors.onSurfaceVariant,
+        ),
+      ),
     ),
-    textButtonTheme: TextButtonThemeData(style: button()),
+    filledButtonTheme: FilledButtonThemeData(style: button),
+    textButtonTheme: TextButtonThemeData(style: button),
+    iconButtonTheme: IconButtonThemeData(
+      style: button.copyWith(
+        minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.all(8)),
+        iconSize: const WidgetStatePropertyAll(22),
+      ),
+    ),
     segmentedButtonTheme: SegmentedButtonThemeData(
-      style: button(border: BorderSide(color: colors.outline)).copyWith(
+      style: button.copyWith(
+        side: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused)
+              ? BorderSide(color: colors.onSurface, width: 2)
+              : BorderSide(color: colors.outline),
+        ),
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) =>
               states.contains(WidgetState.selected) ? colors.primary : null,
@@ -122,19 +174,25 @@ ThemeData _theme(ColorScheme colors) {
         ),
       ),
     ),
-    iconButtonTheme: IconButtonThemeData(style: button()),
     inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: colors.surfaceContainerHigh,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide(color: colors.outline),
       ),
       errorMaxLines: 3,
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: colors.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       titleTextStyle: text.titleLarge,
       contentTextStyle: text.bodyMedium,
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: colors.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      textStyle: text.bodyMedium,
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

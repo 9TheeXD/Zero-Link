@@ -56,11 +56,12 @@ extension LinkEventPatterns on LinkEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LinkEvent_Connected value)?  connected,TResult Function( LinkEvent_Disconnected value)?  disconnected,TResult Function( LinkEvent_Rtt value)?  rtt,TResult Function( LinkEvent_Nearby value)?  nearby,TResult Function( LinkEvent_NearbyGone value)?  nearbyGone,TResult Function( LinkEvent_CodeUsed value)?  codeUsed,TResult Function( LinkEvent_CodeLocked value)?  codeLocked,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LinkEvent_Connected value)?  connected,TResult Function( LinkEvent_Changed value)?  changed,TResult Function( LinkEvent_Disconnected value)?  disconnected,TResult Function( LinkEvent_Rtt value)?  rtt,TResult Function( LinkEvent_Nearby value)?  nearby,TResult Function( LinkEvent_NearbyGone value)?  nearbyGone,TResult Function( LinkEvent_CodeUsed value)?  codeUsed,TResult Function( LinkEvent_CodeLocked value)?  codeLocked,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case LinkEvent_Connected() when connected != null:
-return connected(_that);case LinkEvent_Disconnected() when disconnected != null:
+return connected(_that);case LinkEvent_Changed() when changed != null:
+return changed(_that);case LinkEvent_Disconnected() when disconnected != null:
 return disconnected(_that);case LinkEvent_Rtt() when rtt != null:
 return rtt(_that);case LinkEvent_Nearby() when nearby != null:
 return nearby(_that);case LinkEvent_NearbyGone() when nearbyGone != null:
@@ -84,11 +85,12 @@ return codeLocked(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LinkEvent_Connected value)  connected,required TResult Function( LinkEvent_Disconnected value)  disconnected,required TResult Function( LinkEvent_Rtt value)  rtt,required TResult Function( LinkEvent_Nearby value)  nearby,required TResult Function( LinkEvent_NearbyGone value)  nearbyGone,required TResult Function( LinkEvent_CodeUsed value)  codeUsed,required TResult Function( LinkEvent_CodeLocked value)  codeLocked,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LinkEvent_Connected value)  connected,required TResult Function( LinkEvent_Changed value)  changed,required TResult Function( LinkEvent_Disconnected value)  disconnected,required TResult Function( LinkEvent_Rtt value)  rtt,required TResult Function( LinkEvent_Nearby value)  nearby,required TResult Function( LinkEvent_NearbyGone value)  nearbyGone,required TResult Function( LinkEvent_CodeUsed value)  codeUsed,required TResult Function( LinkEvent_CodeLocked value)  codeLocked,}){
 final _that = this;
 switch (_that) {
 case LinkEvent_Connected():
-return connected(_that);case LinkEvent_Disconnected():
+return connected(_that);case LinkEvent_Changed():
+return changed(_that);case LinkEvent_Disconnected():
 return disconnected(_that);case LinkEvent_Rtt():
 return rtt(_that);case LinkEvent_Nearby():
 return nearby(_that);case LinkEvent_NearbyGone():
@@ -108,11 +110,12 @@ return codeLocked(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LinkEvent_Connected value)?  connected,TResult? Function( LinkEvent_Disconnected value)?  disconnected,TResult? Function( LinkEvent_Rtt value)?  rtt,TResult? Function( LinkEvent_Nearby value)?  nearby,TResult? Function( LinkEvent_NearbyGone value)?  nearbyGone,TResult? Function( LinkEvent_CodeUsed value)?  codeUsed,TResult? Function( LinkEvent_CodeLocked value)?  codeLocked,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LinkEvent_Connected value)?  connected,TResult? Function( LinkEvent_Changed value)?  changed,TResult? Function( LinkEvent_Disconnected value)?  disconnected,TResult? Function( LinkEvent_Rtt value)?  rtt,TResult? Function( LinkEvent_Nearby value)?  nearby,TResult? Function( LinkEvent_NearbyGone value)?  nearbyGone,TResult? Function( LinkEvent_CodeUsed value)?  codeUsed,TResult? Function( LinkEvent_CodeLocked value)?  codeLocked,}){
 final _that = this;
 switch (_that) {
 case LinkEvent_Connected() when connected != null:
-return connected(_that);case LinkEvent_Disconnected() when disconnected != null:
+return connected(_that);case LinkEvent_Changed() when changed != null:
+return changed(_that);case LinkEvent_Disconnected() when disconnected != null:
 return disconnected(_that);case LinkEvent_Rtt() when rtt != null:
 return rtt(_that);case LinkEvent_Nearby() when nearby != null:
 return nearby(_that);case LinkEvent_NearbyGone() when nearbyGone != null:
@@ -135,10 +138,11 @@ return codeLocked(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( PeerInfo peer)?  connected,TResult Function( String fingerprint)?  disconnected,TResult Function( String fingerprint,  int micros)?  rtt,TResult Function( String fingerprint,  String name,  List<String> addresses)?  nearby,TResult Function( String fingerprint)?  nearbyGone,TResult Function()?  codeUsed,TResult Function()?  codeLocked,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( PeerInfo peer)?  connected,TResult Function( PeerInfo peer)?  changed,TResult Function( String fingerprint)?  disconnected,TResult Function( String fingerprint,  int micros)?  rtt,TResult Function( String fingerprint,  String name,  List<String> addresses)?  nearby,TResult Function( String fingerprint)?  nearbyGone,TResult Function()?  codeUsed,TResult Function()?  codeLocked,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case LinkEvent_Connected() when connected != null:
-return connected(_that.peer);case LinkEvent_Disconnected() when disconnected != null:
+return connected(_that.peer);case LinkEvent_Changed() when changed != null:
+return changed(_that.peer);case LinkEvent_Disconnected() when disconnected != null:
 return disconnected(_that.fingerprint);case LinkEvent_Rtt() when rtt != null:
 return rtt(_that.fingerprint,_that.micros);case LinkEvent_Nearby() when nearby != null:
 return nearby(_that.fingerprint,_that.name,_that.addresses);case LinkEvent_NearbyGone() when nearbyGone != null:
@@ -162,10 +166,11 @@ return codeLocked();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( PeerInfo peer)  connected,required TResult Function( String fingerprint)  disconnected,required TResult Function( String fingerprint,  int micros)  rtt,required TResult Function( String fingerprint,  String name,  List<String> addresses)  nearby,required TResult Function( String fingerprint)  nearbyGone,required TResult Function()  codeUsed,required TResult Function()  codeLocked,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( PeerInfo peer)  connected,required TResult Function( PeerInfo peer)  changed,required TResult Function( String fingerprint)  disconnected,required TResult Function( String fingerprint,  int micros)  rtt,required TResult Function( String fingerprint,  String name,  List<String> addresses)  nearby,required TResult Function( String fingerprint)  nearbyGone,required TResult Function()  codeUsed,required TResult Function()  codeLocked,}) {final _that = this;
 switch (_that) {
 case LinkEvent_Connected():
-return connected(_that.peer);case LinkEvent_Disconnected():
+return connected(_that.peer);case LinkEvent_Changed():
+return changed(_that.peer);case LinkEvent_Disconnected():
 return disconnected(_that.fingerprint);case LinkEvent_Rtt():
 return rtt(_that.fingerprint,_that.micros);case LinkEvent_Nearby():
 return nearby(_that.fingerprint,_that.name,_that.addresses);case LinkEvent_NearbyGone():
@@ -185,10 +190,11 @@ return codeLocked();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( PeerInfo peer)?  connected,TResult? Function( String fingerprint)?  disconnected,TResult? Function( String fingerprint,  int micros)?  rtt,TResult? Function( String fingerprint,  String name,  List<String> addresses)?  nearby,TResult? Function( String fingerprint)?  nearbyGone,TResult? Function()?  codeUsed,TResult? Function()?  codeLocked,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( PeerInfo peer)?  connected,TResult? Function( PeerInfo peer)?  changed,TResult? Function( String fingerprint)?  disconnected,TResult? Function( String fingerprint,  int micros)?  rtt,TResult? Function( String fingerprint,  String name,  List<String> addresses)?  nearby,TResult? Function( String fingerprint)?  nearbyGone,TResult? Function()?  codeUsed,TResult? Function()?  codeLocked,}) {final _that = this;
 switch (_that) {
 case LinkEvent_Connected() when connected != null:
-return connected(_that.peer);case LinkEvent_Disconnected() when disconnected != null:
+return connected(_that.peer);case LinkEvent_Changed() when changed != null:
+return changed(_that.peer);case LinkEvent_Disconnected() when disconnected != null:
 return disconnected(_that.fingerprint);case LinkEvent_Rtt() when rtt != null:
 return rtt(_that.fingerprint,_that.micros);case LinkEvent_Nearby() when nearby != null:
 return nearby(_that.fingerprint,_that.name,_that.addresses);case LinkEvent_NearbyGone() when nearbyGone != null:
@@ -262,6 +268,74 @@ class _$LinkEvent_ConnectedCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') $Res call({Object? peer = null,}) {
   return _then(LinkEvent_Connected(
+peer: null == peer ? _self.peer : peer // ignore: cast_nullable_to_non_nullable
+as PeerInfo,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class LinkEvent_Changed extends LinkEvent {
+  const LinkEvent_Changed({required this.peer}): super._();
+  
+
+ final  PeerInfo peer;
+
+/// Create a copy of LinkEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$LinkEvent_ChangedCopyWith<LinkEvent_Changed> get copyWith => _$LinkEvent_ChangedCopyWithImpl<LinkEvent_Changed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LinkEvent_Changed&&(identical(other.peer, peer) || other.peer == peer));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,peer);
+}
+
+@override
+String toString() {
+    return 'LinkEvent.changed(peer: $peer)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $LinkEvent_ChangedCopyWith<$Res> implements $LinkEventCopyWith<$Res> {
+  factory $LinkEvent_ChangedCopyWith(LinkEvent_Changed value, $Res Function(LinkEvent_Changed) _then) = _$LinkEvent_ChangedCopyWithImpl;
+@useResult
+$Res call({
+ PeerInfo peer
+});
+
+
+
+
+}
+/// @nodoc
+class _$LinkEvent_ChangedCopyWithImpl<$Res>
+    implements $LinkEvent_ChangedCopyWith<$Res> {
+  _$LinkEvent_ChangedCopyWithImpl(this._self, this._then);
+
+  final LinkEvent_Changed _self;
+  final $Res Function(LinkEvent_Changed) _then;
+
+/// Create a copy of LinkEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? peer = null,}) {
+  return _then(LinkEvent_Changed(
 peer: null == peer ? _self.peer : peer // ignore: cast_nullable_to_non_nullable
 as PeerInfo,
   ));

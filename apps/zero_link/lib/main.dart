@@ -6,9 +6,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
 import 'firewall.dart';
-import 'home_page.dart';
 import 'l10n/l10n.dart';
+import 'shell.dart';
+import 'ssh/ssh.dart';
 import 'theme.dart';
+
+/// The SSH screens stay hidden while this is null: the Rust side is not bridged yet.
+const SshBackend? sshBackend = null;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,9 +29,10 @@ void main() {
 }
 
 class ZeroLinkApp extends StatefulWidget {
-  const ZeroLinkApp({super.key, required this.state});
+  const ZeroLinkApp({super.key, required this.state, this.ssh = sshBackend});
 
   final AppState state;
+  final SshBackend? ssh;
 
   @override
   State<ZeroLinkApp> createState() => _ZeroLinkAppState();
@@ -35,11 +40,15 @@ class ZeroLinkApp extends StatefulWidget {
 
 class _ZeroLinkAppState extends State<ZeroLinkApp> {
   AppLifecycleListener? _lifecycle;
+  late var _look = _currentLook;
+
+  (String?, String?) get _currentLook =>
+      (widget.state.language, widget.state.theme);
 
   @override
   void initState() {
     super.initState();
-    final state = widget.state;
+    final state = widget.state..addListener(_onState);
     if (state.isMobile) {
       _lifecycle = AppLifecycleListener(
         onHide: state.onHide,
@@ -48,8 +57,13 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> {
     }
   }
 
+  void _onState() {
+    if (_look != _currentLook) setState(() => _look = _currentLook);
+  }
+
   @override
   void dispose() {
+    widget.state.removeListener(_onState);
     _lifecycle?.dispose();
     super.dispose();
   }
@@ -60,8 +74,14 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> {
     debugShowCheckedModeBanner: false,
     theme: lightTheme,
     darkTheme: darkTheme,
+    themeMode: switch (_look.$2) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    },
+    locale: _look.$1 == null ? null : Locale(_look.$1!),
     localizationsDelegates: L10n.localizationsDelegates,
     supportedLocales: L10n.supportedLocales,
-    home: HomePage(state: widget.state),
+    home: Shell(state: widget.state, ssh: widget.ssh),
   );
 }

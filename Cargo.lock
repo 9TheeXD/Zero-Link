@@ -307,6 +307,7 @@ name = "core-proto"
 version = "0.0.1"
 dependencies = [
  "prost",
+ "serde",
 ]
 
 [[package]]

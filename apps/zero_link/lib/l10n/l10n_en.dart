@@ -28,9 +28,6 @@ class L10nEn extends L10n {
   String get thisDevice => 'This device';
 
   @override
-  String get addressLabel => 'Address';
-
-  @override
   String get noNetwork => 'Not connected to a network';
 
   @override
@@ -56,16 +53,7 @@ class L10nEn extends L10n {
       'Couldn\'t search this network. You can still pair with a code.';
 
   @override
-  String get notPaired => 'Not paired';
-
-  @override
   String get pair => 'Pair';
-
-  @override
-  String get pairDevice => 'Pair a device';
-
-  @override
-  String get onlyOneSide => 'Do this on one device only. Both will be paired.';
 
   @override
   String get showCode => 'Show code';
@@ -392,4 +380,200 @@ class L10nEn extends L10n {
 
   @override
   String get licences => 'Licences';
+
+  @override
+  String get devices => 'Devices';
+
+  @override
+  String get hosts => 'Hosts';
+
+  @override
+  String get files => 'Files';
+
+  @override
+  String get forwarding => 'Port forwarding';
+
+  @override
+  String get snippets => 'Snippets';
+
+  @override
+  String get keychain => 'Keychain';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get more => 'More';
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get paletteHint => 'Search devices, settings and actions';
+
+  @override
+  String get paletteHintSsh => 'Search, or type user@host to connect';
+
+  @override
+  String get nothingFound => 'Nothing found';
+
+  @override
+  String get goTo => 'Go to';
+
+  @override
+  String connectTo(String target) {
+    return 'Connect to $target';
+  }
+
+  @override
+  String closeSession(String name) {
+    return 'Close $name';
+  }
+
+  @override
+  String get notConnected => 'Not connected';
+
+  @override
+  String get connectFailed => 'Couldn\'t connect';
+
+  @override
+  String get hostSearch => 'Find a host or type user@host';
+
+  @override
+  String get hostPressEnter => 'Press Enter to connect.';
+
+  @override
+  String get newHost => 'New host';
+
+  @override
+  String get groups => 'Groups';
+
+  @override
+  String hostCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts',
+      one: '1 host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sessionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '1 session',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostsEmpty =>
+      'No hosts yet. A host is any server you reach over SSH. Save it once, then open it with one tap.';
+
+  @override
+  String get filesEmpty =>
+      'Open a host to browse its files and copy them to and from this device.';
+
+  @override
+  String get forwardingEmpty =>
+      'No forwards yet. A forward makes a port on one machine reachable from the other, through SSH.';
+
+  @override
+  String get snippetsEmpty =>
+      'No snippets yet. Save a command you use often, then run it on any host.';
+
+  @override
+  String get keychainEmpty =>
+      'No keys yet. Keys and passwords you save here are encrypted and never shown again.';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get likeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String permissionsTitle(String name) {
+    return 'What $name may do here';
+  }
+
+  @override
+  String get permissionsHow =>
+      'Turn on only what you need. Turning one off stops it at once.';
+
+  @override
+  String get permissionNotSaved =>
+      'This works now, but couldn\'t be saved. It will be back as it was after a restart.';
+
+  @override
+  String get viewTitle => 'See this screen';
+
+  @override
+  String get viewWhat =>
+      'Everything on it, including messages and passwords that appear.';
+
+  @override
+  String get controlTitle => 'Control this device';
+
+  @override
+  String get controlWhat =>
+      'Move the mouse and type, as if sitting in front of it.';
+
+  @override
+  String get terminalTitle => 'Open a terminal';
+
+  @override
+  String get terminalWhat =>
+      'Run any command with your account, without asking you.';
+
+  @override
+  String get filesTitle => 'Use files';
+
+  @override
+  String get filesWhat => 'Read, change and delete any file your account can.';
+
+  @override
+  String get forwardTitle => 'Reach the network from here';
+
+  @override
+  String get forwardWhat =>
+      'Connect to services on this device and on networks it can reach.';
+
+  @override
+  String allowsYou(String name, String what) {
+    return '$name lets this device: $what';
+  }
+
+  @override
+  String allowsNothing(String name) {
+    return '$name has not turned on anything for this device yet.';
+  }
+
+  @override
+  String get mayView => 'see its screen';
+
+  @override
+  String get mayControl => 'control it';
+
+  @override
+  String get mayTerminal => 'open a terminal';
+
+  @override
+  String get mayFiles => 'use its files';
+
+  @override
+  String get mayForward => 'reach its network';
 }

@@ -130,12 +130,6 @@ abstract class L10n {
   /// **'This device'**
   String get thisDevice;
 
-  /// No description provided for @addressLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Address'**
-  String get addressLabel;
-
   /// No description provided for @noNetwork.
   ///
   /// In en, this message translates to:
@@ -178,29 +172,11 @@ abstract class L10n {
   /// **'Couldn\'t search this network. You can still pair with a code.'**
   String get searchFailed;
 
-  /// No description provided for @notPaired.
-  ///
-  /// In en, this message translates to:
-  /// **'Not paired'**
-  String get notPaired;
-
   /// No description provided for @pair.
   ///
   /// In en, this message translates to:
   /// **'Pair'**
   String get pair;
-
-  /// No description provided for @pairDevice.
-  ///
-  /// In en, this message translates to:
-  /// **'Pair a device'**
-  String get pairDevice;
-
-  /// No description provided for @onlyOneSide.
-  ///
-  /// In en, this message translates to:
-  /// **'Do this on one device only. Both will be paired.'**
-  String get onlyOneSide;
 
   /// No description provided for @showCode.
   ///
@@ -747,6 +723,324 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Licences'**
   String get licences;
+
+  /// No description provided for @devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get devices;
+
+  /// No description provided for @hosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts'**
+  String get hosts;
+
+  /// No description provided for @files.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get files;
+
+  /// No description provided for @forwarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Port forwarding'**
+  String get forwarding;
+
+  /// No description provided for @snippets.
+  ///
+  /// In en, this message translates to:
+  /// **'Snippets'**
+  String get snippets;
+
+  /// No description provided for @keychain.
+  ///
+  /// In en, this message translates to:
+  /// **'Keychain'**
+  String get keychain;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @more.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get more;
+
+  /// No description provided for @search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
+
+  /// No description provided for @paletteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search devices, settings and actions'**
+  String get paletteHint;
+
+  /// No description provided for @paletteHintSsh.
+  ///
+  /// In en, this message translates to:
+  /// **'Search, or type user@host to connect'**
+  String get paletteHintSsh;
+
+  /// No description provided for @nothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get nothingFound;
+
+  /// No description provided for @goTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to'**
+  String get goTo;
+
+  /// No description provided for @connectTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to {target}'**
+  String connectTo(String target);
+
+  /// No description provided for @closeSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Close {name}'**
+  String closeSession(String name);
+
+  /// No description provided for @notConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get notConnected;
+
+  /// No description provided for @connectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect'**
+  String get connectFailed;
+
+  /// No description provided for @hostSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a host or type user@host'**
+  String get hostSearch;
+
+  /// No description provided for @hostPressEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Enter to connect.'**
+  String get hostPressEnter;
+
+  /// No description provided for @newHost.
+  ///
+  /// In en, this message translates to:
+  /// **'New host'**
+  String get newHost;
+
+  /// No description provided for @groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get groups;
+
+  /// No description provided for @hostCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 host} other{{count} hosts}}'**
+  String hostCount(int count);
+
+  /// No description provided for @sessionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 session} other{{count} sessions}}'**
+  String sessionCount(int count);
+
+  /// No description provided for @hostsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No hosts yet. A host is any server you reach over SSH. Save it once, then open it with one tap.'**
+  String get hostsEmpty;
+
+  /// No description provided for @filesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a host to browse its files and copy them to and from this device.'**
+  String get filesEmpty;
+
+  /// No description provided for @forwardingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No forwards yet. A forward makes a port on one machine reachable from the other, through SSH.'**
+  String get forwardingEmpty;
+
+  /// No description provided for @snippetsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No snippets yet. Save a command you use often, then run it on any host.'**
+  String get snippetsEmpty;
+
+  /// No description provided for @keychainEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No keys yet. Keys and passwords you save here are encrypted and never shown again.'**
+  String get keychainEmpty;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @likeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get likeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @permissionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What {name} may do here'**
+  String permissionsTitle(String name);
+
+  /// No description provided for @permissionsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on only what you need. Turning one off stops it at once.'**
+  String get permissionsHow;
+
+  /// No description provided for @permissionNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'This works now, but couldn\'t be saved. It will be back as it was after a restart.'**
+  String get permissionNotSaved;
+
+  /// No description provided for @viewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See this screen'**
+  String get viewTitle;
+
+  /// No description provided for @viewWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on it, including messages and passwords that appear.'**
+  String get viewWhat;
+
+  /// No description provided for @controlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Control this device'**
+  String get controlTitle;
+
+  /// No description provided for @controlWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the mouse and type, as if sitting in front of it.'**
+  String get controlWhat;
+
+  /// No description provided for @terminalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a terminal'**
+  String get terminalTitle;
+
+  /// No description provided for @terminalWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Run any command with your account, without asking you.'**
+  String get terminalWhat;
+
+  /// No description provided for @filesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use files'**
+  String get filesTitle;
+
+  /// No description provided for @filesWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Read, change and delete any file your account can.'**
+  String get filesWhat;
+
+  /// No description provided for @forwardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach the network from here'**
+  String get forwardTitle;
+
+  /// No description provided for @forwardWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to services on this device and on networks it can reach.'**
+  String get forwardWhat;
+
+  /// No description provided for @allowsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} lets this device: {what}'**
+  String allowsYou(String name, String what);
+
+  /// No description provided for @allowsNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has not turned on anything for this device yet.'**
+  String allowsNothing(String name);
+
+  /// No description provided for @mayView.
+  ///
+  /// In en, this message translates to:
+  /// **'see its screen'**
+  String get mayView;
+
+  /// No description provided for @mayControl.
+  ///
+  /// In en, this message translates to:
+  /// **'control it'**
+  String get mayControl;
+
+  /// No description provided for @mayTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'open a terminal'**
+  String get mayTerminal;
+
+  /// No description provided for @mayFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'use its files'**
+  String get mayFiles;
+
+  /// No description provided for @mayForward.
+  ///
+  /// In en, this message translates to:
+  /// **'reach its network'**
+  String get mayForward;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

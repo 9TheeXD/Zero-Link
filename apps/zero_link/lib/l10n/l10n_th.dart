@@ -28,9 +28,6 @@ class L10nTh extends L10n {
   String get thisDevice => 'เครื่องนี้';
 
   @override
-  String get addressLabel => 'ที่อยู่';
-
-  @override
   String get noNetwork => 'ยังไม่ได้เชื่อมต่อเครือข่าย';
 
   @override
@@ -55,16 +52,7 @@ class L10nTh extends L10n {
       'ค้นหาในเครือข่ายนี้ไม่ได้ แต่ยังจับคู่ด้วยรหัสได้';
 
   @override
-  String get notPaired => 'ยังไม่ได้จับคู่';
-
-  @override
   String get pair => 'จับคู่';
-
-  @override
-  String get pairDevice => 'จับคู่อุปกรณ์';
-
-  @override
-  String get onlyOneSide => 'ทำจากเครื่องเดียวพอ แล้วทั้งสองเครื่องจะจับคู่กัน';
 
   @override
   String get showCode => 'แสดงรหัส';
@@ -388,4 +376,196 @@ class L10nTh extends L10n {
 
   @override
   String get licences => 'สัญญาอนุญาต';
+
+  @override
+  String get devices => 'อุปกรณ์';
+
+  @override
+  String get hosts => 'โฮสต์';
+
+  @override
+  String get files => 'ไฟล์';
+
+  @override
+  String get forwarding => 'ส่งต่อพอร์ต';
+
+  @override
+  String get snippets => 'คำสั่งที่บันทึก';
+
+  @override
+  String get keychain => 'กุญแจ';
+
+  @override
+  String get settings => 'การตั้งค่า';
+
+  @override
+  String get more => 'เพิ่มเติม';
+
+  @override
+  String get search => 'ค้นหา';
+
+  @override
+  String get paletteHint => 'ค้นหาอุปกรณ์ การตั้งค่า และคำสั่งต่างๆ';
+
+  @override
+  String get paletteHintSsh => 'ค้นหา หรือพิมพ์ user@host เพื่อเชื่อมต่อ';
+
+  @override
+  String get nothingFound => 'ไม่พบรายการ';
+
+  @override
+  String get goTo => 'ไปที่';
+
+  @override
+  String connectTo(String target) {
+    return 'เชื่อมต่อไปที่ $target';
+  }
+
+  @override
+  String closeSession(String name) {
+    return 'ปิด $name';
+  }
+
+  @override
+  String get notConnected => 'ยังไม่ได้เชื่อมต่อ';
+
+  @override
+  String get connectFailed => 'เชื่อมต่อไม่สำเร็จ';
+
+  @override
+  String get hostSearch => 'ค้นหาโฮสต์ หรือพิมพ์ user@host';
+
+  @override
+  String get hostPressEnter => 'กด Enter เพื่อเชื่อมต่อ';
+
+  @override
+  String get newHost => 'เพิ่มโฮสต์';
+
+  @override
+  String get groups => 'กลุ่ม';
+
+  @override
+  String hostCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count โฮสต์',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sessionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count เซสชัน',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostsEmpty =>
+      'ยังไม่มีโฮสต์ โฮสต์คือเซิร์ฟเวอร์ที่เชื่อมต่อผ่าน SSH บันทึกไว้ครั้งเดียว แล้วแตะเปิดได้ทันที';
+
+  @override
+  String get filesEmpty =>
+      'เปิดโฮสต์เพื่อดูไฟล์ และคัดลอกไฟล์ไปมากับเครื่องนี้';
+
+  @override
+  String get forwardingEmpty =>
+      'ยังไม่มีรายการส่งต่อพอร์ต การส่งต่อพอร์ตช่วยให้เครื่องหนึ่งเข้าถึงพอร์ตของอีกเครื่องได้ผ่าน SSH';
+
+  @override
+  String get snippetsEmpty =>
+      'ยังไม่มีคำสั่งที่บันทึก บันทึกคำสั่งที่ใช้บ่อย แล้วสั่งบนโฮสต์ไหนก็ได้';
+
+  @override
+  String get keychainEmpty =>
+      'ยังไม่มีกุญแจ กุญแจและรหัสผ่านที่บันทึกไว้ที่นี่จะถูกเข้ารหัส และจะไม่แสดงให้เห็นอีก';
+
+  @override
+  String get language => 'ภาษา';
+
+  @override
+  String get appearance => 'ธีม';
+
+  @override
+  String get likeSystem => 'ตามระบบ';
+
+  @override
+  String get themeLight => 'สว่าง';
+
+  @override
+  String get themeDark => 'มืด';
+
+  @override
+  String permissionsTitle(String name) {
+    return 'สิ่งที่ $name ทำบนเครื่องนี้ได้';
+  }
+
+  @override
+  String get permissionsHow =>
+      'เปิดเฉพาะที่ต้องใช้ เมื่อปิด อีกเครื่องจะใช้ต่อไม่ได้ทันที';
+
+  @override
+  String get permissionNotSaved =>
+      'มีผลแล้ว แต่บันทึกไม่สำเร็จ เมื่อเปิดแอปใหม่จะกลับเป็นเหมือนเดิม';
+
+  @override
+  String get viewTitle => 'ดูหน้าจอนี้';
+
+  @override
+  String get viewWhat =>
+      'เห็นทุกอย่างบนหน้าจอ รวมถึงข้อความและรหัสผ่านที่แสดงขึ้นมา';
+
+  @override
+  String get controlTitle => 'ควบคุมเครื่องนี้';
+
+  @override
+  String get controlWhat => 'ใช้เมาส์และพิมพ์ได้ เหมือนนั่งอยู่หน้าเครื่อง';
+
+  @override
+  String get terminalTitle => 'เปิดเทอร์มินัล';
+
+  @override
+  String get terminalWhat => 'สั่งคำสั่งใดก็ได้ด้วยบัญชีของคุณ โดยไม่ถามก่อน';
+
+  @override
+  String get filesTitle => 'ใช้ไฟล์';
+
+  @override
+  String get filesWhat => 'อ่าน แก้ไข และลบไฟล์ทุกไฟล์ที่บัญชีของคุณเข้าถึงได้';
+
+  @override
+  String get forwardTitle => 'ใช้เครือข่ายผ่านเครื่องนี้';
+
+  @override
+  String get forwardWhat =>
+      'เชื่อมต่อกับบริการบนเครื่องนี้ และในเครือข่ายที่เครื่องนี้เข้าถึงได้';
+
+  @override
+  String allowsYou(String name, String what) {
+    return '$name อนุญาตให้เครื่องนี้: $what';
+  }
+
+  @override
+  String allowsNothing(String name) {
+    return '$name ยังไม่ได้เปิดสิทธิ์ใดให้เครื่องนี้';
+  }
+
+  @override
+  String get mayView => 'ดูหน้าจอ';
+
+  @override
+  String get mayControl => 'ควบคุม';
+
+  @override
+  String get mayTerminal => 'เปิดเทอร์มินัล';
+
+  @override
+  String get mayFiles => 'ใช้ไฟล์';
+
+  @override
+  String get mayForward => 'ใช้เครือข่าย';
 }

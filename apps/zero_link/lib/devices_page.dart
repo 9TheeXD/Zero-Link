@@ -1,0 +1,405 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'app_state.dart';
+import 'cards.dart';
+import 'l10n/l10n.dart';
+import 'pairing.dart';
+import 'scan_page.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// What the devices section can show beside its cards, or on a page of its own on phones.
+sealed class DevicePanel {}
+
+class CodePanel extends DevicePanel {}
+
+class EnterPanel extends DevicePanel {
+  EnterPanel([this.target]);
+
+  final NearbyDevice? target;
+}
+
+class PeerPanel extends DevicePanel {
+  PeerPanel(this.peer);
+
+  final Peer peer;
+}
+
+class DevicesPage extends StatelessWidget {
+  const DevicesPage({
+    super.key,
+    required this.state,
+    required this.onPanel,
+    this.selected,
+  });
+
+  final AppState state;
+  final ValueChanged<DevicePanel> onPanel;
+  final Peer? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final notices = [
+      if (state.firewallStatus != FirewallStatus.ok)
+        FirewallNotice(state: state),
+      if (state.update case final update?)
+        UpdateNotice(state: state, release: update),
+    ];
+    if (!state.ready) {
+      return PageBody(
+        children: [
+          ...notices,
+          if (state.startError == null)
+            Text(l10n.starting)
+          else
+            StartFailed(state: state),
+        ],
+      );
+    }
+    final host = state.host!;
+    final joinable = state.joinable;
+    return PageBody(
+      children: [
+        ...notices,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 24,
+          runSpacing: 12,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.thisDevice, style: text.bodySmall),
+                Text(state.deviceName, style: text.headlineSmall),
+                if (host.addresses.isEmpty)
+                  Text(
+                    l10n.noNetwork,
+                    style: text.bodyMedium?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  )
+                else
+                  Addresses(
+                    host,
+                    style: text.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: () => onPanel(CodePanel()),
+                  icon: const Icon(Icons.qr_code_2),
+                  label: Text(l10n.showCode),
+                ),
+                if (state.isMobile)
+                  FilledButton.tonalIcon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ScanPage(state: state),
+                      ),
+                    ),
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: Text(l10n.scanCode),
+                  )
+                else
+                  FilledButton.tonalIcon(
+                    onPressed: () => onPanel(EnterPanel()),
+                    icon: const Icon(Icons.dialpad),
+                    label: Text(l10n.enterCode),
+                  ),
+              ],
+            ),
+          ],
+        ),
+        if (state.peers.isEmpty) ...[
+          SectionTitle(l10n.pairedDevices),
+          Text(l10n.emptyHow, style: text.bodyLarge),
+        ] else
+          CardGrid(
+            title: l10n.pairedDevices,
+            children: [
+              for (final peer in state.peers)
+                _PeerCard(
+                  state: state,
+                  peer: peer,
+                  selected: peer == selected,
+                  onTap: () => onPanel(PeerPanel(peer)),
+                ),
+            ],
+          ),
+        if (joinable.isEmpty) ...[
+          SectionTitle(l10n.foundNearby),
+          Text(
+            state.discoveryFailed
+                ? l10n.searchFailed
+                : state.peers.isEmpty
+                ? l10n.searching
+                : l10n.searchNone,
+            style: text.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ] else
+          CardGrid(
+            title: l10n.foundNearby,
+            children: [
+              for (final device in joinable)
+                NearbyCard(
+                  device: device,
+                  onPick: (device) => onPanel(EnterPanel(device)),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+String peerStatus(L10n l10n, AppState state, Peer peer) =>
+    switch (peer.status) {
+      PeerStatus.connected => l10n.connected,
+      PeerStatus.connecting => l10n.connecting,
+      _ when peer.connectError != null => l10n.connectFailed,
+      _ when state.isNearby(peer) => l10n.nearby,
+      _ => l10n.notConnected,
+    };
+
+class _PeerCard extends StatelessWidget {
+  const _PeerCard({
+    required this.state,
+    required this.peer,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AppState state;
+  final Peer peer;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final theme = Theme.of(context);
+    final connected = peer.status == PeerStatus.connected;
+    final failed = peer.connectError != null;
+    final micros = peer.rttMicros;
+    return EntityCard(
+      tile: const IconTile(Icons.devices, TileColors.blue),
+      title: peer.name,
+      line: peerStatus(l10n, state, peer),
+      lineColor: connected
+          ? theme.colorScheme.primary
+          : failed
+          ? theme.colorScheme.error
+          : null,
+      selected: selected,
+      onTap: onTap,
+      trailing: connected
+          ? micros == null
+                ? null
+                : Semantics(
+                    label: l10n.roundTripSpoken(formatMillis(micros)),
+                    excludeSemantics: true,
+                    child: Text(
+                      '${formatMillis(micros)} ms',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  )
+          : peer.dialable && peer.status == PeerStatus.disconnected
+          ? FilledButton.tonal(
+              onPressed: () => state.connect(peer),
+              child: Text(
+                l10n.connect,
+                semanticsLabel: '${l10n.connect} ${peer.name}',
+              ),
+            )
+          : null,
+    );
+  }
+}
+
+/// Everything about one paired device.
+class PeerDetails extends StatelessWidget {
+  const PeerDetails({
+    super.key,
+    required this.state,
+    required this.peer,
+    required this.onForgotten,
+  });
+
+  final AppState state;
+  final Peer peer;
+  final VoidCallback onForgotten;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: state,
+    builder: (context, _) => _content(context),
+  );
+
+  Widget _content(BuildContext context) {
+    final l10n = L10n.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final text = theme.textTheme;
+    final connected = peer.status == PeerStatus.connected;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const IconTile(Icons.devices, TileColors.blue, size: 48),
+            const SizedBox(width: 14),
+            LinkGlyph(peer.status),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                switch (peer.status) {
+                  PeerStatus.connected => l10n.connected,
+                  PeerStatus.connecting => l10n.connecting,
+                  _ when !peer.dialable => l10n.connectsToUs,
+                  _ => state.isNearby(peer) ? l10n.nearby : l10n.notFound,
+                },
+                style: text.bodyMedium?.copyWith(
+                  color: connected ? colors.primary : colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (connected) ...[
+          const SizedBox(height: 16),
+          RoundTrip(peer.rttMicros, align: CrossAxisAlignment.start),
+        ],
+        if (peer.connectError case final error?) ...[
+          const SizedBox(height: 16),
+          Failure(error),
+        ],
+        const SizedBox(height: 24),
+        if (peer.dialable)
+          connected
+              ? FilledButton.tonal(
+                  onPressed: () => state.disconnect(peer),
+                  child: Text(l10n.disconnect),
+                )
+              : FilledButton(
+                  onPressed: peer.status == PeerStatus.connecting
+                      ? null
+                      : () => state.connect(peer),
+                  child: Text(l10n.connect),
+                ),
+        if (state.permissions.isNotEmpty) _permissions(context),
+        const SizedBox(height: 16),
+        TextButton(
+          onPressed: () => _confirmForget(context),
+          style: TextButton.styleFrom(foregroundColor: colors.error),
+          child: Text(l10n.forget),
+        ),
+      ],
+    );
+  }
+
+  Widget _permissions(BuildContext context) {
+    final l10n = L10n.of(context);
+    final text = Theme.of(context).textTheme;
+    final allowed = [
+      for (final permission in state.permissions)
+        if (peer.allowed.has(permission)) _may(l10n, permission),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(l10n.permissionsTitle(peer.name)),
+        Text(l10n.permissionsHow, style: text.bodySmall),
+        const SizedBox(height: 8),
+        for (final permission in state.permissions)
+          _switch(context, l10n, permission),
+        if (peer.status == PeerStatus.connected) ...[
+          const SizedBox(height: 12),
+          Text(
+            allowed.isEmpty
+                ? l10n.allowsNothing(peer.name)
+                : l10n.allowsYou(peer.name, allowed.join(', ')),
+            style: text.bodyMedium,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _switch(BuildContext context, L10n l10n, Permission permission) {
+    final (title, what) = switch (permission) {
+      Permission.view => (l10n.viewTitle, l10n.viewWhat),
+      Permission.control => (l10n.controlTitle, l10n.controlWhat),
+      Permission.terminal => (l10n.terminalTitle, l10n.terminalWhat),
+      Permission.files => (l10n.filesTitle, l10n.filesWhat),
+      Permission.forward => (l10n.forwardTitle, l10n.forwardWhat),
+    };
+    final text = Theme.of(context).textTheme;
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title, style: text.titleSmall),
+      subtitle: Text(what, style: text.bodySmall),
+      value: peer.granted.has(permission),
+      onChanged: (on) async {
+        final messenger = ScaffoldMessenger.of(context);
+        try {
+          await state.setPermission(peer, permission, on);
+        } catch (_) {
+          messenger.showSnackBar(
+            SnackBar(content: Text(l10n.permissionNotSaved)),
+          );
+        }
+      },
+    );
+  }
+
+  String _may(L10n l10n, Permission permission) => switch (permission) {
+    Permission.view => l10n.mayView,
+    Permission.control => l10n.mayControl,
+    Permission.terminal => l10n.mayTerminal,
+    Permission.files => l10n.mayFiles,
+    Permission.forward => l10n.mayForward,
+  };
+
+  Future<void> _confirmForget(BuildContext context) async {
+    final l10n = L10n.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.forgetTitle(peer.name)),
+        content: Text(l10n.forgetBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: colors.error),
+            child: Text(l10n.forget),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    try {
+      await state.forget(peer);
+      onForgotten();
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.forgetFailed)));
+    }
+  }
+}

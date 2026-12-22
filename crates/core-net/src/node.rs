@@ -6,14 +6,19 @@ use crate::uri::PairingUri;
 use crate::{clean_name, discovery::Mdns, file, identity::Identity, is_hex, lan};
 use crate::{pairing, pairing::Code, pairing::PairingCode, tls};
 use anyhow::{Context, Result, bail, ensure};
-use quinn::{Connection, Endpoint, EndpointConfig, RecvStream, TokioRuntime};
+use core_proto::Grants;
+use quinn::{Connection, Endpoint, EndpointConfig, RecvStream, SendStream, TokioRuntime};
 use socket2::{Domain, Socket, Type};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use std::{collections::BTreeMap, fs, io, path::Path, path::PathBuf};
 use tokio::time::{Instant, sleep, timeout, timeout_at};
-use tokio::{runtime::Handle, sync::Semaphore, task::JoinHandle};
+use tokio::{
+    runtime::Handle,
+    sync::{Semaphore, watch},
+    task::JoinHandle,
+};
 
 /// How long a connection that lost to a newer one stays open, so that both sides have switched
 /// before it closes and neither sees a disconnect.
@@ -28,6 +33,12 @@ pub struct Peer {
     pub connected: bool,
     /// We know an address where it hosts.
     pub dialable: bool,
+    /// This device dialed the current link. False when it came in through our host, or without one.
+    pub dialed_by_us: bool,
+    /// What it may do on this device.
+    pub granted: Grants,
+    /// What it says we may do there, while linked. A hint: it decides again on every use.
+    pub allowed: Grants,
 }
 
 pub struct HostInfo {
@@ -39,6 +50,8 @@ pub struct HostInfo {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
     Connected(Peer),
+    /// Anything else about a peer is different now: grants on either side, name, direction.
+    Changed(Peer),
     Disconnected {
         fingerprint: String,
     },
@@ -60,6 +73,7 @@ pub enum Event {
 }
 
 pub(crate) type StreamHandler = Arc<dyn Fn(String, u8, RecvStream) + Send + Sync>;
+pub(crate) type BiStreamHandler = Arc<dyn Fn(String, u8, SendStream, RecvStream) + Send + Sync>;
 
 /// This device on the link. Clones share the same state.
 #[derive(Clone)]
@@ -95,13 +109,16 @@ pub(crate) struct State {
     pub(crate) nearby: BTreeMap<String, (String, Event)>,
     listener: Option<Box<dyn Fn(Event) + Send>>,
     pub(crate) on_stream: Option<StreamHandler>,
+    pub(crate) on_bi_stream: Option<BiStreamHandler>,
+    /// Never removed, so that watching goes on when a forgotten peer pairs again.
+    watched_grants: BTreeMap<String, watch::Sender<Grants>>,
 }
 
 pub(crate) struct Host {
     /// One per IP version.
     endpoints: Vec<Endpoint>,
     port: u16,
-    mdns: Option<Mdns>,
+    pub(crate) mdns: Option<Mdns>,
     runtime: Handle,
 }
 
@@ -113,6 +130,14 @@ pub(crate) struct Route {
     /// Generation, then the fingerprint of the side that dialed: the same on both sides, so when
     /// two devices dial each other at once they agree on which link stays.
     pub(crate) rank: (u64, String),
+    /// The last `Allowed` from the peer.
+    pub(crate) allowed: Grants,
+}
+
+impl Route {
+    fn dialed_by_us(&self, peer: &str) -> bool {
+        self.rank.1 != peer
+    }
 }
 
 impl Node {
@@ -141,6 +166,8 @@ impl Node {
                 nearby: BTreeMap::new(),
                 listener: None,
                 on_stream: None,
+                on_bi_stream: None,
+                watched_grants: BTreeMap::new(),
             }),
         })))
     }
@@ -245,7 +272,7 @@ impl Node {
             state.emit(Event::NearbyGone { fingerprint });
         }
         let links = state.links.iter();
-        let inbound = links.filter(|(peer, link)| link.rank.1 == **peer);
+        let inbound = links.filter(|(peer, link)| !link.dialed_by_us(peer));
         let inbound: Vec<_> = inbound.map(|(peer, _)| peer.clone()).collect();
         for peer in inbound {
             state.end(&peer, "stopped listening");
@@ -327,6 +354,45 @@ impl Node {
         self.state().on_stream = Some(Arc::new(handler));
     }
 
+    /// Like `on_stream`, for two-way streams. Dropping both halves refuses one: the opener's writes
+    /// fail and its reads end. The half we send on starts at priority 0.
+    pub fn on_bi_stream(
+        &self,
+        handler: impl Fn(String, u8, SendStream, RecvStream) + Send + Sync + 'static,
+    ) {
+        self.state().on_bi_stream = Some(Arc::new(handler));
+    }
+
+    /// What this peer may do on this device now. All off for a device that is not paired.
+    pub fn grants(&self, fingerprint: &str) -> Grants {
+        self.state().grants(fingerprint)
+    }
+
+    /// Replaces what a paired peer may do on this device, and tells it. A revoked grant is off in
+    /// `grants` and `watch_grants` when this returns, even if saving failed. The link and its
+    /// streams stay open, so whatever runs on a grant must watch it and stop.
+    pub fn set_grants(&self, fingerprint: &str, grants: Grants) -> Result<()> {
+        let mut state = self.state();
+        let before = state.peer(fingerprint);
+        let saved = state.store.set_grants(fingerprint, grants);
+        state.publish_grants(fingerprint);
+        state.tell_change(fingerprint, before);
+        saved
+    }
+
+    /// `grants` as it changes, across links, `forget` and new pairings. For the whole time a
+    /// feature serves a peer, it must also wait for
+    /// `watch.wait_for(|grants| !grants.<feature>)` and stop when that completes. This looks at
+    /// the current grants first, so a change just before the call is not missed.
+    pub fn watch_grants(&self, fingerprint: &str) -> watch::Receiver<Grants> {
+        let mut state = self.state();
+        let now = state.grants(fingerprint);
+        let watched = state.watched_grants.entry(fingerprint.into());
+        watched
+            .or_insert_with(|| watch::Sender::new(now))
+            .subscribe()
+    }
+
     pub fn peers(&self) -> Vec<Peer> {
         let state = self.state();
         let peers = state.store.peers().keys();
@@ -337,6 +403,7 @@ impl Node {
         ensure!(is_hex(fingerprint, 64), messages::BAD_FINGERPRINT);
         let mut state = self.state();
         let saved = state.store.remove(fingerprint);
+        state.publish_grants(fingerprint);
         state.end(fingerprint, "unpaired");
         saved.map_err(|e| detailed(messages::DATA_ERROR, e))
     }
@@ -351,12 +418,53 @@ impl State {
 
     pub(crate) fn peer(&self, fingerprint: &str) -> Option<Peer> {
         let stored = self.store.peers().get(fingerprint)?;
+        let link = self.links.get(fingerprint);
         Some(Peer {
             fingerprint: fingerprint.into(),
             name: stored.name.clone(),
-            connected: self.links.contains_key(fingerprint),
+            connected: link.is_some(),
             dialable: !stored.addresses.is_empty(),
+            dialed_by_us: link.is_some_and(|l| l.dialed_by_us(fingerprint)),
+            granted: stored.grants,
+            allowed: link.map(|l| l.allowed).unwrap_or_default(),
         })
+    }
+
+    fn grants(&self, fingerprint: &str) -> Grants {
+        let stored = self.store.peers().get(fingerprint);
+        stored.map(|p| p.grants).unwrap_or_default()
+    }
+
+    fn publish_grants(&self, fingerprint: &str) {
+        if let Some(watched) = self.watched_grants.get(fingerprint) {
+            watched.send_replace(self.grants(fingerprint));
+        }
+    }
+
+    fn tell_change(&self, fingerprint: &str, before: Option<Peer>) {
+        let now = self.peer(fingerprint);
+        if now == before {
+            return;
+        }
+        let was_connected = before.is_some_and(|p| p.connected);
+        now.into_iter().for_each(|peer| {
+            self.emit(if peer.connected && !was_connected {
+                Event::Connected(peer)
+            } else {
+                Event::Changed(peer)
+            });
+        });
+    }
+
+    pub(crate) fn set_allowed(&mut self, fingerprint: &str, link: &Connection, allowed: Grants) {
+        if !self.is_current(fingerprint, link) {
+            return;
+        }
+        let before = self.peer(fingerprint);
+        if let Some(route) = self.links.get_mut(fingerprint) {
+            route.allowed = allowed;
+        }
+        self.tell_change(fingerprint, before);
     }
 
     pub(crate) fn next_generation(&mut self, peer: &str) -> u64 {
@@ -369,7 +477,7 @@ impl State {
     pub(crate) fn admit(
         &mut self,
         fingerprint: &str,
-        route: Route,
+        mut route: Route,
         name: &str,
         addresses: Vec<SocketAddr>,
     ) -> Result<bool> {
@@ -389,19 +497,24 @@ impl State {
         }
         let before = self.peer(fingerprint);
         let name = clean_name(name);
-        let stored = StoredPeer { name, addresses };
+        let stored = StoredPeer {
+            name,
+            addresses,
+            grants: self.grants(fingerprint),
+        };
         self.store.insert(fingerprint, stored)?;
         // None were allowed until now, so no stranger ever gets a stream to a handler.
         let streams = MAX_STREAMS.into();
         route.connection.set_max_concurrent_uni_streams(streams);
-        if let Some(old) = self.links.insert(fingerprint.into(), route) {
+        route.connection.set_max_concurrent_bi_streams(streams);
+        if let Some(old) = self.links.remove(fingerprint) {
+            // Good until the peer sends it again on the new link.
+            route.allowed = old.allowed;
             self.retire(fingerprint, old.connection);
         }
-        // Moving to a newer link is no news.
-        let now = self.peer(fingerprint);
-        if now != before {
-            now.into_iter().for_each(|p| self.emit(Event::Connected(p)));
-        }
+        self.links.insert(fingerprint.into(), route);
+        // Moving to a newer link is no news, unless its direction differs.
+        self.tell_change(fingerprint, before);
         Ok(true)
     }
 

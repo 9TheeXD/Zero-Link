@@ -34,7 +34,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  Grants dco_decode_box_autoadd_grants(dynamic raw);
+
+  @protected
   PeerInfo dco_decode_box_autoadd_peer_info(dynamic raw);
+
+  @protected
+  Grants dco_decode_grants(dynamic raw);
 
   @protected
   HostInfo dco_decode_host_info(dynamic raw);
@@ -87,7 +93,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  Grants sse_decode_box_autoadd_grants(SseDeserializer deserializer);
+
+  @protected
   PeerInfo sse_decode_box_autoadd_peer_info(SseDeserializer deserializer);
+
+  @protected
+  Grants sse_decode_grants(SseDeserializer deserializer);
 
   @protected
   HostInfo sse_decode_host_info(SseDeserializer deserializer);
@@ -147,10 +159,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_grants(Grants self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_peer_info(
     PeerInfo self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_grants(Grants self, SseSerializer serializer);
 
   @protected
   void sse_encode_host_info(HostInfo self, SseSerializer serializer);

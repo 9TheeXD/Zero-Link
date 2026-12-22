@@ -143,7 +143,7 @@ class _ScanPageState extends State<ScanPage> {
                   style: theme.textTheme.bodyLarge,
                 ),
                 const SizedBox(height: 20),
-                OutlinedButton(
+                FilledButton.tonal(
                   onPressed: () => setState(() => _cameraTry++),
                   child: Text(l10n.tryAgain),
                 ),
