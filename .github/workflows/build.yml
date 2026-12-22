@@ -44,6 +44,7 @@ jobs:
       - uses: ./.github/actions/flutter
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: sudo apt-get install -y openssh-server # core-ssh skips its tests without it
       - run: cargo test --workspace --locked
       - name: Virtual keyboard and mouse
         run: |
@@ -139,7 +140,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - run: cargo test -p core-net -p core-input --locked -- --nocapture
+      - run: cargo test -p core-net -p core-input -p core-ssh --locked -- --nocapture
       # One capture per display in a process, so one test at a time.
       - run: cargo test -p core-media --locked -- --nocapture --test-threads=1
       # For real PCs: the runner has no GPU with video support.

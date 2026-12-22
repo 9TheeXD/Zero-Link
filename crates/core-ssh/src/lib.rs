@@ -1,0 +1,49 @@
+//! SSH for every device: terminals, commands, files and port forwarding, against an ordinary SSH
+//! server or a linked device. Desktops also serve it, over a stream the caller has authorized.
+mod client;
+mod file;
+mod files;
+mod keys;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod lasting;
+pub mod messages;
+mod names;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod process;
+mod relay;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod server;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod sftp;
+
+pub use client::{
+    Answers, Auth, Client, ExecOutput, Forward, Prompt, Resumed, ShellInput, ShellOutput,
+};
+pub use files::{Copied, Entry, Files, Kind, Progress};
+pub use keys::{DeviceKey, forget_host};
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub use server::{Permissions, Server};
+pub use zeroize::Zeroizing;
+
+/// Subsystem that lists the shells of a linked device, one command per line.
+const SHELLS: &str = "shells@zero-link";
+/// Subsystem that opens a lasting terminal, or comes back to one. The request follows it.
+const SHELL: &str = "shell@zero-link\n";
+/// Extended data in which a client tells how much output of a lasting terminal it has.
+const ACK: u32 = 0x5a4c;
+
+/// AES first: every device of the last ten years has it in hardware.
+fn preferred() -> russh::Preferred {
+    use russh::{Preferred, cipher::*};
+    const ORDER: &[Name] = &[
+        AES_256_GCM,
+        CHACHA20_POLY1305,
+        AES_256_CTR,
+        AES_192_CTR,
+        AES_128_CTR,
+    ];
+    Preferred {
+        cipher: ORDER.into(),
+        ..Preferred::DEFAULT
+    }
+}
