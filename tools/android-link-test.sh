@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Boots an emulator and links the real app code to `peer host` on this machine.
+set -euo pipefail
+sdk=$ANDROID_HOME/cmdline-tools/latest/bin
+image='system-images;android-35;google_apis;x86_64'
+
+cargo build --locked -p core-net --example peer
+trap 'kill $(jobs -p) 2>/dev/null' EXIT
+
+yes | "$sdk/sdkmanager" "$image" emulator platform-tools > /dev/null || true
+echo no | "$sdk/avdmanager" create avd --force -n link -k "$image" > /dev/null
+"$ANDROID_HOME/emulator/emulator" -avd link -no-window -no-audio -no-boot-anim -no-snapshot \
+  -gpu swiftshader_indirect > emulator.log 2>&1 &
+adb=$ANDROID_HOME/platform-tools/adb
+timeout 300 "$adb" wait-for-device
+# shellcheck disable=SC2016 # expands on the device
+timeout 300 "$adb" shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done'
+
+# Built ahead, because the pairing code lives for five minutes.
+(cd apps/zero_link && flutter build apk --debug --target-platform android-x64 -t integration_test/link_test.dart)
+target/debug/examples/peer host "$(mktemp -d)" > host.log 2>&1 &
+until grep -q zerolink:// host.log; do sleep 1; done
+
+# The emulator reaches this machine at 10.0.2.2.
+uri=$(grep -om1 'zerolink://[^ ]*' host.log | sed -E 's/h=[^&]*/h=10.0.2.2/')
+cd apps/zero_link
+flutter test integration_test/link_test.dart -d emulator-5554 \
+  --dart-define=PAIRING_URI_HEX="$(printf %s "$uri" | xxd -p | tr -d '\n')" \
+  || { cat ../../host.log; "$adb" logcat -d -t 200; exit 1; }
+cat ../../host.log
