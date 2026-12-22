@@ -1,0 +1,189 @@
+name: build
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A branch and its pull request share a group. Releases queue instead of cancelling.
+  group: ${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref_name != 'main' }}
+
+env:
+  FLUTTER_VERSION: 3.50.4
+  APP: apps/zero_link
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      flags: ${{ steps.v.outputs.flags }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - run: tools/next-version.test.sh
+      - id: v
+        run: |
+          name=$(tools/next-version.sh)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "flags=--build-name=$name --build-number=$(git rev-list --count HEAD) --dart-define=APP_VERSION=$name" >> "$GITHUB_OUTPUT"
+
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/flutter
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: flutter pub get --enforce-lockfile && flutter analyze && flutter test
+        working-directory: ${{ env.APP }}
+
+  linux:
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      ZL_VERSION: ${{ needs.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/flutter
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev liblzma-dev
+      - run: flutter build linux --release ${{ needs.version.outputs.flags }}
+        working-directory: ${{ env.APP }}
+      - name: Tarball
+        run: |
+          mkdir dist
+          cp -r "$APP/build/linux/x64/release/bundle" dist/zero-link
+          cp "$APP/assets/icon/icon.png" dist/zero-link/zero-link.png
+          tar -C dist -czf "packaging/arch/Zero-Link-$ZL_VERSION-linux-x64.tar.gz" zero-link
+      - name: Arch package, installed once to prove its libraries resolve
+        run: |
+          docker run --rm -e ZL_VERSION -v "$PWD/packaging/arch:/pkg" archlinux:base-devel bash -euc '
+            useradd builder && chown -R builder /pkg && cd /pkg
+            pacman -Syu --noconfirm gtk3
+            runuser -u builder -- makepkg --nodeps
+            pacman -U --noconfirm ./*.pkg.tar.zst
+            missing=$(find /usr/lib/zero-link -type f \( -name "*.so" -o -name zero_link \) -exec ldd {} + | grep "not found" || true)
+            test -z "$missing" || { echo "$missing"; exit 1; }'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          if-no-files-found: error
+          path: |
+            packaging/arch/*.tar.gz
+            packaging/arch/*.pkg.tar.zst
+
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      ZL_VERSION: ${{ needs.version.outputs.name }}
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: zerolink
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/flutter
+      - name: Signing key
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            base64 -d <<<"$KEYSTORE_B64" > "$RUNNER_TEMP/release.p12"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_B64 secret. This APK has a throwaway key and cannot update an installed one."
+          fi
+      - run: flutter build apk --release --target-platform android-arm64 ${{ needs.version.outputs.flags }}
+        working-directory: ${{ env.APP }}
+      - run: |
+          mkdir dist
+          cp "$APP/build/app/outputs/flutter-apk/app-release.apk" "dist/Zero-Link-$ZL_VERSION-android-arm64.apk"
+      - uses: actions/upload-artifact@v7
+        with: { name: android, path: dist/*, if-no-files-found: error }
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    env:
+      ZL_VERSION: ${{ needs.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/flutter
+      - run: flutter build windows --release ${{ needs.version.outputs.flags }}
+        working-directory: ${{ env.APP }}
+      - name: Bundle the Visual C++ runtime
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" | Sort-Object FullName | Select-Object -Last 1
+          Copy-Item "$crt\msvcp140.dll", "$crt\vcruntime140.dll", "$crt\vcruntime140_1.dll" "$env:APP\build\windows\x64\runner\Release"
+      - name: Installer and portable zip
+        shell: pwsh
+        run: |
+          $release = Resolve-Path "$env:APP\build\windows\x64\runner\Release"
+          $dist = New-Item -ItemType Directory dist
+          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress }
+          & $makensis -V2 "-DVERSION=$env:ZL_VERSION" "-DBUNDLE=$release" "-DOUT=$dist\Zero-Link-$env:ZL_VERSION-windows-x64-setup.exe" packaging\windows\installer.nsi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Compress-Archive "$release\*" "$dist\Zero-Link-$env:ZL_VERSION-windows-x64-portable.zip"
+      - name: Install, start and uninstall it
+        shell: pwsh
+        run: |
+          Start-Process (Get-Item dist\*-setup.exe) /S -Wait
+          $exe = "$env:ProgramFiles\Zero-Link\zero_link.exe"
+          $app = Start-Process $exe -PassThru
+          Start-Sleep 8
+          if ($app.HasExited) { throw "app exited with $($app.ExitCode)" }
+          Stop-Process $app; $app.WaitForExit()
+          Start-Process "$env:ProgramFiles\Zero-Link\uninstall.exe" /S -Wait
+          Start-Sleep 5
+          if (Test-Path $exe) { throw 'uninstall left the app behind' }
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: dist/*, if-no-files-found: error }
+
+  ios:
+    needs: version
+    runs-on: macos-latest
+    env:
+      ZL_VERSION: ${{ needs.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/flutter
+      - run: flutter build ios --release --no-codesign ${{ needs.version.outputs.flags }}
+        working-directory: ${{ env.APP }}
+      - name: Unsigned .ipa
+        run: |
+          mkdir -p dist Payload
+          cp -R "$APP/build/ios/iphoneos/Runner.app" Payload/
+          zip -qry "dist/Zero-Link-$ZL_VERSION-ios-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v7
+        with: { name: ios, path: dist/*, if-no-files-found: error }
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [version, check, linux, android, windows, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ZL_VERSION: ${{ needs.version.outputs.name }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: dist, merge-multiple: true }
+      - run: |
+          cd dist
+          sha256sum -- * > SHA256SUMS.txt
+          beta=() title="Zero-Link $ZL_VERSION"
+          if [[ $ZL_VERSION == 0.* ]]; then beta=(--prerelease) title+=" Beta"; fi
+          gh release create "v$ZL_VERSION" --target "$GITHUB_SHA" --title "$title" --generate-notes "${beta[@]}" -- *

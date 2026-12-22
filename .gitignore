@@ -1,2 +1,5 @@
 /target
 /dist
+*.p12
+*.pem
+*.jks

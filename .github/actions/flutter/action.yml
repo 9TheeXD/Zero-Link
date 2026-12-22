@@ -1,0 +1,11 @@
+name: flutter
+description: Puts the pinned Flutter SDK on PATH
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+        if [ "$RUNNER_OS" = Windows ]; then bin=$(cygpath -w "$RUNNER_TEMP/flutter/bin"); else bin=$RUNNER_TEMP/flutter/bin; fi
+        echo "$bin" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/flutter/bin/flutter" --version --suppress-analytics
