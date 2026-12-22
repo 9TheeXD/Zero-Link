@@ -65,15 +65,19 @@ jobs:
           cp -r "$APP/build/linux/x64/release/bundle" dist/zero-link
           cp "$APP/assets/icon/icon.png" dist/zero-link/zero-link.png
           tar -C dist -czf "packaging/arch/Zero-Link-$ZL_VERSION-linux-x64.tar.gz" zero-link
-      - name: Arch package, installed once to prove its libraries resolve
+      - name: Arch package, installed and started until it listens for peers
         run: |
           docker run --rm -e ZL_VERSION -v "$PWD/packaging/arch:/pkg" archlinux:base-devel bash -euc '
             useradd builder && chown -R builder /pkg && cd /pkg
-            pacman -Syu --noconfirm gtk3
+            pacman -Syu --noconfirm gtk3 mesa xorg-server-xvfb xorg-xauth
             runuser -u builder -- makepkg --nodeps
             pacman -U --noconfirm ./*.pkg.tar.zst
-            missing=$(find /usr/lib/zero-link -type f \( -name "*.so" -o -name zero_link \) -exec ldd {} + | grep "not found" || true)
-            test -z "$missing" || { echo "$missing"; exit 1; }'
+            xvfb-run -a zero-link &
+            for _ in {1..30}; do
+              grep -qi ":BAB8 " /proc/net/udp /proc/net/udp6 && exit 0 # port 47800
+              sleep 1
+            done
+            echo "zero-link never opened its port"; exit 1'
       - uses: actions/upload-artifact@v7
         with:
           name: linux
@@ -149,8 +153,12 @@ jobs:
           Start-Process (Get-Item dist\*-setup.exe) /S -Wait
           $exe = "$env:ProgramFiles\Zero-Link\zero_link.exe"
           $app = Start-Process $exe -PassThru
-          Start-Sleep 8
-          if ($app.HasExited) { throw "app exited with $($app.ExitCode)" }
+          $tries = 0
+          while (-not (Get-NetUDPEndpoint -LocalPort 47800 -OwningProcess $app.Id -ErrorAction Ignore)) {
+            if ($app.HasExited) { throw "app exited with $($app.ExitCode)" }
+            if (++$tries -gt 30) { throw 'app never opened its port' }
+            Start-Sleep 1
+          }
           Stop-Process $app; $app.WaitForExit()
           Start-Process "$env:ProgramFiles\Zero-Link\uninstall.exe" /S -Wait
           Start-Sleep 5
