@@ -1,6 +1,6 @@
 //! uinput, below the desktop, so it works on Wayland and X11 alike.
 mod clipboard;
-mod outputs;
+pub mod outputs;
 
 use crate::{Button, inject::Press, keys::KEYS};
 use anyhow::{Context, Result, bail};

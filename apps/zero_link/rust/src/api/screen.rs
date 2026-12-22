@@ -6,12 +6,13 @@ use core_input::Input;
 use core_media::stream::{End, Event};
 use core_net::Node;
 use flutter_rust_bridge::frb;
+use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 static SCREEN: OnceLock<Arc<Screen>> = OnceLock::new();
 
-pub(super) fn start(node: &Node) {
-    SCREEN.get_or_init(|| Screen::new(node.clone(), Machine::this()));
+pub(super) fn start(node: &Node, data_dir: &Path) {
+    SCREEN.get_or_init(|| Screen::new(node.clone(), Machine::this(data_dir)));
 }
 
 fn screen() -> Result<&'static Screen> {

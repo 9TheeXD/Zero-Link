@@ -68,14 +68,14 @@ impl Relay {
 }
 
 /// Both ends of one connection: the viewer's, then the sharer's.
-struct Link {
-    viewer: Connection,
-    sharer: Connection,
+pub(crate) struct Link {
+    pub viewer: Connection,
+    pub sharer: Connection,
     relay: Arc<Relay>,
     _endpoints: [Endpoint; 2],
 }
 
-async fn link() -> Link {
+pub(crate) async fn link() -> Link {
     let CertifiedKey { cert, signing_key } =
         rcgen::generate_simple_self_signed(["test".to_owned()]).unwrap();
     let key = signing_key.serialize_der().try_into().unwrap();
@@ -104,7 +104,7 @@ async fn link() -> Link {
     }
 }
 
-async fn open(
+pub(crate) async fn open(
     connection: Connection,
     kind: u8,
     priority: i32,
@@ -116,13 +116,13 @@ async fn open(
 }
 
 /// Accepts the viewer's stream of requests.
-async fn requests(connection: &Connection) -> RecvStream {
+pub(crate) async fn requests(connection: &Connection) -> RecvStream {
     let mut stream = connection.accept_uni().await.unwrap();
     assert_eq!(stream.read_u8().await.unwrap(), REQUESTS);
     stream
 }
 
-struct Seen {
+pub(crate) struct Seen {
     /// Times of the frames the decoder got, the only thing the fake ones differ by.
     frames: std::sync::mpsc::Receiver<Frame>,
     events: mpsc::UnboundedReceiver<Event>,
@@ -132,12 +132,12 @@ struct Seen {
 }
 
 impl Seen {
-    async fn event(&mut self) -> Event {
+    pub async fn event(&mut self) -> Event {
         let event = timeout(Duration::from_secs(5), self.events.recv()).await;
         event.expect("no event").expect("viewer gone")
     }
 
-    async fn end(&mut self) -> End {
+    pub async fn end(&mut self) -> End {
         loop {
             if let Event::Ended(end) = self.event().await {
                 return end;
@@ -145,12 +145,12 @@ impl Seen {
         }
     }
 
-    fn frame(&self) -> Frame {
+    pub fn frame(&self) -> Frame {
         tokio::task::block_in_place(|| self.frames.recv_timeout(Duration::from_secs(5))).unwrap()
     }
 }
 
-async fn view(connection: &Connection) -> (Arc<Viewer>, Seen) {
+pub(crate) async fn view(connection: &Connection) -> (Arc<Viewer>, Seen) {
     let requests = open(connection.clone(), REQUESTS, CONTROL_PRIORITY)
         .await
         .unwrap();

@@ -115,7 +115,7 @@ pub async fn start(data_dir: String, device_name: String, kind: DeviceKind) -> R
     // Android can restart the UI while this library, and its live links, stay loaded.
     if node.is_none() {
         let opened = Node::open(Path::new(&data_dir), &device_name, kind.into())?;
-        super::screen::start(&opened);
+        super::screen::start(&opened, Path::new(&data_dir));
         *node = Some(opened);
     }
     Ok(())

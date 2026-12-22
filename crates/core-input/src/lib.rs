@@ -14,6 +14,8 @@ pub use self::windows::Blocked;
 pub use coalesce::Coalescer;
 #[cfg(any(windows, target_os = "linux"))]
 pub use inject::Injector;
+#[cfg(target_os = "linux")]
+pub use linux::outputs::{Output, list as outputs};
 
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};

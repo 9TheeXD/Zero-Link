@@ -10,6 +10,7 @@ use core_net::quinn::{RecvStream, SendStream, WriteError};
 use core_net::{Grants, Link, Node};
 use std::collections::HashMap;
 use std::future::Future;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -42,7 +43,7 @@ pub struct Machine {
 impl Machine {
     /// None where a screen cannot be shared yet.
     #[cfg(windows)]
-    pub fn this() -> Option<Self> {
+    pub fn this(_: &Path) -> Option<Self> {
         use core_input::{Blocked, Injector};
         use core_media::windows::{displays, Capture};
         Some(Self {
@@ -63,9 +64,30 @@ impl Machine {
         })
     }
 
+    /// None without Wayland. `data_dir` keeps what the owner agreed to share.
+    #[cfg(target_os = "linux")]
+    pub fn this(data_dir: &Path) -> Option<Self> {
+        use core_input::Injector;
+        use core_media::linux::{displays, Capture};
+        std::env::var_os("WAYLAND_DISPLAY")?;
+        let memory = data_dir.join("shared-displays");
+        let kept = memory.clone();
+        Some(Self {
+            displays: Box::new(move || displays(&kept)),
+            capture: Box::new(move |display, settings, ready, sink| {
+                let capture = Capture::start(memory.clone(), display, settings, ready, sink)?;
+                Ok(Box::new(move |control| capture.control(control)))
+            }),
+            injector: Box::new(|| {
+                let mut injector = Injector::new()?;
+                Ok(Box::new(move |input| injector.apply(input).is_ok()))
+            }),
+        })
+    }
+
     /// None where a screen cannot be shared yet.
-    #[cfg(not(windows))]
-    pub fn this() -> Option<Self> {
+    #[cfg(not(any(windows, target_os = "linux")))]
+    pub fn this(_: &Path) -> Option<Self> {
         None
     }
 }
@@ -228,9 +250,10 @@ impl Screen {
             let (screen, blocked, grants) = (self.clone(), blocked.clone(), grants.clone());
             let running = Arc::downgrade(&running);
             move || {
-                let Some(Ok(mut apply)) = screen.machine.as_ref().map(|m| (m.injector)()) else {
+                let Some(machine) = &screen.machine else {
                     return;
                 };
+                let mut apply = (machine.injector)().unwrap_or_else(|_| Box::new(|_| false));
                 while let Some(input) = inputs.blocking_recv() {
                     // What is still queued when it ends must not be typed.
                     if running.strong_count() == 0 || !may_control(&grants.borrow()) {

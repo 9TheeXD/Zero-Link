@@ -77,8 +77,16 @@ pub enum End {
     Unsupported,
 }
 
+/// So that a capture can fail with it.
+impl std::fmt::Display for End {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{self:?}")
+    }
+}
+
 fn failed_with(error: &anyhow::Error) -> End {
-    End::Failed(format!("{error:#}"))
+    let end = error.downcast_ref::<End>().cloned();
+    end.unwrap_or_else(|| End::Failed(format!("{error:#}")))
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -463,6 +471,7 @@ where
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     let mut capture: Option<(C, Arc<Mutex<Pacer>>)> = None;
     let (_, mut frames) = mpsc::unbounded_channel::<Result<Outgoing>>();
+    let (others, mut other_displays) = mpsc::unbounded_channel::<Vec<Display>>();
     loop {
         tokio::select! {
             result = &mut pointing => return result,
@@ -479,7 +488,7 @@ where
                     let next = capture.take().map_or(0, |(_, pacer)| lock(&pacer).next);
                     let pacer = Arc::new(Mutex::new(Pacer::new(next, &settings)));
                     let sink;
-                    (sink, frames) = sink_to(pacer.clone(), pointer.clone());
+                    (sink, frames) = sink_to(pacer.clone(), pointer.clone(), others.clone());
                     let asked = pacer.clone();
                     let ready = Box::new(move || lock(&asked).ready());
                     *capture = Some((start(&display, settings, ready, sink)?, pacer));
@@ -495,6 +504,9 @@ where
                 }
                 (Some(_), None) => bail!("nothing is being shared yet"),
             },
+            Some(displays) = other_displays.recv() => {
+                write_message(replies, &Reply::Displays(displays)).await?;
+            }
             Some(frame) = frames.recv() => {
                 let frame = frame?;
                 // Awaited here, because the streams have to be opened in order. Older frames go
@@ -525,6 +537,7 @@ where
 fn sink_to(
     pacer: Arc<Mutex<Pacer>>,
     pointer: Arc<Pointer>,
+    others: mpsc::UnboundedSender<Vec<Display>>,
 ) -> (Sink, mpsc::UnboundedReceiver<Result<Outgoing>>) {
     let (sender, receiver) = mpsc::unbounded_channel();
     let sink = move |output| {
@@ -538,6 +551,10 @@ fn sink_to(
             },
             Ok(Output::Cursor(cursor)) => {
                 pointer.set(cursor);
+                Ok(())
+            }
+            Ok(Output::Displays(displays)) => {
+                let _ = others.send(displays);
                 Ok(())
             }
             Err(error) => sender.send(Err(error)),
@@ -952,4 +969,4 @@ async fn read_frames(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

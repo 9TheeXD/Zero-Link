@@ -3,7 +3,7 @@ use core_input::Button;
 use core_media::stream::Event;
 use core_media::Output;
 use core_net::DeviceKind;
-use std::sync::atomic::AtomicU32;
+use std::sync::atomic::{AtomicBool, AtomicU32};
 use tempfile::TempDir;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::time::timeout;
@@ -27,6 +27,7 @@ const KEPT: Input = Input::Button {
 struct Fake {
     captures: AtomicU32,
     injectors: AtomicU32,
+    no_injector: AtomicBool,
     applied: Mutex<Vec<Input>>,
 }
 
@@ -80,6 +81,7 @@ impl Fake {
                 }))
             }),
             injector: Box::new(move || {
+                anyhow::ensure!(!injected.no_injector.load(Relaxed), "no permission");
                 let running = Counted::new(&injected, |f| &f.injectors);
                 Ok(Box::new(move |input| {
                     let kept = input == KEPT;
@@ -280,6 +282,19 @@ async fn control_lasts_as_long_as_it_is_allowed() {
     }
     assert!(typed == text);
     loop {
+        let event = timeout(Duration::from_secs(5), view.events.recv()).await;
+        if matches!(event.unwrap().unwrap(), Update::InputBlocked) {
+            break;
+        }
+    }
+
+    // Without permission to inject anything, the viewer hears it too.
+    pc.allow(&phone, true, false).await;
+    eventually(|| pc.fake.injectors.load(Relaxed) == 0).await;
+    pc.fake.no_injector.store(true, Relaxed);
+    pc.allow(&phone, true, true).await;
+    loop {
+        phone.screen.input(1, Input::Text("a".into()));
         let event = timeout(Duration::from_secs(5), view.events.recv()).await;
         if matches!(event.unwrap().unwrap(), Update::InputBlocked) {
             break;

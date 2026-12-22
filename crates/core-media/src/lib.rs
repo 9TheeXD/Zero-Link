@@ -6,6 +6,8 @@ pub mod stream;
 mod android;
 #[cfg(target_os = "android")]
 pub use android::Decoder;
+#[cfg(target_os = "linux")]
+pub mod linux;
 #[cfg(any(target_os = "android", test))]
 #[path = "android/sps.rs"]
 mod sps;
@@ -51,6 +53,8 @@ pub struct CursorShape {
 pub enum Output {
     Frame(Frame),
     Cursor(Cursor),
+    /// The owner chose these to share instead of the one asked for. Nothing comes after it.
+    Displays(Vec<Display>),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

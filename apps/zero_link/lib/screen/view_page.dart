@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../l10n/l10n.dart';
+import '../src/rust/api/link.dart' show DeviceOs;
 import '../src/rust/api/screen.dart' show ViewEnd, ViewEvent_Stats;
 import '../theme.dart';
 import '../widgets.dart';
@@ -144,7 +145,11 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
                 padding: const EdgeInsets.all(12),
                 child: Semantics(
                   liveRegion: true,
-                  child: _Note(l10n.inputBlocked(widget.peer.name)),
+                  child: _Note(
+                    widget.peer.os == DeviceOs.linux
+                        ? l10n.inputBlockedLinux(widget.peer.name)
+                        : l10n.inputBlocked(widget.peer.name),
+                  ),
                 ),
               ),
             ),

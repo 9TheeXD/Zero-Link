@@ -28,6 +28,14 @@ tokio = { version = "1", features = ["net", "rt-multi-thread"] }
 jni-sys = "0.3"
 ndk-sys = { version = "0.6", features = ["media"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+ashpd = { version = "0.14", default-features = false, features = ["screencast", "tokio"] }
+core-input = { path = "../core-input" }
+futures-util = { version = "0.3", default-features = false }
+gstreamer = "0.25"
+gstreamer-app = "0.25"
+gstreamer-video = "0.25"
+
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.101", features = [
     "Win32_Devices_Display",

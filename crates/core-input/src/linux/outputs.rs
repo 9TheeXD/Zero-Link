@@ -1,23 +1,32 @@
 //! Where each display sits on the Wayland desktop.
 use anyhow::{Context, Result};
 use wayland_client::{
-    Connection, Dispatch, Proxy, QueueHandle, delegate_noop,
+    Connection, Dispatch, Proxy, QueueHandle, WEnum, delegate_noop,
     globals::{GlobalListContents, registry_queue_init},
-    protocol::{wl_output::WlOutput, wl_registry::WlRegistry},
+    protocol::{
+        wl_output::{self, Mode, WlOutput},
+        wl_registry::WlRegistry,
+    },
 };
 use wayland_protocols::xdg::xdg_output::zv1::client::{
     zxdg_output_manager_v1::ZxdgOutputManagerV1,
     zxdg_output_v1::{Event, ZxdgOutputV1},
 };
 
-/// Logical pixels.
+/// One display, in logical pixels.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Output {
-    name: String,
-    x: i32,
-    y: i32,
-    width: i32,
-    height: i32,
+    /// Like `DP-1`, which is also what `Input::MoveTo` calls it.
+    pub name: String,
+    /// For people. Empty when the desktop does not say.
+    pub description: String,
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    /// Real pixels, as the display is turned.
+    pub pixels: (i32, i32),
+    turned: bool,
 }
 
 #[derive(Default)]
@@ -31,8 +40,12 @@ pub fn list() -> Result<Vec<Output>> {
     let mut state = State::default();
     for global in globals.contents().clone_list() {
         if global.interface == WlOutput::interface().name {
-            let output: WlOutput = globals.registry().bind(global.name, 1, &handle, ());
-            manager.get_xdg_output(&output, &handle, state.0.len());
+            let index = state.0.len();
+            let version = global.version.min(4);
+            let output: WlOutput = globals
+                .registry()
+                .bind(global.name, version, &handle, index);
+            manager.get_xdg_output(&output, &handle, index);
             state.0.push(Output::default());
         }
     }
@@ -85,6 +98,39 @@ impl Dispatch<ZxdgOutputV1, usize> for State {
     }
 }
 
+impl Dispatch<WlOutput, usize> for State {
+    fn event(
+        state: &mut Self,
+        _: &WlOutput,
+        event: wl_output::Event,
+        &index: &usize,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let output = &mut state.0[index];
+        match event {
+            // Comes before the mode.
+            wl_output::Event::Geometry { transform, .. } => {
+                // The odd ones are quarter turns.
+                output.turned = u32::from(transform) % 2 == 1;
+            }
+            wl_output::Event::Mode {
+                flags: WEnum::Value(flags),
+                width,
+                height,
+                ..
+            } if flags.contains(Mode::Current) => {
+                output.pixels = match output.turned {
+                    true => (height, width),
+                    false => (width, height),
+                };
+            }
+            wl_output::Event::Description { description } => output.description = description,
+            _ => {}
+        }
+    }
+}
+
 impl Dispatch<WlRegistry, GlobalListContents> for State {
     fn event(
         _: &mut Self,
@@ -97,7 +143,6 @@ impl Dispatch<WlRegistry, GlobalListContents> for State {
     }
 }
 
-delegate_noop!(State: ignore WlOutput);
 delegate_noop!(State: ZxdgOutputManagerV1);
 
 #[cfg(test)]
@@ -112,6 +157,7 @@ mod tests {
             y,
             width,
             height,
+            ..Output::default()
         };
         let left = output("DP-1", -1080, -200, 1080, 1920);
         let right = output("eDP-1", 0, 0, 2560, 1440);
@@ -138,7 +184,7 @@ mod tests {
         assert!(
             outputs
                 .iter()
-                .all(|o| !o.name.is_empty() && o.width > 0 && o.height > 0)
+                .all(|o| !o.name.is_empty() && o.width > 0 && o.pixels.0 > 0)
         );
     }
 }
