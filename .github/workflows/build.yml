@@ -246,7 +246,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
       # A Mac has the VideoToolbox of an iPhone.
-      - run: cargo test -p core-media --lib --locked ios::
+      - run: 'cargo test -p core-media --lib --locked ios::'
       - run: flutter build ios --release --no-codesign ${{ needs.version.outputs.flags }}
         working-directory: ${{ env.APP }}
       - name: The video plugin finds its decoder
