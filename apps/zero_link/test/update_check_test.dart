@@ -147,6 +147,22 @@ void main() {
     expect(find.textContaining("couldn't be installed"), findsOneWidget);
   });
 
+  testWidgets('an update Windows did not allow can be tried again', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester, desktop);
+    state.update = (
+      version: (0, 2, 0),
+      tag: 'v0.2.0',
+      page: Uri.parse('https://github.com/9TheeXD/Zero-Link/releases'),
+      file: (url: Uri.parse('https://github.com/x.exe'), size: 1, sha256: ''),
+    );
+    state.updateDeclined = true;
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('Setup did not start'), findsOneWidget);
+    expect(find.text('Update now'), findsOneWidget);
+  });
+
   testWidgets('dismissing a release is remembered', (tester) async {
     final state = await pumpApp(tester, desktop);
     state.update = newestRelease(jsonEncode([release('v0.2.0')]));
