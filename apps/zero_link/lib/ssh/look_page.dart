@@ -820,8 +820,11 @@ class _ColorDialogState extends State<_ColorDialog> {
   });
 
   // The exact code, not what the sliders make of it.
-  void _save() =>
-      Navigator.pop(context, parseHex(_hex.text) ?? _color.toColor());
+  void _save() {
+    // Enter can come before the last letter is drawn.
+    if (_wrong) return;
+    Navigator.pop(context, parseHex(_hex.text) ?? _color.toColor());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -844,7 +847,7 @@ class _ColorDialogState extends State<_ColorDialog> {
                     controller: _hex,
                     autofocus: byKeyboard,
                     textInputAction: TextInputAction.done,
-                    onSubmitted: _wrong ? null : (_) => _save(),
+                    onSubmitted: (_) => _save(),
                     autocorrect: false,
                     enableSuggestions: false,
                     decoration: InputDecoration(
