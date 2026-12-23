@@ -16,6 +16,7 @@ import 'src/rust/api/link.dart' as link;
 import 'src/rust/api/screen.dart' show watchViewer;
 import 'src/rust/frb_generated.dart';
 import 'ssh/terminal_prefs.dart';
+import 'tray.dart';
 import 'update_check.dart';
 
 enum PeerStatus { disconnected, connecting, connected }
@@ -142,9 +143,11 @@ class AppState extends ChangeNotifier {
     this.firewall,
     this.permissions = const {},
     this.background,
+    this.tray,
     this.now = DateTime.now,
   }) {
     background?.onDisconnect = _disconnectAll;
+    tray?.onChange = notifyListeners;
   }
 
   static const codeLifetime = Duration(minutes: 5);
@@ -166,6 +169,9 @@ class AppState extends ChangeNotifier {
 
   /// Null where links go on by themselves.
   final Background? background;
+
+  /// Null on phones and tablets.
+  final Tray? tray;
 
   final DateTime Function() now;
 
@@ -702,6 +708,7 @@ class AppState extends ChangeNotifier {
   @override
   void notifyListeners() {
     _updateBackground();
+    tray?.update(Background.l10nFor(language));
     super.notifyListeners();
   }
 

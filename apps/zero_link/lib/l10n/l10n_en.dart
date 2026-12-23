@@ -596,6 +596,16 @@ class L10nEn extends L10n {
       'Links go on when you leave the app or turn off the screen, and a silent notification says so. This uses some battery. Swiping the app away ends them.';
 
   @override
+  String get inTray => 'Stays open in the tray';
+
+  @override
+  String get inTrayHow =>
+      'Closing the window leaves Zero Link running next to the clock, so links stay up. To end it, choose “Quit” from the menu of its icon there.';
+
+  @override
+  String get quit => 'Quit';
+
+  @override
   String get linksChannel => 'Links';
 
   @override

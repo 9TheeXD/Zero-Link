@@ -8,7 +8,7 @@ arch=('x86_64')
 url='https://github.com/9TheeXD/Zero-Link'
 license=('custom:unlicensed')
 depends=('gtk3' 'glibc' 'libstdc++' 'gst-plugins-base-libs' 'gst-plugins-good' 'gst-plugins-bad' 'gst-plugin-va'
-         'gst-plugin-pipewire' 'gst-libav' 'xdg-desktop-portal')
+         'gst-plugin-pipewire' 'gst-libav' 'xdg-desktop-portal' 'libayatana-appindicator')
 optdepends=('xdg-desktop-portal-kde: share the screen on KDE'
             'xdg-desktop-portal-gnome: share the screen on GNOME'
             'xdg-desktop-portal-hyprland: share the screen on Hyprland'

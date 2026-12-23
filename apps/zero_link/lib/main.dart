@@ -19,6 +19,7 @@ import 'ssh/ssh.dart';
 import 'ssh/terminal_prefs.dart';
 import 'ssh/themes.dart';
 import 'theme.dart';
+import 'tray.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,6 +57,7 @@ void main() {
       Permission.clipboard,
     },
     background: Platform.isAndroid || Platform.isIOS ? Background() : null,
+    tray: Platform.isWindows || Platform.isLinux ? Tray() : null,
   );
   final ssh = RustSsh();
   void begin() {
