@@ -48,9 +48,9 @@ done > /dev/null 2>&1 && "$adb" shell "settings delete secure enabled_accessibil
   dumpsys deviceidle unforce; input keyevent WAKEUP; wm dismiss-keyguard; am start -n $app/$code.MainActivity" &
 
 # It is at times without a network long after it started.
-online() { "$adb" shell dumpsys connectivity | grep -q 'Active default network: [0-9]'; }
+online() { [[ $("$adb" shell dumpsys connectivity) == *'Active default network: '[0-9]* ]]; }
 for _ in {1..60}; do online && break; sleep 2; done
-online || { "$adb" shell dumpsys connectivity | head -40; echo "The emulator has no network"; exit 1; }
+online || { "$adb" shell dumpsys connectivity; echo "The emulator has no network"; exit 1; }
 
 # The emulator reaches this machine at 10.0.2.2.
 uri() { grep -om1 'https://[^ ]*/pair/[^ ]*' "$1" | sed -E 's/#h=[^&]*/#h=10.0.2.2/' | tr -d '\n' | xxd -p | tr -d '\n'; }
