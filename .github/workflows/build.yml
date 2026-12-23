@@ -258,6 +258,30 @@ jobs:
           Start-Process "$env:ProgramFiles\Zero Link\uninstall.exe" /S -Wait
           Start-Sleep 5
           if (Test-Path $exe) { throw 'uninstall left the app behind' }
+      - name: Closing the window leaves it in the tray, and a second start shows it again
+        shell: pwsh
+        run: |
+          if (-not (Get-Process explorer -ErrorAction Ignore)) { Start-Process explorer; Start-Sleep 5 } # it has the tray
+          $exe = "$env:APP\build\windows\x64\runner\Release\zero_link.exe"
+          function Wait-Window($shown) {
+            $tries = 0
+            while ($true) {
+              $app.Refresh()
+              if ($app.HasExited) { throw "app exited with $($app.ExitCode)" }
+              if (($app.MainWindowHandle -ne 0) -eq $shown) { return }
+              if (++$tries -gt 30) { throw "app has a window: $(-not $shown)" }
+              Start-Sleep 1
+            }
+          }
+          $app = Start-Process $exe -PassThru
+          Wait-Window $true
+          Start-Sleep 5
+          if (-not $app.CloseMainWindow()) { throw 'no window to close' }
+          Wait-Window $false
+          $second = Start-Process $exe -PassThru
+          if (-not $second.WaitForExit(10000)) { throw 'a second one runs' }
+          Wait-Window $true
+          Stop-Process $app
       - uses: actions/upload-artifact@v7
         with: { path: dist/*.exe, archive: false, if-no-files-found: error }
       - uses: actions/upload-artifact@v7

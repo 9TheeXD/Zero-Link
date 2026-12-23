@@ -3,7 +3,35 @@
 #include <windows.h>
 
 #include "flutter_window.h"
+#include "tray.h"
 #include "utils.h"
+
+namespace {
+
+constexpr wchar_t kTitle[] = L"Zero Link";
+
+// Whether the app already runs. If so its window, which may only be in the
+// tray, comes to the front.
+bool ShowRunning() {
+  // One that is still starting, or ending for an update, gets a moment.
+  for (int tries = 0; tries < 50; ++tries) {
+    // Held until the process ends.
+    HANDLE only = ::CreateMutexW(nullptr, FALSE, L"Local\\net.yumistack.zerolink");
+    if (::GetLastError() != ERROR_ALREADY_EXISTS) return false;
+    if (HWND window = ::FindWindowW(kWindowClassName, kTitle)) {
+      DWORD process = 0;
+      ::GetWindowThreadProcessId(window, &process);
+      ::AllowSetForegroundWindow(process);
+      ::PostMessageW(window, ShowWindowMessage(), 0, 0);
+      return true;
+    }
+    if (only) ::CloseHandle(only);
+    ::Sleep(100);
+  }
+  return false;
+}
+
+}  // namespace
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
@@ -11,6 +39,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // new console when running with a debugger.
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent()) {
     CreateAndAttachConsole();
+  }
+
+  if (ShowRunning()) {
+    return EXIT_SUCCESS;
   }
 
   // Initialize COM, so that it is available for use in the library and/or
@@ -27,7 +59,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1040, 720);
-  if (!window.Create(L"Zero Link", origin, size)) {
+  if (!window.Create(kTitle, origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);
@@ -38,6 +70,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     ::DispatchMessage(&msg);
   }
 
-  ::CoUninitialize();
+  // At once, without waiting for threads that may still be busy: a process left
+  // behind would hold the files an update replaces, and keep the app from opening.
+  window.RemoveTray();
+  ::TerminateProcess(::GetCurrentProcess(), EXIT_SUCCESS);
   return EXIT_SUCCESS;
 }
