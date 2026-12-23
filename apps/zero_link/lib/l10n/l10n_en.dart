@@ -2038,10 +2038,7 @@ class L10nEn extends L10n {
 
   @override
   String get editKeysHow =>
-      'These pages sit below a terminal on phones and tablets. Swipe between them there.';
-
-  @override
-  String get keyPages => 'Pages of keys';
+      'Bars sit above the keyboard of a terminal: swipe between them. The button at their right opens the key panel, which shows a group for each page in the keyboard\'s place.';
 
   @override
   String get addPage => 'Add a page';
@@ -2075,7 +2072,7 @@ class L10nEn extends L10n {
   String get pageBar => 'Bar';
 
   @override
-  String get pageGrid => 'Full page';
+  String get pageGrid => 'Key panel';
 
   @override
   String get pageBasic => 'Basic';
@@ -2275,10 +2272,38 @@ class L10nEn extends L10n {
   String get nextSuggestion => 'Next suggestion';
 
   @override
+  String get pageControl => 'Ctrl keys';
+
+  @override
+  String get pageBoth => 'Both';
+
+  @override
+  String get pageBothHow => 'Sits above the keyboard, and in the key panel.';
+
+  @override
+  String get showKeys => 'Show the keys';
+
+  @override
+  String get showKeyboard => 'Show the keyboard';
+
+  @override
+  String get hideKeyboard => 'Hide';
+
+  @override
+  String get panelKeys => 'Keys';
+
+  @override
+  String get panelCommands => 'Commands';
+
+  @override
+  String get editCommands => 'Edit saved commands';
+
+  @override
   String get pageBarHow => 'Sits above the keyboard.';
 
   @override
-  String get pageGridHow => 'Takes the place of the keyboard.';
+  String get pageGridHow =>
+      'A group in the panel that takes the keyboard\'s place.';
 
   @override
   String get sshNoUser =>

@@ -289,6 +289,22 @@ class TerminalPrefs extends ChangeNotifier {
     save: save,
   );
 
+  // The on-screen keyboard
+
+  double? keyboardHeight({required bool wide}) =>
+      switch (_map(_all['keyboard'])[wide ? 'wide' : 'tall']) {
+        final num height when height > 0 && height < 2000 => height.toDouble(),
+        _ => null,
+      };
+
+  void setKeyboardHeight(double height, {required bool wide}) {
+    if (keyboardHeight(wide: wide) == height) return;
+    _set('keyboard', {
+      ..._map(_all['keyboard']),
+      wide ? 'wide' : 'tall': height,
+    });
+  }
+
   // Suggestions
 
   bool get suggests => _all['suggest'] != false;

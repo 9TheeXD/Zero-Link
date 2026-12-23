@@ -9,6 +9,7 @@ import 'package:xterm2/xterm.dart';
 import '../l10n/l10n.dart';
 import '../shortcuts.dart';
 import '../widgets.dart';
+import 'deck.dart';
 import 'key_bar.dart' show latinKey;
 import 'key_pages.dart';
 import 'look_page.dart';
@@ -340,7 +341,7 @@ class TerminalPane extends StatefulWidget {
     required this.ssh,
     required this.session,
     required this.onClose,
-    this.touch = false,
+    this.deck,
     this.autofocus = true,
   });
 
@@ -348,8 +349,9 @@ class TerminalPane extends StatefulWidget {
   final SshSession session;
   final VoidCallback onClose;
 
-  /// Finger gestures and the system keyboard, on phones and tablets.
-  final bool touch;
+  /// The place of the on-screen keyboard. Only phones and tablets have one, and finger gestures.
+  final Deck? deck;
+  bool get touch => deck != null;
   final bool autofocus;
 
   @override
@@ -397,7 +399,7 @@ class _TerminalPaneState extends State<TerminalPane> {
     widget.session.removeListener(_onSession);
     if (widget.touch) {
       _live.focus.removeListener(_onFocus);
-      _keyboard.close();
+      _letGo();
     }
     _live
       ..removeListener(_suggest)
@@ -492,8 +494,22 @@ class _TerminalPaneState extends State<TerminalPane> {
     scroll?.jumpTo(scroll.maxScrollExtent);
   }
 
-  void _onFocus() =>
-      _live.focus.hasFocus ? _keyboard.open(context) : _keyboard.close();
+  late final _hands = (
+    open: () => _keyboard.open(context),
+    close: _keyboard.close,
+  );
+
+  void _onFocus() {
+    final deck = widget.deck!;
+    if (!_live.focus.hasFocus) return _letGo();
+    deck.keyboard = _hands;
+    if (deck.below == Below.keyboard) deck.showKeyboard(_live);
+  }
+
+  void _letGo() {
+    _keyboard.close();
+    if (widget.deck!.keyboard == _hands) widget.deck!.keyboard = null;
+  }
 
   @override
   void didChangeDependencies() {
@@ -582,10 +598,15 @@ class _TerminalPaneState extends State<TerminalPane> {
     _moved = false;
   }
 
-  void _tap(PointerEvent event) {
-    if (_live.controller.selection == null && _live.focus.hasFocus) {
-      _keyboard.open(context);
+  /// The panel stays open: its own button changes to the keyboard.
+  void _raise() {
+    if (widget.deck case final deck? when deck.below != Below.keys) {
+      deck.showKeyboard(_live);
     }
+  }
+
+  void _tap(PointerEvent event) {
+    if (_live.controller.selection == null) _raise();
     final last = _lastTap;
     if (last != null &&
         event.timeStamp - last.$1 < kDoubleTapTimeout &&
@@ -605,6 +626,8 @@ class _TerminalPaneState extends State<TerminalPane> {
     final area = Overlay.of(context).context.size!;
     final chosen = await showMenu(
       context: context,
+      // Or the on-screen keyboard would close and come back.
+      requestFocus: !widget.touch,
       position: RelativeRect.fromLTRB(
         at.dx,
         at.dy,
@@ -643,7 +666,12 @@ class _TerminalPaneState extends State<TerminalPane> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([widget.session, _live, terminalPrefs]),
+    listenable: Listenable.merge([
+      widget.session,
+      _live,
+      terminalPrefs,
+      widget.deck,
+    ]),
     builder: (context, _) {
       final session = widget.session;
       final state = session.state;
@@ -658,14 +686,12 @@ class _TerminalPaneState extends State<TerminalPane> {
             : colors.background,
         child: _asks || before
             ? SessionQuestion(session: session, onClose: widget.onClose)
-            : LayoutBuilder(
-                builder: (context, _) {
+            : Builder(
+                builder: (context) {
                   // The terminal changes its size with the keyboard anyway, so a row that comes
                   // and goes with it, and not with the suggestions, makes nothing jump.
                   final row =
-                      widget.touch &&
-                      terminalPrefs.suggests &&
-                      View.of(context).viewInsets.bottom > 0;
+                      terminalPrefs.suggests && (widget.deck?.height ?? 0) > 0;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -772,6 +798,9 @@ class _TerminalPaneState extends State<TerminalPane> {
       readOnly: !widget.touch && widget.session.state is! SshConnected,
       onPaste: _paste,
       onKeyEvent: _onKey,
+      onTapUp: (details, _) {
+        if (details.kind != PointerDeviceKind.touch) _raise();
+      },
       onSecondaryTapUp: (details, _) => _menu(details.globalPosition),
       onLongPressStart: (details, _) {
         if (_live.selecting || _fingers.length != 1) return;

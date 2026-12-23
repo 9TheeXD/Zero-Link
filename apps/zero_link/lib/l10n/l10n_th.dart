@@ -2010,10 +2010,7 @@ class L10nTh extends L10n {
 
   @override
   String get editKeysHow =>
-      'หน้าปุ่มเหล่านี้อยู่ใต้เทอร์มินัลบนมือถือและแท็บเล็ต ปัดเพื่อเปลี่ยนหน้าได้';
-
-  @override
-  String get keyPages => 'หน้าปุ่ม';
+      'แถบอยู่เหนือคีย์บอร์ดของเทอร์มินัล ปัดเพื่อเปลี่ยนแถบได้ ปุ่มทางขวาของแถบจะเปิดแผงปุ่มแทนที่คีย์บอร์ด โดยแต่ละหน้าเป็นหนึ่งกลุ่ม';
 
   @override
   String get addPage => 'เพิ่มหน้า';
@@ -2041,7 +2038,7 @@ class L10nTh extends L10n {
   String get pageBar => 'แถบ';
 
   @override
-  String get pageGrid => 'เต็มหน้า';
+  String get pageGrid => 'แผงปุ่ม';
 
   @override
   String get pageBasic => 'พื้นฐาน';
@@ -2241,10 +2238,37 @@ class L10nTh extends L10n {
   String get nextSuggestion => 'คำแนะนำถัดไป';
 
   @override
+  String get pageControl => 'ปุ่ม Ctrl';
+
+  @override
+  String get pageBoth => 'ทั้งคู่';
+
+  @override
+  String get pageBothHow => 'อยู่เหนือคีย์บอร์ด และอยู่ในแผงปุ่มด้วย';
+
+  @override
+  String get showKeys => 'แสดงแผงปุ่ม';
+
+  @override
+  String get showKeyboard => 'แสดงคีย์บอร์ด';
+
+  @override
+  String get hideKeyboard => 'ซ่อน';
+
+  @override
+  String get panelKeys => 'ปุ่ม';
+
+  @override
+  String get panelCommands => 'คำสั่ง';
+
+  @override
+  String get editCommands => 'แก้ไขคำสั่งที่บันทึก';
+
+  @override
   String get pageBarHow => 'อยู่เหนือคีย์บอร์ด';
 
   @override
-  String get pageGridHow => 'แสดงแทนคีย์บอร์ด';
+  String get pageGridHow => 'เป็นกลุ่มหนึ่งในแผงที่แสดงแทนคีย์บอร์ด';
 
   @override
   String get sshNoUser =>

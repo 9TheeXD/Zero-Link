@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../cards.dart';
 import '../l10n/l10n.dart';
+import 'deck.dart';
 import 'hosts_page.dart';
 import 'key_bar.dart';
 import 'keys_page.dart';
@@ -32,6 +33,7 @@ class SessionPage extends StatefulWidget {
 
 class _SessionPageState extends State<SessionPage> {
   late SshSession _session = widget.session;
+  final _deck = Deck();
 
   @override
   void initState() {
@@ -42,6 +44,7 @@ class _SessionPageState extends State<SessionPage> {
   @override
   void dispose() {
     widget.ssh.removeListener(_onSessions);
+    _deck.dispose();
     super.dispose();
   }
 
@@ -82,7 +85,7 @@ class _SessionPageState extends State<SessionPage> {
                 key: ObjectKey(_session),
                 ssh: widget.ssh,
                 session: _session,
-                touch: true,
+                deck: _deck,
                 onClose: () => _close(_session),
               ),
             ),
@@ -127,7 +130,7 @@ class _SessionPageState extends State<SessionPage> {
                 ],
               ),
             ),
-            KeyBar(LiveTerminal.of(_session), ssh: widget.ssh),
+            KeyBar(LiveTerminal.of(_session), ssh: widget.ssh, deck: _deck),
           ],
         ),
       ),

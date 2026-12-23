@@ -130,20 +130,28 @@ class PadKey {
   Map<String, Object> toJson() => {kind.name: value, 'label': ?label};
 }
 
-/// A page of keys: a bar above the keyboard, or a [grid] in its place.
+/// A page of keys: a bar above the keyboard, a group in the panel that takes its place, or both.
 @immutable
 class KeyPage {
   const KeyPage({
     required this.name,
     required this.keys,
     this.grid = false,
+    this.inPanel = true,
     this.columns = 6,
     this.height = 48,
   });
 
   final String name;
   final List<PadKey> keys;
+
+  /// Only in the panel. It had pages of its own once, which were called grids.
   final bool grid;
+
+  /// Also in the panel, when it is a bar.
+  final bool inPanel;
+
+  /// In the panel, on the width of a phone.
   final int columns;
 
   /// Of each key.
@@ -158,6 +166,7 @@ class KeyPage {
     return KeyPage(
       name: json['name'] is String ? json['name'] as String : '',
       grid: json['grid'] == true,
+      inPanel: json['panel'] != false,
       columns: columns is num
           ? columns.clamp(minColumns, maxColumns).round()
           : 6,
@@ -171,6 +180,7 @@ class KeyPage {
   Map<String, Object> toJson() => {
     'name': name,
     'grid': grid,
+    'panel': inPanel,
     'columns': columns,
     'height': height,
     'keys': [for (final key in keys) key.toJson()],
@@ -180,18 +190,20 @@ class KeyPage {
     String? name,
     List<PadKey>? keys,
     bool? grid,
+    bool? inPanel,
     int? columns,
     double? height,
   }) => KeyPage(
     name: name ?? this.name,
     keys: keys ?? this.keys,
     grid: grid ?? this.grid,
+    inPanel: inPanel ?? this.inPanel,
     columns: columns ?? this.columns,
     height: height ?? this.height,
   );
 }
 
-enum ReadyPage { basic, symbols, functionKeys, tmux, vim, git, docker }
+enum ReadyPage { basic, control, symbols, functionKeys, tmux, vim, git, docker }
 
 List<PadKey> _strokes(String text) => [
   for (final key in text.split(' ')) PadKey(PadDo.keys, key),
@@ -208,6 +220,14 @@ KeyPage readyPage(ReadyPage page, String name) => switch (page) {
     name: name,
     keys: _strokes(
       r'esc tab ctrl alt left down up right | / - ~ home end pageup pagedown',
+    ),
+  ),
+  ReadyPage.control => KeyPage(
+    name: name,
+    grid: true,
+    columns: 4,
+    keys: _strokes(
+      'ctrl+c ctrl+d ctrl+z ctrl+l ctrl+r ctrl+a ctrl+e ctrl+w ctrl+u ctrl+k alt+b alt+f',
     ),
   ),
   ReadyPage.symbols => KeyPage(

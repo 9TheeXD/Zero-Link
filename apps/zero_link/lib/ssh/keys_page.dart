@@ -128,7 +128,7 @@ class KeysPage extends StatelessWidget {
                         ? l10n.pageNumber(i + 1)
                         : page.name,
                     line:
-                        '${page.grid ? l10n.pageGrid : l10n.pageBar} · '
+                        '${_whereName(l10n, _whereOf(page))} · '
                         '${l10n.keyCount(page.keys.length)}',
                     onTap: () => _open(context, i),
                   ),
@@ -140,6 +140,20 @@ class KeysPage extends StatelessWidget {
     );
   }
 }
+
+enum _Where { bar, both, panel }
+
+_Where _whereOf(KeyPage page) => page.grid
+    ? _Where.panel
+    : page.inPanel
+    ? _Where.both
+    : _Where.bar;
+
+String _whereName(L10n l10n, _Where where) => switch (where) {
+  _Where.bar => l10n.pageBar,
+  _Where.both => l10n.pageBoth,
+  _Where.panel => l10n.pageGrid,
+};
 
 class _Narrow extends StatelessWidget {
   const _Narrow({required this.child});
@@ -358,19 +372,25 @@ class _PageEditorState extends State<_PageEditor> {
       SegmentedButton(
         showSelectedIcon: false,
         segments: [
-          ButtonSegment(value: false, label: Text(l10n.pageBar)),
-          ButtonSegment(value: true, label: Text(l10n.pageGrid)),
+          for (final where in _Where.values)
+            ButtonSegment(value: where, label: Text(_whereName(l10n, where))),
         ],
-        selected: {page.grid},
-        onSelectionChanged: (grid) => _change(page.copy(grid: grid.single)),
+        selected: {_whereOf(page)},
+        onSelectionChanged: (where) => _change(
+          page.copy(
+            grid: where.single == _Where.panel,
+            inPanel: where.single != _Where.bar,
+          ),
+        ),
       ),
       const SizedBox(height: 8),
-      Text(
-        page.grid ? l10n.pageGridHow : l10n.pageBarHow,
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
+      Text(switch (_whereOf(page)) {
+        _Where.bar => l10n.pageBarHow,
+        _Where.both => l10n.pageBothHow,
+        _Where.panel => l10n.pageGridHow,
+      }, style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 10),
-      if (page.grid)
+      if (page.grid || page.inPanel)
         SettingSlider(
           label: l10n.keysPerRow,
           value: page.columns.toDouble(),
