@@ -192,6 +192,111 @@ void main() {
     });
   });
 
+  group('the on-screen keyboard', () {
+    const empty = '  ';
+    TextEditingValue value(String text, {bool composing = false}) =>
+        TextEditingValue(
+          text: '$empty$text',
+          selection: TextSelection.collapsed(offset: 2 + text.length),
+          composing: composing
+              ? TextRange(start: 2, end: 2 + text.length)
+              : TextRange.empty,
+        );
+
+    Future<(FakeSession, void Function(String, {bool composing}))> open(
+      WidgetTester tester,
+    ) async {
+      final [session] = await openSessions(tester, phone, ['web-1']);
+      session.print('\$ ');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TerminalView));
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      session.said.clear();
+      return (
+        session,
+        (String text, {bool composing = false}) => tester.testTextInput
+            .updateEditingValue(value(text, composing: composing)),
+      );
+    }
+
+    testWidgets('one Enter comes after the text it was still composing', (
+      tester,
+    ) async {
+      final (session, type) = await open(tester);
+      type('l', composing: true);
+      type('ls', composing: true);
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      // Android finishes the word in the same breath, but tells of Enter first.
+      type('ls');
+      await tester.pumpAndSettle();
+      expect(session.typed, 'ls\r');
+      type('lsp');
+      type('lspw');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      expect(session.typed, 'ls\rpw\r');
+    });
+
+    testWidgets('Enter comes once in every way a keyboard sends it', (
+      tester,
+    ) async {
+      final (session, type) = await open(tester);
+      type('ls', composing: true);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      type('ls');
+      await tester.pumpAndSettle();
+      expect(session.typed, 'ls\r');
+      session.said.clear();
+      type('lsid\n');
+      await tester.pumpAndSettle();
+      expect(session.typed, 'id\r');
+      session.said.clear();
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      expect(session.typed, '\r');
+    });
+
+    testWidgets('Tab from the key bar comes after the word', (tester) async {
+      final (session, type) = await open(tester);
+      type('cd Do', composing: true);
+      await tester.tap(find.text('Tab'));
+      type('cd Dot', composing: true);
+      expect(session.typed, 'cd Do\tt');
+    });
+
+    testWidgets('deletes and corrects letter by letter', (tester) async {
+      final (session, type) = await open(tester);
+      type('sl', composing: true);
+      type('ls ');
+      expect(session.typed, 'sl\x7f\x7fls ');
+      session.said.clear();
+      type('ls. ');
+      expect(session.typed, ' ', reason: 'two spaces are two spaces');
+      session.said.clear();
+      type('ls');
+      expect(session.typed, '\x7f\x7f');
+      session.said.clear();
+      for (var i = 0; i < 2; i++) {
+        tester.testTextInput.updateEditingValue(
+          const TextEditingValue(text: ' '),
+        );
+        type('');
+      }
+      expect(session.typed, '\x7f' * 3, reason: 'two letters, one before them');
+      session.said.clear();
+      type('ที่', composing: true);
+      type('ที่นี่');
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      expect(session.typed, 'ที่นี่\r');
+    });
+
+    testWidgets('several lines of its clipboard ask first', (tester) async {
+      final (session, type) = await open(tester);
+      type('cd /\nrm x');
+      await tester.pumpAndSettle();
+      expect(session.typed, isEmpty);
+      expect(find.text('Paste 2 lines?'), findsOneWidget);
+    });
+  });
+
   group('terminal', () {
     testWidgets('held keys apply to what comes next', (tester) async {
       final [session] = await openSessions(tester, phone, ['web-1']);

@@ -13,6 +13,7 @@ import 'key_bar.dart' show latinKey;
 import 'key_pages.dart';
 import 'look_page.dart';
 import 'session_state.dart';
+import 'soft_keyboard.dart';
 import 'ssh.dart';
 import 'suggestion_strip.dart';
 import 'terminal_prefs.dart';
@@ -141,6 +142,16 @@ class LiveTerminal extends ChangeNotifier {
   }
 
   void key(TerminalKey key) => _press(key);
+
+  /// What an on-screen keyboard wrote. Programs can ask to hear of each letter as a key.
+  void write(String text) {
+    final at = text.toLowerCase().codeUnitAt(0) - 0x61;
+    final key = text.length == 1 && at >= 0 && at < 26
+        ? TerminalKey.values[TerminalKey.keyA.index + at]
+        : TerminalKey.none;
+    final taken = text.runes.length == 1 && terminal.keyInput(key, text: text);
+    if (!taken) terminal.textInput(text);
+  }
 
   bool _press(
     TerminalKey key, {
@@ -348,6 +359,11 @@ class TerminalPane extends StatefulWidget {
 class _TerminalPaneState extends State<TerminalPane> {
   final _view = GlobalKey<TerminalViewState>();
   late final LiveTerminal _live = LiveTerminal.of(widget.session);
+  late final _keyboard = SoftKeyboard(
+    _live,
+    onInput: _toBottom,
+    onPaste: (text) => _pasteText(context, _live, text),
+  );
 
   final _fingers = <int, Offset>{};
 
@@ -365,6 +381,7 @@ class _TerminalPaneState extends State<TerminalPane> {
   void initState() {
     super.initState();
     widget.session.addListener(_onSession);
+    if (widget.touch) _live.focus.addListener(_onFocus);
     _live
       ..onCommand = ((text) => widget.ssh.addHistory((
         text: text,
@@ -378,6 +395,10 @@ class _TerminalPaneState extends State<TerminalPane> {
   @override
   void dispose() {
     widget.session.removeListener(_onSession);
+    if (widget.touch) {
+      _live.focus.removeListener(_onFocus);
+      _keyboard.close();
+    }
     _live
       ..removeListener(_suggest)
       ..terminal.removeListener(_suggest)
@@ -465,6 +486,14 @@ class _TerminalPaneState extends State<TerminalPane> {
   void _onSession() {
     if (_asks && _live.focus.hasFocus) _live.focus.unfocus();
   }
+
+  void _toBottom() {
+    final scroll = _view.currentState?.scrollableState?.position;
+    scroll?.jumpTo(scroll.maxScrollExtent);
+  }
+
+  void _onFocus() =>
+      _live.focus.hasFocus ? _keyboard.open(context) : _keyboard.close();
 
   @override
   void didChangeDependencies() {
@@ -554,6 +583,9 @@ class _TerminalPaneState extends State<TerminalPane> {
   }
 
   void _tap(PointerEvent event) {
+    if (_live.controller.selection == null && _live.focus.hasFocus) {
+      _keyboard.open(context);
+    }
     final last = _lastTap;
     if (last != null &&
         event.timeStamp - last.$1 < kDoubleTapTimeout &&
@@ -731,12 +763,13 @@ class _TerminalPaneState extends State<TerminalPane> {
       shortcuts: _viewKeys,
       textScaler: MediaQuery.textScalerOf(context),
       keyboardAppearance: Theme.of(context).brightness,
-      deleteDetection: widget.touch,
+      // Phones and tablets write through [SoftKeyboard].
       // Text from the system's input method can arrive after an Enter typed later, or twice, when
       // the app is busy: `rm x y` could run as `rm x`.
       // shortcut: no Chinese, Japanese or Korean input in a desktop terminal, until that is fixed.
-      hardwareKeyboardOnly: !widget.touch,
-      readOnly: widget.session.state is! SshConnected,
+      hardwareKeyboardOnly: true,
+      // Read-only, it would let go of the on-screen keyboard at each short drop.
+      readOnly: !widget.touch && widget.session.state is! SshConnected,
       onPaste: _paste,
       onKeyEvent: _onKey,
       onSecondaryTapUp: (details, _) => _menu(details.globalPosition),
