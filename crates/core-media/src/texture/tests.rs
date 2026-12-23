@@ -191,6 +191,7 @@ fn what_breaks_the_picture_asks_for_a_keyframe_and_nothing_else_happens() {
     };
     assert_eq!(view.push(clip[1].clone()), [], "nothing to build on yet");
     view.show(clip[0].clone());
+    let choice = view.decoder.choice;
     view.show(clip[1].clone());
     assert_eq!(view.push(clip[3].clone()), [Decoded::NeedKeyframe], "gap");
     assert_eq!(view.push(clip[4].clone()), [], "asks once");
@@ -225,6 +226,7 @@ fn what_breaks_the_picture_asks_for_a_keyframe_and_nothing_else_happens() {
         view.push(with(key, key.data[..i].to_vec()));
         view.show(key.clone());
     }
+    assert_eq!(view.decoder.choice, choice, "blamed the decoder");
     view.check((320, 180), RED_GREEN);
 }
 

@@ -23,7 +23,8 @@ mod tests;
 /// H.264 level 5.1, up to 4096 x 2304. Sizes come from the network, and a decoder reserves memory
 /// for 16 pictures.
 const MAX_PIXELS: u64 = 36_864 * 256;
-/// Frames that a decoder may swallow in a row before it counts as broken.
+/// Frames that a decoder may swallow, and times that one which has worked may fail, in a row before
+/// it counts as broken.
 const PATIENCE: u32 = 5;
 
 /// On Windows `data` is the DXGI shared handle of a BGRA texture, on Linux RGBA pixels without gaps
@@ -103,8 +104,8 @@ pub struct Decoder {
     session: Option<Session>,
     /// Which decoder of this PC, from the best to the last resort.
     choice: usize,
-    /// This session has shown something.
-    works: bool,
+    /// How often it may still fail: never before it has shown something.
+    chances: u32,
     swallowed: u32,
     references: References,
     broken: bool,
@@ -128,7 +129,7 @@ impl Decoder {
             adapter,
             session: None,
             choice: 0,
-            works: false,
+            chances: 0,
             swallowed: 0,
             references: References::default(),
             // Nothing can be shown before a keyframe.
@@ -155,7 +156,7 @@ impl Decoder {
         loop {
             let error = match self.decode(&frame) {
                 Ok(Some(surface)) => {
-                    self.works = true;
+                    self.chances = PATIENCE;
                     self.swallowed = 0;
                     if self.show(surface) {
                         (self.events)(Decoded::Shown(start.elapsed()));
@@ -171,10 +172,12 @@ impl Decoder {
                 Ok(None) => anyhow!("the decoder shows nothing"),
                 Err(error) => error,
             };
-            // Corrupt data or a lost GPU. A decoder that never worked is not tried again.
+            // Corrupt data, which is not the decoder's fault, or a lost GPU.
             self.session = None;
             self.swallowed = 0;
-            if !std::mem::take(&mut self.works) {
+            if self.chances > 0 {
+                self.chances -= 1;
+            } else {
                 self.choice += 1;
                 if self.choice == Session::CHOICES {
                     return Err(error.context(Session::HELP));
