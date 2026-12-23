@@ -422,18 +422,21 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
                   '${display.name}\n${display.width} × ${display.height}',
                 ),
               ),
-            if (extra != ExtraDisplay.unsupported) ...[
-              if (_screen.displays.isNotEmpty) const PopupMenuDivider(),
+            if (extra != ExtraDisplay.unsupported &&
+                _screen.displays.isNotEmpty)
+              const PopupMenuDivider(),
+            if (_screen.canAdd)
               PopupMenuItem(
                 enabled: !_screen.arranging,
-                value: () => _setExtra(extra),
-                child: Text(
-                  extra == ExtraDisplay.present
-                      ? l10n.removeExtraDisplay
-                      : l10n.addExtraDisplay,
-                ),
+                value: _addExtra,
+                child: Text(l10n.addExtraDisplay),
               ),
-            ],
+            if (_screen.removable != null)
+              PopupMenuItem(
+                enabled: !_screen.arranging,
+                value: () => _changed(_screen.removeExtra()),
+                child: Text(l10n.removeExtraDisplay),
+              ),
           ],
         ),
       IconButton(
@@ -480,15 +483,29 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _setExtra(ExtraDisplay now) async {
+  Future<void> _addExtra() async {
     final l10n = L10n.of(context);
-    if (now == ExtraDisplay.notInstalled) {
+    final name = widget.peer.name;
+    final now = _screen.arranged;
+    if (now?.extra == ExtraDisplay.notInstalled) {
       return _explain(
         l10n.addExtraDisplay,
-        l10n.extraNotInstalled(widget.peer.name, l10n.extraDisplay),
+        l10n.extraNotInstalled(name, l10n.extraDisplay),
       );
     }
-    await _screen.setExtra(now != ExtraDisplay.present);
+    // Only its owner can agree to more.
+    if (now != null && now.extras.isNotEmpty && !now.more) {
+      return _explain(
+        l10n.addExtraDisplay,
+        l10n.extrasAllUsed(name, l10n.extraDisplay),
+      );
+    }
+    await _changed(_screen.addExtra());
+  }
+
+  Future<void> _changed(Future<void> change) async {
+    final l10n = L10n.of(context);
+    await change;
     if (_screen.arrangeError case final error? when mounted) {
       _explain(l10n.extraFailed(widget.peer.name), error);
     }

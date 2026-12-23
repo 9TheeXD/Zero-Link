@@ -1,5 +1,5 @@
 //! Shares this screen with peers and shows theirs: joins the link, the media and the input.
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 use core_input::{Coalescer, Input, MAX_TEXT};
 use core_media::sound::{Ear, Fill, Heard, Packer};
 use core_media::stream::{
@@ -136,14 +136,17 @@ impl Machine {
 type Shown = Arc<Mutex<String>>;
 
 struct Sharing {
-    peer: String,
     view: u64,
     inputs: mpsc::Sender<RecvStream>,
     listens: mpsc::Sender<RecvStream>,
     /// The display that the viewer sees.
     shown: Shown,
+    /// Whether it got a picture.
+    seen: Arc<AtomicBool>,
     /// Set at the end, after which nothing may change the displays for it any more.
     over: Arc<AtomicBool>,
+    /// Held while it captures. The next view of the same device waits for that.
+    turn: Arc<tokio::sync::Mutex<()>>,
     task: JoinHandle<()>,
 }
 
@@ -180,23 +183,41 @@ pub enum Update {
 pub struct Screen {
     node: Node,
     machine: Option<Machine>,
-    // shortcut: one device views at a time, the next is told `Busy`; share the capture when two
-    // people want to watch together.
-    sharing: Mutex<Option<Sharing>>,
-    capturing: tokio::sync::Mutex<()>,
+    /// By the peer that views.
+    sharing: Mutex<HashMap<String, Sharing>>,
+    // shortcut: one device views a display at a time, the next is told `Busy`; share the capture
+    // when two people want to watch together.
+    /// Which peer sees which display.
+    captured: Arc<Mutex<HashMap<String, String>>>,
     /// Held while displays change, one after the other.
     changed: Mutex<Changed>,
     views: Mutex<HashMap<i64, View>>,
-    /// Who sees this screen.
+    /// Who sees this screen, for the notice on Android, where only one can. With several it is the last
+    /// one that came, and nobody once that one leaves.
     pub viewer: watch::Sender<Option<String>>,
 }
 
 /// Until it is dropped, however the view ends.
-struct Seen<'a>(&'a Screen);
+struct Seen<'a>(&'a Screen, &'a str);
 
 impl Drop for Seen<'_> {
     fn drop(&mut self) {
-        self.0.viewer.send_replace(None);
+        self.0.viewer.send_if_modified(|viewer| {
+            let mine = viewer.as_deref() == Some(self.1);
+            if mine {
+                *viewer = None;
+            }
+            mine
+        });
+    }
+}
+
+/// A display that nobody else can view until this is dropped.
+struct Held(Arc<Mutex<HashMap<String, String>>>, String);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        lock(&self.0).remove(&self.1);
     }
 }
 
@@ -207,7 +228,7 @@ impl Screen {
             node,
             machine,
             sharing: Mutex::default(),
-            capturing: tokio::sync::Mutex::default(),
+            captured: Arc::default(),
             changed: Mutex::default(),
             views: Mutex::default(),
             viewer: watch::Sender::default(),
@@ -253,12 +274,15 @@ impl Screen {
             return;
         };
         let mut sharing = lock(&self.sharing);
-        let taken = |s: &Sharing| s.peer != peer && !s.task.is_finished();
+        sharing.retain(|_, s| !s.task.is_finished());
+        // Elsewhere the system shares one display at a time, which its owner may have to choose.
+        let alone = self.machine.as_ref().is_some_and(|m| m.arranger.is_none());
+        let taken = alone && sharing.keys().any(|viewer| *viewer != peer);
         let refusal = if self.machine.is_none() {
             Some(End::Unsupported)
         } else if !self.node.grants(&peer).view {
             Some(End::NotAllowed)
-        } else if sharing.as_ref().is_some_and(taken) {
+        } else if taken {
             Some(End::Busy)
         } else {
             None
@@ -267,29 +291,36 @@ impl Screen {
             tokio::spawn(refuse(link, requests, end));
             return;
         }
-        if let Some(before) = sharing.take() {
+        let turn = sharing.remove(&peer).map(|before| {
             before.task.abort();
-        }
+            before.turn
+        });
+        let turn = turn.unwrap_or_default();
         let requests_id = requests.id().index();
         let (inputs, input) = mpsc::channel(1);
         let (listens, listen) = mpsc::channel(1);
-        let (shown, over) = (Shown::default(), Arc::<AtomicBool>::default());
+        let (shown, seen) = (Shown::default(), Arc::<AtomicBool>::default());
+        let over = Arc::<AtomicBool>::default();
         let restoring = Restoring(self.clone(), over.clone());
-        let serving = self
-            .clone()
-            .serve(link, requests, input, listen, shown.clone());
-        *sharing = Some(Sharing {
-            peer,
+        let served = (shown.clone(), seen.clone());
+        let serving = self.clone().serve(link, requests, input, listen, served);
+        let waits = turn.clone();
+        let sharer = Sharing {
             view: requests_id,
             inputs,
             listens,
             shown,
+            seen,
             over,
+            turn,
             task: tokio::spawn(async move {
                 let _restoring = restoring;
+                // The capture before this one may still be stopping.
+                let _turn = waits.lock_owned().await;
                 serving.await;
             }),
-        });
+        };
+        sharing.insert(peer, sharer);
     }
 
     async fn serve(
@@ -298,14 +329,12 @@ impl Screen {
         requests: RecvStream,
         mut inputs: mpsc::Receiver<RecvStream>,
         listens: mpsc::Receiver<RecvStream>,
-        shown: Shown,
+        (shown, seen): (Shown, Arc<AtomicBool>),
     ) {
         let Some(machine) = &self.machine else {
             return;
         };
-        // The capture before this one may still be stopping.
-        let _capturing = self.capturing.lock().await;
-        let _seen = Seen(&self);
+        let _seen = Seen(&self, &link.peer);
         let mut grants = self.node.watch_grants(&link.peer);
         let end = async {
             tokio::select! {
@@ -315,9 +344,9 @@ impl Screen {
         };
         // Not before there is a picture: until then the system may be asking the owner, and the
         // viewer must not be the one who answers.
-        let seen = Arc::new(AtomicBool::new(false));
         let start = |display: &str, settings, ready, mut sink: Sink| {
             seen.store(false, Relaxed);
+            let held = self.hold(display, &link.peer)?;
             *lock(&shown) = display.into();
             let (seen, screen, peer) = (seen.clone(), self.clone(), link.peer.clone());
             let sink = Box::new(move |output| {
@@ -326,9 +355,15 @@ impl Screen {
                 }
                 sink(output);
             });
-            (machine.capture)(display, settings, ready, sink)
+            // In this order: the capture ends before the display is free.
+            let mut capture = ((machine.capture)(display, settings, ready, sink)?, held);
+            Ok(move |control| {
+                let capture = &mut capture;
+                (capture.0)(control)
+            })
         };
-        let shared = stream::share(requests, opener(&link), &machine.displays, start, end);
+        let displays = || self.free_displays(machine, &link.peer);
+        let shared = stream::share(requests, opener(&link), displays, start, end);
         let controlled = async {
             while let Some(stream) = inputs.recv().await {
                 if seen.load(Relaxed) {
@@ -349,6 +384,27 @@ impl Screen {
         }
     }
 
+    fn hold(&self, display: &str, peer: &str) -> Result<Held> {
+        let mut captured = lock(&self.captured);
+        if captured.contains_key(display) {
+            bail!(End::Busy);
+        }
+        captured.insert(display.into(), peer.into());
+        Ok(Held(self.captured.clone(), display.into()))
+    }
+
+    /// Those that no other peer views.
+    fn free_displays(&self, machine: &Machine, peer: &str) -> Result<Vec<Display>> {
+        let mut displays = (machine.displays)()?;
+        let captured = lock(&self.captured);
+        let busy = |display: &Display| captured.get(&display.id).is_some_and(|by| by != peer);
+        if !displays.is_empty() && displays.iter().all(busy) {
+            bail!(End::Busy);
+        }
+        displays.retain(|display| !busy(display));
+        Ok(displays)
+    }
+
     async fn share_sound(
         self: Arc<Self>,
         link: Link,
@@ -367,8 +423,8 @@ impl Screen {
         let Ok(view) = stream.read_u64().await else {
             return;
         };
-        if let Some(sharing) = &*lock(&self.sharing) {
-            if sharing.peer == peer && sharing.view == view {
+        if let Some(sharing) = lock(&self.sharing).get(&peer) {
+            if sharing.view == view {
                 let streams = match kind {
                     INPUT => &sharing.inputs,
                     _ => &sharing.listens,

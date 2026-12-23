@@ -1131,7 +1131,7 @@ class L10nEn extends L10n {
 
   @override
   String get screenBusyHow =>
-      'Only one device can see it at a time. Close it on that device, then try again.';
+      'One device at a time can see a display. Close it on that device, or add an extra display in Settings there if it is a Windows PC. Then try again.';
 
   @override
   String screenUnsupported(String name) {
@@ -2728,7 +2728,7 @@ class L10nEn extends L10n {
 
   @override
   String get extraDisplayHow =>
-      'Adds a display to this PC that a linked device can show, like a second monitor.';
+      'Adds displays to this PC that linked devices can show, like more monitors. Add one for each device.';
 
   @override
   String get extraDisplayFirst =>
@@ -2739,14 +2739,45 @@ class L10nEn extends L10n {
       'The driver was not installed. Allow it in both Windows questions.';
 
   @override
+  String get extraNoMore =>
+      'There are no more displays to add. Allow it if Windows asks. There can be 16 at most.';
+
+  @override
+  String extraCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count displays on',
+      one: '1 display on',
+      zero: 'None on',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addOneDisplay => 'Add a display';
+
+  @override
+  String get removeOneDisplay => 'Remove the last one';
+
+  @override
+  String get extraPlace =>
+      'Move them where you like in the display settings of Windows.';
+
+  @override
+  String extrasAllUsed(String name, String setting) {
+    return 'All extra displays of $name are in use. For more, open Settings in Zero Link on $name and press + at “$setting”.';
+  }
+
+  @override
   String get addExtraDisplay => 'Use this device as an extra display';
 
   @override
-  String get removeExtraDisplay => 'Turn off the extra display';
+  String get removeExtraDisplay => 'Turn off this extra display';
 
   @override
   String extraNotInstalled(String name, String setting) {
-    return '$name has to be set up for this once. On $name, open Settings in Zero Link and turn on “$setting”.';
+    return '$name has to be set up for this once. On $name, open Settings in Zero Link and press + at “$setting”.';
   }
 
   @override

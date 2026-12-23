@@ -5,7 +5,8 @@ import 'cards.dart';
 import 'extra_display.dart';
 import 'l10n/l10n.dart';
 import 'shortcuts_page.dart';
-import 'src/rust/api/screen.dart' show ExtraDisplay, ownExtraDisplay;
+import 'src/rust/api/screen.dart'
+    show ExtraDisplay, OwnExtras, ownExtraDisplays;
 import 'ssh/keys_page.dart';
 import 'ssh/known_hosts.dart';
 import 'ssh/look_page.dart';
@@ -170,17 +171,17 @@ class _ExtraDisplay extends StatefulWidget {
 
 class _ExtraDisplayState extends State<_ExtraDisplay> {
   /// Null until it is known.
-  ExtraDisplay? _now;
+  OwnExtras? _now;
   bool _busy = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _run(ownExtraDisplay);
+    _run(ownExtraDisplays);
   }
 
-  Future<void> _run(Future<ExtraDisplay> Function() change) async {
+  Future<void> _run(Future<OwnExtras> Function() change) async {
     _busy = true;
     _error = null;
     try {
@@ -191,23 +192,28 @@ class _ExtraDisplayState extends State<_ExtraDisplay> {
     if (mounted) setState(() => _busy = false);
   }
 
-  void _set(bool on) {
+  void _change(bool add) {
     final l10n = L10n.of(context);
     setState(() {
       _run(() async {
-        if (on && _now == ExtraDisplay.notInstalled) {
+        // A viewer may have taken one since.
+        var now = await ownExtraDisplays();
+        if (add && !now.more) {
+          // Also for more than the driver has now.
           await widget.driver.install();
-          final now = await ownExtraDisplay();
-          if (now == ExtraDisplay.notInstalled) {
-            _error = l10n.extraNotAdded;
+          now = await ownExtraDisplays();
+          if (!now.more) {
+            _error = now.extra == ExtraDisplay.notInstalled
+                ? l10n.extraNotAdded
+                : l10n.extraNoMore;
             return now;
           }
         }
         try {
-          return await ownExtraDisplay(wanted: on);
+          return await ownExtraDisplays(add: add);
         } catch (e) {
           _error = l10n.displayNotChanged(errorText(e));
-          return ownExtraDisplay();
+          return ownExtraDisplays();
         }
       });
     });
@@ -217,17 +223,37 @@ class _ExtraDisplayState extends State<_ExtraDisplay> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final text = Theme.of(context).textTheme;
+    final now = _now;
+    final count = now?.count ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.extraDisplayHow, style: text.bodySmall),
-          value: _now == ExtraDisplay.present,
-          onChanged: _busy ? null : _set,
+        Text(l10n.extraDisplayHow, style: text.bodySmall),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(now == null ? '' : l10n.extraCount(count)),
+              ),
+            ),
+            IconButton(
+              onPressed: _busy || count == 0 ? null : () => _change(false),
+              tooltip: l10n.removeOneDisplay,
+              icon: const Icon(Icons.remove),
+            ),
+            IconButton(
+              onPressed: _busy || now == null ? null : () => _change(true),
+              tooltip: l10n.addOneDisplay,
+              icon: const Icon(Icons.add),
+            ),
+          ],
         ),
-        if (_now == ExtraDisplay.notInstalled)
-          Text(l10n.extraDisplayFirst, style: text.bodySmall),
+        if (now?.extra == ExtraDisplay.notInstalled)
+          Text(l10n.extraDisplayFirst, style: text.bodySmall)
+        else if (count > 0)
+          Text(l10n.extraPlace, style: text.bodySmall),
         if (_error case final error?) ...[
           const SizedBox(height: 8),
           Semantics(

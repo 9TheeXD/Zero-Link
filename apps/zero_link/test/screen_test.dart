@@ -602,12 +602,14 @@ void main() {
       primary: false,
     );
     var on = false;
-    DisplaySize? now;
+    // As in 0.2, which has one and does not say which.
+    var old = false;
     rust.arrange = (display, size, wanted) {
       on = wanted ?? on;
-      now = size ?? now;
       return DisplayState(
         display: wanted == true ? 'extra' : display,
+        extras: [if (on && !old) 'extra'],
+        more: !on && !old,
         sizes: const [
           DisplaySize(width: 1920, height: 1080, hz: 144),
           DisplaySize(width: 1920, height: 1080, hz: 60),
@@ -656,15 +658,44 @@ void main() {
     rust.view.add(const ViewEvent.displays(displays: [one, extra]));
     await settle(tester);
 
-    rust.calls.clear();
-    await tapIn('Choose a display', 'Turn off the extra display');
-    expect(
-      rust.calls.where((c) => !c.startsWith('list')),
-      containsAllInOrder([
-        'showDisplay one 1920 60 15',
-        'arrange one extra false',
-      ]),
-    );
+    // All are in use, and only the one that is shown can be taken away.
+    await tapIn('Choose a display', 'Use this device as an extra display');
+    expect(find.textContaining('are in use'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await tapIn('Choose a display', 'DELL\n1920 × 1080');
+    await tester.tap(find.byTooltip('Choose a display'));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Turn off this extra display'), findsNothing);
+    await tester.tap(find.text('VDD\n720 × 1560'));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+
+    for (old in [false, true]) {
+      rust.calls.clear();
+      await tapIn('Choose a display', 'Turn off this extra display');
+      expect(
+        rust.calls.where((c) => !c.startsWith('list')),
+        containsAllInOrder([
+          'showDisplay one 1920 60 15',
+          'arrange extra extra false',
+        ]),
+      );
+      rust.view.add(const ViewEvent.displays(displays: [one]));
+      await settle(tester);
+      if (old) break;
+      await tapIn('Choose a display', 'Use this device as an extra display');
+      rust.view.add(const ViewEvent.displays(displays: [one, extra]));
+      await settle(tester);
+    }
+    await tester.tap(find.byTooltip('Choose a display'));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Turn off this extra display'), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await settle(tester);
     await tester.pump(const Duration(seconds: 1));
     await leave(tester);
   });
@@ -679,6 +710,8 @@ void main() {
       ],
       current: size ?? const DisplaySize(width: 1920, height: 1080, hz: 60),
       extra: ExtraDisplay.notInstalled,
+      extras: const [],
+      more: false,
       error: size?.width == 1280 ? 'Windows said no' : '',
     );
     await openScreen(tester);

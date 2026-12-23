@@ -47,7 +47,8 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Sound is part of viewing: Opus in QUIC datagrams, 10 ms each, never sent again. It flows only while the viewer keeps a stream open that asks for it, so older versions still work. Never wait for it, and never let it wait in a queue.
 - The viewer chooses size, rate and quality of what it receives. With control it also changes the shared display (Windows), until the view ends: then everything there is as before.
 - Input stays on the display that is viewed, wherever the pointer was before.
-- The extra display on Windows is made by the signed Virtual Display Driver (MIT), fetched at build time by `tools/extra-display.sh`. Its owner installs it once; the uninstaller removes it only when this app installed it.
+- One device at a time views a display. On Windows several devices view different displays at once; elsewhere one device views at a time.
+- The extra displays on Windows, as many as wanted, are made by the signed Virtual Display Driver (MIT), fetched at build time by `tools/extra-display.sh`. Its owner installs it once, and agrees again when all of them are in use and more are wanted; the uninstaller removes it only when this app installed it.
 - Being paired is not permission. Viewing this screen and controlling this device are allowed per paired device, off until its owner turns them on.
 
 ## Files and clipboard contract

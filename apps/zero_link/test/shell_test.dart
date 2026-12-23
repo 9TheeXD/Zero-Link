@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zero_link/extra_display.dart';
-import 'package:zero_link/src/rust/api/screen.dart' show ExtraDisplay;
 import 'package:zero_link/ssh/ssh.dart';
 
 import 'fakes.dart';
@@ -157,40 +156,55 @@ void main() {
     }
   });
 
-  testWidgets('a PC installs the extra display once, then switches it', (
+  testWidgets('a PC gets as many extra displays as its owner adds', (
     tester,
   ) async {
-    rust.ownExtra = ExtraDisplay.notInstalled;
     final driver = FakeDriver();
     await pumpApp(tester, desktop, extraDisplay: driver);
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    final card = find.textContaining('Adds a display to this PC');
-    await tester.ensureVisible(card);
+    Future<void> press(String tooltip) async {
+      await tester.ensureVisible(find.byTooltip(tooltip));
+      await tester.tap(find.byTooltip(tooltip));
+      await tester.pumpAndSettle();
+    }
+
     expect(find.textContaining('SignPath'), findsOneWidget);
-    await tester.tap(card);
-    await tester.pumpAndSettle();
+    await press('Remove the last one');
+    expect(find.text('None on'), findsOneWidget);
+    await press('Add a display');
     expect(find.textContaining('was not installed'), findsOneWidget);
 
-    driver.agreed = true;
-    await tester.tap(card);
-    await tester.pumpAndSettle();
-    expect(rust.ownExtra, ExtraDisplay.present);
+    driver.brings = 2;
+    await press('Add a display');
+    expect(find.text('1 display on'), findsOneWidget);
     expect(find.textContaining('SignPath'), findsNothing);
-    await tester.tap(card);
-    await tester.pumpAndSettle();
-    expect(rust.ownExtra, ExtraDisplay.absent);
-    expect(driver.asked, 2);
+    await press('Add a display');
+    expect((rust.ownExtrasOn, driver.asked), (2, 2));
+    // The driver is asked for more only when all are on.
+    await press('Add a display');
+    expect(find.text('3 displays on'), findsOneWidget);
+    expect(driver.asked, 3);
+    await press('Remove the last one');
+    expect(find.text('2 displays on'), findsOneWidget);
+
+    driver.brings = 0;
+    await press('Add a display');
+    await press('Add a display');
+    await press('Add a display');
+    expect(find.text('4 displays on'), findsOneWidget);
+    expect(find.textContaining('no more displays'), findsOneWidget);
   });
 }
 
 class FakeDriver extends ExtraDisplayDriver {
-  bool agreed = false;
+  /// How many displays it adds. None is as when its owner does not agree.
+  int brings = 0;
   int asked = 0;
 
   @override
   Future<void> install() async {
     asked++;
-    if (agreed) rust.ownExtra = ExtraDisplay.absent;
+    rust.ownExtras += brings;
   }
 }

@@ -32,7 +32,8 @@ bool ShowRunning() {
 }
 
 // With administrator rights: `--extra-display install` puts the driver of the
-// extra display on this PC, `--extra-display remove` takes it away.
+// extra displays on this PC, or gives it more of them when all are in use.
+// `--extra-display remove` takes it away.
 int ExtraDisplay(bool install) {
   HMODULE library = ::LoadLibraryW(L"rust_lib_zero_link.dll");
   if (!library) return EXIT_FAILURE;

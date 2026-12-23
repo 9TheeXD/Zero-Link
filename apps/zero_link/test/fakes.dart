@@ -85,7 +85,7 @@ class FakeRust extends RustLibApi {
     failStart = failConnect = failSave = locked = false;
     pairError = failSend = null;
     arrange = null;
-    ownExtra = ExtraDisplay.absent;
+    ownExtras = ownExtrasOn = 0;
     codes = 0;
     port = 51734;
     connectGate = null;
@@ -278,14 +278,21 @@ class FakeRust extends RustLibApi {
     return arrange(display, size, extra);
   }
 
-  ExtraDisplay ownExtra = ExtraDisplay.absent;
+  /// How many extra displays this device has, and how many are on. None without the driver.
+  int ownExtras = 0, ownExtrasOn = 0;
 
   @override
-  Future<ExtraDisplay> crateApiScreenOwnExtraDisplay({bool? wanted}) async {
-    if (wanted != null && ownExtra != ExtraDisplay.notInstalled) {
-      ownExtra = wanted ? ExtraDisplay.present : ExtraDisplay.absent;
-    }
-    return ownExtra;
+  Future<OwnExtras> crateApiScreenOwnExtraDisplays({bool? add}) async {
+    if (add != null) ownExtrasOn += add ? 1 : -1;
+    return OwnExtras(
+      extra: ownExtras == 0
+          ? ExtraDisplay.notInstalled
+          : ownExtrasOn == 0
+          ? ExtraDisplay.absent
+          : ExtraDisplay.present,
+      count: ownExtrasOn,
+      more: ownExtras > ownExtrasOn,
+    );
   }
 
   @override

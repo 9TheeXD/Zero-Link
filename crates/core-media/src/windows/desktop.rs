@@ -1,4 +1,4 @@
-//! The size and rate of displays, and the extra one that a driver makes.
+//! The size and rate of displays, and the extra ones that a driver makes.
 use super::text;
 use crate::mode::{Extra, Mode, nearest};
 use anyhow::{Context, Result, ensure};
@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use windows::Win32::Graphics::Gdi::*;
 use windows::core::{HSTRING, PCWSTR};
 
-/// The extra display is named after its driver.
+/// The extra displays are named after their driver.
 pub(super) const DRIVER: &str = "MttVDD";
 
 /// All that `display` can show, the largest first.
@@ -49,77 +49,77 @@ pub fn restore(display: &str) -> Result<()> {
 
 pub fn extra() -> Extra {
     let ours: Vec<_> = adapters().into_iter().filter(|a| a.extra).collect();
-    match ours.iter().find(|a| a.on) {
-        Some(on) => Extra::On(on.name.clone()),
-        None if ours.is_empty() => Extra::NotInstalled,
-        None => Extra::Off,
+    if ours.is_empty() {
+        return Extra::NotInstalled;
+    }
+    let (on, off): (Vec<_>, Vec<_>) = ours.into_iter().partition(|a| a.on);
+    let names = |adapters: Vec<Adapter>| adapters.into_iter().map(|a| a.name).collect();
+    Extra::Installed {
+        on: names(on),
+        off: names(off),
     }
 }
 
-/// Puts the extra display right of all others, and gives its name.
-pub fn add_extra(wanted: Mode) -> Result<String> {
-    if let Extra::On(name) = extra() {
-        return Ok(name);
-    }
-    let all = adapters();
-    let right = all
+/// Turns on one that is off, right of all others.
+pub fn add_extra(name: &str, wanted: Mode) -> Result<()> {
+    let right = adapters()
         .iter()
         .filter(|a| a.on)
         .filter_map(|a| settings(&a.name, ENUM_CURRENT_SETTINGS))
         .map(|m| unsafe { m.Anonymous1.Anonymous2.dmPosition }.x + m.dmPelsWidth as i32)
         .max()
         .unwrap_or(0);
-    let mut result = Err(anyhow::anyhow!(
-        "the driver of the extra display is missing"
-    ));
-    // One driver can have several outputs, of which not all have a display.
-    for adapter in all.iter().filter(|a| a.extra) {
-        let mode = nearest(&modes(&adapter.name), wanted).unwrap_or(Mode {
-            width: 1920,
-            height: 1080,
-            hz: 60,
-        });
-        let mut settings = devmode(mode);
-        settings.dmFields |= DM_POSITION;
-        settings.Anonymous1.Anonymous2.dmPosition.x = right;
-        result = keep(&adapter.name, &settings);
-        if result.is_ok()
-            && let Some(name) = wait_for(|extra| match extra {
-                Extra::On(name) => Some(name),
-                _ => None,
-            })
-        {
-            return Ok(name);
-        }
-    }
-    result?;
-    anyhow::bail!("Windows did not turn the extra display on")
+    let mode = nearest(&modes(name), wanted).unwrap_or(Mode {
+        width: 1920,
+        height: 1080,
+        hz: 60,
+    });
+    let mut settings = devmode(mode);
+    settings.dmFields |= DM_POSITION;
+    settings.Anonymous1.Anonymous2.dmPosition.x = right;
+    keep(&[name], &settings)?;
+    wait_for(|extra| extra.on().iter().any(|on| on == name))
+        .context("Windows did not turn the extra display on")
 }
 
-pub fn remove_extra() -> Result<()> {
-    let Extra::On(name) = extra() else {
+/// As `change`, but it stays.
+pub(super) fn set(display: &str, wanted: Mode) -> Result<()> {
+    let mode = nearest(&modes(display), wanted).context("this display has no modes")?;
+    keep(&[display], &devmode(mode))
+}
+
+/// Turns off those of `names` that are on.
+pub fn remove_extras(names: &[String]) -> Result<()> {
+    let extra = extra();
+    let names: Vec<&str> = extra
+        .on()
+        .iter()
+        .filter(|on| names.contains(on))
+        .map(String::as_str)
+        .collect();
+    if names.is_empty() {
         return Ok(());
-    };
-    let others = adapters().iter().filter(|a| a.on && !a.extra).count();
-    ensure!(others > 0, "the extra display is the only one");
-    // Without a size it leaves the desktop.
+    }
+    let left = adapters().iter().filter(|a| a.on).count() - names.len();
+    ensure!(left > 0, "there is no other display");
+    // Without a size they leave the desktop.
     let mut settings = devmode(Mode {
         width: 0,
         height: 0,
         hz: 0,
     });
     settings.dmFields = DM_POSITION | DM_PELSWIDTH | DM_PELSHEIGHT;
-    keep(&name, &settings)?;
-    wait_for(|extra| (extra == Extra::Off).then_some(()))
+    keep(&names, &settings)?;
+    wait_for(|extra| !extra.on().iter().any(|on| names.contains(&on.as_str())))
         .context("Windows did not turn the extra display off")
 }
 
-/// Changes to the desktop take a moment.
-pub(super) fn wait_for<T>(found: impl Fn(Extra) -> Option<T>) -> Option<T> {
+/// Changes to the desktop take a moment. None when it did not happen.
+pub(super) fn wait_for(done: impl Fn(&Extra) -> bool) -> Option<()> {
     let since = Instant::now();
     while since.elapsed() < Duration::from_secs(3) {
-        if let Some(found) = found(extra()) {
-            return Some(found);
+        if done(&extra()) {
+            return Some(());
         }
         std::thread::sleep(Duration::from_millis(50));
     }
@@ -187,25 +187,14 @@ fn devmode(mode: Mode) -> DEVMODEW {
 }
 
 /// Also after a restart. Only this way can a display join or leave the desktop.
-fn keep(display: &str, settings: &DEVMODEW) -> Result<()> {
-    let name = HSTRING::from(display);
+fn keep(displays: &[&str], settings: &DEVMODEW) -> Result<()> {
     let flags = CDS_UPDATEREGISTRY | CDS_NORESET;
-    unsafe {
-        done(ChangeDisplaySettingsExW(
-            &name,
-            Some(settings),
-            None,
-            flags,
-            None,
-        ))?;
-        done(ChangeDisplaySettingsExW(
-            PCWSTR::null(),
-            None,
-            None,
-            CDS_TYPE(0),
-            None,
-        ))
+    for display in displays {
+        let name = HSTRING::from(*display);
+        done(unsafe { ChangeDisplaySettingsExW(&name, Some(settings), None, flags, None) })?;
     }
+    let all = PCWSTR::null();
+    done(unsafe { ChangeDisplaySettingsExW(all, None, None, CDS_TYPE(0), None) })
 }
 
 fn done(result: DISP_CHANGE) -> Result<()> {

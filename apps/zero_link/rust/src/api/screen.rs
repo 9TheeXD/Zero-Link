@@ -210,7 +210,7 @@ pub struct DisplaySize {
     pub hz: u32,
 }
 
-/// A display more than are plugged in, which a driver makes.
+/// Displays more than are plugged in, which a driver makes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ExtraDisplay {
     Unsupported,
@@ -220,19 +220,31 @@ pub enum ExtraDisplay {
     Present,
 }
 
+pub struct OwnExtras {
+    pub extra: ExtraDisplay,
+    /// How many are on.
+    pub count: u32,
+    /// Whether the driver has another one to add.
+    pub more: bool,
+}
+
 pub struct DisplayState {
-    /// The one asked about, or the extra one that was turned on.
+    /// The one asked about, or the extra one that was added.
     pub display: String,
     /// What it can show, the largest first. Empty when its size cannot be changed.
     pub sizes: Vec<DisplaySize>,
     pub current: Option<DisplaySize>,
     pub extra: ExtraDisplay,
+    /// The extra ones that are on. Empty from devices before 0.3, which have one at most.
+    pub extras: Vec<String>,
+    /// Whether another one can be added.
+    pub more: bool,
     /// Why it was not done, in English. Empty when it was.
     pub error: String,
 }
 
 /// Changes a display of the viewed device until the view ends, or only tells about it. Takes the
-/// nearest size that the display has. `extra` adds the extra display or takes it away; look at
+/// nearest size that the display has. `extra` adds an extra display or takes `display` away; look at
 /// another one before that. Fails when the device does not allow control or is too old for this.
 pub async fn arrange_display(
     texture_id: i64,
@@ -263,6 +275,8 @@ pub async fn arrange_display(
             core_net::ExtraDisplay::Off => ExtraDisplay::Absent,
             core_net::ExtraDisplay::On => ExtraDisplay::Present,
         },
+        extras: answer.extras,
+        more: answer.more,
         display: answer.display,
         sizes: answer.modes.into_iter().map(size).collect(),
         current: answer.current.map(size),
@@ -270,15 +284,20 @@ pub async fn arrange_display(
     })
 }
 
-/// The extra display of this device, which stays until its owner turns it off. None only asks.
-pub async fn own_extra_display(wanted: Option<bool>) -> Result<ExtraDisplay> {
+/// The extra displays of this device. True adds one, which stays until its owner takes it away.
+/// False takes the last one away. None only asks.
+pub async fn own_extra_displays(add: Option<bool>) -> Result<OwnExtras> {
     let screen = screen()?.clone();
-    let extra = tokio::task::spawn_blocking(move || screen.own_extra(wanted)).await??;
-    Ok(match extra {
-        Extra::Unsupported => ExtraDisplay::Unsupported,
-        Extra::NotInstalled => ExtraDisplay::NotInstalled,
-        Extra::Off => ExtraDisplay::Absent,
-        Extra::On(_) => ExtraDisplay::Present,
+    let extra = tokio::task::spawn_blocking(move || screen.own_extras(add)).await??;
+    Ok(OwnExtras {
+        extra: match &extra {
+            Extra::Unsupported => ExtraDisplay::Unsupported,
+            Extra::NotInstalled => ExtraDisplay::NotInstalled,
+            Extra::Installed { on, .. } if on.is_empty() => ExtraDisplay::Absent,
+            Extra::Installed { .. } => ExtraDisplay::Present,
+        },
+        count: extra.on().len() as u32,
+        more: !extra.off().is_empty(),
     })
 }
 

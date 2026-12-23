@@ -179,7 +179,7 @@ jobs:
           $store.Open('ReadWrite')
           $store.Add($signed)
           $env:EXTRA_DISPLAY = Resolve-Path extra-display
-          cargo test -p core-media --locked -- --ignored --nocapture an_extra_display
+          cargo test -p core-media --locked -- --ignored --nocapture extra_displays
           $failed = $LASTEXITCODE
           if ($failed) { Get-Content "$env:windir\INF\setupapi.dev.log" -Tail 60 }
           exit $failed

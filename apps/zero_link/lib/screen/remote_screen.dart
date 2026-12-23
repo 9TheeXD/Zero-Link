@@ -72,7 +72,7 @@ class RemoteScreen extends ChangeNotifier {
   ui.Size? size;
   ViewEvent_Stats? stats;
 
-  /// What the shown display can be, and whether there is an extra one. Null while this device may not
+  /// What the shown display can be, and which extra ones there are. Null while this device may not
   /// change that.
   DisplayState? arranged;
 
@@ -87,7 +87,7 @@ class RemoteScreen extends ChangeNotifier {
   DisplaySize? _device;
   Timer? _fitting;
 
-  /// The extra display that this view turned on. It goes when the link does, and comes back with it.
+  /// The extra display that this view is. It goes when the link does, and comes back with it.
   String? _extra;
 
   /// A display to show as soon as it is listed.
@@ -252,19 +252,50 @@ class RemoteScreen extends ChangeNotifier {
     });
   }
 
+  /// Whether another extra display can be asked for. Devices before 0.3 have one at most.
+  bool get canAdd => switch (arranged) {
+    null || DisplayState(extra: ExtraDisplay.unsupported) => false,
+    DisplayState(extra: ExtraDisplay.present, :final extras) =>
+      extras.isNotEmpty,
+    _ => true,
+  };
+
+  /// The extra display that can be taken away: the shown one. Devices before 0.3 do not say which
+  /// one that is.
+  String? get removable => switch (arranged) {
+    DisplayState(extra: ExtraDisplay.present, :final extras)
+        when extras.isEmpty || extras.contains(display?.id) =>
+      display?.id,
+    _ => null,
+  };
+
+  /// Takes the shown extra display away, and looks at another one.
+  Future<void> removeExtra() async {
+    final id = removable;
+    if (id == null) return;
+    _next = null;
+    _extra = null;
+    // The main one, if nobody else is looking at it.
+    final others = arranged!.extras.isEmpty
+        ? displays
+        : displays.where((d) => d.id != id);
+    if (others.isEmpty) return;
+    final other = others.firstWhere(
+      (d) => d.primary,
+      orElse: () => others.first,
+    );
+    if (other.id != id) show(other);
+    await _arrange(remove: id);
+    // That was about the one that is gone.
+    final error = arrangeError;
+    await _arrange();
+    arrangeError ??= error;
+    if (phase == ViewPhase.showing) listDisplays(textureId: texture!.id);
+  }
+
   /// With another display there, this device becomes its screen.
-  Future<void> setExtra(bool on) async {
-    if (!on) {
-      _next = null;
-      _extra = null;
-      final other = displays.firstWhere(
-        (d) => d.primary,
-        orElse: () => displays.first,
-      );
-      if (other.id != display?.id) show(other);
-      return _arrange(extra: false);
-    }
-    await _arrange(size: _device, extra: true);
+  Future<void> addExtra() async {
+    await _arrange(size: _device, add: true);
     final id = arranged?.display;
     if (arrangeError != null || id == null || _closed) return;
     _chosen.putIfAbsent(id, () => null);
@@ -279,11 +310,15 @@ class RemoteScreen extends ChangeNotifier {
     if (id == null || displays.any((d) => d.id == id)) {
       _arrange(size: _sizeFor(display?.id));
     } else {
-      setExtra(true);
+      addExtra();
     }
   }
 
-  Future<void> _arrange({DisplaySize? size, bool? extra}) async {
+  Future<void> _arrange({
+    DisplaySize? size,
+    bool add = false,
+    String? remove,
+  }) async {
     final texture = this.texture;
     if (!canControl || texture == null) {
       arranged = null;
@@ -297,9 +332,9 @@ class RemoteScreen extends ChangeNotifier {
     try {
       answer = await arrangeDisplay(
         textureId: texture.id,
-        display: asked,
+        display: remove ?? asked,
         size: size,
-        extra: extra,
+        extra: add ? true : (remove == null ? null : false),
       );
     } catch (e) {
       // One from before this could be asked says nothing, and then nothing is offered.
@@ -310,7 +345,7 @@ class RemoteScreen extends ChangeNotifier {
     if (answer != null) {
       arrangeError = answer.error.isEmpty ? null : answer.error;
       // Another one may be shown by now.
-      if (extra != null || display?.id == asked) arranged = answer;
+      if (add || remove == null && display?.id == asked) arranged = answer;
       if (size != null && phase == ViewPhase.showing) {
         listDisplays(textureId: texture.id);
       }

@@ -637,7 +637,7 @@
       }
     }
   },
-  "screenBusyHow": "Only one device can see it at a time. Close it on that device, then try again.",
+  "screenBusyHow": "One device at a time can see a display. Close it on that device, or add an extra display in Settings there if it is a Windows PC. Then try again.",
   "screenUnsupported": "{name} cannot show its screen to other devices yet.",
   "@screenUnsupported": {
     "placeholders": {
@@ -1725,12 +1725,35 @@
   "displayRate": "Refresh rate",
   "displayComesBack": "It goes back to how it was when you stop viewing.",
   "extraDisplay": "Extra display",
-  "extraDisplayHow": "Adds a display to this PC that a linked device can show, like a second monitor.",
+  "extraDisplayHow": "Adds displays to this PC that linked devices can show, like more monitors. Add one for each device.",
   "extraDisplayFirst": "The first time, Windows asks for permission and whether to trust the driver from SignPath Foundation.",
   "extraNotAdded": "The driver was not installed. Allow it in both Windows questions.",
+  "extraNoMore": "There are no more displays to add. Allow it if Windows asks. There can be 16 at most.",
+  "extraCount": "{count, plural, =0{None on} =1{1 display on} other{{count} displays on}}",
+  "@extraCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addOneDisplay": "Add a display",
+  "removeOneDisplay": "Remove the last one",
+  "extraPlace": "Move them where you like in the display settings of Windows.",
+  "extrasAllUsed": "All extra displays of {name} are in use. For more, open Settings in Zero Link on {name} and press + at “{setting}”.",
+  "@extrasAllUsed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
   "addExtraDisplay": "Use this device as an extra display",
-  "removeExtraDisplay": "Turn off the extra display",
-  "extraNotInstalled": "{name} has to be set up for this once. On {name}, open Settings in Zero Link and turn on “{setting}”.",
+  "removeExtraDisplay": "Turn off this extra display",
+  "extraNotInstalled": "{name} has to be set up for this once. On {name}, open Settings in Zero Link and press + at “{setting}”.",
   "@extraNotInstalled": {
     "placeholders": {
       "name": {

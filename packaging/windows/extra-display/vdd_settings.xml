@@ -1,9 +1,10 @@
 <?xml version='1.0' encoding='utf-8'?>
-<!-- What the extra display can show: the shapes of common phones, tablets and monitors, held both
-     ways. Windows takes 100 modes at most, and each size comes with three rates. -->
+<!-- How many extra displays there can be, and what they can show: the shapes of common phones,
+     tablets and monitors, held both ways. Windows takes 100 modes at most, and each size comes with
+     three rates. -->
 <vdd_settings>
     <monitors>
-        <count>1</count>
+        <count>4</count>
     </monitors>
     <gpu>
         <friendlyname>default</friendlyname>

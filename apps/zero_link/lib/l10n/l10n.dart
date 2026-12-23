@@ -1963,7 +1963,7 @@ abstract class L10n {
   /// No description provided for @screenBusyHow.
   ///
   /// In en, this message translates to:
-  /// **'Only one device can see it at a time. Close it on that device, then try again.'**
+  /// **'One device at a time can see a display. Close it on that device, or add an extra display in Settings there if it is a Windows PC. Then try again.'**
   String get screenBusyHow;
 
   /// No description provided for @screenUnsupported.
@@ -4524,7 +4524,7 @@ abstract class L10n {
   /// No description provided for @extraDisplayHow.
   ///
   /// In en, this message translates to:
-  /// **'Adds a display to this PC that a linked device can show, like a second monitor.'**
+  /// **'Adds displays to this PC that linked devices can show, like more monitors. Add one for each device.'**
   String get extraDisplayHow;
 
   /// No description provided for @extraDisplayFirst.
@@ -4539,6 +4539,42 @@ abstract class L10n {
   /// **'The driver was not installed. Allow it in both Windows questions.'**
   String get extraNotAdded;
 
+  /// No description provided for @extraNoMore.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no more displays to add. Allow it if Windows asks. There can be 16 at most.'**
+  String get extraNoMore;
+
+  /// No description provided for @extraCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None on} =1{1 display on} other{{count} displays on}}'**
+  String extraCount(int count);
+
+  /// No description provided for @addOneDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a display'**
+  String get addOneDisplay;
+
+  /// No description provided for @removeOneDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the last one'**
+  String get removeOneDisplay;
+
+  /// No description provided for @extraPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Move them where you like in the display settings of Windows.'**
+  String get extraPlace;
+
+  /// No description provided for @extrasAllUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'All extra displays of {name} are in use. For more, open Settings in Zero Link on {name} and press + at “{setting}”.'**
+  String extrasAllUsed(String name, String setting);
+
   /// No description provided for @addExtraDisplay.
   ///
   /// In en, this message translates to:
@@ -4548,13 +4584,13 @@ abstract class L10n {
   /// No description provided for @removeExtraDisplay.
   ///
   /// In en, this message translates to:
-  /// **'Turn off the extra display'**
+  /// **'Turn off this extra display'**
   String get removeExtraDisplay;
 
   /// No description provided for @extraNotInstalled.
   ///
   /// In en, this message translates to:
-  /// **'{name} has to be set up for this once. On {name}, open Settings in Zero Link and turn on “{setting}”.'**
+  /// **'{name} has to be set up for this once. On {name}, open Settings in Zero Link and press + at “{setting}”.'**
   String extraNotInstalled(String name, String setting);
 
   /// No description provided for @extraFailed.

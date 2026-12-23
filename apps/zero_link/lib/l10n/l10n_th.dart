@@ -1119,7 +1119,7 @@ class L10nTh extends L10n {
 
   @override
   String get screenBusyHow =>
-      'ดูได้ครั้งละหนึ่งเครื่อง ปิดหน้าจอบนเครื่องนั้นก่อน แล้วลองอีกครั้ง';
+      'หนึ่งจอดูได้ครั้งละหนึ่งเครื่อง ปิดหน้าจอบนเครื่องนั้นก่อน หรือถ้าเป็นคอม Windows ให้เพิ่มจอเสริมในหน้าตั้งค่าของคอมนั้น แล้วลองอีกครั้ง';
 
   @override
   String screenUnsupported(String name) {
@@ -2685,7 +2685,7 @@ class L10nTh extends L10n {
 
   @override
   String get extraDisplayHow =>
-      'เพิ่มจอให้คอมเครื่องนี้ แล้วเปิดดูจากอุปกรณ์ที่เชื่อมต่อไว้ ใช้เป็นจอที่สองได้';
+      'เพิ่มจอให้คอมเครื่องนี้ แล้วเปิดดูจากอุปกรณ์ที่เชื่อมต่อ เหมือนต่อจอเพิ่ม จะใช้กี่เครื่องก็เพิ่มเครื่องละจอ';
 
   @override
   String get extraDisplayFirst =>
@@ -2696,14 +2696,43 @@ class L10nTh extends L10n {
       'ยังไม่ได้ติดตั้งไดรเวอร์ ต้องกดอนุญาตในคำถามของ Windows ทั้งสองครั้ง';
 
   @override
+  String get extraNoMore =>
+      'ไม่มีจอให้เพิ่มแล้ว ถ้า Windows ถามให้กดอนุญาต มีได้สูงสุด 16 จอ';
+
+  @override
+  String extraCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เปิดอยู่ $count จอ',
+      zero: 'ยังไม่ได้เปิด',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addOneDisplay => 'เพิ่มจอ';
+
+  @override
+  String get removeOneDisplay => 'ปิดจอล่าสุด';
+
+  @override
+  String get extraPlace => 'ย้ายตำแหน่งจอได้ในการตั้งค่าจอภาพของ Windows';
+
+  @override
+  String extrasAllUsed(String name, String setting) {
+    return 'จอเสริมของ $name ถูกใช้หมดแล้ว ถ้าต้องการเพิ่ม เปิด Zero Link บน $name ไปที่ตั้งค่า แล้วกด + ที่ “$setting”';
+  }
+
+  @override
   String get addExtraDisplay => 'ใช้เครื่องนี้เป็นจอเสริม';
 
   @override
-  String get removeExtraDisplay => 'ปิดจอเสริม';
+  String get removeExtraDisplay => 'ปิดจอเสริมนี้';
 
   @override
   String extraNotInstalled(String name, String setting) {
-    return 'ต้องตั้งค่าที่ $name ก่อนหนึ่งครั้ง เปิด Zero Link บน $name ไปที่ตั้งค่า แล้วเปิด “$setting”';
+    return 'ต้องตั้งค่าที่ $name ก่อนหนึ่งครั้ง เปิด Zero Link บน $name ไปที่ตั้งค่า แล้วกด + ที่ “$setting”';
   }
 
   @override

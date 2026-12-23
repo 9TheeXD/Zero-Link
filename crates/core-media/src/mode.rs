@@ -6,14 +6,32 @@ pub struct Mode {
     pub hz: u32,
 }
 
-/// A display more than are plugged in, which a driver makes.
+/// Displays more than are plugged in, which a driver makes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Extra {
     Unsupported,
     NotInstalled,
-    Off,
-    /// By its id.
-    On(String),
+    /// By their ids.
+    Installed {
+        on: Vec<String>,
+        off: Vec<String>,
+    },
+}
+
+impl Extra {
+    pub fn on(&self) -> &[String] {
+        match self {
+            Self::Installed { on, .. } => on,
+            _ => &[],
+        }
+    }
+
+    pub fn off(&self) -> &[String] {
+        match self {
+            Self::Installed { off, .. } => off,
+            _ => &[],
+        }
+    }
 }
 
 /// The one of `modes` that fits a screen like `wanted` best: first its shape, then its size.

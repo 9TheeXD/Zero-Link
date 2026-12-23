@@ -327,6 +327,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)>? dco_decode_opt_list_record_string_string(dynamic raw);
 
   @protected
+  OwnExtras dco_decode_own_extras(dynamic raw);
+
+  @protected
   PairingCode dco_decode_pairing_code(dynamic raw);
 
   @protected
@@ -752,6 +755,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)>? sse_decode_opt_list_record_string_string(
     SseDeserializer deserializer,
   );
+
+  @protected
+  OwnExtras sse_decode_own_extras(SseDeserializer deserializer);
 
   @protected
   PairingCode sse_decode_pairing_code(SseDeserializer deserializer);
@@ -1242,6 +1248,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<(String, String)>? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_own_extras(OwnExtras self, SseSerializer serializer);
 
   @protected
   void sse_encode_pairing_code(PairingCode self, SseSerializer serializer);

@@ -52,7 +52,7 @@ void setSound({required PlatformInt64 textureId, int? wanted}) => RustLib
     .crateApiScreenSetSound(textureId: textureId, wanted: wanted);
 
 /// Changes a display of the viewed device until the view ends, or only tells about it. Takes the
-/// nearest size that the display has. `extra` adds the extra display or takes it away; look at
+/// nearest size that the display has. `extra` adds an extra display or takes `display` away; look at
 /// another one before that. Fails when the device does not allow control or is too old for this.
 Future<DisplayState> arrangeDisplay({
   required PlatformInt64 textureId,
@@ -66,9 +66,10 @@ Future<DisplayState> arrangeDisplay({
   extra: extra,
 );
 
-/// The extra display of this device, which stays until its owner turns it off. None only asks.
-Future<ExtraDisplay> ownExtraDisplay({bool? wanted}) =>
-    RustLib.instance.api.crateApiScreenOwnExtraDisplay(wanted: wanted);
+/// The extra displays of this device. True adds one, which stays until its owner takes it away.
+/// False takes the last one away. None only asks.
+Future<OwnExtras> ownExtraDisplays({bool? add}) =>
+    RustLib.instance.api.crateApiScreenOwnExtraDisplays(add: add);
 
 /// Ignored while the other device does not allow control.
 void sendInput({required PlatformInt64 textureId, required ViewInput input}) =>
@@ -139,13 +140,19 @@ class DisplaySize {
 }
 
 class DisplayState {
-  /// The one asked about, or the extra one that was turned on.
+  /// The one asked about, or the extra one that was added.
   final String display;
 
   /// What it can show, the largest first. Empty when its size cannot be changed.
   final List<DisplaySize> sizes;
   final DisplaySize? current;
   final ExtraDisplay extra;
+
+  /// The extra ones that are on. Empty from devices before 0.3, which have one at most.
+  final List<String> extras;
+
+  /// Whether another one can be added.
+  final bool more;
 
   /// Why it was not done, in English. Empty when it was.
   final String error;
@@ -155,6 +162,8 @@ class DisplayState {
     required this.sizes,
     this.current,
     required this.extra,
+    required this.extras,
+    required this.more,
     required this.error,
   });
 
@@ -164,6 +173,8 @@ class DisplayState {
       sizes.hashCode ^
       current.hashCode ^
       extra.hashCode ^
+      extras.hashCode ^
+      more.hashCode ^
       error.hashCode;
 
   @override
@@ -175,10 +186,12 @@ class DisplayState {
           sizes == other.sizes &&
           current == other.current &&
           extra == other.extra &&
+          extras == other.extras &&
+          more == other.more &&
           error == other.error;
 }
 
-/// A display more than are plugged in, which a driver makes.
+/// Displays more than are plugged in, which a driver makes.
 enum ExtraDisplay {
   unsupported,
 
@@ -189,6 +202,34 @@ enum ExtraDisplay {
 }
 
 enum MouseButton { left, right, middle, back, forward }
+
+class OwnExtras {
+  final ExtraDisplay extra;
+
+  /// How many are on.
+  final int count;
+
+  /// Whether the driver has another one to add.
+  final bool more;
+
+  const OwnExtras({
+    required this.extra,
+    required this.count,
+    required this.more,
+  });
+
+  @override
+  int get hashCode => extra.hashCode ^ count.hashCode ^ more.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OwnExtras &&
+          runtimeType == other.runtimeType &&
+          extra == other.extra &&
+          count == other.count &&
+          more == other.more;
+}
 
 class ViewDisplay {
   final String id;

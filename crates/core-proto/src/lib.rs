@@ -116,20 +116,21 @@ pub enum FileVerdict {
 /// answer is a `DisplayAnswer`. Everything goes back to how it was when the view ends.
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct DisplayAsk {
-    /// As in the list of displays. Not needed with `extra`.
+    /// As in the list of displays. Not needed to add an extra one.
     #[prost(string, tag = "1")]
     pub display: String,
     /// The nearest one that the display has is taken. Without it nothing changes.
     #[prost(message, optional, tag = "2")]
     pub mode: Option<DisplayMode>,
-    /// Whether there should be a display more than are plugged in.
+    /// Adds a display more than are plugged in, or takes away `display`, or the last one added when
+    /// that is not an extra one.
     #[prost(bool, optional, tag = "3")]
     pub extra: Option<bool>,
 }
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct DisplayAnswer {
-    /// The one asked about, or the extra one that was turned on.
+    /// The one asked about, or the extra one that was added.
     #[prost(string, tag = "1")]
     pub display: String,
     /// What it can show, the largest first.
@@ -142,6 +143,12 @@ pub struct DisplayAnswer {
     /// Why it was not done, in English. Empty when it was.
     #[prost(string, tag = "5")]
     pub error: String,
+    /// The extra ones that are on. Devices before 0.3 have one at most and do not say which.
+    #[prost(string, repeated, tag = "6")]
+    pub extras: Vec<String>,
+    /// Whether another one can be added.
+    #[prost(bool, tag = "7")]
+    pub more: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, prost::Message)]

@@ -673,7 +673,7 @@ fn full_hd_decodes_on_the_gpu_and_on_the_cpu() -> Result<()> {
 /// has to name the folder with the driver.
 #[test]
 #[ignore = "changes the displays of this PC"]
-fn an_extra_display_comes_is_controlled_and_goes() -> Result<()> {
+fn extra_displays_come_are_controlled_and_go() -> Result<()> {
     use super::{desktop, driver};
     use crate::mode::{Extra, Mode};
     use core_input::{Button, Injector, Input};
@@ -684,14 +684,19 @@ fn an_extra_display_comes_is_controlled_and_goes() -> Result<()> {
     let before = displays()?;
     println!("{before:?}");
     assert_eq!(desktop::extra(), Extra::NotInstalled);
+    let on_and_off = || (desktop::extra().on().len(), desktop::extra().off().len());
     driver::install(&folder)?;
-    assert_eq!(desktop::extra(), Extra::Off);
+    assert_eq!(on_and_off(), (0, 4), "{:?}", desktop::extra());
     assert_eq!(displays()?, before);
 
     let mode = |width, height, hz| Mode { width, height, hz };
-    let name = desktop::add_extra(mode(1500, 700, 60))?;
+    let add = |wanted| {
+        let name = desktop::extra().off()[0].clone();
+        desktop::add_extra(&name, wanted).map(|()| name)
+    };
+    let name = add(mode(1500, 700, 60))?;
     println!("{name}: {:?}", desktop::modes(&name));
-    assert_eq!(desktop::extra(), Extra::On(name.clone()));
+    assert_eq!(desktop::extra().on(), std::slice::from_ref(&name));
     assert_eq!(desktop::current(&name), Some(mode(1560, 720, 60)));
     let shown = displays()?;
     let extra = shown.iter().find(|d| d.id == name).context("not shown")?;
@@ -768,7 +773,26 @@ fn an_extra_display_comes_is_controlled_and_goes() -> Result<()> {
         }
     }
 
-    desktop::remove_extra()?;
+    // As many as there are, then more. Those that are on keep their size.
+    desktop::remove_extras(&[name])?;
+    let sizes = [(1920, 1080), (720, 1600), (1280, 800), (2048, 1536)];
+    for (width, height) in sizes {
+        add(mode(width, height, 60))?;
+    }
+    println!("{:?}", displays()?);
+    assert_eq!(on_and_off(), (4, 0));
+    driver::install(&folder)?;
+    println!("{:?}", displays()?);
+    assert_eq!(on_and_off(), (4, 3));
+    let shown = desktop::extra();
+    let shown = shown.on().iter().filter_map(|on| desktop::current(on));
+    assert!(shown.map(|m| (m.width, m.height)).eq(sizes));
+    add(mode(1920, 1080, 60))?;
+    let some = desktop::extra().on()[1..3].to_vec();
+    desktop::remove_extras(&some)?;
+    assert_eq!(on_and_off(), (3, 4));
+    assert_eq!(displays()?.len(), before.len() + 3);
+    desktop::remove_extras(desktop::extra().on())?;
     assert_eq!(displays()?, before);
     driver::uninstall(&folder)?;
     assert_eq!(desktop::extra(), Extra::NotInstalled);
