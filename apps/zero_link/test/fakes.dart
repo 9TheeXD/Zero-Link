@@ -472,6 +472,18 @@ class FakeSsh extends SshBackend {
   @override
   final List<SshKey> keys = [fakeKey('k1', 'laptop')];
   @override
+  final List<SshRan> history = [];
+
+  @override
+  Future<void> addHistory(SshRan ran) async => history
+    ..remove(ran)
+    ..insert(0, ran);
+
+  @override
+  Future<void> forgetHistory(String? text) async =>
+      history.removeWhere((ran) => text == null || ran.text == text);
+
+  @override
   SshKey? deviceKey = fakeKey('', '');
   @override
   final List<SshSnippet> snippets = [];

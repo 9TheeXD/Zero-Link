@@ -178,6 +178,9 @@ class SshSnippet {
   final bool run;
 }
 
+/// A command that was run, and the [SshPlaceKey.key] of where.
+typedef SshRan = ({String text, String place});
+
 /// A host in an ssh_config file. The id of [host] is its name in the file, and so are its jumps.
 typedef SshFound = ({SshHost host, List<String> keyFiles});
 
@@ -341,6 +344,18 @@ abstract class SshBackend extends ChangeNotifier {
   List<SshSnippet> get snippets;
   List<SshKnownHost> get knownHosts;
 
+  /// The latest first, each text once per place. It may hold secrets, so it is kept encrypted.
+  List<SshRan> get history;
+
+  /// How many commands of one place are kept.
+  static const historyLimit = 500;
+
+  /// Puts it first. Does not notify.
+  Future<void> addHistory(SshRan ran);
+
+  /// Everywhere it was run. Null forgets all of them.
+  Future<void> forgetHistory(String? text);
+
   /// Used where no other key is chosen. Null when it could not be read.
   SshKey? get deviceKey;
 
@@ -391,6 +406,15 @@ abstract class SshBackend extends ChangeNotifier {
 
   /// The app is back in front: every link checks its connection now.
   void wake();
+}
+
+extension SshPlaceKey on SshPlace {
+  /// Names it in what is remembered for it.
+  String get key => switch (this) {
+    SshHost(:final id) => id,
+    SshDevice(:final fingerprint) => fingerprint,
+    SshTarget(:final name) => name,
+  };
 }
 
 extension SshInheritance on SshBackend {

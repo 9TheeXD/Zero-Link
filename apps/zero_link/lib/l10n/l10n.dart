@@ -1864,6 +1864,48 @@ abstract class L10n {
   /// **'Use as a touchpad'**
   String get useTouchpad;
 
+  /// No description provided for @fullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get fullScreen;
+
+  /// No description provided for @leaveFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave full screen'**
+  String get leaveFullScreen;
+
+  /// No description provided for @sendSystemKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Alt+Tab and the Windows key too'**
+  String get sendSystemKeys;
+
+  /// No description provided for @keepSystemKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Alt+Tab and the Windows key here'**
+  String get keepSystemKeys;
+
+  /// No description provided for @mouseAndKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Mouse and keyboard'**
+  String get mouseAndKeys;
+
+  /// No description provided for @screenGesturesMouse.
+  ///
+  /// In en, this message translates to:
+  /// **'The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen'**
+  String get screenGesturesMouse;
+
+  /// No description provided for @keysGoThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys go to {name}. Ctrl+Alt+Shift+Q brings them back.'**
+  String keysGoThere(String name);
+
   /// No description provided for @chooseDisplay.
   ///
   /// In en, this message translates to:
@@ -2804,6 +2846,792 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The servers are imported, but these private keys were not copied. Import them under Keys, then choose them for the server.'**
   String get importedWithout;
+
+  /// No description provided for @terminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal'**
+  String get terminal;
+
+  /// No description provided for @terminalLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal look'**
+  String get terminalLook;
+
+  /// No description provided for @resetTerminalLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset the terminal look'**
+  String get resetTerminalLook;
+
+  /// No description provided for @lookOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Look of {name}'**
+  String lookOf(String name);
+
+  /// No description provided for @hostLookHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for this server. What you leave alone follows the look of all terminals.'**
+  String get hostLookHow;
+
+  /// No description provided for @reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get reset;
+
+  /// No description provided for @resetLookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset the look?'**
+  String get resetLookTitle;
+
+  /// No description provided for @resetLookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme, font and the rest go back to how they came. The themes you made stay.'**
+  String get resetLookBody;
+
+  /// No description provided for @resetHostLookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This server then looks like all other terminals.'**
+  String get resetHostLookBody;
+
+  /// No description provided for @colours.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours'**
+  String get colours;
+
+  /// No description provided for @font.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get font;
+
+  /// No description provided for @moreLook.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreLook;
+
+  /// No description provided for @duplicateTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate and edit'**
+  String get duplicateTheme;
+
+  /// No description provided for @editTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit theme'**
+  String get editTheme;
+
+  /// No description provided for @ownThemes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours and the app\'s'**
+  String get ownThemes;
+
+  /// No description provided for @darkThemes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get darkThemes;
+
+  /// No description provided for @lightThemes.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get lightThemes;
+
+  /// No description provided for @themeLikeApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Like the app'**
+  String get themeLikeApp;
+
+  /// No description provided for @copyOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (copy)'**
+  String copyOf(String name);
+
+  /// No description provided for @deleteThemeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminals that use it go back to the theme of the app.'**
+  String get deleteThemeBody;
+
+  /// No description provided for @hardToRead.
+  ///
+  /// In en, this message translates to:
+  /// **'The text is hard to read on this background.'**
+  String get hardToRead;
+
+  /// No description provided for @faintColours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard to see on this background: {names}'**
+  String faintColours(String names);
+
+  /// No description provided for @colourBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get colourBackground;
+
+  /// No description provided for @colourText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get colourText;
+
+  /// No description provided for @colourCursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor'**
+  String get colourCursor;
+
+  /// No description provided for @colourSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Selection'**
+  String get colourSelection;
+
+  /// No description provided for @black.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get black;
+
+  /// No description provided for @red.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get red;
+
+  /// No description provided for @green.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get green;
+
+  /// No description provided for @yellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get yellow;
+
+  /// No description provided for @blue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get blue;
+
+  /// No description provided for @magenta.
+  ///
+  /// In en, this message translates to:
+  /// **'Magenta'**
+  String get magenta;
+
+  /// No description provided for @cyan.
+  ///
+  /// In en, this message translates to:
+  /// **'Cyan'**
+  String get cyan;
+
+  /// No description provided for @white.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get white;
+
+  /// No description provided for @brightColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Bright {name}'**
+  String brightColour(String name);
+
+  /// No description provided for @colourCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour code'**
+  String get colourCode;
+
+  /// No description provided for @colourCodeWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Six digits from 0 to f'**
+  String get colourCodeWrong;
+
+  /// No description provided for @hue.
+  ///
+  /// In en, this message translates to:
+  /// **'Hue'**
+  String get hue;
+
+  /// No description provided for @saturation.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation'**
+  String get saturation;
+
+  /// No description provided for @lightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get lightness;
+
+  /// No description provided for @openFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your own font'**
+  String get openFont;
+
+  /// No description provided for @openFontHow.
+  ///
+  /// In en, this message translates to:
+  /// **'A .ttf or .otf file of up to 20 MB. It is copied into the app.'**
+  String get openFontHow;
+
+  /// No description provided for @fontUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a font the app can use.'**
+  String get fontUnreadable;
+
+  /// No description provided for @fontUneven.
+  ///
+  /// In en, this message translates to:
+  /// **'The letters of this font have different widths, so they will not sit well in columns.'**
+  String get fontUneven;
+
+  /// No description provided for @lineHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Line height'**
+  String get lineHeight;
+
+  /// No description provided for @letterSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter spacing'**
+  String get letterSpacing;
+
+  /// No description provided for @cursorShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor shape'**
+  String get cursorShape;
+
+  /// No description provided for @cursorBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get cursorBlock;
+
+  /// No description provided for @cursorUnderline.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline'**
+  String get cursorUnderline;
+
+  /// No description provided for @cursorBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get cursorBar;
+
+  /// No description provided for @cursorBlinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Blinking cursor'**
+  String get cursorBlinks;
+
+  /// No description provided for @terminalPadding.
+  ///
+  /// In en, this message translates to:
+  /// **'Space around the text'**
+  String get terminalPadding;
+
+  /// No description provided for @bell.
+  ///
+  /// In en, this message translates to:
+  /// **'When a program rings the bell'**
+  String get bell;
+
+  /// No description provided for @bellOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing'**
+  String get bellOff;
+
+  /// No description provided for @bellFlash.
+  ///
+  /// In en, this message translates to:
+  /// **'Flash'**
+  String get bellFlash;
+
+  /// No description provided for @bellSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get bellSound;
+
+  /// No description provided for @bellVibrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibrate'**
+  String get bellVibrate;
+
+  /// No description provided for @scrollback.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines kept to scroll back'**
+  String get scrollback;
+
+  /// No description provided for @scrollbackHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by terminals you open from now on.'**
+  String get scrollbackHow;
+
+  /// No description provided for @lineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{lines} lines'**
+  String lineCount(String lines);
+
+  /// No description provided for @editKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys on screen'**
+  String get editKeys;
+
+  /// No description provided for @editKeysHow.
+  ///
+  /// In en, this message translates to:
+  /// **'These pages sit below a terminal on phones and tablets. Swipe between them there.'**
+  String get editKeysHow;
+
+  /// No description provided for @keyPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages of keys'**
+  String get keyPages;
+
+  /// No description provided for @addPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a page'**
+  String get addPage;
+
+  /// No description provided for @emptyPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty page'**
+  String get emptyPage;
+
+  /// No description provided for @newPage.
+  ///
+  /// In en, this message translates to:
+  /// **'New page'**
+  String get newPage;
+
+  /// No description provided for @deletePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this page'**
+  String get deletePage;
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {count}'**
+  String pageNumber(int count);
+
+  /// No description provided for @keyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 key} other{{count} keys}}'**
+  String keyCount(int count);
+
+  /// No description provided for @pageBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get pageBar;
+
+  /// No description provided for @pageGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Full page'**
+  String get pageGrid;
+
+  /// No description provided for @pageBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic'**
+  String get pageBasic;
+
+  /// No description provided for @pageSymbols.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbols'**
+  String get pageSymbols;
+
+  /// No description provided for @pageFunctionKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'F keys'**
+  String get pageFunctionKeys;
+
+  /// No description provided for @resetKeysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring the first pages back?'**
+  String get resetKeysTitle;
+
+  /// No description provided for @resetKeysBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The pages you made or changed are lost.'**
+  String get resetKeysBody;
+
+  /// No description provided for @keysPerRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys in a row'**
+  String get keysPerRow;
+
+  /// No description provided for @keyHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height of a key'**
+  String get keyHeight;
+
+  /// No description provided for @addKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a key'**
+  String get addKey;
+
+  /// No description provided for @editKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit key'**
+  String get editKey;
+
+  /// No description provided for @removeNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String removeNamed(String name);
+
+  /// No description provided for @moveNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name}'**
+  String moveNamed(String name);
+
+  /// No description provided for @keyDoes.
+  ///
+  /// In en, this message translates to:
+  /// **'What it does'**
+  String get keyDoes;
+
+  /// No description provided for @doKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Presses keys'**
+  String get doKeys;
+
+  /// No description provided for @doText.
+  ///
+  /// In en, this message translates to:
+  /// **'Types text'**
+  String get doText;
+
+  /// No description provided for @doRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs a command'**
+  String get doRun;
+
+  /// No description provided for @doSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses a saved command'**
+  String get doSaved;
+
+  /// No description provided for @doApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in the app'**
+  String get doApp;
+
+  /// No description provided for @keyPresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Presses {keys}'**
+  String keyPresses(String keys);
+
+  /// No description provided for @keyTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'Types {text}'**
+  String keyTypes(String text);
+
+  /// No description provided for @keyRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs {text}'**
+  String keyRuns(String text);
+
+  /// No description provided for @keySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'A saved command'**
+  String get keySaved;
+
+  /// No description provided for @keyApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Works in the app'**
+  String get keyApp;
+
+  /// No description provided for @keyHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held for the next key'**
+  String get keyHeld;
+
+  /// No description provided for @commandGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted command'**
+  String get commandGone;
+
+  /// No description provided for @keyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Label (optional)'**
+  String get keyLabel;
+
+  /// No description provided for @chooseKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a key'**
+  String get chooseKey;
+
+  /// No description provided for @chooseNextKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Then another key'**
+  String get chooseNextKey;
+
+  /// No description provided for @chooseKeyHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Ctrl, Alt or Shift first to combine them with the key.'**
+  String get chooseKeyHow;
+
+  /// No description provided for @keySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a key, or type a character'**
+  String get keySearch;
+
+  /// No description provided for @keyNotSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved without encryption. For anything secret, use a saved command.'**
+  String get keyNotSecret;
+
+  /// No description provided for @keyboardShowHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide the keyboard'**
+  String get keyboardShowHide;
+
+  /// No description provided for @nextPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get nextPage;
+
+  /// No description provided for @previousPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get previousPage;
+
+  /// No description provided for @fillIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in {command}'**
+  String fillIn(String command);
+
+  /// No description provided for @suggestCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest commands'**
+  String get suggestCommands;
+
+  /// No description provided for @suggestCommandsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'While you type, shows commands you ran before. They are kept encrypted on this device. Passwords typed when a program asks are never read.'**
+  String get suggestCommandsHow;
+
+  /// No description provided for @forgetCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget \"{command}\"?'**
+  String forgetCommand(String command);
+
+  /// No description provided for @forgetCommandBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is no longer suggested, for any server.'**
+  String get forgetCommandBody;
+
+  /// No description provided for @forgetCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget all commands'**
+  String get forgetCommands;
+
+  /// No description provided for @forgetCommandsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget all commands you ran?'**
+  String get forgetCommandsTitle;
+
+  /// No description provided for @forgetCommandsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions start from nothing. Saved commands stay.'**
+  String get forgetCommandsBody;
+
+  /// No description provided for @commandsForgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'All commands are forgotten'**
+  String get commandsForgotten;
+
+  /// No description provided for @shortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get shortcuts;
+
+  /// No description provided for @shortcutsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'The app keeps these keys for itself. Everything else goes to the terminal.'**
+  String get shortcutsHow;
+
+  /// No description provided for @resetShortcutsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset all shortcuts?'**
+  String get resetShortcutsTitle;
+
+  /// No description provided for @resetShortcutsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The ones you changed are lost.'**
+  String get resetShortcutsBody;
+
+  /// No description provided for @noShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get noShortcut;
+
+  /// No description provided for @removeShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Use none'**
+  String get removeShortcut;
+
+  /// No description provided for @pressShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the new keys. Hold Ctrl or Alt, or use an F key.'**
+  String get pressShortcut;
+
+  /// No description provided for @shortcutClash.
+  ///
+  /// In en, this message translates to:
+  /// **'Also used for: {names}'**
+  String shortcutClash(String names);
+
+  /// No description provided for @shortcutForPrograms.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs in the terminal no longer get these keys'**
+  String get shortcutForPrograms;
+
+  /// No description provided for @closeTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Close session'**
+  String get closeTab;
+
+  /// No description provided for @nextTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Next tab'**
+  String get nextTab;
+
+  /// No description provided for @previousTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous tab'**
+  String get previousTab;
+
+  /// No description provided for @largerText.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger text'**
+  String get largerText;
+
+  /// No description provided for @smallerText.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller text'**
+  String get smallerText;
+
+  /// No description provided for @acceptSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the suggestion'**
+  String get acceptSuggestion;
+
+  /// No description provided for @nextSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Next suggestion'**
+  String get nextSuggestion;
+
+  /// No description provided for @pageBarHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sits above the keyboard.'**
+  String get pageBarHow;
+
+  /// No description provided for @pageGridHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes the place of the keyboard.'**
+  String get pageGridHow;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

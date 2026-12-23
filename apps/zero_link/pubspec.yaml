@@ -71,6 +71,7 @@ flutter:
   assets:
     - assets/icon/icon.png
     - assets/fonts/OFL.txt
+    - assets/fonts/OFL-mono.txt
   fonts:
     - family: IBM Plex Sans Thai
       fonts:
@@ -83,4 +84,24 @@ flutter:
       fonts:
         - asset: assets/fonts/ZeroLinkMono-Regular.ttf
         - asset: assets/fonts/ZeroLinkMono-SemiBold.ttf
+          weight: 700
+    - family: JetBrains Mono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+        - asset: assets/fonts/JetBrainsMono-Bold.ttf
+          weight: 700
+    - family: Fira Code
+      fonts:
+        - asset: assets/fonts/FiraCode-Regular.ttf
+        - asset: assets/fonts/FiraCode-Bold.ttf
+          weight: 700
+    - family: Cascadia Mono
+      fonts:
+        - asset: assets/fonts/CascadiaMono-Regular.ttf
+        - asset: assets/fonts/CascadiaMono-Bold.ttf
+          weight: 700
+    - family: Space Mono
+      fonts:
+        - asset: assets/fonts/SpaceMono-Regular.ttf
+        - asset: assets/fonts/SpaceMono-Bold.ttf
           weight: 700

@@ -9,6 +9,8 @@ import 'firewall.dart';
 import 'l10n/l10n.dart';
 import 'shell.dart';
 import 'ssh/ssh.dart';
+import 'ssh/terminal_prefs.dart';
+import 'ssh/themes.dart';
 import 'theme.dart';
 
 /// The SSH screens stay hidden while this is null: the Rust side is not bridged yet.
@@ -21,6 +23,15 @@ void main() {
       'IBM Plex Sans Thai',
       'Zero Link Mono (IBM Plex Mono and Sans Thai)',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    yield LicenseEntryWithLineBreaks(
+      terminalFonts.skip(1).toList(),
+      await rootBundle.loadString('assets/fonts/OFL-mono.txt'),
+    );
+    for (final (names, text) in themeLicences) {
+      yield LicenseEntryWithLineBreaks([
+        for (final name in names) '$name (terminal theme)',
+      ], text);
+    }
   });
   final state = AppState(
     isMobile: Platform.isAndroid || Platform.isIOS,

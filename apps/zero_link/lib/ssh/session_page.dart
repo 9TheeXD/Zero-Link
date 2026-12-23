@@ -4,6 +4,8 @@ import '../cards.dart';
 import '../l10n/l10n.dart';
 import 'hosts_page.dart';
 import 'key_bar.dart';
+import 'keys_page.dart';
+import 'look_page.dart';
 import 'session_state.dart';
 import 'snippets_page.dart';
 import 'ssh.dart';
@@ -78,6 +80,7 @@ class _SessionPageState extends State<SessionPage> {
             Expanded(
               child: TerminalPane(
                 key: ObjectKey(_session),
+                ssh: widget.ssh,
                 session: _session,
                 touch: true,
                 onClose: () => _close(_session),
@@ -124,7 +127,7 @@ class _SessionPageState extends State<SessionPage> {
                 ],
               ),
             ),
-            KeyBar(LiveTerminal.of(_session)),
+            KeyBar(LiveTerminal.of(_session), ssh: widget.ssh),
           ],
         ),
       ),
@@ -192,6 +195,27 @@ class _SessionPageState extends State<SessionPage> {
                 ],
               ),
             ),
+            const SizedBox(height: 10),
+            for (final (icon, title, page) in [
+              (
+                Icons.palette_outlined,
+                l10n.lookOf(_session.title),
+                LookPage(host: _session.place.key, hostName: _session.title),
+              ),
+              (
+                Icons.keyboard_outlined,
+                l10n.editKeys,
+                KeysPage(ssh: widget.ssh),
+              ),
+            ])
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(icon),
+                title: Text(title),
+                onTap: () => Navigator.of(context)
+                  ..pop()
+                  ..push(MaterialPageRoute<void>(builder: (_) => page)),
+              ),
             SectionTitle(l10n.gestures),
             for (final line in [
               l10n.gestureArrows,

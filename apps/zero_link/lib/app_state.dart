@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'firewall.dart';
 import 'src/rust/api/link.dart' as link;
 import 'src/rust/frb_generated.dart';
+import 'ssh/terminal_prefs.dart';
 import 'update_check.dart';
 
 enum PeerStatus { disconnected, connecting, connected }
@@ -217,6 +218,7 @@ class AppState extends ChangeNotifier {
       if (!RustLib.instance.initialized) await RustLib.init();
       if (_events == null) {
         final dir = _dataDir = (await getApplicationSupportDirectory()).path;
+        terminalPrefs.load(dir);
         final saved = _readFile(_settings);
         if (saved['language'] case 'th' || 'en') language = saved['language'];
         if (saved['theme'] case 'light' || 'dark') theme = saved['theme'];

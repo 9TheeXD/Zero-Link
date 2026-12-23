@@ -10,17 +10,21 @@ import 'palette.dart';
 import 'pairing.dart';
 import 'scan_page.dart';
 import 'settings_page.dart';
+import 'shortcuts.dart';
+import 'shortcuts_page.dart';
 import 'src/rust/api/link.dart' as link show Grants;
 import 'ssh/files_page.dart';
 import 'ssh/forwards_page.dart';
 import 'ssh/hosts_page.dart';
 import 'ssh/key_bar.dart';
 import 'ssh/keychain_page.dart';
+import 'ssh/look_page.dart';
 import 'ssh/session_page.dart';
 import 'ssh/session_state.dart';
 import 'ssh/snippets_page.dart';
 import 'ssh/ssh.dart';
 import 'ssh/terminal.dart';
+import 'ssh/terminal_prefs.dart';
 import 'ssh/transfers.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -132,29 +136,69 @@ class _ShellState extends State<Shell> {
   }
 
   bool _onKey(KeyEvent event) {
-    final keys = HardwareKeyboard.instance;
     if (event is! KeyDownEvent || ModalRoute.of(context)?.isCurrent != true) {
       return false;
     }
-    final inTerminal = _wide && _front != null;
-    if (event.logicalKey == LogicalKeyboardKey.keyK &&
-        (isApple
-            ? keys.isMetaPressed
-            // Ctrl+K alone belongs to the shell in a terminal.
-            : keys.isControlPressed && keys.isShiftPressed == inTerminal)) {
+    final pressed = KeyCombo.of(event);
+    // Ctrl+K alone belongs to the shell in a terminal.
+    final search =
+        _front == null &&
+        pressed ==
+            KeyCombo(LogicalKeyboardKey.keyK, control: !isApple, meta: isApple);
+    final action = search ? AppKey.palette : terminalPrefs.actionFor(event);
+    if (action == null || action.inTerminal) return false;
+    if (action == AppKey.palette) {
       _openPalette();
       return true;
     }
-    if (event.logicalKey == LogicalKeyboardKey.tab &&
-        keys.isControlPressed &&
-        _wide &&
-        _tabs.isNotEmpty) {
-      final all = [null, ..._tabs];
-      final step = keys.isShiftPressed ? -1 : 1;
-      setState(() => _front = all[(all.indexOf(_front) + step) % all.length]);
-      return true;
+    if (!_wide || widget.ssh == null) return false;
+    _runKey(action);
+    return true;
+  }
+
+  /// The pane that has the keyboard, or the first one in front.
+  SshSession? get _pane =>
+      _front?.where((s) => LiveTerminal.of(s).focus.hasFocus).firstOrNull ??
+      _front?.firstOrNull;
+
+  void _runKey(AppKey action) {
+    final ssh = widget.ssh!;
+    switch (action) {
+      case AppKey.newTab:
+        _newTab();
+      case AppKey.closeTab:
+        if (_pane case final pane?) closeSessions(context, ssh, [pane]);
+      case AppKey.nextTab || AppKey.previousTab:
+        final all = [null, ..._tabs];
+        final step = action == AppKey.nextTab ? 1 : -1;
+        final next = all[(all.indexOf(_front) + step) % all.length];
+        next == null ? setState(() => _front = null) : _show(next.first);
+      case AppKey.split:
+        if (_pane case final pane? when _front!.length < 4) {
+          _split(_front!, ssh.open(pane.place));
+        }
+      case AppKey.savedCommands:
+        if (_pane case final pane? when ssh.snippets.isNotEmpty) {
+          pickSnippet(context, ssh, pane);
+        }
+      default:
     }
-    return false;
+  }
+
+  Future<void> _newTab() async {
+    final opened = await _pickSession(context);
+    if (opened != null) _show(opened);
+  }
+
+  void _split(List<SshSession> front, SshSession session) {
+    setState(() {
+      for (final tab in _tabs) {
+        tab.remove(session);
+      }
+      _tabs.removeWhere((tab) => tab.isEmpty);
+      front.add(session);
+    });
+    LiveTerminal.of(session).focus.requestFocus();
   }
 
   void _push(WidgetBuilder page) =>
@@ -325,6 +369,23 @@ class _ShellState extends State<Shell> {
             detail: l10n.goTo,
             run: () => _go(section),
           ),
+        if (ssh != null) ...[
+          action(
+            Icons.palette_outlined,
+            l10n.terminalLook,
+            () => _push((_) => const LookPage()),
+          ),
+          action(
+            Icons.format_color_reset_outlined,
+            l10n.resetTerminalLook,
+            () => terminalPrefs.resetLook(null),
+          ),
+          action(
+            Icons.keyboard_outlined,
+            l10n.shortcuts,
+            () => _push((_) => const ShortcutsPage()),
+          ),
+        ],
         action(Icons.update, l10n.checkUpdate, () async {
           if (await _go(Section.settings)) state.checkForUpdate(manual: true);
         }),
@@ -425,10 +486,7 @@ class _ShellState extends State<Shell> {
                       onClose: () => closeSessions(context, ssh, List.of(tab)),
                     ),
                   IconButton(
-                    onPressed: () async {
-                      final opened = await _pickSession(context);
-                      if (opened != null) _show(opened);
-                    },
+                    onPressed: _newTab,
                     tooltip: l10n.newSession,
                     icon: const Icon(Icons.add),
                   ),
@@ -436,16 +494,9 @@ class _ShellState extends State<Shell> {
               ),
             ),
           ),
-          if (_front case final front? when ssh.snippets.isNotEmpty)
+          if (_front != null && ssh.snippets.isNotEmpty)
             IconButton(
-              onPressed: () => pickSnippet(
-                context,
-                ssh,
-                front
-                        .where((s) => LiveTerminal.of(s).focus.hasFocus)
-                        .firstOrNull ??
-                    front.first,
-              ),
+              onPressed: () => _runKey(AppKey.savedCommands),
               tooltip: l10n.snippets,
               icon: const Icon(Icons.code),
             ),
@@ -460,17 +511,7 @@ class _ShellState extends State<Shell> {
       PopupMenuButton<SshSession Function()>(
         tooltip: l10n.split,
         icon: const Icon(Icons.vertical_split_outlined),
-        onSelected: (choose) {
-          final session = choose();
-          setState(() {
-            for (final tab in _tabs) {
-              tab.remove(session);
-            }
-            _tabs.removeWhere((tab) => tab.isEmpty);
-            front.add(session);
-          });
-          LiveTerminal.of(session).focus.requestFocus();
-        },
+        onSelected: (choose) => _split(front, choose()),
         itemBuilder: (_) => [
           PopupMenuItem(
             value: () => ssh.open(front.last.place),
@@ -836,6 +877,7 @@ class _Panes extends StatelessWidget {
               return KeyBar(
                 all.where((live) => live.focus.hasFocus).firstOrNull ??
                     all.first,
+                ssh: ssh,
               );
             },
           ),
@@ -850,7 +892,12 @@ class _Panes extends StatelessWidget {
 
   Widget _pane(BuildContext context, SshSession session) {
     void close() => closeSessions(context, ssh, [session]);
-    final pane = TerminalPane(session: session, onClose: close, touch: _touch);
+    final pane = TerminalPane(
+      ssh: ssh,
+      session: session,
+      onClose: close,
+      touch: _touch,
+    );
     if (sessions.length == 1) return pane;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;

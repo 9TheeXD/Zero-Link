@@ -3,8 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'app_state.dart';
 import 'cards.dart';
 import 'l10n/l10n.dart';
+import 'shortcuts_page.dart';
+import 'ssh/keys_page.dart';
 import 'ssh/known_hosts.dart';
+import 'ssh/look_page.dart';
 import 'ssh/ssh.dart';
+import 'ssh/terminal_prefs.dart';
 import 'update_check.dart';
 import 'widgets.dart';
 
@@ -59,7 +63,8 @@ class SettingsPage extends StatelessWidget {
                     onChanged: state.setTheme,
                   ),
                 ),
-                if (ssh case final ssh?)
+                if (ssh case final ssh?) ...[
+                  _Setting(title: l10n.terminal, child: _Terminal(ssh)),
                   _Setting(
                     title: l10n.knownHosts,
                     child: Column(
@@ -78,6 +83,7 @@ class SettingsPage extends StatelessWidget {
                       ],
                     ),
                   ),
+                ],
                 _Setting(
                   title: 'Zero Link',
                   child: Column(
@@ -131,6 +137,72 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
+class _Terminal extends StatelessWidget {
+  const _Terminal(this.ssh);
+
+  final SshBackend ssh;
+
+  Future<void> _forget(BuildContext context) async {
+    final l10n = L10n.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final sure = await confirmDelete(
+      context,
+      l10n.forgetCommandsTitle,
+      l10n.forgetCommandsBody,
+      action: l10n.forget,
+    );
+    if (!sure) return;
+    try {
+      await ssh.forgetHistory(null);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.commandsForgotten)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    Widget open(String title, Widget page) => FilledButton.tonal(
+      onPressed: () =>
+          Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => page)),
+      child: Text(title),
+    );
+    return ListenableBuilder(
+      listenable: terminalPrefs,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              open(l10n.terminalLook, const LookPage()),
+              open(l10n.editKeys, KeysPage(ssh: ssh)),
+              // Phones have no keyboard to press them on.
+              if (MediaQuery.sizeOf(context).shortestSide >= 600)
+                open(l10n.shortcuts, const ShortcutsPage()),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: terminalPrefs.suggests,
+            onChanged: terminalPrefs.setSuggests,
+            title: Text(l10n.suggestCommands),
+            subtitle: Text(l10n.suggestCommandsHow),
+          ),
+          TextButton(
+            onPressed: () => _forget(context),
+            child: Text(l10n.forgetCommands),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Setting extends StatelessWidget {
   const _Setting({required this.title, required this.child});
 
@@ -138,20 +210,22 @@ class _Setting extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Material(
       color: Theme.of(context).colorScheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(14),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 10),
-        child,
-      ],
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 10),
+            child,
+          ],
+        ),
+      ),
     ),
   );
 }

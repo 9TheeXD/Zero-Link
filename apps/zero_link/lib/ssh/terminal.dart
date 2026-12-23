@@ -1,73 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xterm2/xterm.dart';
 
 import '../l10n/l10n.dart';
+import '../shortcuts.dart';
+import '../widgets.dart';
 import 'key_bar.dart' show latinKey;
+import 'key_pages.dart';
+import 'look_page.dart';
 import 'session_state.dart';
 import 'ssh.dart';
-
-/// Tuned to the app's navy; every colour but black reads on the background.
-const _dark = TerminalTheme(
-  cursor: Color(0xFF5FD6B2),
-  selection: Color(0x664F8F7C),
-  foreground: Color(0xFFE0EBE5),
-  background: Color(0xFF0B1411),
-  black: Color(0xFF33473F),
-  red: Color(0xFFFF8A80),
-  green: Color(0xFF6FDCA8),
-  yellow: Color(0xFFF0CB6B),
-  blue: Color(0xFF85B4FF),
-  magenta: Color(0xFFE29BEF),
-  cyan: Color(0xFF6BD5E1),
-  white: Color(0xFFCFDDD6),
-  brightBlack: Color(0xFF82988E),
-  brightRed: Color(0xFFFFB0A8),
-  brightGreen: Color(0xFF9CEBC5),
-  brightYellow: Color(0xFFFFE19A),
-  brightBlue: Color(0xFFB0CFFF),
-  brightMagenta: Color(0xFFF1C2F8),
-  brightCyan: Color(0xFFA2E9F1),
-  brightWhite: Color(0xFFFFFFFF),
-  searchHitBackground: Color(0xFFF0CB6B),
-  searchHitBackgroundCurrent: Color(0xFF5FD6B2),
-  searchHitForeground: Color(0xFF0B1411),
-);
-
-const _light = TerminalTheme(
-  cursor: Color(0xFF00664F),
-  selection: Color(0x5546A58A),
-  foreground: Color(0xFF11201B),
-  background: Color(0xFFFAFCFA),
-  black: Color(0xFF11201B),
-  red: Color(0xFFB3261E),
-  green: Color(0xFF0B6B3F),
-  yellow: Color(0xFF7D5700),
-  blue: Color(0xFF1F55C4),
-  magenta: Color(0xFF8E2A9E),
-  cyan: Color(0xFF00687A),
-  white: Color(0xFF55675F),
-  brightBlack: Color(0xFF495C54),
-  brightRed: Color(0xFFC4362C),
-  brightGreen: Color(0xFF12784A),
-  brightYellow: Color(0xFF8A6100),
-  brightBlue: Color(0xFF2A63D4),
-  brightMagenta: Color(0xFFA23AB3),
-  brightCyan: Color(0xFF007689),
-  brightWhite: Color(0xFF33453D),
-  searchHitBackground: Color(0xFFFFE08A),
-  searchHitBackgroundCurrent: Color(0xFF7FE0C2),
-  searchHitForeground: Color(0xFF11201B),
-);
-
-/// The colours of the terminal, which the strips around it share.
-TerminalTheme terminalTheme(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark ? _dark : _light;
+import 'suggestion_strip.dart';
+import 'terminal_prefs.dart';
+import 'typed_line.dart';
 
 enum Sticky { off, once, locked }
 
@@ -76,13 +25,14 @@ class LiveTerminal extends ChangeNotifier {
   LiveTerminal._(this.session) {
     terminal
       ..onOutput = _send
+      ..onBell = _onBell
       // A server must not swap what the user is about to paste. The view allows it when unset.
       ..onClipboardStore = (_, _) {}
       ..onResize = (columns, rows, _, _) => session.resize(columns, rows);
     final text = StreamController<List<int>>(sync: true);
     text.stream
         .transform(const Utf8Decoder(allowMalformed: true))
-        .listen(terminal.write);
+        .listen(line.show);
     session.output.listen((output) {
       switch (output) {
         case SshBytes(:final bytes):
@@ -105,7 +55,10 @@ class LiveTerminal extends ChangeNotifier {
       _all[session] ??= LiveTerminal._(session);
 
   final SshSession session;
-  final terminal = Terminal(maxLines: 10000);
+  late final terminal = Terminal(maxLines: look.scrollback);
+  late final line = TypedLine(terminal, (text) {
+    if (terminalPrefs.suggests) onCommand?.call(text);
+  });
   final controller = TerminalController();
   final focus = FocusNode();
 
@@ -115,8 +68,27 @@ class LiveTerminal extends ChangeNotifier {
   /// Says in the user's language what a reconnect found. Null for nothing to say.
   String? Function(SshResume)? resumeLine;
 
-  double fontSize = 14;
-  Sticky control = Sticky.off, alt = Sticky.off;
+  /// Told of each command that was run.
+  ValueChanged<String>? onCommand;
+
+  final bell = ValueNotifier(0);
+  DateTime _lastBell = DateTime(0);
+
+  /// A program can ring thousands of times in a row.
+  void _onBell() {
+    final now = DateTime.now();
+    if (now.difference(_lastBell) < const Duration(milliseconds: 300)) return;
+    _lastBell = now;
+    bell.value++;
+  }
+
+  TermLook get look => terminalPrefs.look(session.place.key);
+
+  /// Set by a pinch, until this terminal is closed.
+  double? _zoomed;
+  double get fontSize => _zoomed ?? look.size;
+
+  Sticky control = Sticky.off, alt = Sticky.off, shift = Sticky.off;
 
   /// A finger selects text instead of scrolling.
   bool selecting = false;
@@ -126,34 +98,114 @@ class LiveTerminal extends ChangeNotifier {
     notifyListeners();
   }
 
-  void zoom(double size) => change(() => fontSize = size.clamp(8, 32));
+  void zoom(double size) => change(() => _zoomed = size.clamp(8, 32));
+
+  /// The keys held on the key bar are already in it.
+  bool _exact = false;
 
   /// Letters of the on-screen keyboard come as text, without the keys held on the key bar.
   void _send(String text) {
-    if (text.length == 1 && text.codeUnitAt(0) >= 0x20) {
+    if (!_exact && text.length == 1 && text.codeUnitAt(0) >= 0x20) {
       if (control != Sticky.off || alt != Sticky.off) text = latinKey(text);
-      final code = text.toUpperCase().codeUnitAt(0);
-      if (control != Sticky.off && code == 0x20) {
-        text = '\x00';
-      } else if (control != Sticky.off && code >= 0x40 && code < 0x60) {
-        text = String.fromCharCode(code & 0x1f);
-      }
-      if (alt != Sticky.off) text = '\x1b$text';
+      if (shift != Sticky.off) text = text.toUpperCase();
+      text = _modified(
+        text,
+        control: control != Sticky.off,
+        alt: alt != Sticky.off,
+      );
       _release();
     }
-    session.write(text);
+    type(text);
   }
 
-  void key(TerminalKey key) {
-    terminal.keyInput(key, ctrl: control != Sticky.off, alt: alt != Sticky.off);
+  static String _modified(
+    String text, {
+    required bool control,
+    required bool alt,
+  }) {
+    final code = text.toUpperCase().codeUnitAt(0);
+    if (control && code == 0x20) {
+      text = '\x00';
+    } else if (control && code >= 0x40 && code < 0x60) {
+      text = String.fromCharCode(code & 0x1f);
+    }
+    return alt ? '\x1b$text' : text;
+  }
+
+  /// Sends [text] as it is.
+  void type(String text) {
+    line.sent(text);
+    session.write(text);
+    // The suggestions go away without waiting for the server.
+    if (text.endsWith('\r')) notifyListeners();
+  }
+
+  void key(TerminalKey key) => _press(key);
+
+  bool _press(
+    TerminalKey key, {
+    bool ctrl = false,
+    bool alt = false,
+    bool shift = false,
+    String? text,
+  }) {
+    _exact = true;
+    final taken = terminal.keyInput(
+      key,
+      ctrl: ctrl || control != Sticky.off,
+      alt: alt || this.alt != Sticky.off,
+      shift: shift || this.shift != Sticky.off,
+      text: text,
+    );
+    _exact = false;
+    if (taken) _release();
+    return taken;
+  }
+
+  void stroke(Stroke s) {
+    Sticky next(Sticky now) => Sticky.values[(now.index + 1) % 3];
+    switch (s.key) {
+      case 'ctrl':
+        return change(() => control = next(control));
+      case 'alt':
+        return change(() => alt = next(alt));
+      case 'shift':
+        return change(() => shift = next(shift));
+    }
+    final named = namedKeys[s.key]?.$1;
+    if (named != null) {
+      _press(named, ctrl: s.control, alt: s.alt, shift: s.shift);
+      return;
+    }
+    final ctrl = s.control || control != Sticky.off;
+    final alted = s.alt || alt != Sticky.off;
+    final shifted = s.shift || shift != Sticky.off;
+    final text = shifted ? s.key.toUpperCase() : s.key;
+    final at = s.key.toLowerCase().codeUnitAt(0) - 0x61;
+    final letter = at >= 0 && at < 26 && s.key.length == 1;
+    // Programs that ask for it are told Ctrl+Shift+T from Ctrl+T.
+    final taken =
+        letter &&
+        (ctrl || alted) &&
+        _press(
+          TerminalKey.values[TerminalKey.keyA.index + at],
+          ctrl: ctrl,
+          alt: alted,
+          shift: shifted,
+          text: text,
+        );
+    if (taken) return;
+    type(_modified(text, control: ctrl, alt: alted));
     _release();
   }
 
   void _release() {
-    if (control != Sticky.once && alt != Sticky.once) return;
+    Sticky after(Sticky now) => now == Sticky.once ? Sticky.off : now;
+    if (![control, alt, shift].contains(Sticky.once)) return;
     change(() {
-      if (control == Sticky.once) control = Sticky.off;
-      if (alt == Sticky.once) alt = Sticky.off;
+      control = after(control);
+      alt = after(alt);
+      shift = after(shift);
     });
   }
 
@@ -169,23 +221,6 @@ class LiveTerminal extends ChangeNotifier {
     controller.clearSelection();
     change(() => selecting = false);
   }
-}
-
-bool get isApple =>
-    defaultTargetPlatform == TargetPlatform.macOS ||
-    defaultTargetPlatform == TargetPlatform.iOS;
-
-/// The keys the app keeps for itself while a terminal has the keyboard. The shell acts on them.
-KeyEventResult _keepAppKeys(FocusNode _, KeyEvent event) {
-  final keys = HardwareKeyboard.instance;
-  final key = event.logicalKey;
-  final palette =
-      key == LogicalKeyboardKey.keyK &&
-      (isApple
-          ? keys.isMetaPressed
-          : keys.isControlPressed && keys.isShiftPressed);
-  final nextTab = key == LogicalKeyboardKey.tab && keys.isControlPressed;
-  return palette || nextTab ? KeyEventResult.handled : KeyEventResult.ignored;
 }
 
 /// Pasted lines run as if typed, so more than one line or hidden characters ask first.
@@ -229,7 +264,7 @@ class _PasteDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    final colors = terminalTheme(context);
+    final colors = Theme.of(context).colorScheme;
     final lines = const LineSplitter().convert(text);
     final hidden = RegExp(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]');
     return AlertDialog(
@@ -253,7 +288,7 @@ class _PasteDialog extends StatelessWidget {
                 constraints: const BoxConstraints(maxHeight: 240),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: colors.background,
+                  color: colors.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: SingleChildScrollView(
@@ -263,7 +298,7 @@ class _PasteDialog extends StatelessWidget {
                       fontFamily: 'Zero Link Mono',
                       fontSize: 13,
                       height: 1.38,
-                      color: colors.foreground,
+                      color: colors.onSurface,
                     ),
                   ),
                 ),
@@ -291,12 +326,14 @@ class _PasteDialog extends StatelessWidget {
 class TerminalPane extends StatefulWidget {
   const TerminalPane({
     super.key,
+    required this.ssh,
     required this.session,
     required this.onClose,
     this.touch = false,
     this.autofocus = true,
   });
 
+  final SshBackend ssh;
   final SshSession session;
   final VoidCallback onClose;
 
@@ -328,12 +365,95 @@ class _TerminalPaneState extends State<TerminalPane> {
   void initState() {
     super.initState();
     widget.session.addListener(_onSession);
+    _live
+      ..onCommand = ((text) => widget.ssh.addHistory((
+        text: text,
+        place: widget.session.place.key,
+      )).ignore())
+      ..addListener(_suggest)
+      ..terminal.addListener(_suggest)
+      ..bell.addListener(_onBell);
   }
 
   @override
   void dispose() {
     widget.session.removeListener(_onSession);
+    _live
+      ..removeListener(_suggest)
+      ..terminal.removeListener(_suggest)
+      ..bell.removeListener(_onBell);
     super.dispose();
+  }
+
+  String? _typed;
+  List<String> _suggested = const [];
+  int _picked = 0;
+
+  void _suggest() {
+    final typed = terminalPrefs.suggests ? _live.line.typed : null;
+    if (typed == _typed) return;
+    _typed = typed;
+    _find();
+  }
+
+  void _find() => setState(() {
+    _picked = 0;
+    _suggested = _typed == null
+        ? const []
+        : suggestions(_typed!, widget.ssh.history, widget.session.place.key);
+  });
+
+  void _take(String command) => _live.type(_live.line.complete(command));
+
+  Future<void> _forget(String command) async {
+    HapticFeedback.selectionClick();
+    final l10n = L10n.of(context);
+    if (!await confirmDelete(
+      context,
+      l10n.forgetCommand(command),
+      l10n.forgetCommandBody,
+      action: l10n.forget,
+    )) {
+      return;
+    }
+    await widget.ssh.forgetHistory(command);
+    if (mounted) _find();
+  }
+
+  void _onBell() {
+    switch (_live.look.bell) {
+      case Bell.sound:
+        SystemSound.play(SystemSoundType.alert);
+      case Bell.vibrate:
+        HapticFeedback.vibrate();
+      case Bell.off || Bell.flash:
+    }
+  }
+
+  /// The app's own keys never reach the shell. Those of the window are the shell widget's to act on.
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    final action = terminalPrefs.actionFor(event);
+    if (action == null) return KeyEventResult.ignored;
+    final suggesting =
+        action == AppKey.acceptSuggestion || action == AppKey.nextSuggestion;
+    if (suggesting && _suggested.isEmpty) return KeyEventResult.ignored;
+    if (event is KeyUpEvent) return KeyEventResult.handled;
+    switch (action) {
+      case AppKey.copy:
+        _live.copy();
+      case AppKey.paste:
+        _paste();
+      case AppKey.larger:
+        _live.zoom(_live.fontSize + 1);
+      case AppKey.smaller:
+        _live.zoom(_live.fontSize - 1);
+      case AppKey.acceptSuggestion:
+        _take(_suggested[_picked]);
+      case AppKey.nextSuggestion:
+        setState(() => _picked = (_picked + 1) % _suggested.length);
+      default:
+    }
+    return KeyEventResult.handled;
   }
 
   bool get _asks => switch (widget.session.state) {
@@ -471,6 +591,17 @@ class _TerminalPaneState extends State<TerminalPane> {
             value: () async => _live.change(() => _live.selecting = true),
             child: Text(l10n.selectText),
           ),
+        PopupMenuItem(
+          value: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => LookPage(
+                host: widget.session.place.key,
+                hostName: widget.session.title,
+              ),
+            ),
+          ),
+          child: Text(l10n.lookOf(widget.session.title)),
+        ),
       ],
     );
     await chosen?.call();
@@ -480,14 +611,19 @@ class _TerminalPaneState extends State<TerminalPane> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([widget.session, _live]),
+    listenable: Listenable.merge([widget.session, _live, terminalPrefs]),
     builder: (context, _) {
       final session = widget.session;
       final state = session.state;
-      final colors = terminalTheme(context);
+      final colors = terminalPrefs
+          .colors(_live.look.theme, Theme.of(context).brightness)
+          .theme;
       final before = !_live.hasOutput && state is! SshConnected;
+      // Questions keep the app's own colours, whatever the user made of the terminal's.
       return ColoredBox(
-        color: colors.background,
+        color: _asks || before
+            ? Theme.of(context).colorScheme.surface
+            : colors.background,
         child: _asks || before
             ? SessionQuestion(session: session, onClose: widget.onClose)
             : Column(
@@ -495,7 +631,7 @@ class _TerminalPaneState extends State<TerminalPane> {
                 children: [
                   SessionStrip(session: session, onClose: widget.onClose),
                   if (_live.selecting) _selectStrip(context),
-                  Expanded(child: _terminal(context, colors)),
+                  Expanded(child: _screen(context, colors)),
                 ],
               ),
       );
@@ -518,7 +654,51 @@ class _TerminalPaneState extends State<TerminalPane> {
     );
   }
 
+  Widget _screen(BuildContext context, TerminalTheme colors) => Stack(
+    fit: StackFit.expand,
+    children: [
+      _terminal(context, colors),
+      if (_live.look.bell == Bell.flash) _Flash(_live.bell, colors.cursor),
+      if (_suggested.isNotEmpty)
+        // Built during layout, when the terminal already knows its new cursor.
+        LayoutBuilder(
+          builder: (context, box) => switch (_besideCursor(box.maxHeight)) {
+            null => const SizedBox.shrink(),
+            final top => Stack(
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: top,
+                  child: SuggestionStrip(
+                    commands: _suggested,
+                    picked: widget.touch ? null : _picked,
+                    onTake: _take,
+                    onForget: _forget,
+                  ),
+                ),
+              ],
+            ),
+          },
+        ),
+    ],
+  );
+
+  /// Under the line that is typed, or above it at the bottom of the screen.
+  double? _besideCursor(double height) {
+    final render = _view.currentState?.renderTerminal;
+    if (render == null || !render.hasSize) return null;
+    final at = render.cursorOffset.dy + _live.look.padding;
+    final row = render.cellSize.height;
+    if (at < 0 || at + row > height + 1) return null;
+    final under = at + row + 4;
+    return under + SuggestionStrip.height <= height
+        ? under
+        : at - 4 - SuggestionStrip.height;
+  }
+
   Widget _terminal(BuildContext context, TerminalTheme colors) {
+    final look = _live.look;
     final view = TerminalView(
       _live.terminal,
       key: _view,
@@ -526,13 +706,11 @@ class _TerminalPaneState extends State<TerminalPane> {
       focusNode: _live.focus,
       autofocus: widget.autofocus,
       theme: colors,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      textStyle: TerminalStyle(
-        fontFamily: 'Zero Link Mono',
-        // Two marks above a Thai letter and one below fit this.
-        height: 1.38,
-        fontSize: _live.fontSize,
-      ),
+      padding: EdgeInsets.all(look.padding),
+      textStyle: terminalStyle(look, size: _live.fontSize),
+      cursorType: look.cursor,
+      cursorBlink: look.blink && !MediaQuery.disableAnimationsOf(context),
+      shortcuts: _viewKeys,
       textScaler: MediaQuery.textScalerOf(context),
       keyboardAppearance: Theme.of(context).brightness,
       deleteDetection: widget.touch,
@@ -542,7 +720,7 @@ class _TerminalPaneState extends State<TerminalPane> {
       hardwareKeyboardOnly: !widget.touch,
       readOnly: widget.session.state is! SshConnected,
       onPaste: _paste,
-      onKeyEvent: _keepAppKeys,
+      onKeyEvent: _onKey,
       onSecondaryTapUp: (details, _) => _menu(details.globalPosition),
       onLongPressStart: (details, _) {
         if (_live.selecting || _fingers.length != 1) return;
@@ -560,4 +738,36 @@ class _TerminalPaneState extends State<TerminalPane> {
       child: AbsorbPointer(absorbing: _live.selecting, child: view),
     );
   }
+}
+
+/// The view's own keys, without those the user can change.
+final _viewKeys = {
+  for (final MapEntry(:key, :value) in defaultTerminalShortcuts.entries)
+    if (key is! SingleActivator ||
+        key.trigger != LogicalKeyboardKey.keyC &&
+            key.trigger != LogicalKeyboardKey.keyV)
+      key: value,
+};
+
+class _Flash extends StatelessWidget {
+  const _Flash(this.bell, this.color);
+
+  final ValueNotifier<int> bell;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ValueListenableBuilder(
+      valueListenable: bell,
+      builder: (context, count, _) => count == 0
+          ? const SizedBox.shrink()
+          : TweenAnimationBuilder(
+              key: ValueKey(count),
+              tween: Tween(begin: 0.3, end: 0.0),
+              duration: const Duration(milliseconds: 250),
+              builder: (context, opacity, _) =>
+                  ColoredBox(color: color.withValues(alpha: opacity)),
+            ),
+    ),
+  );
 }

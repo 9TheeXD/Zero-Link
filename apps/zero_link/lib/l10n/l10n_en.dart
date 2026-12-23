@@ -1075,6 +1075,30 @@ class L10nEn extends L10n {
   String get useTouchpad => 'Use as a touchpad';
 
   @override
+  String get fullScreen => 'Full screen';
+
+  @override
+  String get leaveFullScreen => 'Leave full screen';
+
+  @override
+  String get sendSystemKeys => 'Send Alt+Tab and the Windows key too';
+
+  @override
+  String get keepSystemKeys => 'Keep Alt+Tab and the Windows key here';
+
+  @override
+  String get mouseAndKeys => 'Mouse and keyboard';
+
+  @override
+  String get screenGesturesMouse =>
+      'The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen';
+
+  @override
+  String keysGoThere(String name) {
+    return 'Keys go to $name. Ctrl+Alt+Shift+Q brings them back.';
+  }
+
+  @override
   String get chooseDisplay => 'Choose a display';
 
   @override
@@ -1688,4 +1712,447 @@ class L10nEn extends L10n {
   @override
   String get importedWithout =>
       'The servers are imported, but these private keys were not copied. Import them under Keys, then choose them for the server.';
+
+  @override
+  String get terminal => 'Terminal';
+
+  @override
+  String get terminalLook => 'Terminal look';
+
+  @override
+  String get resetTerminalLook => 'Reset the terminal look';
+
+  @override
+  String lookOf(String name) {
+    return 'Look of $name';
+  }
+
+  @override
+  String get hostLookHow =>
+      'Only for this server. What you leave alone follows the look of all terminals.';
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String get resetLookTitle => 'Reset the look?';
+
+  @override
+  String get resetLookBody =>
+      'Theme, font and the rest go back to how they came. The themes you made stay.';
+
+  @override
+  String get resetHostLookBody =>
+      'This server then looks like all other terminals.';
+
+  @override
+  String get colours => 'Colours';
+
+  @override
+  String get font => 'Font';
+
+  @override
+  String get moreLook => 'More';
+
+  @override
+  String get duplicateTheme => 'Duplicate and edit';
+
+  @override
+  String get editTheme => 'Edit theme';
+
+  @override
+  String get ownThemes => 'Yours and the app\'s';
+
+  @override
+  String get darkThemes => 'Dark';
+
+  @override
+  String get lightThemes => 'Light';
+
+  @override
+  String get themeLikeApp => 'Like the app';
+
+  @override
+  String copyOf(String name) {
+    return '$name (copy)';
+  }
+
+  @override
+  String get deleteThemeBody =>
+      'Terminals that use it go back to the theme of the app.';
+
+  @override
+  String get hardToRead => 'The text is hard to read on this background.';
+
+  @override
+  String faintColours(String names) {
+    return 'Hard to see on this background: $names';
+  }
+
+  @override
+  String get colourBackground => 'Background';
+
+  @override
+  String get colourText => 'Text';
+
+  @override
+  String get colourCursor => 'Cursor';
+
+  @override
+  String get colourSelection => 'Selection';
+
+  @override
+  String get black => 'Black';
+
+  @override
+  String get red => 'Red';
+
+  @override
+  String get green => 'Green';
+
+  @override
+  String get yellow => 'Yellow';
+
+  @override
+  String get blue => 'Blue';
+
+  @override
+  String get magenta => 'Magenta';
+
+  @override
+  String get cyan => 'Cyan';
+
+  @override
+  String get white => 'White';
+
+  @override
+  String brightColour(String name) {
+    return 'Bright $name';
+  }
+
+  @override
+  String get colourCode => 'Colour code';
+
+  @override
+  String get colourCodeWrong => 'Six digits from 0 to f';
+
+  @override
+  String get hue => 'Hue';
+
+  @override
+  String get saturation => 'Saturation';
+
+  @override
+  String get lightness => 'Brightness';
+
+  @override
+  String get openFont => 'Use your own font';
+
+  @override
+  String get openFontHow =>
+      'A .ttf or .otf file of up to 20 MB. It is copied into the app.';
+
+  @override
+  String get fontUnreadable => 'This file is not a font the app can use.';
+
+  @override
+  String get fontUneven =>
+      'The letters of this font have different widths, so they will not sit well in columns.';
+
+  @override
+  String get lineHeight => 'Line height';
+
+  @override
+  String get letterSpacing => 'Letter spacing';
+
+  @override
+  String get cursorShape => 'Cursor shape';
+
+  @override
+  String get cursorBlock => 'Block';
+
+  @override
+  String get cursorUnderline => 'Underline';
+
+  @override
+  String get cursorBar => 'Bar';
+
+  @override
+  String get cursorBlinks => 'Blinking cursor';
+
+  @override
+  String get terminalPadding => 'Space around the text';
+
+  @override
+  String get bell => 'When a program rings the bell';
+
+  @override
+  String get bellOff => 'Nothing';
+
+  @override
+  String get bellFlash => 'Flash';
+
+  @override
+  String get bellSound => 'Sound';
+
+  @override
+  String get bellVibrate => 'Vibrate';
+
+  @override
+  String get scrollback => 'Lines kept to scroll back';
+
+  @override
+  String get scrollbackHow => 'Used by terminals you open from now on.';
+
+  @override
+  String lineCount(String lines) {
+    return '$lines lines';
+  }
+
+  @override
+  String get editKeys => 'Keys on screen';
+
+  @override
+  String get editKeysHow =>
+      'These pages sit below a terminal on phones and tablets. Swipe between them there.';
+
+  @override
+  String get keyPages => 'Pages of keys';
+
+  @override
+  String get addPage => 'Add a page';
+
+  @override
+  String get emptyPage => 'Empty page';
+
+  @override
+  String get newPage => 'New page';
+
+  @override
+  String get deletePage => 'Delete this page';
+
+  @override
+  String pageNumber(int count) {
+    return 'Page $count';
+  }
+
+  @override
+  String keyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count keys',
+      one: '1 key',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pageBar => 'Bar';
+
+  @override
+  String get pageGrid => 'Full page';
+
+  @override
+  String get pageBasic => 'Basic';
+
+  @override
+  String get pageSymbols => 'Symbols';
+
+  @override
+  String get pageFunctionKeys => 'F keys';
+
+  @override
+  String get resetKeysTitle => 'Bring the first pages back?';
+
+  @override
+  String get resetKeysBody => 'The pages you made or changed are lost.';
+
+  @override
+  String get keysPerRow => 'Keys in a row';
+
+  @override
+  String get keyHeight => 'Height of a key';
+
+  @override
+  String get addKey => 'Add a key';
+
+  @override
+  String get editKey => 'Edit key';
+
+  @override
+  String removeNamed(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String moveNamed(String name) {
+    return 'Move $name';
+  }
+
+  @override
+  String get keyDoes => 'What it does';
+
+  @override
+  String get doKeys => 'Presses keys';
+
+  @override
+  String get doText => 'Types text';
+
+  @override
+  String get doRun => 'Runs a command';
+
+  @override
+  String get doSaved => 'Uses a saved command';
+
+  @override
+  String get doApp => 'Something in the app';
+
+  @override
+  String keyPresses(String keys) {
+    return 'Presses $keys';
+  }
+
+  @override
+  String keyTypes(String text) {
+    return 'Types $text';
+  }
+
+  @override
+  String keyRuns(String text) {
+    return 'Runs $text';
+  }
+
+  @override
+  String get keySaved => 'A saved command';
+
+  @override
+  String get keyApp => 'Works in the app';
+
+  @override
+  String get keyHeld => 'Held for the next key';
+
+  @override
+  String get commandGone => 'Deleted command';
+
+  @override
+  String get keyLabel => 'Label (optional)';
+
+  @override
+  String get chooseKey => 'Choose a key';
+
+  @override
+  String get chooseNextKey => 'Then another key';
+
+  @override
+  String get chooseKeyHow =>
+      'Turn on Ctrl, Alt or Shift first to combine them with the key.';
+
+  @override
+  String get keySearch => 'Search for a key, or type a character';
+
+  @override
+  String get keyNotSecret =>
+      'Saved without encryption. For anything secret, use a saved command.';
+
+  @override
+  String get keyboardShowHide => 'Show or hide the keyboard';
+
+  @override
+  String get nextPage => 'Next page';
+
+  @override
+  String get previousPage => 'Previous page';
+
+  @override
+  String fillIn(String command) {
+    return 'Fill in $command';
+  }
+
+  @override
+  String get suggestCommands => 'Suggest commands';
+
+  @override
+  String get suggestCommandsHow =>
+      'While you type, shows commands you ran before. They are kept encrypted on this device. Passwords typed when a program asks are never read.';
+
+  @override
+  String forgetCommand(String command) {
+    return 'Forget \"$command\"?';
+  }
+
+  @override
+  String get forgetCommandBody => 'It is no longer suggested, for any server.';
+
+  @override
+  String get forgetCommands => 'Forget all commands';
+
+  @override
+  String get forgetCommandsTitle => 'Forget all commands you ran?';
+
+  @override
+  String get forgetCommandsBody =>
+      'Suggestions start from nothing. Saved commands stay.';
+
+  @override
+  String get commandsForgotten => 'All commands are forgotten';
+
+  @override
+  String get shortcuts => 'Shortcuts';
+
+  @override
+  String get shortcutsHow =>
+      'The app keeps these keys for itself. Everything else goes to the terminal.';
+
+  @override
+  String get resetShortcutsTitle => 'Reset all shortcuts?';
+
+  @override
+  String get resetShortcutsBody => 'The ones you changed are lost.';
+
+  @override
+  String get noShortcut => 'None';
+
+  @override
+  String get removeShortcut => 'Use none';
+
+  @override
+  String get pressShortcut =>
+      'Press the new keys. Hold Ctrl or Alt, or use an F key.';
+
+  @override
+  String shortcutClash(String names) {
+    return 'Also used for: $names';
+  }
+
+  @override
+  String get shortcutForPrograms =>
+      'Programs in the terminal no longer get these keys';
+
+  @override
+  String get closeTab => 'Close session';
+
+  @override
+  String get nextTab => 'Next tab';
+
+  @override
+  String get previousTab => 'Previous tab';
+
+  @override
+  String get largerText => 'Larger text';
+
+  @override
+  String get smallerText => 'Smaller text';
+
+  @override
+  String get acceptSuggestion => 'Fill in the suggestion';
+
+  @override
+  String get nextSuggestion => 'Next suggestion';
+
+  @override
+  String get pageBarHow => 'Sits above the keyboard.';
+
+  @override
+  String get pageGridHow => 'Takes the place of the keyboard.';
 }

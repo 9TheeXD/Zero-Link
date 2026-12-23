@@ -1064,6 +1064,30 @@ class L10nTh extends L10n {
   String get useTouchpad => 'ใช้เป็นทัชแพด';
 
   @override
+  String get fullScreen => 'เต็มหน้าจอ';
+
+  @override
+  String get leaveFullScreen => 'ออกจากเต็มหน้าจอ';
+
+  @override
+  String get sendSystemKeys => 'ส่ง Alt+Tab และปุ่ม Windows ไปด้วย';
+
+  @override
+  String get keepSystemKeys => 'ใช้ Alt+Tab และปุ่ม Windows กับเครื่องนี้';
+
+  @override
+  String get mouseAndKeys => 'เมาส์และคีย์บอร์ด';
+
+  @override
+  String get screenGesturesMouse =>
+      'เมื่อตัวชี้อยู่บนภาพ เมาส์และล้อเลื่อนจะทำงานที่เครื่องนั้น\nคลิกที่ภาพแล้วคีย์บอร์ดจะพิมพ์ที่เครื่องนั้น\nCtrl+Alt+Shift+Q: เอาคีย์บอร์ดกลับมา และออกจากเต็มหน้าจอ';
+
+  @override
+  String keysGoThere(String name) {
+    return 'ปุ่มที่กดจะไปที่ $name กด Ctrl+Alt+Shift+Q เพื่อเอากลับมา';
+  }
+
+  @override
   String get chooseDisplay => 'เลือกจอ';
 
   @override
@@ -1662,4 +1686,440 @@ class L10nTh extends L10n {
   @override
   String get importedWithout =>
       'นำเข้าเซิร์ฟเวอร์แล้ว แต่คัดลอกกุญแจเหล่านี้ไม่ได้ นำเข้าเองในหน้ากุญแจ แล้วเลือกให้เซิร์ฟเวอร์';
+
+  @override
+  String get terminal => 'เทอร์มินัล';
+
+  @override
+  String get terminalLook => 'หน้าตาเทอร์มินัล';
+
+  @override
+  String get resetTerminalLook => 'คืนหน้าตาเทอร์มินัลเป็นค่าเริ่มต้น';
+
+  @override
+  String lookOf(String name) {
+    return 'หน้าตาของ $name';
+  }
+
+  @override
+  String get hostLookHow =>
+      'ใช้กับเซิร์ฟเวอร์นี้เท่านั้น ส่วนที่ไม่ได้ปรับจะเป็นไปตามหน้าตาของเทอร์มินัลทั้งหมด';
+
+  @override
+  String get reset => 'คืนค่าเริ่มต้น';
+
+  @override
+  String get resetLookTitle => 'คืนหน้าตาเป็นค่าเริ่มต้นไหม';
+
+  @override
+  String get resetLookBody =>
+      'ธีม ฟอนต์ และส่วนอื่นจะกลับเป็นแบบแรกเริ่ม ธีมที่คุณสร้างไว้ยังอยู่';
+
+  @override
+  String get resetHostLookBody =>
+      'เซิร์ฟเวอร์นี้จะกลับไปหน้าตาเหมือนเทอร์มินัลอื่น';
+
+  @override
+  String get colours => 'สี';
+
+  @override
+  String get font => 'ฟอนต์';
+
+  @override
+  String get moreLook => 'อื่นๆ';
+
+  @override
+  String get duplicateTheme => 'ทำสำเนาแล้วแก้ไข';
+
+  @override
+  String get editTheme => 'แก้ไขธีม';
+
+  @override
+  String get ownThemes => 'ของคุณและของแอป';
+
+  @override
+  String get darkThemes => 'มืด';
+
+  @override
+  String get lightThemes => 'สว่าง';
+
+  @override
+  String get themeLikeApp => 'ตามแอป';
+
+  @override
+  String copyOf(String name) {
+    return '$name (สำเนา)';
+  }
+
+  @override
+  String get deleteThemeBody => 'เทอร์มินัลที่ใช้ธีมนี้จะกลับไปใช้ธีมของแอป';
+
+  @override
+  String get hardToRead => 'ตัวหนังสืออ่านยากบนพื้นหลังนี้';
+
+  @override
+  String faintColours(String names) {
+    return 'มองเห็นยากบนพื้นหลังนี้: $names';
+  }
+
+  @override
+  String get colourBackground => 'พื้นหลัง';
+
+  @override
+  String get colourText => 'ตัวหนังสือ';
+
+  @override
+  String get colourCursor => 'เคอร์เซอร์';
+
+  @override
+  String get colourSelection => 'ส่วนที่เลือก';
+
+  @override
+  String get black => 'ดำ';
+
+  @override
+  String get red => 'แดง';
+
+  @override
+  String get green => 'เขียว';
+
+  @override
+  String get yellow => 'เหลือง';
+
+  @override
+  String get blue => 'น้ำเงิน';
+
+  @override
+  String get magenta => 'ม่วงแดง';
+
+  @override
+  String get cyan => 'ฟ้า';
+
+  @override
+  String get white => 'ขาว';
+
+  @override
+  String brightColour(String name) {
+    return '$name (สว่าง)';
+  }
+
+  @override
+  String get colourCode => 'รหัสสี';
+
+  @override
+  String get colourCodeWrong => 'ใช้เลขหรือตัวอักษร 0 ถึง f หกตัว';
+
+  @override
+  String get hue => 'เฉดสี';
+
+  @override
+  String get saturation => 'ความสด';
+
+  @override
+  String get lightness => 'ความสว่าง';
+
+  @override
+  String get openFont => 'ใช้ฟอนต์ของคุณเอง';
+
+  @override
+  String get openFontHow =>
+      'ไฟล์ .ttf หรือ .otf ขนาดไม่เกิน 20 MB แอปจะเก็บสำเนาไว้';
+
+  @override
+  String get fontUnreadable => 'ไฟล์นี้ไม่ใช่ฟอนต์ที่แอปใช้ได้';
+
+  @override
+  String get fontUneven =>
+      'ตัวอักษรของฟอนต์นี้กว้างไม่เท่ากัน ตัวหนังสือจึงอาจเรียงเป็นคอลัมน์ไม่สวย';
+
+  @override
+  String get lineHeight => 'ความสูงบรรทัด';
+
+  @override
+  String get letterSpacing => 'ระยะห่างตัวอักษร';
+
+  @override
+  String get cursorShape => 'รูปเคอร์เซอร์';
+
+  @override
+  String get cursorBlock => 'แท่งเต็ม';
+
+  @override
+  String get cursorUnderline => 'ขีดล่าง';
+
+  @override
+  String get cursorBar => 'ขีดตั้ง';
+
+  @override
+  String get cursorBlinks => 'เคอร์เซอร์กะพริบ';
+
+  @override
+  String get terminalPadding => 'ระยะขอบรอบตัวหนังสือ';
+
+  @override
+  String get bell => 'เมื่อโปรแกรมส่งเสียงเตือน';
+
+  @override
+  String get bellOff => 'ไม่ทำอะไร';
+
+  @override
+  String get bellFlash => 'กะพริบจอ';
+
+  @override
+  String get bellSound => 'เสียง';
+
+  @override
+  String get bellVibrate => 'สั่น';
+
+  @override
+  String get scrollback => 'จำนวนบรรทัดที่เลื่อนย้อนดูได้';
+
+  @override
+  String get scrollbackHow => 'ใช้กับเทอร์มินัลที่เปิดหลังจากนี้';
+
+  @override
+  String lineCount(String lines) {
+    return '$lines บรรทัด';
+  }
+
+  @override
+  String get editKeys => 'ปุ่มบนจอ';
+
+  @override
+  String get editKeysHow =>
+      'หน้าปุ่มเหล่านี้อยู่ใต้เทอร์มินัลบนมือถือและแท็บเล็ต ปัดเพื่อเปลี่ยนหน้าได้';
+
+  @override
+  String get keyPages => 'หน้าปุ่ม';
+
+  @override
+  String get addPage => 'เพิ่มหน้า';
+
+  @override
+  String get emptyPage => 'หน้าว่าง';
+
+  @override
+  String get newPage => 'หน้าใหม่';
+
+  @override
+  String get deletePage => 'ลบหน้านี้';
+
+  @override
+  String pageNumber(int count) {
+    return 'หน้า $count';
+  }
+
+  @override
+  String keyCount(int count) {
+    return '$count ปุ่ม';
+  }
+
+  @override
+  String get pageBar => 'แถบ';
+
+  @override
+  String get pageGrid => 'เต็มหน้า';
+
+  @override
+  String get pageBasic => 'พื้นฐาน';
+
+  @override
+  String get pageSymbols => 'สัญลักษณ์';
+
+  @override
+  String get pageFunctionKeys => 'ปุ่ม F';
+
+  @override
+  String get resetKeysTitle => 'เอาหน้าปุ่มชุดแรกกลับมาไหม';
+
+  @override
+  String get resetKeysBody => 'หน้าที่คุณสร้างหรือแก้ไว้จะหายไป';
+
+  @override
+  String get keysPerRow => 'จำนวนปุ่มต่อแถว';
+
+  @override
+  String get keyHeight => 'ความสูงของปุ่ม';
+
+  @override
+  String get addKey => 'เพิ่มปุ่ม';
+
+  @override
+  String get editKey => 'แก้ไขปุ่ม';
+
+  @override
+  String removeNamed(String name) {
+    return 'เอา $name ออก';
+  }
+
+  @override
+  String moveNamed(String name) {
+    return 'ย้าย $name';
+  }
+
+  @override
+  String get keyDoes => 'ปุ่มนี้ทำอะไร';
+
+  @override
+  String get doKeys => 'กดปุ่ม';
+
+  @override
+  String get doText => 'พิมพ์ข้อความ';
+
+  @override
+  String get doRun => 'รันคำสั่ง';
+
+  @override
+  String get doSaved => 'ใช้คำสั่งที่บันทึก';
+
+  @override
+  String get doApp => 'สั่งงานแอป';
+
+  @override
+  String keyPresses(String keys) {
+    return 'กด $keys';
+  }
+
+  @override
+  String keyTypes(String text) {
+    return 'พิมพ์ $text';
+  }
+
+  @override
+  String keyRuns(String text) {
+    return 'รัน $text';
+  }
+
+  @override
+  String get keySaved => 'คำสั่งที่บันทึก';
+
+  @override
+  String get keyApp => 'สั่งงานแอป';
+
+  @override
+  String get keyHeld => 'กดค้างไว้ให้ปุ่มถัดไป';
+
+  @override
+  String get commandGone => 'คำสั่งที่ลบไปแล้ว';
+
+  @override
+  String get keyLabel => 'ป้ายบนปุ่ม (ไม่ใส่ก็ได้)';
+
+  @override
+  String get chooseKey => 'เลือกปุ่ม';
+
+  @override
+  String get chooseNextKey => 'แล้วกดปุ่มต่อ';
+
+  @override
+  String get chooseKeyHow =>
+      'ถ้าต้องการกดพร้อม Ctrl, Alt หรือ Shift ให้เปิดก่อนแล้วค่อยเลือกปุ่ม';
+
+  @override
+  String get keySearch => 'ค้นหาปุ่ม หรือพิมพ์อักขระหนึ่งตัว';
+
+  @override
+  String get keyNotSecret =>
+      'ส่วนนี้ไม่ได้เข้ารหัส ถ้ามีข้อมูลลับให้ใช้คำสั่งที่บันทึกแทน';
+
+  @override
+  String get keyboardShowHide => 'แสดงหรือซ่อนคีย์บอร์ด';
+
+  @override
+  String get nextPage => 'หน้าถัดไป';
+
+  @override
+  String get previousPage => 'หน้าก่อนหน้า';
+
+  @override
+  String fillIn(String command) {
+    return 'เติม $command';
+  }
+
+  @override
+  String get suggestCommands => 'แนะนำคำสั่ง';
+
+  @override
+  String get suggestCommandsHow =>
+      'ระหว่างพิมพ์จะแสดงคำสั่งที่เคยรัน เก็บแบบเข้ารหัสไว้บนเครื่องนี้ รหัสผ่านที่พิมพ์ตอนโปรแกรมถามจะไม่ถูกอ่าน';
+
+  @override
+  String forgetCommand(String command) {
+    return 'ลืม \"$command\" ไหม';
+  }
+
+  @override
+  String get forgetCommandBody =>
+      'จะไม่แนะนำคำสั่งนี้อีก ไม่ว่ากับเซิร์ฟเวอร์ไหน';
+
+  @override
+  String get forgetCommands => 'ลืมคำสั่งทั้งหมด';
+
+  @override
+  String get forgetCommandsTitle => 'ลืมคำสั่งที่เคยรันทั้งหมดไหม';
+
+  @override
+  String get forgetCommandsBody =>
+      'คำแนะนำจะเริ่มใหม่ทั้งหมด คำสั่งที่บันทึกไว้ยังอยู่';
+
+  @override
+  String get commandsForgotten => 'ลืมคำสั่งทั้งหมดแล้ว';
+
+  @override
+  String get shortcuts => 'คีย์ลัด';
+
+  @override
+  String get shortcutsHow =>
+      'แอปใช้ปุ่มเหล่านี้เอง ปุ่มอื่นส่งเข้าเทอร์มินัลทั้งหมด';
+
+  @override
+  String get resetShortcutsTitle => 'คืนคีย์ลัดทั้งหมดเป็นค่าเริ่มต้นไหม';
+
+  @override
+  String get resetShortcutsBody => 'คีย์ลัดที่คุณเปลี่ยนไว้จะหายไป';
+
+  @override
+  String get noShortcut => 'ไม่มี';
+
+  @override
+  String get removeShortcut => 'ไม่ใช้';
+
+  @override
+  String get pressShortcut =>
+      'กดปุ่มที่ต้องการ โดยกด Ctrl หรือ Alt ค้างไว้ หรือใช้ปุ่ม F';
+
+  @override
+  String shortcutClash(String names) {
+    return 'ใช้กับ $names อยู่ด้วย';
+  }
+
+  @override
+  String get shortcutForPrograms => 'โปรแกรมในเทอร์มินัลจะไม่ได้รับปุ่มนี้';
+
+  @override
+  String get closeTab => 'ปิดเซสชัน';
+
+  @override
+  String get nextTab => 'แท็บถัดไป';
+
+  @override
+  String get previousTab => 'แท็บก่อนหน้า';
+
+  @override
+  String get largerText => 'ตัวหนังสือใหญ่ขึ้น';
+
+  @override
+  String get smallerText => 'ตัวหนังสือเล็กลง';
+
+  @override
+  String get acceptSuggestion => 'เติมคำสั่งที่แนะนำ';
+
+  @override
+  String get nextSuggestion => 'คำแนะนำถัดไป';
+
+  @override
+  String get pageBarHow => 'อยู่เหนือคีย์บอร์ด';
+
+  @override
+  String get pageGridHow => 'แสดงแทนคีย์บอร์ด';
 }

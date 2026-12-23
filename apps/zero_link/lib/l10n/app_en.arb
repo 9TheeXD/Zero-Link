@@ -631,6 +631,20 @@
   "keyboard": "Keyboard",
   "useTouch": "Tap things directly",
   "useTouchpad": "Use as a touchpad",
+  "fullScreen": "Full screen",
+  "leaveFullScreen": "Leave full screen",
+  "sendSystemKeys": "Send Alt+Tab and the Windows key too",
+  "keepSystemKeys": "Keep Alt+Tab and the Windows key here",
+  "mouseAndKeys": "Mouse and keyboard",
+  "screenGesturesMouse": "The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen",
+  "keysGoThere": "Keys go to {name}. Ctrl+Alt+Shift+Q brings them back.",
+  "@keysGoThere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "chooseDisplay": "Choose a display",
   "showSpeed": "Show speed",
   "statsLine": "{fps} pictures/s · {megabits} Mbit/s · network {network} ms · decoding {decoding} ms",
@@ -1027,5 +1041,241 @@
       }
     }
   },
-  "importedWithout": "The servers are imported, but these private keys were not copied. Import them under Keys, then choose them for the server."
+  "importedWithout": "The servers are imported, but these private keys were not copied. Import them under Keys, then choose them for the server.",
+  "terminal": "Terminal",
+  "terminalLook": "Terminal look",
+  "resetTerminalLook": "Reset the terminal look",
+  "lookOf": "Look of {name}",
+  "@lookOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hostLookHow": "Only for this server. What you leave alone follows the look of all terminals.",
+  "reset": "Reset",
+  "resetLookTitle": "Reset the look?",
+  "resetLookBody": "Theme, font and the rest go back to how they came. The themes you made stay.",
+  "resetHostLookBody": "This server then looks like all other terminals.",
+  "colours": "Colours",
+  "font": "Font",
+  "moreLook": "More",
+  "duplicateTheme": "Duplicate and edit",
+  "editTheme": "Edit theme",
+  "ownThemes": "Yours and the app's",
+  "darkThemes": "Dark",
+  "lightThemes": "Light",
+  "themeLikeApp": "Like the app",
+  "copyOf": "{name} (copy)",
+  "@copyOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteThemeBody": "Terminals that use it go back to the theme of the app.",
+  "hardToRead": "The text is hard to read on this background.",
+  "faintColours": "Hard to see on this background: {names}",
+  "@faintColours": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "colourBackground": "Background",
+  "colourText": "Text",
+  "colourCursor": "Cursor",
+  "colourSelection": "Selection",
+  "black": "Black",
+  "red": "Red",
+  "green": "Green",
+  "yellow": "Yellow",
+  "blue": "Blue",
+  "magenta": "Magenta",
+  "cyan": "Cyan",
+  "white": "White",
+  "brightColour": "Bright {name}",
+  "@brightColour": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "colourCode": "Colour code",
+  "colourCodeWrong": "Six digits from 0 to f",
+  "hue": "Hue",
+  "saturation": "Saturation",
+  "lightness": "Brightness",
+  "openFont": "Use your own font",
+  "openFontHow": "A .ttf or .otf file of up to 20 MB. It is copied into the app.",
+  "fontUnreadable": "This file is not a font the app can use.",
+  "fontUneven": "The letters of this font have different widths, so they will not sit well in columns.",
+  "lineHeight": "Line height",
+  "letterSpacing": "Letter spacing",
+  "cursorShape": "Cursor shape",
+  "cursorBlock": "Block",
+  "cursorUnderline": "Underline",
+  "cursorBar": "Bar",
+  "cursorBlinks": "Blinking cursor",
+  "terminalPadding": "Space around the text",
+  "bell": "When a program rings the bell",
+  "bellOff": "Nothing",
+  "bellFlash": "Flash",
+  "bellSound": "Sound",
+  "bellVibrate": "Vibrate",
+  "scrollback": "Lines kept to scroll back",
+  "scrollbackHow": "Used by terminals you open from now on.",
+  "lineCount": "{lines} lines",
+  "@lineCount": {
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      }
+    }
+  },
+  "editKeys": "Keys on screen",
+  "editKeysHow": "These pages sit below a terminal on phones and tablets. Swipe between them there.",
+  "keyPages": "Pages of keys",
+  "addPage": "Add a page",
+  "emptyPage": "Empty page",
+  "newPage": "New page",
+  "deletePage": "Delete this page",
+  "pageNumber": "Page {count}",
+  "@pageNumber": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keyCount": "{count, plural, =1{1 key} other{{count} keys}}",
+  "@keyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pageBar": "Bar",
+  "pageGrid": "Full page",
+  "pageBasic": "Basic",
+  "pageSymbols": "Symbols",
+  "pageFunctionKeys": "F keys",
+  "resetKeysTitle": "Bring the first pages back?",
+  "resetKeysBody": "The pages you made or changed are lost.",
+  "keysPerRow": "Keys in a row",
+  "keyHeight": "Height of a key",
+  "addKey": "Add a key",
+  "editKey": "Edit key",
+  "removeNamed": "Remove {name}",
+  "@removeNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moveNamed": "Move {name}",
+  "@moveNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keyDoes": "What it does",
+  "doKeys": "Presses keys",
+  "doText": "Types text",
+  "doRun": "Runs a command",
+  "doSaved": "Uses a saved command",
+  "doApp": "Something in the app",
+  "keyPresses": "Presses {keys}",
+  "@keyPresses": {
+    "placeholders": {
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "keyTypes": "Types {text}",
+  "@keyTypes": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "keyRuns": "Runs {text}",
+  "@keyRuns": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "keySaved": "A saved command",
+  "keyApp": "Works in the app",
+  "keyHeld": "Held for the next key",
+  "commandGone": "Deleted command",
+  "keyLabel": "Label (optional)",
+  "chooseKey": "Choose a key",
+  "chooseNextKey": "Then another key",
+  "chooseKeyHow": "Turn on Ctrl, Alt or Shift first to combine them with the key.",
+  "keySearch": "Search for a key, or type a character",
+  "keyNotSecret": "Saved without encryption. For anything secret, use a saved command.",
+  "keyboardShowHide": "Show or hide the keyboard",
+  "nextPage": "Next page",
+  "previousPage": "Previous page",
+  "fillIn": "Fill in {command}",
+  "@fillIn": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestCommands": "Suggest commands",
+  "suggestCommandsHow": "While you type, shows commands you ran before. They are kept encrypted on this device. Passwords typed when a program asks are never read.",
+  "forgetCommand": "Forget \"{command}\"?",
+  "@forgetCommand": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "forgetCommandBody": "It is no longer suggested, for any server.",
+  "forgetCommands": "Forget all commands",
+  "forgetCommandsTitle": "Forget all commands you ran?",
+  "forgetCommandsBody": "Suggestions start from nothing. Saved commands stay.",
+  "commandsForgotten": "All commands are forgotten",
+  "shortcuts": "Shortcuts",
+  "shortcutsHow": "The app keeps these keys for itself. Everything else goes to the terminal.",
+  "resetShortcutsTitle": "Reset all shortcuts?",
+  "resetShortcutsBody": "The ones you changed are lost.",
+  "noShortcut": "None",
+  "removeShortcut": "Use none",
+  "pressShortcut": "Press the new keys. Hold Ctrl or Alt, or use an F key.",
+  "shortcutClash": "Also used for: {names}",
+  "@shortcutClash": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutForPrograms": "Programs in the terminal no longer get these keys",
+  "closeTab": "Close session",
+  "nextTab": "Next tab",
+  "previousTab": "Previous tab",
+  "largerText": "Larger text",
+  "smallerText": "Smaller text",
+  "acceptSuggestion": "Fill in the suggestion",
+  "nextSuggestion": "Next suggestion",
+  "pageBarHow": "Sits above the keyboard.",
+  "pageGridHow": "Takes the place of the keyboard."
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../widgets.dart';
+import 'look_page.dart';
 import 'ssh.dart';
 
 String editorTitle(L10n l10n, Object entry) => switch (entry) {
@@ -388,6 +389,15 @@ class HostEditorState extends State<HostEditor> {
           ),
         if (!_isNew) ...[
           const SizedBox(height: 12),
+          if (_host case final host?)
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => LookPage(host: host.key, hostName: host.name),
+                ),
+              ),
+              child: Text(l10n.lookOf(host.name)),
+            ),
           TextButton(
             onPressed: _delete,
             style: TextButton.styleFrom(

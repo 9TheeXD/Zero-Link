@@ -96,6 +96,8 @@ class _PaletteState extends State<_Palette> {
                   ),
                   onChanged: (_) => setState(() => _at = 0),
                   onSubmitted: (_) {
+                    // Enter can come before the last letter is drawn.
+                    final found = _found;
                     if (_at < found.length) _run(found[_at]);
                   },
                 ),

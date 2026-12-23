@@ -506,3 +506,58 @@ class ErrorLine extends StatelessWidget {
     ),
   );
 }
+
+/// A slider that says its value. [onChanged] is told when the finger lets go, to save it then.
+class SettingSlider extends StatelessWidget {
+  const SettingSlider({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.divisions,
+    required this.onChanged,
+    this.format,
+  });
+
+  final String label;
+  final double value, min, max;
+  final int divisions;
+  final void Function(double value, bool save) onChanged;
+  final String Function(double)? format;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final said = format?.call(value) ?? value.toStringAsFixed(0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+            Text(
+              said,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        Semantics(
+          label: label,
+          child: Slider(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            divisions: divisions,
+            semanticFormatterCallback: format ?? (v) => v.toStringAsFixed(0),
+            onChanged: (value) => onChanged(value, false),
+            onChangeEnd: (value) => onChanged(value, true),
+          ),
+        ),
+      ],
+    );
+  }
+}
