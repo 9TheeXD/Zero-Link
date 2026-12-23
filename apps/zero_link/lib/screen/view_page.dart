@@ -49,7 +49,10 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     TargetPlatform.windows,
     TargetPlatform.linux,
   }.contains(defaultTargetPlatform);
-  late bool _direct = _onPc;
+  late final _toAndroid = widget.peer.os == DeviceOs.android;
+
+  /// A phone draws no pointer, so there a touchpad would be blind.
+  late bool _direct = _onPc || _toAndroid;
   bool _typing = false, _stats = false;
   bool _keyboardUp = false;
   bool _fullScreen = false;
@@ -156,6 +159,19 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       _leaveKeys();
       return KeyEventResult.handled;
     }
+    // Android has no keyboard layout of its own to turn keys into Thai, for example.
+    final character = event.character;
+    if (_toAndroid &&
+        event is! KeyUpEvent &&
+        character != null &&
+        character.codeUnitAt(0) >= 0x20 &&
+        character.codeUnitAt(0) != 0x7f &&
+        !keys.isControlPressed &&
+        !keys.isAltPressed &&
+        !keys.isMetaPressed) {
+      _screen.type(character);
+      return KeyEventResult.handled;
+    }
     return sendKey(_screen, event);
   }
 
@@ -255,11 +271,14 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
                 padding: const EdgeInsets.all(12),
                 child: Semantics(
                   liveRegion: true,
-                  child: _Note(
-                    widget.peer.os == DeviceOs.linux
-                        ? l10n.inputBlockedLinux(widget.peer.name)
-                        : l10n.inputBlocked(widget.peer.name),
-                  ),
+                  child: _Note(switch (widget.peer.os) {
+                    DeviceOs.linux => l10n.inputBlockedLinux(widget.peer.name),
+                    DeviceOs.android => l10n.inputBlockedAndroid(
+                      widget.peer.name,
+                      l10n.controlTitle,
+                    ),
+                    _ => l10n.inputBlocked(widget.peer.name),
+                  }),
                 ),
               ),
             ),
@@ -287,6 +306,15 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     final l10n = L10n.of(context);
     final colors = Theme.of(context).colorScheme;
     final showing = _screen.phase == ViewPhase.showing;
+
+    /// One of the three buttons that Android has.
+    Widget android(String label, Widget icon, VoidCallback press) => IconButton(
+      onPressed: press,
+      tooltip: label,
+      iconSize: 18,
+      color: colors.onSurface,
+      icon: icon,
+    );
     final buttons = [
       IconButton(
         focusNode: _back,
@@ -295,6 +323,23 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
         color: colors.onSurface,
         icon: const Icon(Icons.arrow_back),
       ),
+      if (_screen.canControl && _toAndroid) ...[
+        android(
+          l10n.androidBack(widget.peer.name),
+          const RotatedBox(quarterTurns: 2, child: Icon(Icons.play_arrow)),
+          () => _screen.tapKey(Keys.escape),
+        ),
+        android(
+          l10n.androidHome(widget.peer.name),
+          const Icon(Icons.circle),
+          () => _screen.tapKey(Keys.win),
+        ),
+        android(
+          l10n.androidRecents(widget.peer.name),
+          const Icon(Icons.square),
+          _screen.showRecents,
+        ),
+      ],
       if (showing && _onPc)
         IconButton(
           onPressed: () => _setFullScreen(!_fullScreen),
@@ -318,12 +363,13 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           color: _typing ? colors.primary : colors.onSurface,
           icon: Icon(_typing ? Icons.keyboard_hide : Icons.keyboard),
         ),
-        IconButton(
-          onPressed: () => setState(() => _direct = !_direct),
-          tooltip: _direct ? l10n.useTouchpad : l10n.useTouch,
-          color: colors.onSurface,
-          icon: Icon(_direct ? Icons.touch_app : Icons.mouse),
-        ),
+        if (!_toAndroid)
+          IconButton(
+            onPressed: () => setState(() => _direct = !_direct),
+            tooltip: _direct ? l10n.useTouchpad : l10n.useTouch,
+            color: colors.onSurface,
+            icon: Icon(_direct ? Icons.touch_app : Icons.mouse),
+          ),
       ] else if (showing)
         IconButton(
           onPressed: () => _explain(
@@ -391,11 +437,13 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       l10n.screenGesturesView
     else if (_onPc)
       l10n.screenGesturesMouse
+    else if (_toAndroid)
+      l10n.screenGesturesAndroid
     else if (_direct)
       l10n.screenGesturesTouch
     else
       l10n.screenGesturesTouchpad,
-    if (_screen.canControl && !_onPc) l10n.screenGesturesKeys,
+    if (_screen.canControl && !_onPc && !_toAndroid) l10n.screenGesturesKeys,
   ].join('\n');
 
   void _explain(String title, String body) => showDialog<void>(
@@ -463,6 +511,10 @@ class _Phase extends StatelessWidget {
         ),
         ViewEnd.busy => (l10n.screenBusy(name), l10n.screenBusyHow),
         ViewEnd.unsupported => (l10n.screenUnsupported(name), null),
+        ViewEnd.notInFront => (
+          l10n.screenNotInFront(name),
+          l10n.screenNotInFrontHow(name),
+        ),
         ViewEnd.stopped => (l10n.screenStopped(name), null),
         ViewEnd.linkLost => (l10n.screenLost(name), null),
         ViewEnd.failed => (l10n.screenFailed(name), null),

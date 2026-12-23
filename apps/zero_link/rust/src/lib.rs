@@ -1,3 +1,7 @@
+#[cfg(target_os = "android")]
+mod android;
 pub mod api;
 mod frb_generated;
+mod keystore;
 mod screen;
+mod ssh;

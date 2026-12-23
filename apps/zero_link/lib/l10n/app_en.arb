@@ -258,6 +258,51 @@
   "viewWhat": "Everything on it, including messages and passwords that appear.",
   "controlTitle": "Control this device",
   "controlWhat": "Move the mouse and type, as if sitting in front of it.",
+  "viewWhatPhone": "Everything on it, including messages and passwords that appear. Android asks you when someone starts to look, and only while Zero Link is open here.",
+  "controlWhatPhone": "Tap, swipe and type, as if holding it.",
+  "controlSetupTitle": "One more step: Android has to allow it",
+  "controlSetupWhat": "Android calls this an accessibility service. It is a broad permission: an app that has it can read the screen, tap and type anywhere. Zero Link uses it only for the taps, swipes and text of devices you allow to control this one, and reads only the text field it types into. Without it, they can still see the screen but not touch it.\n\nIn the settings, choose Zero Link (it may be under “Downloaded apps”) and turn it on.",
+  "controlSetupOpen": "Open Android's settings",
+  "controlRestricted": "Does Android say “Restricted setting”? It does that with apps from outside the Play Store. Open App info, tap ⋮ in the corner, choose “Allow restricted settings”, then turn Zero Link on again.",
+  "openAppInfo": "Open App info",
+  "stayConnected": "Stay connected in the background",
+  "stayConnectedHow": "Links go on when you leave the app or turn off the screen, and a silent notification says so. This uses some battery. Swiping the app away ends them.",
+  "linksChannel": "Links",
+  "linkedTo": "Linked to {names}",
+  "@linkedTo": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedToHow": "The link goes on in the background.",
+  "seenBy": "{name} sees this screen",
+  "@seenBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlledBy": "{name} sees this screen and may control it",
+  "@controlledBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lookingFor": "Looking for {names}",
+  "@lookingFor": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "lookingForHow": "The link was lost. Zero Link keeps trying for 5 minutes.",
+  "stopSharing": "Stop sharing",
   "terminalTitle": "Open a terminal",
   "terminalWhat": "Run any command with your account, without asking you.",
   "filesTitle": "Use files",
@@ -589,6 +634,22 @@
       }
     }
   },
+  "screenNotInFront": "{name} has to ask its owner first",
+  "@screenNotInFront": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "screenNotInFrontHow": "Android only asks while Zero Link is open there. Open it on {name}, then try again.",
+  "@screenNotInFrontHow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "screenStopped": "{name} stopped showing its screen",
   "@screenStopped": {
     "placeholders": {
@@ -607,6 +668,41 @@
   },
   "inputBlockedLinux": "{name} does not take taps and keys, because Zero Link may not control its mouse and keyboard. The Arch package allows it once that PC has restarted.",
   "@inputBlockedLinux": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inputBlockedAndroid": "{name} only shows its screen. To control it, open Zero Link there, choose this device and follow the step below “{setting}”.",
+  "@inputBlockedAndroid": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "androidBack": "Back on {name}",
+  "@androidBack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "androidHome": "Home on {name}",
+  "@androidHome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "androidRecents": "Recent apps on {name}",
+  "@androidRecents": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -671,6 +767,7 @@
   },
   "screenGesturesTouchpad": "Slide: move the pointer\nTap: click\nTap with two fingers: right click\nHold, then slide: drag\nSlide with two fingers: scroll\nPinch: zoom",
   "screenGesturesTouch": "Tap: click there\nTap with two fingers: right click\nHold, then slide: drag\nSlide: move the zoomed picture\nSlide with two fingers: scroll\nPinch: zoom",
+  "screenGesturesAndroid": "Tap: tap there\nTap with two fingers: Back\nHold: long press\nHold, then slide: drag\nSlide with two fingers: scroll\nSlide: move the zoomed picture\nPinch: zoom",
   "screenGesturesView": "Pinch: zoom\nSlide: move the zoomed picture",
   "screenGesturesKeys": "Tap Ctrl, Alt or Shift once: hold it for the next key\nTap it twice: hold it until you tap it again\nTap Win twice: open the Start menu",
   "closeTitle": "Close {name}?",
@@ -1282,5 +1379,29 @@
   "acceptSuggestion": "Fill in the suggestion",
   "nextSuggestion": "Next suggestion",
   "pageBarHow": "Sits above the keyboard.",
-  "pageGridHow": "Takes the place of the keyboard."
+  "pageGridHow": "Takes the place of the keyboard.",
+  "sshNoUser": "This server needs a user name. Edit the server, or type name@address.",
+  "sshNoKeystore": "This device has no place to keep secrets, so servers and keys can't be saved. On Linux, start GNOME Keyring or KWallet, then open Zero Link again.",
+  "sshVaultLocked": "Your saved servers can't be opened, because the key this device kept for them is gone or the file is damaged. The file was left as it is.",
+  "variables": "Environment variables",
+  "variablesHow": "One per line, for example: LANG=en_US.UTF-8",
+  "variablesInvalid": "\"{line}\" is not NAME=value.",
+  "@variablesInvalid": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardMoved": "Open at {address}, because port {port} is in use here",
+  "@forwardMoved": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      },
+      "port": {
+        "type": "String"
+      }
+    }
+  }
 }

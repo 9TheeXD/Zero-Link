@@ -1,6 +1,7 @@
 //! SSH for every device: terminals, commands, files and port forwarding, against an ordinary SSH
 //! server or a linked device. Desktops also serve it, over a stream the caller has authorized.
 mod client;
+mod config;
 mod dial;
 mod file;
 mod files;
@@ -19,15 +20,18 @@ mod server;
 mod session;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod sftp;
+mod vault;
 
 pub use client::{Answers, Auth, Client, ExecOutput, Prompt, Resumed, ShellInput, ShellOutput};
+pub use config::{Config, Found, LeftOut, LeftOutLine, read_config};
 pub use dial::{Address, Pipe, Proxy, ProxyKind, Stream};
 pub use files::{Copied, Entry, Files, Kind, Progress, Transfer};
 pub use forward::Forward;
-pub use keys::{DeviceKey, forget_host};
+pub use keys::{forget_host, known_hosts, new_key};
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub use server::{Permissions, Server};
 pub use session::{Event, Hop, Keep, Kept, Opener, Return, Route, Rule, Sessions, State, Target};
+pub use vault::{Group, Host, Key, Ran, Saved, SavedForward, Settings, Snippet, Vault, typed};
 pub use zeroize::Zeroizing;
 
 /// Subsystem that lists the shells of a linked device, one command per line.

@@ -553,6 +553,70 @@ class L10nTh extends L10n {
   String get controlWhat => 'ใช้เมาส์และพิมพ์ได้ เหมือนนั่งอยู่หน้าเครื่อง';
 
   @override
+  String get viewWhatPhone =>
+      'เห็นทุกอย่างบนหน้าจอ รวมถึงข้อความและรหัสผ่านที่แสดงขึ้นมา Android จะถามคุณเมื่อมีเครื่องเริ่มดู และถามได้เฉพาะตอนที่เปิด Zero Link อยู่บนเครื่องนี้';
+
+  @override
+  String get controlWhatPhone => 'แตะ ปัด และพิมพ์ได้ เหมือนถือเครื่องอยู่';
+
+  @override
+  String get controlSetupTitle => 'อีกขั้นเดียว: Android ต้องอนุญาตก่อน';
+
+  @override
+  String get controlSetupWhat =>
+      'Android เรียกสิ่งนี้ว่าบริการการช่วยเหลือพิเศษ เป็นสิทธิ์ที่กว้าง แอปที่ได้สิทธิ์นี้อ่านหน้าจอ แตะ และพิมพ์ได้ทุกที่ Zero Link ใช้เฉพาะการแตะ ปัด และพิมพ์จากเครื่องที่คุณอนุญาตให้ควบคุมเครื่องนี้ และอ่านเฉพาะช่องข้อความที่กำลังพิมพ์ ถ้าไม่เปิด เครื่องอื่นยังดูหน้าจอได้ แต่ควบคุมไม่ได้\n\nในหน้าการตั้งค่า เลือก Zero Link (อาจอยู่ใต้ “แอปที่ดาวน์โหลด”) แล้วเปิด';
+
+  @override
+  String get controlSetupOpen => 'เปิดการตั้งค่าของ Android';
+
+  @override
+  String get controlRestricted =>
+      'ถ้า Android ขึ้นว่า “การตั้งค่าที่จำกัด” เป็นเพราะแอปนี้ไม่ได้ติดตั้งจาก Play Store ให้เปิดข้อมูลแอป แตะ ⋮ ที่มุมจอ เลือก “อนุญาตการตั้งค่าที่จำกัด” แล้วกลับมาเปิด Zero Link อีกครั้ง';
+
+  @override
+  String get openAppInfo => 'เปิดข้อมูลแอป';
+
+  @override
+  String get stayConnected => 'เชื่อมต่อต่อไปเมื่อออกจากแอป';
+
+  @override
+  String get stayConnectedHow =>
+      'ออกจากแอปหรือปิดหน้าจอแล้วยังเชื่อมต่ออยู่ โดยมีการแจ้งเตือนแบบไม่มีเสียงบอกไว้ ใช้แบตเตอรี่เพิ่มขึ้นบ้าง ถ้าปัดแอปทิ้ง การเชื่อมต่อจะจบลง';
+
+  @override
+  String get linksChannel => 'การเชื่อมต่อ';
+
+  @override
+  String linkedTo(String names) {
+    return 'เชื่อมต่อกับ $names';
+  }
+
+  @override
+  String get linkedToHow => 'ยังเชื่อมต่ออยู่แม้ออกจากแอป';
+
+  @override
+  String seenBy(String name) {
+    return '$name กำลังดูหน้าจอนี้';
+  }
+
+  @override
+  String controlledBy(String name) {
+    return '$name กำลังดูหน้าจอนี้และควบคุมได้';
+  }
+
+  @override
+  String lookingFor(String names) {
+    return 'กำลังหา $names';
+  }
+
+  @override
+  String get lookingForHow =>
+      'การเชื่อมต่อหลุด Zero Link จะลองใหม่ต่อไปอีก 5 นาที';
+
+  @override
+  String get stopSharing => 'หยุดแชร์หน้าจอ';
+
+  @override
   String get terminalTitle => 'เปิดเทอร์มินัล';
 
   @override
@@ -1042,6 +1106,16 @@ class L10nTh extends L10n {
   }
 
   @override
+  String screenNotInFront(String name) {
+    return '$name ต้องถามเจ้าของเครื่องก่อน';
+  }
+
+  @override
+  String screenNotInFrontHow(String name) {
+    return 'Android ถามได้เฉพาะตอนที่เปิด Zero Link อยู่บนเครื่องนั้น ให้เปิดแอปบน $name แล้วลองอีกครั้ง';
+  }
+
+  @override
   String screenStopped(String name) {
     return '$name หยุดแสดงหน้าจอแล้ว';
   }
@@ -1054,6 +1128,26 @@ class L10nTh extends L10n {
   @override
   String inputBlockedLinux(String name) {
     return '$name ไม่รับการแตะและการพิมพ์ เพราะ Zero Link บนเครื่องนั้นยังไม่มีสิทธิ์ควบคุมเมาส์และคีย์บอร์ด แพ็กเกจของ Arch จะให้สิทธิ์นี้หลังจากรีสตาร์ตเครื่องนั้น';
+  }
+
+  @override
+  String inputBlockedAndroid(String name, String setting) {
+    return '$name ให้ดูหน้าจอได้อย่างเดียว ถ้าต้องการควบคุม ให้เปิด Zero Link บนเครื่องนั้น เลือกเครื่องนี้ แล้วทำตามขั้นตอนใต้ “$setting”';
+  }
+
+  @override
+  String androidBack(String name) {
+    return 'ย้อนกลับบน $name';
+  }
+
+  @override
+  String androidHome(String name) {
+    return 'หน้าแรกของ $name';
+  }
+
+  @override
+  String androidRecents(String name) {
+    return 'แอปล่าสุดบน $name';
   }
 
   @override
@@ -1125,6 +1219,10 @@ class L10nTh extends L10n {
   @override
   String get screenGesturesTouch =>
       'แตะ: คลิกตรงนั้น\nแตะสองนิ้ว: คลิกขวา\nกดค้างแล้วเลื่อน: ลาก\nเลื่อนนิ้ว: เลื่อนภาพที่ซูมอยู่\nเลื่อนสองนิ้ว: เลื่อนหน้า\nบีบหรือกางนิ้ว: ซูม';
+
+  @override
+  String get screenGesturesAndroid =>
+      'แตะ: แตะตรงนั้น\nแตะสองนิ้ว: ย้อนกลับ\nกดค้าง: กดค้างที่เครื่องนั้น\nกดค้างแล้วเลื่อน: ลาก\nเลื่อนสองนิ้ว: เลื่อนหน้า\nเลื่อนนิ้ว: เลื่อนภาพที่ซูมอยู่\nบีบหรือกางนิ้ว: ซูม';
 
   @override
   String get screenGesturesView =>
@@ -2137,4 +2235,32 @@ class L10nTh extends L10n {
 
   @override
   String get pageGridHow => 'แสดงแทนคีย์บอร์ด';
+
+  @override
+  String get sshNoUser =>
+      'เซิร์ฟเวอร์นี้ต้องมีชื่อผู้ใช้ แก้ไขเซิร์ฟเวอร์ หรือพิมพ์แบบ ชื่อ@ที่อยู่';
+
+  @override
+  String get sshNoKeystore =>
+      'เครื่องนี้ไม่มีที่เก็บความลับ จึงบันทึกเซิร์ฟเวอร์และคีย์ไม่ได้ ถ้าเป็น Linux ให้เปิด GNOME Keyring หรือ KWallet แล้วเปิด Zero Link ใหม่';
+
+  @override
+  String get sshVaultLocked =>
+      'เปิดเซิร์ฟเวอร์ที่บันทึกไว้ไม่ได้ เพราะคีย์ที่เครื่องนี้เก็บไว้หายไปหรือไฟล์เสียหาย ไฟล์เดิมยังอยู่ครบไม่ถูกแก้ไข';
+
+  @override
+  String get variables => 'ตัวแปรสภาพแวดล้อม';
+
+  @override
+  String get variablesHow => 'บรรทัดละหนึ่งตัว เช่น LANG=en_US.UTF-8';
+
+  @override
+  String variablesInvalid(String line) {
+    return '\"$line\" ไม่ใช่รูปแบบ NAME=value';
+  }
+
+  @override
+  String forwardMoved(String address, String port) {
+    return 'เปิดที่ $address เพราะพอร์ต $port ในเครื่องนี้ถูกใช้อยู่';
+  }
 }

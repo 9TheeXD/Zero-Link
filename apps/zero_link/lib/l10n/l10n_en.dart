@@ -561,6 +561,70 @@ class L10nEn extends L10n {
       'Move the mouse and type, as if sitting in front of it.';
 
   @override
+  String get viewWhatPhone =>
+      'Everything on it, including messages and passwords that appear. Android asks you when someone starts to look, and only while Zero Link is open here.';
+
+  @override
+  String get controlWhatPhone => 'Tap, swipe and type, as if holding it.';
+
+  @override
+  String get controlSetupTitle => 'One more step: Android has to allow it';
+
+  @override
+  String get controlSetupWhat =>
+      'Android calls this an accessibility service. It is a broad permission: an app that has it can read the screen, tap and type anywhere. Zero Link uses it only for the taps, swipes and text of devices you allow to control this one, and reads only the text field it types into. Without it, they can still see the screen but not touch it.\n\nIn the settings, choose Zero Link (it may be under “Downloaded apps”) and turn it on.';
+
+  @override
+  String get controlSetupOpen => 'Open Android\'s settings';
+
+  @override
+  String get controlRestricted =>
+      'Does Android say “Restricted setting”? It does that with apps from outside the Play Store. Open App info, tap ⋮ in the corner, choose “Allow restricted settings”, then turn Zero Link on again.';
+
+  @override
+  String get openAppInfo => 'Open App info';
+
+  @override
+  String get stayConnected => 'Stay connected in the background';
+
+  @override
+  String get stayConnectedHow =>
+      'Links go on when you leave the app or turn off the screen, and a silent notification says so. This uses some battery. Swiping the app away ends them.';
+
+  @override
+  String get linksChannel => 'Links';
+
+  @override
+  String linkedTo(String names) {
+    return 'Linked to $names';
+  }
+
+  @override
+  String get linkedToHow => 'The link goes on in the background.';
+
+  @override
+  String seenBy(String name) {
+    return '$name sees this screen';
+  }
+
+  @override
+  String controlledBy(String name) {
+    return '$name sees this screen and may control it';
+  }
+
+  @override
+  String lookingFor(String names) {
+    return 'Looking for $names';
+  }
+
+  @override
+  String get lookingForHow =>
+      'The link was lost. Zero Link keeps trying for 5 minutes.';
+
+  @override
+  String get stopSharing => 'Stop sharing';
+
+  @override
   String get terminalTitle => 'Open a terminal';
 
   @override
@@ -1054,6 +1118,16 @@ class L10nEn extends L10n {
   }
 
   @override
+  String screenNotInFront(String name) {
+    return '$name has to ask its owner first';
+  }
+
+  @override
+  String screenNotInFrontHow(String name) {
+    return 'Android only asks while Zero Link is open there. Open it on $name, then try again.';
+  }
+
+  @override
   String screenStopped(String name) {
     return '$name stopped showing its screen';
   }
@@ -1066,6 +1140,26 @@ class L10nEn extends L10n {
   @override
   String inputBlockedLinux(String name) {
     return '$name does not take taps and keys, because Zero Link may not control its mouse and keyboard. The Arch package allows it once that PC has restarted.';
+  }
+
+  @override
+  String inputBlockedAndroid(String name, String setting) {
+    return '$name only shows its screen. To control it, open Zero Link there, choose this device and follow the step below “$setting”.';
+  }
+
+  @override
+  String androidBack(String name) {
+    return 'Back on $name';
+  }
+
+  @override
+  String androidHome(String name) {
+    return 'Home on $name';
+  }
+
+  @override
+  String androidRecents(String name) {
+    return 'Recent apps on $name';
   }
 
   @override
@@ -1137,6 +1231,10 @@ class L10nEn extends L10n {
   @override
   String get screenGesturesTouch =>
       'Tap: click there\nTap with two fingers: right click\nHold, then slide: drag\nSlide: move the zoomed picture\nSlide with two fingers: scroll\nPinch: zoom';
+
+  @override
+  String get screenGesturesAndroid =>
+      'Tap: tap there\nTap with two fingers: Back\nHold: long press\nHold, then slide: drag\nSlide with two fingers: scroll\nSlide: move the zoomed picture\nPinch: zoom';
 
   @override
   String get screenGesturesView =>
@@ -2171,4 +2269,32 @@ class L10nEn extends L10n {
 
   @override
   String get pageGridHow => 'Takes the place of the keyboard.';
+
+  @override
+  String get sshNoUser =>
+      'This server needs a user name. Edit the server, or type name@address.';
+
+  @override
+  String get sshNoKeystore =>
+      'This device has no place to keep secrets, so servers and keys can\'t be saved. On Linux, start GNOME Keyring or KWallet, then open Zero Link again.';
+
+  @override
+  String get sshVaultLocked =>
+      'Your saved servers can\'t be opened, because the key this device kept for them is gone or the file is damaged. The file was left as it is.';
+
+  @override
+  String get variables => 'Environment variables';
+
+  @override
+  String get variablesHow => 'One per line, for example: LANG=en_US.UTF-8';
+
+  @override
+  String variablesInvalid(String line) {
+    return '\"$line\" is not NAME=value.';
+  }
+
+  @override
+  String forwardMoved(String address, String port) {
+    return 'Open at $address, because port $port is in use here';
+  }
 }

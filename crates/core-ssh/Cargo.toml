@@ -20,11 +20,12 @@ russh = { version = "0.66", default-features = false, features = [
     "ring",
 ] }
 russh-sftp = { version = "4", features = ["raw-string"] }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tempfile = "3"
 tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt", "sync", "time"] }
 tokio-util = "0.7"
-zeroize = "1"
+zeroize = { version = "1", features = ["serde"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 portable-pty = "0.9"

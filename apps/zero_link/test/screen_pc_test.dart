@@ -23,7 +23,11 @@ final _onPc = TargetPlatformVariant({
   TargetPlatform.linux,
 });
 
-Future<AppState> _open(WidgetTester tester, {Grants allowed = mayBoth}) {
+Future<AppState> _open(
+  WidgetTester tester, {
+  Grants allowed = mayBoth,
+  DeviceOs os = DeviceOs.windows,
+}) {
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, (
     call,
   ) async {
@@ -36,7 +40,7 @@ Future<AppState> _open(WidgetTester tester, {Grants allowed = mayBoth}) {
       _ => null,
     };
   });
-  return openScreen(tester, allowed: allowed, size: desktop);
+  return openScreen(tester, allowed: allowed, size: desktop, os: os);
 }
 
 /// Over the middle of the picture.
@@ -105,6 +109,31 @@ void main() {
       _button(MouseButton.left, false),
     ]);
     await mouse.removePointer();
+    await leave(tester);
+  }, variant: _onPc);
+
+  testWidgets('typing goes to an Android phone as text, shortcuts as keys', (
+    tester,
+  ) async {
+    await _open(tester, os: DeviceOs.android);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyD, character: 'ก');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyC, character: 'c');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter, character: '\r');
+    expect(rust.inputs, [
+      const ViewInput.text(text: 'ก'),
+      key(0xe0, true),
+      key(0x06, true),
+      key(0x28, true),
+    ]);
+    for (final held in [
+      LogicalKeyboardKey.keyD,
+      LogicalKeyboardKey.keyC,
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.controlLeft,
+    ]) {
+      await tester.sendKeyUpEvent(held);
+    }
     await leave(tester);
   }, variant: _onPc);
 

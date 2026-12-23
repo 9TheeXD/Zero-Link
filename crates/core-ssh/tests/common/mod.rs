@@ -1,9 +1,10 @@
 //! A real sshd for each connection, as inetd would start them: nothing has to guess a port.
 #![allow(dead_code)]
 use core_ssh::messages::*;
-use core_ssh::{Auth, Client, DeviceKey};
+use core_ssh::{Auth, Client, Zeroizing, new_key};
 use std::fs;
 use std::net::TcpListener;
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use tempfile::TempDir;
@@ -26,10 +27,9 @@ pub fn server() -> Option<Server> {
     let dir = tempfile::tempdir().unwrap();
     let path = |name: &str| dir.path().join(name).display().to_string();
     let user = Command::new("id").arg("-un").output().unwrap().stdout;
-    let line = DeviceKey::load_or_create(dir.path())
-        .unwrap()
-        .public_line()
-        .unwrap();
+    let (pem, line) = new_key().unwrap();
+    fs::write(path("key"), pem.as_bytes()).unwrap();
+    fs::set_permissions(path("key"), fs::Permissions::from_mode(0o600)).unwrap(); // or ssh refuses it
     fs::write(path("authorized"), line).unwrap();
     new_host_key(dir.path());
     let config = format!(
@@ -83,10 +83,16 @@ impl Server {
         .await
     }
 
+    pub fn key(&self) -> Zeroizing<String> {
+        let pem = fs::read_to_string(self.dir.path().join("key"));
+        pem.unwrap().into()
+    }
+
     pub fn device(&self) -> Vec<Auth> {
-        vec![Auth::Device(
-            DeviceKey::load_or_create(self.dir.path()).unwrap(),
-        )]
+        vec![Auth::Key {
+            pem: self.key(),
+            passphrase: None,
+        }]
     }
 
     pub async fn connect(&self) -> Client {

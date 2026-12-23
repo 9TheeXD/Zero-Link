@@ -50,6 +50,9 @@ class HostEditorState extends State<HostEditor> {
   final _password = TextEditingController();
   late final _tags = TextEditingController(text: _host?.tags.join(', '));
   late final _startup = TextEditingController(text: _was.startup);
+  late final _variables = TextEditingController(
+    text: _was.variables?.entries.map((v) => '${v.key}=${v.value}').join('\n'),
+  );
   late final _proxy = TextEditingController(
     text: switch (_was.proxy) {
       null => null,
@@ -67,9 +70,10 @@ class HostEditorState extends State<HostEditor> {
       _was.jumps != null ||
       _was.proxy != null ||
       _was.startup != null ||
+      _was.variables != null ||
       _was.keeper != null;
 
-  /// By address field, and -1 for the proxy, -2 for the name.
+  /// By address field, and -1 for the proxy, -2 for the name, -3 for the variables.
   final _wrong = <int, String>{};
   String? _failure;
   bool _saving = false;
@@ -81,6 +85,7 @@ class HostEditorState extends State<HostEditor> {
     _password,
     _tags,
     _startup,
+    _variables,
     _proxy,
   ];
 
@@ -166,6 +171,18 @@ class HostEditorState extends State<HostEditor> {
       _wrong[-1] = l10n.hostAddressInvalid;
       _more = true;
     }
+    final variables = <String, String>{};
+    for (final line in _variables.text.split('\n')) {
+      if (line.trim().isEmpty) continue;
+      final match = RegExp(r'^\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)$')
+          .firstMatch(line);
+      if (match == null) {
+        _wrong[-3] = l10n.variablesInvalid(line.trim());
+        _more = true;
+      } else {
+        variables[match[1]!] = match[2]!;
+      }
+    }
     setState(() => _failure = null);
     if (_wrong.isNotEmpty || _saving) return;
 
@@ -176,6 +193,7 @@ class HostEditorState extends State<HostEditor> {
       jumps: _jumps.isEmpty ? null : _jumps,
       proxy: proxyAt == null ? null : (kind: _proxyKind!, address: proxyAt),
       startup: _text(_startup),
+      variables: variables.isEmpty ? null : variables,
       keeper: _keeper,
     );
     final password = _password.text.isNotEmpty
@@ -572,6 +590,22 @@ class HostEditorState extends State<HostEditor> {
         decoration: InputDecoration(
           labelText: l10n.startup,
           helperText: _from((s) => s.startup, (c) => c) ?? l10n.startupHow,
+        ),
+      ),
+      gap,
+      TextField(
+        controller: _variables,
+        autocorrect: false,
+        enableSuggestions: false,
+        minLines: 1,
+        maxLines: 5,
+        keyboardType: TextInputType.multiline,
+        decoration: InputDecoration(
+          labelText: l10n.variables,
+          helperText:
+              _from((s) => s.variables, (v) => v.keys.join(', ')) ??
+              l10n.variablesHow,
+          errorText: _wrong[-3],
         ),
       ),
       gap,

@@ -197,6 +197,10 @@ class HostsPageState extends State<HostsPage> {
     final tags = {for (final h in ssh.hosts) ...h.tags}.toList()..sort();
     return PageBody(
       children: [
+        if (ssh.problem case final problem?) ...[
+          ErrorLine(explainSshFailure(l10n, problem)),
+          const SizedBox(height: 12),
+        ],
         TextField(
           controller: _search,
           autocorrect: false,

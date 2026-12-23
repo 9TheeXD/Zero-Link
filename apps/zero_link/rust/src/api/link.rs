@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 static NODE: Mutex<Option<Node>> = Mutex::new(None);
 
-fn node() -> Result<Node> {
+pub(crate) fn node() -> Result<Node> {
     let node = NODE.lock().unwrap().clone();
     node.context("The link is not started")
 }
@@ -85,6 +85,8 @@ pub enum LinkEvent {
     },
     Disconnected {
         fingerprint: String,
+        /// Out of reach, rather than ended by one of the two.
+        lost: bool,
     },
     /// Application-level ping round trip, about once per second per connection.
     Rtt {
@@ -116,6 +118,7 @@ pub async fn start(data_dir: String, device_name: String, kind: DeviceKind) -> R
     if node.is_none() {
         let opened = Node::open(Path::new(&data_dir), &device_name, kind.into())?;
         super::screen::start(&opened, Path::new(&data_dir));
+        super::ssh::serve(&opened);
         *node = Some(opened);
     }
     Ok(())
@@ -129,6 +132,9 @@ pub fn rename(name: String) -> Result<()> {
 /// Link events from now on. One listener at a time; a new one replaces the old.
 pub fn events(sink: StreamSink<LinkEvent>) -> Result<()> {
     node()?.listen(move |event| {
+        if matches!(event, Event::Connected(_)) {
+            super::ssh::wake_sessions(); // one may be waiting for this device
+        }
         // Fails only when Dart stopped listening.
         let _ = sink.add(event.into());
     });
@@ -278,7 +284,7 @@ impl From<Event> for LinkEvent {
         match event {
             Event::Connected(peer) => Self::Connected { peer: peer.into() },
             Event::Changed(peer) => Self::Changed { peer: peer.into() },
-            Event::Disconnected { fingerprint } => Self::Disconnected { fingerprint },
+            Event::Disconnected { fingerprint, lost } => Self::Disconnected { fingerprint, lost },
             Event::Rtt {
                 fingerprint,
                 micros,

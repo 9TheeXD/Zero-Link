@@ -63,6 +63,16 @@ class SettingsPage extends StatelessWidget {
                     onChanged: state.setTheme,
                   ),
                 ),
+                if (state.background != null)
+                  _Setting(
+                    title: l10n.stayConnected,
+                    child: SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l10n.stayConnectedHow, style: text.bodySmall),
+                      value: state.stayConnected,
+                      onChanged: state.setStayConnected,
+                    ),
+                  ),
                 if (ssh case final ssh?) ...[
                   _Setting(title: l10n.terminal, child: _Terminal(ssh)),
                   _Setting(

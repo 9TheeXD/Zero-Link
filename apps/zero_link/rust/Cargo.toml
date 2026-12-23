@@ -14,7 +14,22 @@ anyhow = "1"
 core-input = { path = "../../../crates/core-input" }
 core-media = { path = "../../../crates/core-media" }
 core-net = { path = "../../../crates/core-net" }
+core-ssh = { path = "../../../crates/core-ssh" }
+ring = "0.17"
 tokio = { version = "1", features = ["io-util", "macros", "rt", "sync", "time"] }
+tokio-util = "0.7"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+secret-service = { version = "6", features = ["crypto-rust", "rt-tokio"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.101", features = ["Win32_Security_Credentials"] }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+security-framework = "3"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.21", default-features = false }
 
 [dev-dependencies]
 bytes = "1"

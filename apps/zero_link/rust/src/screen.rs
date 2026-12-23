@@ -5,7 +5,7 @@ use core_media::stream::{
     self, Control, End, Ready, Sink, Stats, Viewer, CONTROL_PRIORITY, CURSOR, FRAME, REPLIES,
     REQUESTS,
 };
-use core_media::{DecoderEvents, Display, Frame, Settings};
+use core_media::{DecoderEvents, Display, Frame, Output, Settings};
 use core_net::quinn::{RecvStream, SendStream, WriteError};
 use core_net::{Grants, Link, Node};
 use std::collections::HashMap;
@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::sync::{mpsc, Notify};
+use tokio::sync::{mpsc, watch, Notify};
 use tokio::task::JoinHandle;
 use tokio::time::sleep;
 
@@ -28,16 +28,16 @@ const INPUT: u8 = 5;
 const BLOCKED: u8 = 6;
 const INPUT_PRIORITY: i32 = 30;
 
-type Capturing = Box<dyn FnMut(Control) + Send>;
+pub(crate) type Capturing = Box<dyn FnMut(Control) + Send>;
 type StartCapture = dyn Fn(&str, Settings, Ready, Sink) -> Result<Capturing> + Send + Sync;
 /// False when the OS keeps the input from this app. Dropping it releases what is held.
 type Injecting = Box<dyn FnMut(Input) -> bool>;
 
 /// What sharing needs from the OS.
 pub struct Machine {
-    displays: Box<dyn Fn() -> Result<Vec<Display>> + Send + Sync>,
-    capture: Box<StartCapture>,
-    injector: Box<dyn Fn() -> Result<Injecting> + Send + Sync>,
+    pub(crate) displays: Box<dyn Fn() -> Result<Vec<Display>> + Send + Sync>,
+    pub(crate) capture: Box<StartCapture>,
+    pub(crate) injector: Box<dyn Fn() -> Result<Injecting> + Send + Sync>,
 }
 
 impl Machine {
@@ -85,8 +85,13 @@ impl Machine {
         })
     }
 
+    #[cfg(target_os = "android")]
+    pub fn this(_: &Path) -> Option<Self> {
+        Some(crate::android::machine())
+    }
+
     /// None where a screen cannot be shared yet.
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
     pub fn this(_: &Path) -> Option<Self> {
         None
     }
@@ -128,6 +133,17 @@ pub struct Screen {
     sharing: Mutex<Option<Sharing>>,
     capturing: tokio::sync::Mutex<()>,
     views: Mutex<HashMap<i64, View>>,
+    /// Who sees this screen.
+    pub viewer: watch::Sender<Option<String>>,
+}
+
+/// Until it is dropped, however the view ends.
+struct Seen<'a>(&'a Screen);
+
+impl Drop for Seen<'_> {
+    fn drop(&mut self) {
+        self.0.viewer.send_replace(None);
+    }
 }
 
 impl Screen {
@@ -139,6 +155,7 @@ impl Screen {
             sharing: Mutex::default(),
             capturing: tokio::sync::Mutex::default(),
             views: Mutex::default(),
+            viewer: watch::Sender::default(),
         });
         let handler = screen.clone();
         screen
@@ -202,6 +219,7 @@ impl Screen {
         };
         // The capture before this one may still be stopping.
         let _capturing = self.capturing.lock().await;
+        let _seen = Seen(&self);
         let mut grants = self.node.watch_grants(&link.peer);
         let end = async {
             tokio::select! {
@@ -209,17 +227,25 @@ impl Screen {
                 _ = link.closed() => End::LinkLost,
             }
         };
-        let started = AtomicBool::new(false);
-        let start = |display: &str, settings, ready, sink| {
-            let capture = (machine.capture)(display, settings, ready, sink)?;
-            started.store(true, Relaxed);
-            Ok(capture)
+        // Not before there is a picture: until then the system may be asking the owner, and the
+        // viewer must not be the one who answers.
+        let seen = Arc::new(AtomicBool::new(false));
+        let start = |display: &str, settings, ready, mut sink: Sink| {
+            seen.store(false, Relaxed);
+            let (seen, screen, peer) = (seen.clone(), self.clone(), link.peer.clone());
+            let sink = Box::new(move |output| {
+                if matches!(output, Ok(Output::Frame(_))) && !seen.swap(true, Relaxed) {
+                    screen.viewer.send_replace(Some(peer.clone()));
+                }
+                sink(output);
+            });
+            (machine.capture)(display, settings, ready, sink)
         };
         let shared = stream::share(requests, opener(&link), &machine.displays, start, end);
         let controlled = async {
             while let Some(stream) = inputs.recv().await {
-                if started.load(Relaxed) {
-                    self.be_controlled(&link, stream).await;
+                if seen.load(Relaxed) {
+                    self.be_controlled(&link, stream, &seen).await;
                 }
             }
         };
@@ -240,15 +266,20 @@ impl Screen {
         }
     }
 
-    /// Until the stream ends, is malformed, or control is revoked.
-    async fn be_controlled(self: &Arc<Self>, link: &Link, stream: RecvStream) {
+    /// Until the stream ends, is malformed, control is revoked, or `seen` is false again.
+    async fn be_controlled(
+        self: &Arc<Self>,
+        link: &Link,
+        stream: RecvStream,
+        seen: &Arc<AtomicBool>,
+    ) {
         let mut grants = self.node.watch_grants(&link.peer);
         let (sender, mut inputs) = mpsc::channel::<Input>(64);
         let blocked = Arc::new(Notify::new());
         let running = Arc::new(());
         let inject = {
             let (screen, blocked, grants) = (self.clone(), blocked.clone(), grants.clone());
-            let running = Arc::downgrade(&running);
+            let (running, seen) = (Arc::downgrade(&running), seen.clone());
             move || {
                 let Some(machine) = &screen.machine else {
                     return;
@@ -256,7 +287,8 @@ impl Screen {
                 let mut apply = (machine.injector)().unwrap_or_else(|_| Box::new(|_| false));
                 while let Some(input) = inputs.blocking_recv() {
                     // What is still queued when it ends must not be typed.
-                    if running.strong_count() == 0 || !may_control(&grants.borrow()) {
+                    let allowed = seen.load(Relaxed) && may_control(&grants.borrow());
+                    if running.strong_count() == 0 || !allowed {
                         break;
                     }
                     if !apply(input) {

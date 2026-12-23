@@ -57,6 +57,8 @@ pub enum Event {
     Changed(Peer),
     Disconnected {
         fingerprint: String,
+        /// Out of reach, rather than ended by one of the two.
+        lost: bool,
     },
     Rtt {
         fingerprint: String,
@@ -300,7 +302,7 @@ impl Node {
         let inbound = links.filter(|(peer, link)| !link.dialed_by_us(peer));
         let inbound: Vec<_> = inbound.map(|(peer, _)| peer.clone()).collect();
         for peer in inbound {
-            state.end(&peer, "stopped listening");
+            state.end(&peer, "stopped listening", false);
         }
         for endpoint in &host.endpoints {
             endpoint.close(0u32.into(), b"stopped listening");
@@ -360,7 +362,7 @@ impl Node {
 
     pub fn disconnect(&self, fingerprint: &str) {
         self.state()
-            .end(fingerprint, "disconnected by the other device");
+            .end(fingerprint, "disconnected by the other device", false);
     }
 
     /// The current connection to a linked peer, for opening streams.
@@ -429,7 +431,7 @@ impl Node {
         let mut state = self.state();
         let saved = state.store.remove(fingerprint);
         state.publish_grants(fingerprint);
-        state.end(fingerprint, "unpaired");
+        state.end(fingerprint, "unpaired", false);
         saved.map_err(|e| detailed(messages::DATA_ERROR, e))
     }
 }
@@ -577,7 +579,7 @@ impl State {
         });
     }
 
-    pub(crate) fn end(&mut self, fingerprint: &str, reason: &str) {
+    pub(crate) fn end(&mut self, fingerprint: &str, reason: &str, lost: bool) {
         for (peer, connection) in &self.retired {
             if peer == fingerprint {
                 connection.close(0u32.into(), reason.as_bytes());
@@ -586,7 +588,7 @@ impl State {
         if let Some(link) = self.links.remove(fingerprint) {
             link.connection.close(0u32.into(), reason.as_bytes());
             let fingerprint = fingerprint.into();
-            self.emit(Event::Disconnected { fingerprint });
+            self.emit(Event::Disconnected { fingerprint, lost });
         }
     }
 }

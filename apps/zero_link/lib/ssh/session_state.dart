@@ -21,6 +21,10 @@ String explainSshFailure(L10n l10n, String error) =>
       'The data of Zero Link on this device could not be read or saved' =>
         l10n.saveFailed,
       'These SSH settings cannot be used' => l10n.sshWrongSettings,
+      'This SSH server needs a user name' => l10n.sshNoUser,
+      'This device has no place to keep secrets' => l10n.sshNoKeystore,
+      'The saved SSH servers cannot be opened with the key this device keeps' =>
+        l10n.sshVaultLocked,
       'This is not a private key Zero Link can read' => l10n.sshBadKey,
       'This private key needs its passphrase' => l10n.sshKeyLocked,
       'The passphrase of this private key is wrong' => l10n.sshBadPassphrase,

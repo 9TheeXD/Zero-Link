@@ -162,8 +162,12 @@ sealed class LinkEvent with _$LinkEvent {
   /// Something else about a peer is different now, linked or not: what either side allows, its
   /// name or kind, or who dialed.
   const factory LinkEvent.changed({required PeerInfo peer}) = LinkEvent_Changed;
-  const factory LinkEvent.disconnected({required String fingerprint}) =
-      LinkEvent_Disconnected;
+  const factory LinkEvent.disconnected({
+    required String fingerprint,
+
+    /// Out of reach, rather than ended by one of the two.
+    required bool lost,
+  }) = LinkEvent_Disconnected;
 
   /// Application-level ping round trip, about once per second per connection.
   const factory LinkEvent.rtt({

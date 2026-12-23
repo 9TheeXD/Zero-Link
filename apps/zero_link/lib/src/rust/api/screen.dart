@@ -25,6 +25,10 @@ Stream<ViewEvent> openView({
 void closeView({required PlatformInt64 textureId}) =>
     RustLib.instance.api.crateApiScreenCloseView(textureId: textureId);
 
+/// The fingerprint of the device that sees this screen, now and at every change.
+Stream<String?> watchViewer() =>
+    RustLib.instance.api.crateApiScreenWatchViewer();
+
 /// The answer is `ViewEvent::Displays`.
 void listDisplays({required PlatformInt64 textureId}) =>
     RustLib.instance.api.crateApiScreenListDisplays(textureId: textureId);
@@ -133,6 +137,9 @@ enum ViewEnd {
 
   /// It cannot share its screen yet.
   unsupported,
+
+  /// Its owner has to be asked first, which needs Zero Link on the screen there.
+  notInFront,
 
   /// Link again, then open a new view.
   linkLost,

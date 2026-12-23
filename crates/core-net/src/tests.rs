@@ -123,7 +123,8 @@ async fn paired() -> (Device, Device) {
 
 fn disconnected(device: &Device) -> Event {
     let fingerprint = device.fingerprint();
-    Event::Disconnected { fingerprint }
+    let lost = false;
+    Event::Disconnected { fingerprint, lost }
 }
 
 /// Connects with the real TLS setup but without the client logic above it.

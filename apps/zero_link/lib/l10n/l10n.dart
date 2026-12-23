@@ -1006,6 +1006,108 @@ abstract class L10n {
   /// **'Move the mouse and type, as if sitting in front of it.'**
   String get controlWhat;
 
+  /// No description provided for @viewWhatPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on it, including messages and passwords that appear. Android asks you when someone starts to look, and only while Zero Link is open here.'**
+  String get viewWhatPhone;
+
+  /// No description provided for @controlWhatPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap, swipe and type, as if holding it.'**
+  String get controlWhatPhone;
+
+  /// No description provided for @controlSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One more step: Android has to allow it'**
+  String get controlSetupTitle;
+
+  /// No description provided for @controlSetupWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Android calls this an accessibility service. It is a broad permission: an app that has it can read the screen, tap and type anywhere. Zero Link uses it only for the taps, swipes and text of devices you allow to control this one, and reads only the text field it types into. Without it, they can still see the screen but not touch it.\n\nIn the settings, choose Zero Link (it may be under “Downloaded apps”) and turn it on.'**
+  String get controlSetupWhat;
+
+  /// No description provided for @controlSetupOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Android\'s settings'**
+  String get controlSetupOpen;
+
+  /// No description provided for @controlRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Does Android say “Restricted setting”? It does that with apps from outside the Play Store. Open App info, tap ⋮ in the corner, choose “Allow restricted settings”, then turn Zero Link on again.'**
+  String get controlRestricted;
+
+  /// No description provided for @openAppInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Open App info'**
+  String get openAppInfo;
+
+  /// No description provided for @stayConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay connected in the background'**
+  String get stayConnected;
+
+  /// No description provided for @stayConnectedHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Links go on when you leave the app or turn off the screen, and a silent notification says so. This uses some battery. Swiping the app away ends them.'**
+  String get stayConnectedHow;
+
+  /// No description provided for @linksChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get linksChannel;
+
+  /// No description provided for @linkedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to {names}'**
+  String linkedTo(String names);
+
+  /// No description provided for @linkedToHow.
+  ///
+  /// In en, this message translates to:
+  /// **'The link goes on in the background.'**
+  String get linkedToHow;
+
+  /// No description provided for @seenBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sees this screen'**
+  String seenBy(String name);
+
+  /// No description provided for @controlledBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sees this screen and may control it'**
+  String controlledBy(String name);
+
+  /// No description provided for @lookingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for {names}'**
+  String lookingFor(String names);
+
+  /// No description provided for @lookingForHow.
+  ///
+  /// In en, this message translates to:
+  /// **'The link was lost. Zero Link keeps trying for 5 minutes.'**
+  String get lookingForHow;
+
+  /// No description provided for @stopSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get stopSharing;
+
   /// No description provided for @terminalTitle.
   ///
   /// In en, this message translates to:
@@ -1834,6 +1936,18 @@ abstract class L10n {
   /// **'{name} cannot show its screen to other devices yet.'**
   String screenUnsupported(String name);
 
+  /// No description provided for @screenNotInFront.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has to ask its owner first'**
+  String screenNotInFront(String name);
+
+  /// No description provided for @screenNotInFrontHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Android only asks while Zero Link is open there. Open it on {name}, then try again.'**
+  String screenNotInFrontHow(String name);
+
   /// No description provided for @screenStopped.
   ///
   /// In en, this message translates to:
@@ -1851,6 +1965,30 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{name} does not take taps and keys, because Zero Link may not control its mouse and keyboard. The Arch package allows it once that PC has restarted.'**
   String inputBlockedLinux(String name);
+
+  /// No description provided for @inputBlockedAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} only shows its screen. To control it, open Zero Link there, choose this device and follow the step below “{setting}”.'**
+  String inputBlockedAndroid(String name, String setting);
+
+  /// No description provided for @androidBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back on {name}'**
+  String androidBack(String name);
+
+  /// No description provided for @androidHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home on {name}'**
+  String androidHome(String name);
+
+  /// No description provided for @androidRecents.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent apps on {name}'**
+  String androidRecents(String name);
 
   /// No description provided for @inputBlocked.
   ///
@@ -1964,6 +2102,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Tap: click there\nTap with two fingers: right click\nHold, then slide: drag\nSlide: move the zoomed picture\nSlide with two fingers: scroll\nPinch: zoom'**
   String get screenGesturesTouch;
+
+  /// No description provided for @screenGesturesAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap: tap there\nTap with two fingers: Back\nHold: long press\nHold, then slide: drag\nSlide with two fingers: scroll\nSlide: move the zoomed picture\nPinch: zoom'**
+  String get screenGesturesAndroid;
 
   /// No description provided for @screenGesturesView.
   ///
@@ -3656,6 +3800,48 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Takes the place of the keyboard.'**
   String get pageGridHow;
+
+  /// No description provided for @sshNoUser.
+  ///
+  /// In en, this message translates to:
+  /// **'This server needs a user name. Edit the server, or type name@address.'**
+  String get sshNoUser;
+
+  /// No description provided for @sshNoKeystore.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no place to keep secrets, so servers and keys can\'t be saved. On Linux, start GNOME Keyring or KWallet, then open Zero Link again.'**
+  String get sshNoKeystore;
+
+  /// No description provided for @sshVaultLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved servers can\'t be opened, because the key this device kept for them is gone or the file is damaged. The file was left as it is.'**
+  String get sshVaultLocked;
+
+  /// No description provided for @variables.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment variables'**
+  String get variables;
+
+  /// No description provided for @variablesHow.
+  ///
+  /// In en, this message translates to:
+  /// **'One per line, for example: LANG=en_US.UTF-8'**
+  String get variablesHow;
+
+  /// No description provided for @variablesInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{line}\" is not NAME=value.'**
+  String variablesInvalid(String line);
+
+  /// No description provided for @forwardMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Open at {address}, because port {port} is in use here'**
+  String forwardMoved(String address, String port);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

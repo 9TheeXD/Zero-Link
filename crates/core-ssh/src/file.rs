@@ -14,10 +14,10 @@ pub fn read(path: &Path) -> Result<Option<Zeroizing<String>>> {
 }
 
 /// Replaces the file in one step, readable by the owner only (tempfile creates it 0600 on Unix).
-pub fn write(path: &Path, text: &str) -> Result<()> {
+pub fn write(path: &Path, data: &[u8]) -> Result<()> {
     let save = || -> io::Result<()> {
         let mut file = NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
-        file.write_all(text.as_bytes())?;
+        file.write_all(data)?;
         file.as_file().sync_all()?;
         file.persist(path)?;
         Ok(())

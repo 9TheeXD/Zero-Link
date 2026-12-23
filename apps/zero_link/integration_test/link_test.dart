@@ -1,33 +1,41 @@
-import 'dart:typed_data';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zero_link/android.dart';
 import 'package:zero_link/app_state.dart';
+import 'package:zero_link/background.dart';
 import 'package:zero_link/main.dart';
+import 'package:zero_link/ssh/rust_ssh.dart';
 import 'package:zl_video/zl_video.dart';
 
 /// Run on an emulator or simulator against `the_pc_of_the_phone_test` in rust/src/screen/tests.rs on
 /// the machine around it.
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  late final AppState state;
+  setUpAll(() async {
+    state = AppState(
+      isMobile: true,
+      background: Platform.isAndroid ? Background() : null,
+    );
+    AppLifecycleListener(onHide: state.onHide, onShow: state.onShow);
+    await state.start();
+    state.setLanguage('en');
+  });
 
   testWidgets('pairs with a real host, sees its screen and clicks on it', (
     tester,
   ) async {
-    Future<void> until(String what, bool Function() done) async {
-      for (var i = 0; !done(); i++) {
-        expect(i, lessThan(300), reason: 'waited in vain for $what');
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
+    Future<void> until(String what, bool Function() done) =>
+        waitFor(tester, what, done);
 
-    final state = AppState(isMobile: true);
-    await state.start();
     expect(state.startError, isNull);
-    state.setLanguage('en');
     final boundary = GlobalKey();
     await tester.pumpWidget(
       RepaintBoundary(
@@ -36,13 +44,7 @@ void main() {
       ),
     );
 
-    // Through a shell and adb, `&` does not survive, so CI passes the link in hex.
-    const hex = String.fromEnvironment('PAIRING_URI_HEX');
-    final uri = String.fromCharCodes([
-      for (var i = 0; i < hex.length; i += 2)
-        int.parse(hex.substring(i, i + 2), radix: 16),
-    ]);
-    await state.pair(uri);
+    await state.pair(link(const String.fromEnvironment('PAIRING_URI_HEX')));
     final pc = state.peers.single;
     await until('a round trip', () => pc.rttMicros != null);
     await until('the permission', () => pc.allowed.view && pc.allowed.control);
@@ -115,4 +117,151 @@ void main() {
           find.textContaining('does not let this device').evaluate().isNotEmpty,
     );
   });
+
+  testWidgets('keeps the key of the SSH vault in its keystore', (_) async {
+    final ssh = RustSsh();
+    await ssh.begin();
+    expect(ssh.problem, isNull);
+    final again = RustSsh();
+    await again.begin();
+    expect(again.problem, isNull);
+    expect(again.deviceKey!.fingerprint, ssh.deviceKey!.fingerprint);
+  });
+
+  const viewer = String.fromEnvironment('VIEWER_URI_HEX');
+  testWidgets('is seen and controlled by `the_viewer_of_the_phone_test`', (
+    tester,
+  ) async {
+    // Tests ignore real touches otherwise.
+    binding.shouldPropagateDevicePointerEvents = true;
+    await tester.pumpWidget(const SizedBox());
+    await state.pair(link(viewer));
+    final pc = state.peers.singleWhere((p) => p.name == 'test-viewer');
+    await waitFor(tester, 'Android\'s accessibility service', () {
+      AndroidSharing.canControl().then((on) => _canControl = on);
+      return _canControl;
+    });
+    final page = GlobalKey<_TouchedState>();
+    await tester.pumpWidget(MaterialApp(home: _Touched(key: page)));
+    await state.setPermission(pc, Permission.view, true);
+    await state.setPermission(pc, Permission.control, true);
+
+    int step() => page.currentState!.step;
+    for (var done = 0; done < 6; done++) {
+      await waitFor(tester, 'step ${done + 1}', () => step() > done, 1200);
+    }
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+    ]);
+    await waitFor(tester, 'the last tap', () => step() == 7, 1200);
+    await state.setPermission(pc, Permission.view, false);
+    // Now `tools/android-link-test.sh` leaves the app and turns the screen off for a while. There are
+    // no frames to pump, and the viewer ends the link when it has seen enough.
+    Future<void> second() => Future<void>.delayed(const Duration(seconds: 1));
+    while (pc.status == PeerStatus.connected) {
+      await second();
+    }
+    while (!binding.framesEnabled) {
+      await second();
+    }
+  }, skip: viewer.isEmpty);
+}
+
+bool _canControl = false;
+
+Future<void> waitFor(
+  WidgetTester tester,
+  String what,
+  bool Function() done, [
+  int tenths = 300,
+]) async {
+  for (var i = 0; !done(); i++) {
+    expect(i, lessThan(tenths), reason: 'waited in vain for $what');
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Through a shell and adb, `&` does not survive, so CI passes the links in hex.
+String link(String hex) => String.fromCharCodes([
+  for (var i = 0; i < hex.length; i += 2)
+    int.parse(hex.substring(i, i + 2), radix: 16),
+]);
+
+/// Answers what is done to it with another colour at the top.
+class _Touched extends StatefulWidget {
+  const _Touched({super.key});
+
+  @override
+  State<_Touched> createState() => _TouchedState();
+}
+
+class _TouchedState extends State<_Touched> {
+  static const _colors = [
+    Color(0xffff0000),
+    Color(0xff00ff00),
+    Color(0xff0000ff),
+    Color(0xffffff00),
+    Color(0xffff00ff),
+    Color(0xff00ffff),
+    Color(0xffffffff),
+    Color(0xff000000),
+  ];
+
+  int step = 0;
+
+  /// Only the next one: a step that is out of order counts for nothing.
+  void reach(int next) {
+    if (next == step + 1) setState(() => step = next);
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (_, _) => reach(6),
+    child: Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: Column(
+        children: [
+          Expanded(
+            flex: 20,
+            child: ColoredBox(
+              color: _colors[step],
+              child: const SizedBox.expand(),
+            ),
+          ),
+          Expanded(
+            flex: 15,
+            child: TextField(
+              onTap: () => reach(4),
+              onChanged: (text) {
+                if (text.endsWith('สวัสดี 👋')) reach(5);
+              },
+            ),
+          ),
+          Expanded(
+            flex: 15,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => reach(step == 6 ? 7 : 1),
+              onLongPress: () => reach(2),
+              child: const SizedBox.expand(),
+            ),
+          ),
+          Expanded(
+            flex: 10,
+            child: NotificationListener<ScrollUpdateNotification>(
+              onNotification: (scroll) {
+                if (scroll.metrics.pixels > 50) reach(3);
+                return true;
+              },
+              child: ListView(
+                children: [for (var i = 0; i < 50; i++) Text('$i')],
+              ),
+            ),
+          ),
+          const Spacer(flex: 40),
+        ],
+      ),
+    ),
+  );
 }

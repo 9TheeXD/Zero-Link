@@ -58,6 +58,8 @@ pub enum ViewEnd {
     Busy,
     /// It cannot share its screen yet.
     Unsupported,
+    /// Its owner has to be asked first, which needs Zero Link on the screen there.
+    NotInFront,
     /// Link again, then open a new view.
     LinkLost,
     Failed,
@@ -157,6 +159,18 @@ pub fn close_view(texture_id: i64) -> Result<()> {
     Ok(())
 }
 
+/// The fingerprint of the device that sees this screen, now and at every change.
+pub async fn watch_viewer(sink: StreamSink<Option<String>>) -> Result<()> {
+    let mut viewer = screen()?.viewer.subscribe();
+    loop {
+        let now = viewer.borrow_and_update().clone();
+        // Either fails only at the end of the app.
+        if sink.add(now).is_err() || viewer.changed().await.is_err() {
+            return Ok(());
+        }
+    }
+}
+
 /// The answer is `ViewEvent::Displays`.
 #[frb(sync)]
 pub fn list_displays(texture_id: i64) -> Result<()> {
@@ -216,6 +230,7 @@ fn event_for_dart(event: screen::Update) -> ViewEvent {
                 End::NotAllowed => (ViewEnd::NotAllowed, String::new()),
                 End::Busy => (ViewEnd::Busy, String::new()),
                 End::Unsupported => (ViewEnd::Unsupported, String::new()),
+                End::NotInFront => (ViewEnd::NotInFront, String::new()),
                 End::LinkLost => (ViewEnd::LinkLost, String::new()),
                 End::Failed(detail) => (ViewEnd::Failed, detail),
             };

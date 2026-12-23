@@ -3,7 +3,7 @@
 mod common;
 use common::{new_host_key, noise, server};
 use core_ssh::messages::*;
-use core_ssh::{Address, Auth, DeviceKey, Files, Kind, Transfer, forget_host};
+use core_ssh::{Address, Auth, Files, Kind, Transfer, forget_host, new_key};
 use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::Path;
@@ -37,20 +37,15 @@ async fn trust_and_login() {
     server.connect().await.close().await;
     server.login(server.device(), None).await.unwrap(); // known by now
 
-    let wrong = tempfile::tempdir().unwrap();
-    let wrong = DeviceKey::load_or_create(wrong.path()).unwrap();
+    let wrong = Auth::Key {
+        pem: new_key().unwrap().0,
+        passphrase: None,
+    };
     assert_eq!(
-        sentence(server.login(vec![Auth::Device(wrong)], None).await),
+        sentence(server.login(vec![wrong], None).await),
         LOGIN_REFUSED
     );
     assert_eq!(sentence(server.login(vec![], None).await), LOGIN_REFUSED);
-    let pem = fs::read_to_string(server.dir.path().join("ssh_ed25519")).unwrap();
-    let key = Auth::Key {
-        pem: pem.into(),
-        passphrase: None,
-    };
-    server.login(vec![key], None).await.unwrap();
-
     new_host_key(server.dir.path());
     let error = server
         .login(server.device(), None)

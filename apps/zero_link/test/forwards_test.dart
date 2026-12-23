@@ -79,7 +79,10 @@ void main() {
     final tunnel = ssh.tunnels.single..port = 41233;
     tunnel.state = const SshConnected();
     await tester.pumpAndSettle();
-    expect(find.text('Open at 127.0.0.1:41233'), findsOneWidget);
+    expect(
+      find.text('Open at 127.0.0.1:41233, because port 5432 is in use here'),
+      findsOneWidget,
+    );
 
     tunnel.state = const SshReconnecting(2, null);
     await tester.pumpAndSettle();

@@ -256,7 +256,17 @@ class SessionCard extends StatelessWidget {
       return EntityCard(
         tile: placeTile(session.place),
         title: session.title,
-        line: sessionStatus(l10n, session.state),
+        line: [
+          sessionStatus(l10n, session.state),
+          if (session.state case SshConnected(
+            :final address,
+            :final keeper,
+          )) ...[
+            if (address != null) formatAddress(address),
+            if (keeper == SshKeeper.tmux || keeper == SshKeeper.screen)
+              keeper!.name,
+          ],
+        ].join(' · '),
         lineColor: session.state is SshConnected
             ? Theme.of(context).colorScheme.primary
             : null,

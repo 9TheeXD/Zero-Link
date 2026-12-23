@@ -1,0 +1,280 @@
+//! Android gives screen capture and input to Java only. `ScreenShare.kt` and `Control.kt` in the
+//! app do that work, and this file steers them.
+use crate::screen::{Capturing, Machine};
+use anyhow::{ensure, Context, Result};
+use core_input::Input;
+use core_media::stream::{Control, End, Ready, Sink};
+use core_media::{Display, Frame, Output, Settings};
+use jni::objects::{GlobalRef, JByteBuffer, JObject, JString, JValue, JValueOwned};
+use jni::sys::{jboolean, jint, jlong};
+use jni::{JNIEnv, JavaVM};
+use std::sync::atomic::{AtomicI64, Ordering::Relaxed};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
+
+/// A Kotlin object, and the way to it from any thread.
+struct Java(JavaVM, GlobalRef);
+
+static SHARE: OnceLock<Java> = OnceLock::new();
+static CONTROL: OnceLock<Java> = OnceLock::new();
+
+fn register(env: &JNIEnv, object: &JObject, java: &OnceLock<Java>) {
+    if let (Ok(vm), Ok(object)) = (env.get_java_vm(), env.new_global_ref(object)) {
+        let _ = java.set(Java(vm, object));
+    }
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_register(env: JNIEnv, this: JObject) {
+    register(&env, &this, &SHARE);
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_Control_register(env: JNIEnv, this: JObject) {
+    register(&env, &this, &CONTROL);
+}
+
+/// Swiped away, the app may live on for its accessibility service, but not for its peers.
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_unlink(_: JNIEnv, _: JObject) {
+    if let Ok(node) = crate::api::link::node() {
+        for peer in node.peers() {
+            node.disconnect(&peer.fingerprint);
+        }
+        node.stop_host();
+    }
+}
+
+fn call(
+    java: &OnceLock<Java>,
+    name: &str,
+    signature: &str,
+    arguments: &[JValue],
+) -> Result<JValueOwned<'static>> {
+    let Java(vm, object) = java.get().context("the app is not running")?;
+    let mut env = vm.attach_current_thread()?;
+    let result = env.call_method(object, name, signature, arguments);
+    if result.is_err() {
+        env.exception_clear()?;
+    }
+    // Only numbers come back, so nothing in it belongs to this thread.
+    Ok(match result? {
+        JValueOwned::Bool(value) => JValueOwned::Bool(value),
+        JValueOwned::Long(value) => JValueOwned::Long(value),
+        _ => JValueOwned::Void,
+    })
+}
+
+struct Running {
+    id: i64,
+    ready: Ready,
+    output: Sink,
+    sets: Vec<Vec<u8>>,
+}
+
+/// `Screen` stops one capture before it starts the next.
+static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
+
+fn running() -> MutexGuard<'static, Option<Running>> {
+    RUNNING.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What Kotlin tells about a capture that is over is ignored.
+fn with<T: Default>(id: jlong, work: impl FnOnce(&mut Running) -> T) -> T {
+    let mut running = running();
+    let running = running.as_mut().filter(|r| r.id == id);
+    running.map(work).unwrap_or_default()
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_ready(
+    _: JNIEnv,
+    _: JObject,
+    id: jlong,
+) -> jboolean {
+    with(id, |running| (running.ready)()).into()
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_encoded(
+    env: JNIEnv,
+    _: JObject,
+    id: jlong,
+    buffer: JByteBuffer,
+    offset: jint,
+    size: jint,
+    width: jint,
+    height: jint,
+    time: jlong,
+) {
+    let (Ok(start), Ok(capacity)) = (
+        env.get_direct_buffer_address(&buffer),
+        env.get_direct_buffer_capacity(&buffer),
+    ) else {
+        return;
+    };
+    // SAFETY: MediaCodec keeps the buffer until Kotlin gives it back, after this returns.
+    let data = unsafe { std::slice::from_raw_parts(start, capacity) };
+    let (offset, size) = (offset as usize, size as usize);
+    let Some(data) = data.get(offset..).and_then(|data| data.get(..size)) else {
+        return;
+    };
+    with(id, |running| {
+        let Some((data, keyframe)) = core_media::access_unit(data, &mut running.sets) else {
+            return;
+        };
+        (running.output)(Ok(Output::Frame(Frame {
+            keyframe,
+            time: time as u64,
+            width: width as u16,
+            height: height as u16,
+            data: data.into(),
+        })));
+    });
+}
+
+/// `why` is one of the constants in `ScreenShare.kt`.
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_ended(
+    mut env: JNIEnv,
+    _: JObject,
+    id: jlong,
+    why: jint,
+    detail: JString,
+) {
+    let end = match why {
+        0 => End::Stopped,
+        1 => End::NotInFront,
+        _ => End::Failed(
+            env.get_string(&detail)
+                .map(String::from)
+                .unwrap_or_default(),
+        ),
+    };
+    with(id, |running| (running.output)(Err(anyhow::Error::msg(end))));
+}
+
+struct Capture(i64);
+
+impl Capture {
+    fn start(settings: Settings, ready: Ready, output: Sink) -> Result<Self> {
+        static IDS: AtomicI64 = AtomicI64::new(1);
+        let id = IDS.fetch_add(1, Relaxed);
+        *running() = Some(Running {
+            id,
+            ready,
+            output,
+            sets: Vec::new(),
+        });
+        let capture = Self(id);
+        let numbers = [settings.max_size, settings.fps, settings.bits_per_second];
+        let [size, fps, bits] = numbers.map(|n| JValue::Int(n as i32));
+        call(
+            &SHARE,
+            "start",
+            "(JIII)V",
+            &[JValue::Long(id), size, fps, bits],
+        )?;
+        Ok(capture)
+    }
+
+    fn control(&self, control: Control) {
+        // shortcut: when Java is out of memory this is lost, and the viewer asks again.
+        let _ = match control {
+            Control::Keyframe => call(&SHARE, "keyframe", "(J)V", &[JValue::Long(self.0)]),
+            Control::Bitrate(bits) => call(
+                &SHARE,
+                "bitrate",
+                "(JI)V",
+                &[JValue::Long(self.0), JValue::Int(bits as i32)],
+            ),
+        };
+    }
+}
+
+impl Drop for Capture {
+    fn drop(&mut self) {
+        running().take_if(|running| running.id == self.0);
+        let _ = call(&SHARE, "stop", "(J)V", &[JValue::Long(self.0)]);
+    }
+}
+
+fn displays() -> Result<Vec<Display>> {
+    let size = call(&SHARE, "size", "()J", &[])?.j()?;
+    let (width, height) = ((size >> 32) as u32, size as u32);
+    ensure!(width > 0 && height > 0, "the screen has no size");
+    Ok(vec![Display {
+        id: "screen".into(),
+        name: "Screen".into(),
+        width,
+        height,
+        primary: true,
+    }])
+}
+
+/// False when the owner has not turned the accessibility service on.
+fn apply(input: &Input) -> Result<bool> {
+    let part = |at: u16| JValue::Float(f32::from(at) / 65535.0);
+    let result = match input {
+        Input::Move { dx, dy } => call(
+            &CONTROL,
+            "moveBy",
+            "(FF)Z",
+            &[JValue::Float(*dx), JValue::Float(*dy)],
+        ),
+        Input::MoveTo { x, y, .. } => call(&CONTROL, "moveTo", "(FF)Z", &[part(*x), part(*y)]),
+        Input::Scroll { dx, dy } => call(
+            &CONTROL,
+            "scroll",
+            "(FF)Z",
+            &[JValue::Float(*dx), JValue::Float(*dy)],
+        ),
+        Input::Button { button, down } => call(
+            &CONTROL,
+            "button",
+            "(IZ)Z",
+            &[JValue::Int(*button as i32), JValue::Bool((*down).into())],
+        ),
+        Input::Key { usage, down } => call(
+            &CONTROL,
+            "key",
+            "(IZ)Z",
+            &[JValue::Int((*usage).into()), JValue::Bool((*down).into())],
+        ),
+        Input::Text(text) => return type_text(text),
+        Input::ReleaseAll => call(&CONTROL, "release", "()Z", &[]),
+    };
+    Ok(result?.z()?)
+}
+
+fn type_text(text: &str) -> Result<bool> {
+    let Java(vm, _) = CONTROL.get().context("the app is not running")?;
+    let env = vm.attach_current_thread()?;
+    let text = env.new_string(text)?;
+    let text = [JValue::Object(&text)];
+    Ok(call(&CONTROL, "text", "(Ljava/lang/String;)Z", &text)?.z()?)
+}
+
+struct Injector;
+
+impl Drop for Injector {
+    fn drop(&mut self) {
+        let _ = apply(&Input::ReleaseAll);
+    }
+}
+
+pub fn machine() -> Machine {
+    Machine {
+        displays: Box::new(displays),
+        capture: Box::new(|_, settings, ready, sink| -> Result<Capturing> {
+            let capture = Capture::start(settings, ready, sink)?;
+            Ok(Box::new(move |control| capture.control(control)))
+        }),
+        injector: Box::new(|| {
+            let injector = Injector;
+            Ok(Box::new(move |input| {
+                let _ = &injector;
+                apply(&input).unwrap_or(false)
+            }))
+        }),
+    }
+}

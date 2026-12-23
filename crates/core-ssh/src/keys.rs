@@ -2,36 +2,25 @@ use crate::file;
 use crate::messages::*;
 use anyhow::{Context, Result, anyhow};
 use russh::keys::ssh_key::{LineEnding, private::Ed25519Keypair};
-use russh::keys::{Error, PrivateKey, PublicKey, decode_secret_key, key::safe_rng};
+use russh::keys::{Error, HashAlg, PrivateKey, PublicKey, decode_secret_key, key::safe_rng};
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
+use zeroize::Zeroizing;
 
-/// The SSH key of this device. Whoever installs its public line lets this device log in.
-#[derive(Clone)]
-pub struct DeviceKey(pub(crate) Arc<PrivateKey>);
+/// A new Ed25519 key: its text, and the line for `authorized_keys` on a server.
+pub fn new_key() -> Result<(Zeroizing<String>, String)> {
+    let mut key = generate();
+    key.set_comment("zero-link");
+    texts(&key)
+}
 
-impl DeviceKey {
-    /// Creates the key on first use only: a new one would silently lose every login made with it.
-    pub fn load_or_create(data_dir: &Path) -> Result<Self> {
-        let path = data_dir.join("ssh_ed25519");
-        let key = match file::read(&path)? {
-            Some(pem) => PrivateKey::from_openssh(pem.as_str())
-                .map_err(|e| detailed(DATA_ERROR, format!("{}: {e}", path.display())))?,
-            None => {
-                let mut key = generate();
-                key.set_comment("zero-link");
-                file::write(&path, &key.to_openssh(LineEnding::LF)?)?;
-                key
-            }
-        };
-        Ok(Self(Arc::new(key)))
-    }
-
-    /// The line for `authorized_keys` on the server.
-    pub fn public_line(&self) -> Result<String> {
-        Ok(self.0.public_key().to_openssh()?)
-    }
+/// The text of a private key without a passphrase, and its public line.
+pub(crate) fn texts(key: &PrivateKey) -> Result<(Zeroizing<String>, String)> {
+    Ok((
+        key.to_openssh(LineEnding::LF)?,
+        key.public_key().to_openssh()?,
+    ))
 }
 
 pub(crate) fn generate() -> PrivateKey {
@@ -67,7 +56,7 @@ fn change_hosts(data_dir: &Path, change: impl FnOnce(&mut Hosts)) -> Result<()> 
     let mut hosts = read_hosts(data_dir)?;
     change(&mut hosts);
     let path = data_dir.join("ssh_known_hosts.json");
-    file::write(&path, &serde_json::to_string(&hosts)?)
+    file::write(&path, &serde_json::to_vec(&hosts)?)
 }
 
 pub(crate) fn host_name(host: &str, port: u16) -> String {
@@ -85,6 +74,18 @@ pub(crate) fn trust_host(data_dir: &Path, name: &str, key: &PublicKey) -> Result
     change_hosts(data_dir, |hosts| drop(hosts.insert(name.into(), line)))
 }
 
+/// The servers whose keys the user has trusted: host, port and SHA-256 fingerprint.
+pub fn known_hosts(data_dir: &Path) -> Result<Vec<(String, u16, String)>> {
+    let hosts = read_hosts(data_dir)?;
+    let known = hosts.iter().filter_map(|(name, line)| {
+        let (host, port) = name.rsplit_once(':')?;
+        let key = PublicKey::from_openssh(line).ok()?;
+        let fingerprint = key.fingerprint(HashAlg::Sha256).to_string();
+        Some((host.to_owned(), port.parse().ok()?, fingerprint))
+    });
+    Ok(known.collect())
+}
+
 /// Forgets the key of a server, so that the next connection asks about its key again.
 pub fn forget_host(data_dir: &Path, host: &str, port: u16) -> Result<()> {
     change_hosts(data_dir, |hosts| drop(hosts.remove(&host_name(host, port))))
@@ -93,27 +94,6 @@ pub fn forget_host(data_dir: &Path, host: &str, port: u16) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_device_key_is_created_once_and_private() {
-        let dir = tempfile::tempdir().unwrap();
-        let line = DeviceKey::load_or_create(dir.path())
-            .unwrap()
-            .public_line()
-            .unwrap();
-        assert!(line.starts_with("ssh-ed25519 ") && line.ends_with(" zero-link"));
-        let again = DeviceKey::load_or_create(dir.path()).unwrap();
-        assert_eq!(again.public_line().unwrap(), line);
-        let path = dir.path().join("ssh_ed25519");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            assert_eq!(path.metadata().unwrap().permissions().mode() & 0o777, 0o600);
-        }
-        std::fs::write(&path, "x").unwrap();
-        assert!(DeviceKey::load_or_create(dir.path()).is_err());
-        assert_eq!(std::fs::read(&path).unwrap(), b"x"); // never replaced
-    }
 
     #[test]
     fn a_locked_key_says_what_it_needs() {

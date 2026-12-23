@@ -10,6 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:zero_link/app_state.dart';
+import 'package:zero_link/background.dart';
 import 'package:zero_link/firewall.dart';
 import 'package:zero_link/main.dart';
 import 'package:zero_link/src/rust/api/link.dart';
@@ -50,6 +51,7 @@ class FakeRust extends RustLibApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   late StreamController<LinkEvent> events;
+  late StreamController<String?> viewer;
   late List<PeerInfo> paired;
   late List<String> calls;
   late bool failStart, failConnect, failSave;
@@ -69,6 +71,7 @@ class FakeRust extends RustLibApi {
 
   void reset() {
     events = StreamController();
+    viewer = StreamController();
     paired = [];
     calls = [];
     inputs.clear();
@@ -95,6 +98,9 @@ class FakeRust extends RustLibApi {
 
   @override
   Stream<LinkEvent> crateApiLinkEvents() => events.stream;
+
+  @override
+  Stream<String?> crateApiScreenWatchViewer() => viewer.stream;
 
   @override
   Future<HostInfo> crateApiLinkStartHost() async {
@@ -164,7 +170,7 @@ class FakeRust extends RustLibApi {
   @override
   Future<void> crateApiLinkDisconnect({required String fingerprint}) async {
     calls.add('disconnect ${fingerprint[0]}');
-    events.add(LinkEvent.disconnected(fingerprint: fingerprint));
+    events.add(LinkEvent.disconnected(fingerprint: fingerprint, lost: false));
   }
 
   @override
@@ -366,7 +372,11 @@ class FakeSession extends SshSession with _FakeLink {
   String get typed => said.join();
 
   @override
-  void write(String text) => said.add(text);
+  bool write(String text) {
+    said.add(text);
+    return true;
+  }
+
   @override
   void resize(int columns, int rows) {}
 }
@@ -795,6 +805,7 @@ Future<AppState> pumpApp(
   Size size, {
   Firewall? firewall,
   SshBackend? ssh,
+  Background? background,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -803,6 +814,7 @@ Future<AppState> pumpApp(
     isMobile: size != desktop,
     firewall: firewall,
     permissions: Permission.values.toSet(),
+    background: background,
     now: tester.binding.clock.now,
   );
   addTearDown(state.dispose);

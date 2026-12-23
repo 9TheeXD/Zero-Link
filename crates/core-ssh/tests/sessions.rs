@@ -91,7 +91,7 @@ fn hop(sshd: &Sshd, addresses: Vec<Address>) -> Hop {
         trust: format!("host-{}", sshd.port),
         addresses,
         user: sshd.user.clone(),
-        key: None,
+        key: Some(sshd.key()),
         password: None,
     }
 }
@@ -343,15 +343,7 @@ async fn through_other_hosts_and_proxies() {
     let (Some(a), Some(b), Some(c)) = (server(), server(), server()) else {
         return;
     };
-    // All three let the same key in.
     let sessions = Sessions::new(a.dir.path());
-    for sshd in [&b, &c] {
-        fs::copy(
-            a.dir.path().join("authorized"),
-            sshd.dir.path().join("authorized"),
-        )
-        .unwrap();
-    }
     let way = cable(a.port).await;
     let mut hops = vec![
         hop(&a, vec![at(way.port)]),
@@ -375,7 +367,7 @@ async fn through_other_hosts_and_proxies() {
 
     // OpenSSH as the SOCKS5 proxy, and as a check that ours is one too.
     let port = free_port().await;
-    let key = a.dir.path().join("ssh_ed25519");
+    let key = a.dir.path().join("key");
     let mut ssh = tokio::process::Command::new("ssh");
     ssh.args([
         "-F",
@@ -601,6 +593,7 @@ async fn a_dead_link_is_noticed_and_a_hint_helps() {
     assert!(alone > Duration::from_secs(8) && alone < Duration::from_secs(16));
     assert!(woken < Duration::from_secs(5));
     sessions.close(id);
+    while seen.events.recv().await.is_some() {} // or its tmux would outlive the test
 }
 
 #[tokio::test(flavor = "multi_thread")]

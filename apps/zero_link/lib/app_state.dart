@@ -9,8 +9,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
 import 'package:path_provider/path_provider.dart';
 
+import 'background.dart';
 import 'firewall.dart';
 import 'src/rust/api/link.dart' as link;
+import 'src/rust/api/screen.dart' show watchViewer;
 import 'src/rust/frb_generated.dart';
 import 'ssh/terminal_prefs.dart';
 import 'update_check.dart';
@@ -130,15 +132,21 @@ class AppState extends ChangeNotifier {
     required this.isMobile,
     this.firewall,
     this.permissions = const {},
+    this.background,
     this.now = DateTime.now,
-  });
+  }) {
+    background?.onDisconnect = _disconnectAll;
+  }
 
   static const codeLifetime = Duration(minutes: 5);
   static const _service = '_zerolink._udp';
   static const _updates = 'update_check.json';
   static const _settings = 'settings.json';
 
-  /// Phones and tablets: mDNS goes through the OS, and links die in the background.
+  /// How long a lost link is looked for while the app is not on the screen.
+  static const searchTime = Duration(minutes: 5);
+
+  /// Phones and tablets: mDNS goes through the OS, and only [background] keeps links alive there.
   final bool isMobile;
 
   /// Null where the system has no firewall we know how to open.
@@ -146,6 +154,9 @@ class AppState extends ChangeNotifier {
 
   /// The permissions whose feature is in this build, so a switch never does nothing.
   final Set<Permission> permissions;
+
+  /// Null where links go on by themselves.
+  final Background? background;
 
   final DateTime Function() now;
 
@@ -168,6 +179,8 @@ class AppState extends ChangeNotifier {
 
   /// `light` or `dark`; null follows the system.
   String? theme;
+
+  bool stayConnected = true;
 
   UpdateStatus updateStatus = UpdateStatus.idle;
   Release? update;
@@ -213,6 +226,17 @@ class AppState extends ChangeNotifier {
   BonsoirBroadcast? _broadcast;
   bool _hidden = false;
 
+  /// Nothing is kept alive while the app is hidden, so all of it starts anew after.
+  bool _asleep = false;
+
+  /// Fingerprint of the device that sees this screen.
+  String? _viewer;
+  StreamSubscription<String?>? _viewers;
+
+  /// Lost while the app was hidden, and looked for until [_searchEnd].
+  final _lost = <String>{};
+  Timer? _search, _searchEnd;
+
   /// Keys of [_nearby] already auto-connected since they appeared.
   final _tried = <String>{};
   final _disconnectedByUser = <String>{};
@@ -220,6 +244,8 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _ticker?.cancel();
+    _stopSearch();
+    _viewers?.cancel();
     _events?.cancel();
     _stopDiscovery();
     _stopAdvertising();
@@ -237,11 +263,18 @@ class AppState extends ChangeNotifier {
         final saved = _readFile(_settings);
         if (saved['language'] case 'th' || 'en') language = saved['language'];
         if (saved['theme'] case 'light' || 'dark') theme = saved['theme'];
+        stayConnected = saved['background'] != 'off';
         notifyListeners();
         deviceName = _clean('${saved['name'] ?? ''}');
         if (deviceName.isEmpty) deviceName = await _readDeviceName();
         await link.start(dataDir: dir, deviceName: deviceName, kind: _kind);
         _events = link.events().listen(_onLinkEvent);
+        if (background != null) {
+          _viewers = watchViewer().listen((viewer) {
+            _viewer = viewer;
+            notifyListeners();
+          });
+        }
       }
       host = await link.startHost();
       for (final peer in await link.peers()) {
@@ -350,12 +383,15 @@ class AppState extends ChangeNotifier {
     switch (event) {
       case link.LinkEvent_Connected(:final peer):
         _update(peer).status = PeerStatus.connected;
+        _found(peer.fingerprint);
+        _askToNotify();
       case link.LinkEvent_Changed(:final peer):
         if (_peers[peer.fingerprint] case final known?) _describe(known, peer);
-      case link.LinkEvent_Disconnected(:final fingerprint):
+      case link.LinkEvent_Disconnected(:final fingerprint, :final lost):
         _peers[fingerprint]
           ?..status = PeerStatus.disconnected
           ..rttMicros = null;
+        if (lost && _hidden && !_asleep) _searchFor(fingerprint);
       case link.LinkEvent_Rtt(:final fingerprint, :final micros):
         _peers[fingerprint]
           ?..status = PeerStatus.connected
@@ -456,6 +492,7 @@ class AppState extends ChangeNotifier {
         peer
           ..status = PeerStatus.disconnected
           ..connectError = errorText(e);
+        if (peer.connectError == forgottenThere) _found(peer.fingerprint);
       }
     }
     notifyListeners();
@@ -641,8 +678,101 @@ class AppState extends ChangeNotifier {
   /// The app left the screen of a phone or tablet.
   void onHide() {
     _hidden = true;
-    _stopDiscovery();
-    _stopAdvertising();
+    _updateBackground();
+  }
+
+  @override
+  void notifyListeners() {
+    _updateBackground();
+    super.notifyListeners();
+  }
+
+  void _updateBackground() {
+    final background = this.background;
+    String names(Iterable<Peer> peers) => peers.map((p) => p.name).join(', ');
+    final linked = _peers.values.where((p) => p.status == PeerStatus.connected);
+    final lost = _peers.values.where((p) => _lost.contains(p.fingerprint));
+    final stay =
+        background != null &&
+        stayConnected &&
+        (linked.isNotEmpty || lost.isNotEmpty);
+    if (_hidden && !stay && !_asleep) {
+      _asleep = true;
+      _stopDiscovery();
+      _stopAdvertising();
+    }
+    if (background == null) return;
+    final l10n = Background.l10nFor(language);
+    final viewer = _peers[_viewer];
+    background.update(
+      l10n,
+      stay: stay,
+      hidden: _hidden,
+      title: viewer != null
+          ? viewer.granted.control
+                ? l10n.controlledBy(viewer.name)
+                : l10n.seenBy(viewer.name)
+          : linked.isNotEmpty
+          ? l10n.linkedTo(names(linked))
+          : l10n.lookingFor(names(lost)),
+      text: viewer == null && linked.isEmpty
+          ? l10n.lookingForHow
+          : l10n.linkedToHow,
+    );
+  }
+
+  void _searchFor(String fingerprint) {
+    _lost.add(fingerprint);
+    _search ??= Timer.periodic(const Duration(seconds: 10), (_) => _dialLost());
+    _searchEnd?.cancel();
+    _searchEnd = Timer(searchTime, () {
+      _stopSearch();
+      notifyListeners();
+    });
+  }
+
+  /// One that never was in our reach dials us, if it wants to.
+  void _dialLost() {
+    for (final peer in peers) {
+      if (_lost.contains(peer.fingerprint) && peer.dialable) connect(peer);
+    }
+  }
+
+  void _found(String fingerprint) {
+    if (_lost.remove(fingerprint) && _lost.isEmpty) _stopSearch();
+  }
+
+  void _stopSearch() {
+    _search?.cancel();
+    _searchEnd?.cancel();
+    _search = null;
+    _lost.clear();
+  }
+
+  void _disconnectAll() {
+    _stopSearch();
+    for (final peer in peers) {
+      if (peer.status == PeerStatus.connected) disconnect(peer);
+    }
+    notifyListeners();
+  }
+
+  /// Once, when there is a first reason to.
+  void _askToNotify() {
+    if (background == null ||
+        !stayConnected ||
+        _hidden ||
+        _readFile(_settings)['asked'] != null) {
+      return;
+    }
+    _writeFile(_settings, 'asked', 'yes');
+    Background.ask();
+  }
+
+  void setStayConnected(bool value) {
+    stayConnected = value;
+    _writeFile(_settings, 'background', value ? null : 'off');
+    notifyListeners();
   }
 
   /// Back on screen: the OS may have cut sockets and mDNS in the meantime.
@@ -652,9 +782,20 @@ class AppState extends ChangeNotifier {
     for (final peer in _peers.values) {
       peer.rttMicros = null;
     }
-    unawaited(_startDiscovery());
+    _dialLost();
+    _stopSearch();
+    final slept = _asleep;
+    _asleep = false;
+    if (slept) unawaited(_startDiscovery());
+    notifyListeners();
     await Future<void>.delayed(const Duration(seconds: 3));
     if (_hidden) return;
+    if (!slept) {
+      final connected = peers.where((p) => p.status == PeerStatus.connected);
+      if (connected.every((p) => p.rttMicros != null)) return;
+      // Suspended in spite of [background].
+      unawaited(_startDiscovery());
+    }
 
     for (final peer in peers) {
       if (peer.dialable &&

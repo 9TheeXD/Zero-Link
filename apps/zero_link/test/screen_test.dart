@@ -42,13 +42,11 @@ ViewInput key(int usage, bool down) => ViewInput.key(usage: usage, down: down);
 ViewInput left(bool down) =>
     ViewInput.button(button: MouseButton.left, down: down);
 
-PeerInfo desk(Grants allowed, {bool connected = true}) => peer(
-  fpA,
-  'desk',
-  connected: connected,
-  allowed: allowed,
-  os: DeviceOs.windows,
-);
+PeerInfo desk(
+  Grants allowed, {
+  bool connected = true,
+  DeviceOs os = DeviceOs.windows,
+}) => peer(fpA, 'desk', connected: connected, allowed: allowed, os: os);
 
 /// The page with a picture on it.
 Future<AppState> openScreen(
@@ -56,8 +54,9 @@ Future<AppState> openScreen(
   Grants allowed = mayBoth,
   Size size = phone,
   List<ViewDisplay> displays = const [one],
+  DeviceOs os = DeviceOs.windows,
 }) async {
-  rust.paired = [desk(allowed)];
+  rust.paired = [desk(allowed, os: os)];
   final state = await pumpApp(tester, size);
   await tester.ensureVisible(find.text('View screen'));
   await tester.tap(find.text('View screen'));
@@ -102,12 +101,40 @@ Future<void> leave(WidgetTester tester) async {
 void main() {
   useFakes();
 
+  testWidgets('an Android phone is touched, and has its own buttons', (
+    tester,
+  ) async {
+    await openScreen(tester, os: DeviceOs.android);
+    expect(find.byTooltip('Use as a touchpad'), findsNothing);
+    await tester.tap(find.byTooltip('Back on desk'));
+    await tester.tap(find.byTooltip('Home on desk'));
+    await tester.tap(find.byTooltip('Recent apps on desk'));
+    expect(rust.inputs, [
+      key(0x29, true),
+      key(0x29, false),
+      key(0xe3, true),
+      key(0xe3, false),
+      key(0xe2, true),
+      key(0x2b, true),
+      key(0x2b, false),
+      key(0xe2, false),
+    ]);
+    rust.view.add(const ViewEvent.inputBlocked());
+    await settle(tester);
+    expect(find.textContaining('desk only shows its screen'), findsOneWidget);
+    await end(tester, ViewEnd.notInFront);
+    expect(find.text('desk has to ask its owner first'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await leave(tester);
+  });
+
   testWidgets('a card offers the screen only when it is allowed', (
     tester,
   ) async {
     rust.paired = [
       desk(noGrants),
-      peer(fpB, 'tab', connected: true, os: DeviceOs.android),
+      peer(fpB, 'tab', connected: true, os: DeviceOs.ios),
     ];
     await pumpApp(tester, phone);
     expect(find.text('View screen'), findsNothing);
@@ -175,7 +202,7 @@ void main() {
         await settle(tester);
         await showPicture(tester);
       }
-      expect(titles, hasLength(6));
+      expect(titles, hasLength(ViewEnd.values.length));
       await tester.pumpWidget(const SizedBox());
     });
   }
@@ -394,7 +421,7 @@ void main() {
     }
     rust.calls.clear();
     rust.failConnect = true;
-    rust.events.add(LinkEvent.disconnected(fingerprint: fpA));
+    rust.events.add(LinkEvent.disconnected(fingerprint: fpA, lost: true));
     await end(tester, ViewEnd.linkLost);
     expect(find.text('The link to desk is gone'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 300));

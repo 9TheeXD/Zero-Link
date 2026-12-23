@@ -5,17 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
+import 'background.dart';
 import 'firewall.dart';
 import 'l10n/l10n.dart';
 import 'pairing.dart';
 import 'shell.dart';
+import 'ssh/rust_ssh.dart';
 import 'ssh/ssh.dart';
 import 'ssh/terminal_prefs.dart';
 import 'ssh/themes.dart';
 import 'theme.dart';
-
-/// The SSH screens stay hidden while this is null: the Rust side is not bridged yet.
-const SshBackend? sshBackend = null;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,15 +36,32 @@ void main() {
   final state = AppState(
     isMobile: Platform.isAndroid || Platform.isIOS,
     firewall: Platform.isWindows ? Firewall() : null,
-    permissions: Platform.isWindows || Platform.isLinux
-        ? const {Permission.view, Permission.control}
+    permissions: Platform.isWindows || Platform.isLinux || Platform.isAndroid
+        ? {
+            Permission.view,
+            Permission.control,
+            if (!Platform.isAndroid) ...{
+              Permission.terminal,
+              Permission.files,
+              Permission.forward,
+            },
+          }
         : const {},
+    background: Platform.isAndroid || Platform.isIOS ? Background() : null,
   );
-  runApp(ZeroLinkApp(state: state..start()));
+  final ssh = RustSsh();
+  void begin() {
+    if (!state.ready) return;
+    state.removeListener(begin);
+    ssh.begin();
+  }
+
+  state.addListener(begin);
+  runApp(ZeroLinkApp(state: state..start(), ssh: ssh));
 }
 
 class ZeroLinkApp extends StatefulWidget {
-  const ZeroLinkApp({super.key, required this.state, this.ssh = sshBackend});
+  const ZeroLinkApp({super.key, required this.state, this.ssh});
 
   final AppState state;
   final SshBackend? ssh;

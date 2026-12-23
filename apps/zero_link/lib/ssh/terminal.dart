@@ -134,8 +134,8 @@ class LiveTerminal extends ChangeNotifier {
 
   /// Sends [text] as it is.
   void type(String text) {
+    if (!session.write(text)) return;
     line.sent(text);
-    session.write(text);
     // The suggestions go away without waiting for the server.
     if (text.endsWith('\r')) notifyListeners();
   }

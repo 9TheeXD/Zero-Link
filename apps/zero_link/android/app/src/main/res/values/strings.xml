@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="control_summary">Lets devices you allow control this one</string>
+    <string name="control_description">Zero Link taps, swipes and types here for the linked devices you allow to control this one, and for no others. Of what is on the screen it reads only the text field it types into. You choose the devices in Zero Link, and turning this off stops all of them.</string>
+</resources>

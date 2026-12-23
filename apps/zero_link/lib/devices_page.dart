@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'android.dart';
 import 'app_state.dart';
+import 'background.dart';
 import 'cards.dart';
 import 'l10n/l10n.dart';
 import 'pairing.dart';
@@ -367,6 +370,7 @@ class PeerDetails extends StatelessWidget {
     return Text(switch (peer.os) {
       DeviceOs.windows ||
       DeviceOs.linux ||
+      DeviceOs.android ||
       DeviceOs.unknown => l10n.screenAllowHow(peer.name, l10n.viewTitle),
       _ => l10n.screenUnsupported(peer.name),
     }, style: Theme.of(context).textTheme.bodyMedium);
@@ -387,6 +391,7 @@ class PeerDetails extends StatelessWidget {
         const SizedBox(height: 8),
         for (final permission in state.permissions)
           _switch(context, l10n, permission),
+        if (_isAndroid && peer.granted.control) const ControlSetup(),
         if (peer.status == PeerStatus.connected) ...[
           const SizedBox(height: 12),
           Text(
@@ -400,8 +405,15 @@ class PeerDetails extends StatelessWidget {
     );
   }
 
+  static bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
+
   Widget _switch(BuildContext context, L10n l10n, Permission permission) {
     final (title, what) = switch (permission) {
+      Permission.view when _isAndroid => (l10n.viewTitle, l10n.viewWhatPhone),
+      Permission.control when _isAndroid => (
+        l10n.controlTitle,
+        l10n.controlWhatPhone,
+      ),
       Permission.view => (l10n.viewTitle, l10n.viewWhat),
       Permission.control => (l10n.controlTitle, l10n.controlWhat),
       Permission.terminal => (l10n.terminalTitle, l10n.terminalWhat),
@@ -416,6 +428,7 @@ class PeerDetails extends StatelessWidget {
       value: peer.granted.has(permission),
       onChanged: (on) async {
         final messenger = ScaffoldMessenger.of(context);
+        if (on && permission == Permission.view && _isAndroid) Background.ask();
         try {
           await state.setPermission(peer, permission, on);
         } catch (_) {

@@ -7,11 +7,12 @@ use crate::dial::{Address, Pipe, Proxy, Via, race, reach};
 use crate::files::{Copied, Files, Progress, Transfer};
 use crate::forward::{Current, Forward, listen};
 use crate::keeper::{self, Folder, Found, Tool};
-use crate::keys::{self, DeviceKey};
+use crate::keys;
 use crate::messages::*;
 use anyhow::{Error, Result, anyhow, ensure};
 use ring::rand::{SecureRandom, SystemRandom};
 use russh::keys::HashAlg;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -48,8 +49,8 @@ pub struct Hop {
     /// In order of preference. The one that worked last goes first.
     pub addresses: Vec<Address>,
     pub user: String,
-    /// The text of a private key and its passphrase. Without one, the key of this device is tried.
-    pub key: Option<(Secret, Option<Secret>)>,
+    /// The text of a private key without a passphrase.
+    pub key: Option<Secret>,
     pub password: Option<Secret>,
 }
 
@@ -73,7 +74,7 @@ pub enum Route {
 }
 
 /// Whether to look for tmux or screen on the server, so that programs outlive the connection.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Keep {
     Any,
     Tmux,
@@ -82,7 +83,7 @@ pub enum Keep {
 }
 
 /// A port that leads through the session. Port 0 lets the system choose.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Rule {
     /// From this device to `to` as seen from the server.
     Local { port: u16, to: Address },
@@ -492,7 +493,7 @@ fn fingerprint(error: &Error) -> String {
     error.lines().nth(1).unwrap_or_default().into()
 }
 
-fn random_name() -> Result<String> {
+pub(crate) fn random_name() -> Result<String> {
     let mut random = [0; 16];
     SystemRandom::new()
         .fill(&mut random)
@@ -658,13 +659,11 @@ impl Session {
                 (None, None) => Via::Direct,
             };
             let (address, opening) = self.open(hop, via, client.clone(), &through, again).await?;
-            let mut auth = vec![match &hop.key {
-                Some((pem, passphrase)) => Auth::Key {
-                    pem: pem.clone(),
-                    passphrase: passphrase.clone(),
-                },
-                None => Auth::Device(DeviceKey::load_or_create(&self.data_dir)?),
-            }];
+            let key = hop.key.clone().map(|pem| Auth::Key {
+                pem,
+                passphrase: None,
+            });
+            let mut auth = Vec::from_iter(key);
             auth.push(self.ask(self.passwords[i].clone()));
             let login = opening.login(&hop.user, auth).await;
             if login.as_ref().is_err_and(|e| is(e, LOGIN_REFUSED)) {

@@ -1,0 +1,62 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zero_link/src/rust/api/link.dart';
+
+import 'fakes.dart';
+import 'screen_test.dart' show mayBoth;
+
+void main() {
+  useFakes();
+
+  testWidgets('control explains what Android has to allow, until it does', (
+    tester,
+  ) async {
+    var allowed = false;
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('zero_link/sharing'),
+      (call) async {
+        calls.add(call.method);
+        return switch (call.method) {
+          'canControl' => allowed,
+          'isRestricted' => true,
+          _ => null,
+        };
+      },
+    );
+    rust.paired = [peer(fpA, 'desk')];
+    await pumpApp(tester, phone);
+    await tester.tap(find.text('desk'));
+    await tester.pumpAndSettle();
+    final open = find.text("Open Android's settings");
+    expect(open, findsNothing);
+    Future<void> flip(String title) async {
+      await tester.ensureVisible(find.text(title));
+      await tester.tap(find.text(title));
+      await settle(tester);
+    }
+
+    await flip('See this screen');
+    expect(open, findsNothing, reason: 'viewing needs none of it');
+
+    rust.events.add(
+      LinkEvent.changed(peer: peer(fpA, 'desk', granted: mayBoth)),
+    );
+    await settle(tester);
+    expect(find.textContaining('read the screen'), findsOneWidget);
+    expect(find.textContaining('Allow restricted settings'), findsOneWidget);
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.ensureVisible(find.text('Open App info'));
+    await tester.tap(find.text('Open App info'));
+    expect(calls, containsAllInOrder(['openControlSettings', 'openAppInfo']));
+
+    allowed = true;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect(open, findsNothing);
+  });
+}

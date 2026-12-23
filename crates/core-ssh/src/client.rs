@@ -1,7 +1,7 @@
 use crate::dial::{Address, Pipe, Stream, Via, reach};
 use crate::files::Files;
 use crate::forward::{Forward, listen};
-use crate::keys::{self, DeviceKey, host_name, known_host, trust_host};
+use crate::keys::{self, host_name, known_host, trust_host};
 use crate::messages::*;
 use crate::relay::relay;
 use crate::{ACK, SHELL, SHELLS, Zeroizing};
@@ -37,7 +37,6 @@ pub enum Auth {
         pem: Zeroizing<String>,
         passphrase: Option<Zeroizing<String>>,
     },
-    Device(DeviceKey),
     /// Asks the user whatever the server asks, again if an answer was wrong. `None` gives up.
     Interactive(Box<dyn FnMut(Prompt) -> Answers + Send>),
 }
@@ -630,7 +629,7 @@ async fn login(ssh: &mut Handle<Events>, user: &str, auth: Vec<Auth>) -> Result<
         ensure!(!ssh.is_closed(), CLOSED);
         let fits = |auth: &Auth| match auth {
             Auth::Password(_) => left.contains(&MethodKind::Password),
-            Auth::Key { .. } | Auth::Device(_) => left.contains(&MethodKind::PublicKey),
+            Auth::Key { .. } => left.contains(&MethodKind::PublicKey),
             Auth::Interactive(_) => {
                 let kinds = [MethodKind::KeyboardInteractive, MethodKind::Password];
                 asked < TRIES && kinds.iter().any(|kind| left.contains(kind))
@@ -647,7 +646,6 @@ async fn login(ssh: &mut Handle<Events>, user: &str, auth: Vec<Auth>) -> Result<
                 let key = keys::parse(&pem, passphrase.as_ref().map(|p| p.as_str()))?;
                 with_key(ssh, user, key.into()).await
             }
-            Some(Auth::Device(key)) => with_key(ssh, user, key.0).await,
             Some(Auth::Interactive(mut ask)) => {
                 asked += 1;
                 let result = if left.contains(&MethodKind::KeyboardInteractive) {

@@ -19,6 +19,7 @@ pub const BAD_KEY: &str = "This is not a private key Zero Link can read";
 pub const KEY_LOCKED: &str = "This private key needs its passphrase";
 pub const BAD_PASSPHRASE: &str = "The passphrase of this private key is wrong";
 pub const WRONG_SETTINGS: &str = "These SSH settings cannot be used";
+pub const NO_USER: &str = "This SSH server needs a user name";
 pub const TOO_MUCH_OUTPUT: &str = "The command printed too much";
 pub const CANNOT_LISTEN: &str = "This device could not start listening";
 pub const NOT_FOUND: &str = "The file or folder does not exist";
@@ -29,6 +30,10 @@ pub const CHANGED: &str = "The file changed while it was copied";
 pub const REMOTE_FILES: &str = "The other side could not do this with its files";
 pub const LOCAL_FILES: &str = "This device could not read or write its files";
 pub const DATA_ERROR: &str = "The data of Zero Link on this device could not be read or saved";
+
+/// The second line is the path of the file.
+pub const VAULT_LOCKED: &str =
+    "The saved SSH servers cannot be opened with the key this device keeps";
 
 pub fn detailed(sentence: &str, detail: impl Display) -> Error {
     anyhow!("{sentence}\n{detail:#}")

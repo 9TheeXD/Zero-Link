@@ -358,6 +358,14 @@ class RemoteScreen extends ChangeNotifier {
     _releaseArmed(armed);
   }
 
+  /// On Android, which takes Alt+Tab for it.
+  void showRecents() {
+    _key(Keys.alt, true);
+    _key(Keys.tab, true);
+    _key(Keys.tab, false);
+    _key(Keys.alt, false);
+  }
+
   /// A key of a real keyboard, which tells itself when it is let go. Down again is a repeat.
   void pressKey(int usage, bool down) {
     down ? _heldKeys.add(usage) : _heldKeys.remove(usage);

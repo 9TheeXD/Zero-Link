@@ -178,6 +178,8 @@ class _ForwardCardState extends State<_ForwardCard> {
           _ when open != null =>
             forward.kind == SshForwardKind.remote
                 ? l10n.forwardOpenThere(through?.name ?? '', '127.0.0.1:$open')
+                : forward.port != 0 && forward.port != open
+                ? l10n.forwardMoved('127.0.0.1:$open', '${forward.port}')
                 : l10n.forwardOpen('127.0.0.1:$open'),
           SshTunnel(:final state) => sessionStatus(l10n, state),
         },

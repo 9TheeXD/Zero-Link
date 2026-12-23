@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Boots an emulator, links the real app to a PC made of test pictures on this machine and
-# plays video.
+# Boots an emulator and links the real app to this machine: first to a PC made of test pictures, which
+# the phone views and controls, then to a viewer that sees and controls the phone and stays linked to it
+# while its screen is off.
 set -euo pipefail
 sdk=$ANDROID_HOME/cmdline-tools/latest/bin
 # avdmanager and the emulator otherwise disagree on where devices live.
@@ -25,11 +26,31 @@ booted || { cat emulator.log; exit 1; }
 (cd apps/zero_link && flutter build apk --debug --target-platform android-x64 -t integration_test/link_test.dart)
 "${pc[@]}" -- --ignored --nocapture the_pc_of_the_phone_test > host.log 2>&1 &
 host=$!
-until grep -q /pair/ host.log; do sleep 1; done
+"${pc[@]}" -- --ignored --nocapture the_viewer_of_the_phone_test > viewer.log 2>&1 &
+viewer=$!
+until grep -q /pair/ host.log && grep -q /pair/ viewer.log; do sleep 1; done
+
+# What the owner would allow by hand. Again and again, because Android forgets it when Flutter
+# installs or stops the app. Without the accessibility service nothing but the app's own service keeps
+# it alive, so that goes before the app is left.
+app=io.github.theexd.zerolink
+until grep -q LEAVE viewer.log; do
+  "$adb" shell "pm grant $app android.permission.POST_NOTIFICATIONS
+    appops set $app PROJECT_MEDIA allow
+    if dumpsys accessibility | grep -q 'Crashed services:{{'
+    then settings delete secure enabled_accessibility_services
+    else settings put secure enabled_accessibility_services $app/$app.ControlService; fi
+    settings put secure accessibility_enabled 1
+    settings put global hide_error_dialogs 1"
+  sleep 1
+done > /dev/null 2>&1 && "$adb" shell "settings delete secure enabled_accessibility_services
+  input keyevent HOME; sleep 2; input keyevent SLEEP; dumpsys deviceidle enable; dumpsys deviceidle force-idle; sleep 50
+  dumpsys deviceidle unforce; input keyevent WAKEUP; wm dismiss-keyguard; am start -n $app/.MainActivity" &
 
 # The emulator reaches this machine at 10.0.2.2.
-uri=$(grep -om1 'https://[^ ]*/pair/[^ ]*' host.log | sed -E 's/#h=[^&]*/#h=10.0.2.2/')
+uri() { grep -om1 'https://[^ ]*/pair/[^ ]*' "$1" | sed -E 's/#h=[^&]*/#h=10.0.2.2/' | tr -d '\n' | xxd -p | tr -d '\n'; }
 (cd apps/zero_link && ../../tools/emulator-flutter-test.sh integration_test/link_test.dart \
-  --dart-define=PAIRING_URI_HEX="$(printf %s "$uri" | xxd -p | tr -d '\n')") || { cat host.log; tail -20 emulator.log; "$adb" devices; "$adb" logcat -d -s flutter -t 200; exit 1; }
+  --dart-define=PAIRING_URI_HEX="$(uri host.log)" --dart-define=VIEWER_URI_HEX="$(uri viewer.log)") || { cat host.log viewer.log; tail -20 emulator.log; "$adb" devices; "$adb" logcat -d -s flutter -t 200; exit 1; }
 wait $host || { cat host.log; exit 1; }
+wait $viewer || { cat viewer.log; exit 1; }
 apps/zero_link/packages/zl_video/tool/emulator_test.sh

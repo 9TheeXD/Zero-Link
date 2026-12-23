@@ -137,6 +137,17 @@ jobs:
       - run: sudo chmod 666 /dev/kvm
       - run: tools/android-link-test.sh
 
+  linux-ssh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/flutter
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgtk-3-dev liblzma-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            openssh-server tmux xvfb gnome-keyring dbus imagemagick
+      - run: tools/linux-ssh-test.sh pictures
+
   windows-tests:
     runs-on: windows-latest
     steps:
@@ -262,7 +273,7 @@ jobs:
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [version, check, windows-tests, android-link, linux, android, windows, ios]
+    needs: [version, check, windows-tests, android-link, linux-ssh, linux, android, windows, ios]
     runs-on: ubuntu-latest
     permissions:
       contents: write

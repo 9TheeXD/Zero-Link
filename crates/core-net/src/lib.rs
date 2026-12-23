@@ -34,6 +34,10 @@ mod discovery {
             Ok(Self)
         }
 
+        pub fn advertise(&self, _: &crate::Node, _: u16) -> anyhow::Result<()> {
+            Ok(())
+        }
+
         pub fn stop(self) {}
     }
 }

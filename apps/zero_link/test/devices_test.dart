@@ -26,7 +26,7 @@ void main() {
     await settle(tester);
     expect(find.text('1.84 ms'), findsOneWidget);
 
-    rust.events.add(LinkEvent.disconnected(fingerprint: fpB));
+    rust.events.add(LinkEvent.disconnected(fingerprint: fpB, lost: false));
     await settle(tester);
     expect(find.text('Not connected'), findsOneWidget);
     expect(find.text('Connect'), findsNothing);

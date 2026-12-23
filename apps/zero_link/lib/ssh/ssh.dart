@@ -22,6 +22,7 @@ class SshSettings {
     this.proxy,
     this.startup,
     this.keeper,
+    this.variables,
   });
 
   final String? user;
@@ -41,6 +42,9 @@ class SshSettings {
 
   /// Null tries both.
   final SshKeeper? keeper;
+
+  /// Set in the shell.
+  final Map<String, String>? variables;
 }
 
 class SshGroup {
@@ -228,7 +232,13 @@ class SshAskLogin extends SshState {
 }
 
 class SshConnected extends SshState {
-  const SshConnected({this.answers = true});
+  const SshConnected({this.address, this.keeper, this.answers = true});
+
+  /// The one of the server that worked. Null for a linked device.
+  final SshAddress? address;
+
+  /// Null when a linked device keeps the programs itself.
+  final SshKeeper? keeper;
 
   /// False while nothing comes back from the server, but there is still hope.
   final bool answers;
@@ -281,7 +291,9 @@ abstract class SshSession extends SshLink {
   /// Bytes to show, and what each reconnect found, in order. One listener.
   Stream<SshOutput> get output;
 
-  void write(String text);
+  /// False when it was dropped, for want of a connection. It is never typed later: that shell may
+  /// be another one.
+  bool write(String text);
   void resize(int columns, int rows);
 }
 
@@ -335,6 +347,9 @@ class SshResumed extends SshOutput {
 
 /// What the SSH screens need. Notifies when any list changes.
 abstract class SshBackend extends ChangeNotifier {
+  /// Why nothing can be saved, and nothing saved is shown.
+  String? get problem => null;
+
   List<SshGroup> get groups;
   List<SshHost> get hosts;
   List<SshKey> get keys;

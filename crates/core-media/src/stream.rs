@@ -75,6 +75,8 @@ pub enum End {
     Busy,
     /// That system cannot share its screen yet.
     Unsupported,
+    /// Its owner has to be asked, which needs the app on the screen there.
+    NotInFront,
 }
 
 /// So that a capture can fail with it.

@@ -28,6 +28,8 @@ struct Fake {
     captures: AtomicU32,
     injectors: AtomicU32,
     no_injector: AtomicBool,
+    /// As while the system asks the owner.
+    asking: AtomicBool,
     applied: Mutex<Vec<Input>>,
 }
 
@@ -62,10 +64,11 @@ impl Fake {
             capture: Box::new(move |_, _, ready, mut sink| {
                 let running = Arc::new(Counted::new(&captured, |f| &f.captures));
                 let capture = Arc::downgrade(&running);
+                let fake = captured.clone();
                 std::thread::spawn(move || {
                     while capture.strong_count() > 0 {
                         std::thread::sleep(Duration::from_millis(5));
-                        if ready() {
+                        if !fake.asking.load(Relaxed) && ready() {
                             sink(Ok(Output::Frame(Frame {
                                 keyframe: true,
                                 time: 0,
@@ -257,6 +260,7 @@ async fn a_view_lasts_as_long_as_it_is_allowed() {
     phone.screen.close(1);
     eventually(|| pc.fake.captures.load(Relaxed) == 0).await;
     assert!(view.events.is_closed());
+    assert_eq!(*pc.screen.viewer.borrow(), None);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -333,6 +337,35 @@ async fn input_needs_a_running_view_and_good_bytes() {
     refused(&mut stream).await;
     eventually(|| pc.fake.injectors.load(Relaxed) == 0).await;
     view.more_frames().await;
+}
+
+/// Or the viewer could press the button that lets it see the screen.
+#[tokio::test(flavor = "multi_thread")]
+async fn no_input_before_the_first_picture() {
+    let (pc, phone) = pc_and_phone().await;
+    pc.allow(&phone, true, true).await;
+    let bytes = A.encode().unwrap();
+    pc.fake.asking.store(true, Relaxed);
+    let mut view = phone.view(1, &pc);
+    assert!(matches!(view.next().await, Event::Displays(_)));
+    phone.screen.show(1, "one".into(), SETTINGS);
+    eventually(|| pc.fake.captures.load(Relaxed) == 1).await;
+    refused(&mut phone.forge(&pc, pc.shared_view(), &bytes).await).await;
+    assert_eq!(pc.fake.applied(), []);
+
+    pc.fake.asking.store(false, Relaxed);
+    view.more_frames().await;
+    assert_eq!(*pc.screen.viewer.borrow(), Some(phone.fingerprint.clone()));
+    let mut stream = phone.forge(&pc, pc.shared_view(), &bytes).await;
+    eventually(|| pc.fake.applied() == [A]).await;
+
+    // It asks again when something else is to be shown.
+    pc.fake.asking.store(true, Relaxed);
+    phone.screen.show(1, "one".into(), SETTINGS);
+    sleep(Duration::from_millis(200)).await;
+    let _ = stream.write_all(&bytes).await;
+    eventually(|| pc.fake.injectors.load(Relaxed) == 0).await;
+    assert_eq!(pc.fake.applied(), [A]);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -458,4 +491,181 @@ async fn the_pc_of_the_phone_test() {
     };
     let visited = timeout(Duration::from_secs(900), visit).await;
     visited.expect("the phone did not click");
+}
+
+/// What `tools/android-link-test.sh` runs around the emulator to view and control it. The other half
+/// is in `integration_test/link_test.dart`, which answers every step with the next colour.
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "multi_thread")]
+#[ignore]
+async fn the_viewer_of_the_phone_test() {
+    let dir = TempDir::new().unwrap();
+    let node = Node::open(dir.path(), "test-viewer", DeviceKind::Computer).unwrap();
+    node.start_host().await.unwrap();
+    let screen = Screen::new(node.clone(), None);
+    println!("\n{}", node.new_pairing_code(true).unwrap().uri);
+    let visit = async {
+        let phone = loop {
+            let peers = node.peers();
+            if let Some(peer) = peers.iter().find(|p| p.allowed.view && p.allowed.control) {
+                break peer.fingerprint.clone();
+            }
+            sleep(Duration::from_millis(50)).await;
+        };
+        extern "C" fn redraw(_: *mut std::ffi::c_void) {}
+        unsafe { zl_video_add(1, 0, redraw, std::ptr::null_mut()) };
+        let decoder = |events| {
+            let mut decoder = core_media::Decoder::new(1, events)?;
+            Ok(move |frame| decoder.push(frame))
+        };
+        let (sender, events) = mpsc::unbounded_channel();
+        let on_event = move |event| sender.send(event).is_ok();
+        tokio::spawn(screen.view(1, phone.clone(), decoder, on_event));
+        let mut view = Watching {
+            events,
+            frames: Arc::default(),
+        };
+        let Event::Displays(displays) = view.next().await else {
+            panic!("no display");
+        };
+        let small = Settings {
+            max_size: 960,
+            bits_per_second: 4_000_000,
+            ..SETTINGS
+        };
+        let display = displays[0].id.clone();
+        screen.show(1, display.clone(), small);
+        let point = |x: f32, y: f32| {
+            let part = |at: f32| (at * 65535.0) as u16;
+            let (display, x, y) = (display.clone(), part(x), part(y));
+            screen.input(1, Input::MoveTo { display, x, y });
+        };
+        let key = |usage| {
+            for down in [true, false] {
+                screen.input(1, Input::Key { usage, down });
+            }
+        };
+        let press = |down| {
+            screen.input(
+                1,
+                Input::Button {
+                    button: Button::Left,
+                    down,
+                },
+            )
+        };
+
+        picture_shows([255, 0, 0], async || ()).await;
+        point(0.5, 0.42);
+        let tap = async || {
+            press(true);
+            press(false);
+        };
+        picture_shows([0, 255, 0], tap).await;
+        let hold = async || {
+            press(true);
+            sleep(Duration::from_millis(900)).await;
+            press(false);
+        };
+        picture_shows([0, 0, 255], hold).await;
+        point(0.5, 0.55);
+        let scroll = async || {
+            for _ in 0..12 {
+                screen.input(1, Input::Scroll { dx: 0.0, dy: 0.25 });
+                sleep(Duration::from_millis(16)).await;
+            }
+        };
+        picture_shows([255, 255, 0], scroll).await;
+        point(0.5, 0.27);
+        picture_shows([255, 0, 255], tap).await;
+        let write = async || {
+            screen.input(1, Input::Text("สวัสดี 👋x".into()));
+            key(0x2a);
+        };
+        picture_shows([0, 255, 255], write).await;
+        // The first Back may only close the keyboard. After it the phone turns to landscape, where
+        // Flutter paints nothing on some emulators, so only the shape counts.
+        while with_picture(|_, width, height| width > height) != Some(true) {
+            key(0x29);
+            sleep(Duration::from_secs(3)).await;
+        }
+        point(0.5, 0.42);
+        while !view.events.is_closed() {
+            tap().await;
+            sleep(Duration::from_secs(1)).await;
+        }
+        assert_eq!(view.end().await, End::NotAllowed);
+
+        // The script leaves the app and turns the screen off when it reads this.
+        println!("LEAVE");
+        let (sender, mut events) = mpsc::unbounded_channel();
+        node.listen(move |event| drop(sender.send(event)));
+        let left = Instant::now();
+        while left.elapsed() < Duration::from_secs(45) {
+            let event = timeout(Duration::from_secs(10), events.recv()).await;
+            let event = event.expect("the phone went silent");
+            assert!(!matches!(event, Some(core_net::Event::Disconnected { .. })));
+        }
+        node.disconnect(&phone);
+    };
+    let visited = timeout(Duration::from_secs(900), visit).await;
+    visited.expect("the phone took too long");
+}
+
+#[cfg(target_os = "linux")]
+#[repr(C)]
+struct Picture {
+    data: *const u8,
+    width: u32,
+    height: u32,
+}
+
+#[cfg(target_os = "linux")]
+extern "C" {
+    fn zl_video_add(
+        texture: i64,
+        adapter: i64,
+        redraw: extern "C" fn(*mut std::ffi::c_void),
+        user: *mut std::ffi::c_void,
+    );
+    fn zl_video_picture(texture: i64, picture: *mut Picture) -> bool;
+}
+
+#[cfg(target_os = "linux")]
+fn with_picture<T>(look: impl FnOnce(&[u8], usize, usize) -> T) -> Option<T> {
+    let mut picture = std::mem::MaybeUninit::uninit();
+    // SAFETY: it stays as it is until the next call, and only this test calls.
+    unsafe { zl_video_picture(1, picture.as_mut_ptr()) }.then(|| {
+        let Picture {
+            data,
+            width,
+            height,
+        } = unsafe { picture.assume_init() };
+        let (width, height) = (width as usize, height as usize);
+        let data = unsafe { std::slice::from_raw_parts(data, width * height * 4) };
+        look(data, width, height)
+    })
+}
+
+/// Repeats `act` until the bar at the top has this colour, as Android drops a gesture that comes in
+/// the wrong moment, and connects a field to the keyboard a little after it was tapped. Older encoders
+/// ignore the wish for BT.709, which shifts colours a bit.
+#[cfg(target_os = "linux")]
+async fn picture_shows(wanted: [u8; 3], act: impl AsyncFn()) {
+    let mut seen = None;
+    for i in 0..1200 {
+        if i % 50 == 0 {
+            act().await;
+        }
+        seen = with_picture(|data, width, height| {
+            let at = (height * 13 / 100 * width + width / 2) * 4;
+            [data[at], data[at + 1], data[at + 2]]
+        });
+        if seen.is_some_and(|seen| seen.iter().zip(wanted).all(|(a, b)| a.abs_diff(b) < 60)) {
+            println!("{wanted:?}");
+            return;
+        }
+        sleep(Duration::from_millis(100)).await;
+    }
+    panic!("waited for {wanted:?}, but saw {seen:?}");
 }

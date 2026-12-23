@@ -5,7 +5,7 @@ use crate::pairing::{self, Attempt, CLIENT_PROOF, HOST_PROOF};
 use crate::{frame, frame::CONTROL_PRIORITY, named, tls, tls::Expected};
 use anyhow::{Context, Error, Result, anyhow, bail, ensure};
 use core_proto::{Body, DeviceOs, Grants, Hello, PROTOCOL_VERSION, RejectReason, Welcome};
-use quinn::{Connection, Endpoint, Incoming, RecvStream, SendStream};
+use quinn::{Connection, ConnectionError, Endpoint, Incoming, RecvStream, SendStream};
 use std::env::consts::OS;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
@@ -340,10 +340,15 @@ impl Node {
             () = streams => {}
             () = bi_streams => {}
         }
+        let gone = connection.close_reason();
+        let lost = matches!(
+            gone,
+            Some(ConnectionError::TimedOut | ConnectionError::Reset)
+        );
         connection.close(0u32.into(), b"session ended");
         let mut state = self.state();
         if state.is_current(&peer, &connection) {
-            state.end(&peer, "session ended");
+            state.end(&peer, "session ended", lost);
         }
     }
 }
