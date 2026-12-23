@@ -562,5 +562,6 @@ Function un.Finish
   !insertmacro OpenPage
   !insertmacro Button 1 "$(DONE)"
   ShowWindow $0 ${SW_SHOW}
+  ${NSD_SetFocus} $0
   nsDialogs::Show
 FunctionEnd
