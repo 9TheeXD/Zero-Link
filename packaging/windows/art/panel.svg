@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 440">
+  <rect width="240" height="440" fill="#10201b"/>
+  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><path d="M146 442 L366 70" stroke="#000" stroke-width="84"/></mask>
+  <!-- The mark of the icon, larger than the panel. Its ring is dim, or it would run into the light page beside it. -->
+  <g transform="translate(120 220) scale(1.32) translate(-256 -256)" fill="none">
+    <rect x="164" y="116" width="184" height="280" rx="92" stroke="#29473d" stroke-width="46" mask="url(#cut)"/>
+    <path d="M186 374 L326 138" stroke="#5fd6b2" stroke-width="40" stroke-linecap="round"/>
+  </g>
+</svg>
