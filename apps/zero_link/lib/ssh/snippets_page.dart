@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../palette.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'dialog_keys.dart';
 import 'ssh.dart';
 import 'terminal.dart';
 
@@ -168,64 +169,72 @@ class _EditorState extends State<_Editor> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    return AlertDialog(
-      title: Text(_was == null ? l10n.newSnippet : l10n.editSnippet),
-      scrollable: true,
-      content: SizedBox(
-        width: 480,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 8),
-            TextField(
-              controller: _text,
-              autofocus: _was == null,
-              autocorrect: false,
-              enableSuggestions: false,
-              smartDashesType: SmartDashesType.disabled,
-              smartQuotesType: SmartQuotesType.disabled,
-              minLines: 3,
-              maxLines: 10,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(fontFamily: 'Zero Link Mono'),
-              decoration: InputDecoration(
-                labelText: l10n.snippetText,
-                alignLabelWithHint: true,
-                errorText: _textError,
+    return DialogKeys(
+      autofocus: _was != null,
+      onEnter: _saving ? null : _save,
+      child: AlertDialog(
+        title: Text(_was == null ? l10n.newSnippet : l10n.editSnippet),
+        scrollable: true,
+        content: SizedBox(
+          width: 480,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 8),
+              TextField(
+                controller: _text,
+                autofocus: _was == null,
+                autocorrect: false,
+                enableSuggestions: false,
+                smartDashesType: SmartDashesType.disabled,
+                smartQuotesType: SmartQuotesType.disabled,
+                minLines: 3,
+                maxLines: 10,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontFamily: 'Zero Link Mono'),
+                decoration: InputDecoration(
+                  labelText: l10n.snippetText,
+                  alignLabelWithHint: true,
+                  errorText: _textError,
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _name,
-              decoration: InputDecoration(labelText: l10n.nameOptional),
-            ),
-            const SizedBox(height: 6),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _run,
-              onChanged: (on) => setState(() => _run = on),
-              title: Text(l10n.snippetRun),
-              subtitle: Text(l10n.snippetRunHow),
-            ),
-            if (_failure case final failure?) ErrorLine(failure),
-          ],
-        ),
-      ),
-      actions: [
-        if (_was != null)
-          TextButton(
-            onPressed: _saving ? null : _delete,
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: Text(l10n.delete),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _name,
+                onSubmitted: (_) => _saving ? null : _save(),
+                decoration: InputDecoration(labelText: l10n.nameOptional),
+              ),
+              const SizedBox(height: 6),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _run,
+                onChanged: (on) => setState(() => _run = on),
+                title: Text(l10n.snippetRun),
+                subtitle: Text(l10n.snippetRunHow),
+              ),
+              if (_failure case final failure?) ErrorLine(failure),
+            ],
           ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
         ),
-        FilledButton(onPressed: _saving ? null : _save, child: Text(l10n.save)),
-      ],
+        actions: [
+          if (_was != null)
+            TextButton(
+              onPressed: _saving ? null : _delete,
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              child: Text(l10n.delete),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
     );
   }
 }

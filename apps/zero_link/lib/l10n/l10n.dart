@@ -1750,6 +1750,12 @@ abstract class L10n {
   /// **'It has hidden control characters, marked below. They will be left out.'**
   String get pasteHidden;
 
+  /// No description provided for @selectAllText.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAllText;
+
   /// No description provided for @selectText.
   ///
   /// In en, this message translates to:

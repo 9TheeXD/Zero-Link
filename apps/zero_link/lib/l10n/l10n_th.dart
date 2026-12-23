@@ -993,6 +993,9 @@ class L10nTh extends L10n {
       'มีอักขระควบคุมที่มองไม่เห็น ทำเครื่องหมายไว้ด้านล่าง และจะถูกตัดออก';
 
   @override
+  String get selectAllText => 'เลือกทั้งหมด';
+
+  @override
   String get selectText => 'เลือกข้อความ';
 
   @override

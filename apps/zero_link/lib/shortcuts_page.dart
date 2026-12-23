@@ -16,6 +16,7 @@ String appKeyName(L10n l10n, AppKey action) => switch (action) {
   AppKey.savedCommands => l10n.snippets,
   AppKey.copy => l10n.copy,
   AppKey.paste => l10n.paste,
+  AppKey.selectAll => l10n.selectAllText,
   AppKey.larger => l10n.largerText,
   AppKey.smaller => l10n.smallerText,
   AppKey.acceptSuggestion => l10n.acceptSuggestion,
@@ -132,22 +133,9 @@ class _PressDialog extends StatefulWidget {
 class _PressDialogState extends State<_PressDialog> {
   late KeyCombo? _combo = terminalPrefs.shortcuts[widget.action];
 
-  static final _modifiers = {
-    LogicalKeyboardKey.controlLeft,
-    LogicalKeyboardKey.controlRight,
-    LogicalKeyboardKey.shiftLeft,
-    LogicalKeyboardKey.shiftRight,
-    LogicalKeyboardKey.altLeft,
-    LogicalKeyboardKey.altRight,
-    LogicalKeyboardKey.metaLeft,
-    LogicalKeyboardKey.metaRight,
-    LogicalKeyboardKey.capsLock,
-    LogicalKeyboardKey.fn,
-  };
-
   /// Tab, Enter and Escape alone still work the dialog.
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
-    if (event is! KeyDownEvent || _modifiers.contains(event.logicalKey)) {
+    if (event is! KeyDownEvent || modifierKeys.contains(event.logicalKey)) {
       return KeyEventResult.ignored;
     }
     final combo = KeyCombo.of(event);

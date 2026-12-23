@@ -1005,6 +1005,9 @@ class L10nEn extends L10n {
       'It has hidden control characters, marked below. They will be left out.';
 
   @override
+  String get selectAllText => 'Select all';
+
+  @override
   String get selectText => 'Select text';
 
   @override
