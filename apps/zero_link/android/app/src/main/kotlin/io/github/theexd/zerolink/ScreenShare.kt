@@ -101,7 +101,7 @@ object ScreenShare {
         ask()
     }
 
-    fun keyframe(id: Long) = onMain { if (wish?.id == id) recorder?.keyframe() }
+    fun keyframe(id: Long) = onMain { zl("keyframe"); if (wish?.id == id) recorder?.keyframe() }
 
     fun bitrate(id: Long, bits: Int) = onMain {
         wish?.takeIf { it.id == id }?.let {
@@ -190,6 +190,7 @@ object ScreenShare {
     }
 
     fun end(why: Int, detail: String = "") {
+        zl("end $why $detail")
         wish?.let { ended(it.id, why, detail) }
         wish = null
         finish()

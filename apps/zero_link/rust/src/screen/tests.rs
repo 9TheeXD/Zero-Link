@@ -741,6 +741,7 @@ async fn the_viewer_of_the_phone_test() {
         // Flutter paints nothing on some emulators, so only the shape counts.
         while with_picture(|_, width, height| width > height) != Some(true) {
             assert!(!view.events.is_closed(), "{:?}", view.end().await);
+            println!("picture {:?}", with_picture(|_, w, h| (w, h)));
             key(0x29);
             sleep(Duration::from_secs(3)).await;
         }

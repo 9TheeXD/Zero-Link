@@ -25,6 +25,8 @@ import android.view.Surface
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+fun zl(what: String) { android.util.Log.w("zl", what) }
+
 private const val AVC = MediaFormat.MIMETYPE_VIDEO_AVC
 
 /** Records the screen as H.264, on threads of its own. The first failure is the last thing it tells. */
@@ -54,6 +56,8 @@ class Recorder(
     private var painted = false
     private var waiting = false
 
+    private var ticks = 0
+
     /** Nanoseconds. */
     private var next = 0L
 
@@ -68,6 +72,7 @@ class Recorder(
         /** Rotated, folded or unfolded. */
         override fun onDisplayChanged(id: Int) = guard {
             val now = screenMetrics(context)
+            zl("changed display=$id now=${now.widthPixels}x${now.heightPixels} was=${screen.widthPixels}x${screen.heightPixels} wish=${wish != null}")
             if (wish != null && (now.widthPixels != screen.widthPixels || now.heightPixels != screen.heightPixels)) {
                 open()
             }
@@ -136,6 +141,8 @@ class Recorder(
         }
         closeCodec()
         screen = screenMetrics(context)
+        logs = 6
+        zl("open ${screen.widthPixels}x${screen.heightPixels}")
         val codec = MediaCodec.createEncoderByType(AVC)
         this.codec = codec
         val abilities = codec.codecInfo.getCapabilitiesForType(AVC)
@@ -168,6 +175,7 @@ class Recorder(
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, painter.surface, null, null,
             )
         }
+        zl("opened ${this.width}x${this.height} painted=$painted")
         next = 0
         waiting = painted
         encodeNewest()
@@ -218,7 +226,10 @@ class Recorder(
             }
         }
 
+    private var logs = 0
+
     private fun onPicture() {
+        if (logs-- > 0) zl("picture")
         val painter = painter ?: return
         painter.take()
         painted = true
@@ -238,12 +249,14 @@ class Recorder(
         val interval = 1_000_000_000L / wish.fps
         if (pending.size >= 2 || now < next - interval / 2 || !ScreenShare.ready(wish.id)) {
             handler.postDelayed(tick, 2)
+            if (ticks++ % 1000 == 0) zl("tick pending=${pending.size} early=${now < next - interval / 2}")
             return
         }
         next = maxOf(next, now - interval / 2) + interval
         waiting = false
         pending += now / 1000
         painter.paint(width, height, now)
+        if (logs > 0) zl("painted ${width}x$height")
     }
 
     private inner class Output(val id: Long, val width: Int, val height: Int) : MediaCodec.Callback() {
@@ -257,6 +270,7 @@ class Recorder(
         override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
             try {
                 val buffer = codec.getOutputBuffer(index)
+                if (logs > 0) zl("encoded ${info.size} flags=${info.flags} ${width}x$height")
                 if (buffer != null && info.size > 0) {
                     ScreenShare.encoded(id, buffer, info.offset, info.size, width, height, info.presentationTimeUs)
                 }
