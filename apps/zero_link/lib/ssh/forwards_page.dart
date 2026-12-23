@@ -323,7 +323,9 @@ class _EditorState extends State<_Editor> {
           : null;
       _failure = null;
     });
-    if ([_throughError, _toError, _portError].nonNulls.isNotEmpty) return;
+    if (_saving || [_throughError, _toError, _portError].nonNulls.isNotEmpty) {
+      return;
+    }
     setState(() => _saving = true);
     try {
       final saved = await widget.ssh.saveForward(
@@ -380,90 +382,102 @@ class _EditorState extends State<_Editor> {
     final theme = Theme.of(context);
     const gap = SizedBox(height: 14);
     final remote = _kind == SshForwardKind.remote;
-    return AlertDialog(
-      title: Text(_was == null ? l10n.newForward : l10n.editForward),
-      scrollable: true,
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 8),
-            Choice<SshForwardKind>(
-              label: l10n.forwardKind,
-              value: _kind,
-              helper: switch (_kind) {
-                SshForwardKind.local => l10n.forwardLocalHow,
-                SshForwardKind.dynamic => l10n.forwardDynamicHow,
-                SshForwardKind.remote => l10n.forwardRemoteHow,
-              },
-              options: {
-                SshForwardKind.local: l10n.forwardLocalKind,
-                SshForwardKind.dynamic: l10n.forwardDynamicKind,
-                SshForwardKind.remote: l10n.forwardRemoteKind,
-              },
-              onChanged: (kind) => setState(() => _kind = kind!),
-            ),
-            gap,
-            Choice<String?>(
-              key: ValueKey(remote),
-              label: l10n.forwardThrough,
-              value: _places.any((p) => _id(p) == _through) ? _through : null,
-              error: _throughError,
-              options: {
-                if (!_places.any((p) => _id(p) == _through)) null: l10n.choose,
-                for (final place in _places) _id(place): place.name,
-              },
-              onChanged: (id) => setState(() => _through = id),
-            ),
-            if (_kind != SshForwardKind.dynamic) ...[
+    return FormKeys(
+      child: AlertDialog(
+        title: Text(_was == null ? l10n.newForward : l10n.editForward),
+        scrollable: true,
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 8),
+              Choice<SshForwardKind>(
+                label: l10n.forwardKind,
+                value: _kind,
+                helper: switch (_kind) {
+                  SshForwardKind.local => l10n.forwardLocalHow,
+                  SshForwardKind.dynamic => l10n.forwardDynamicHow,
+                  SshForwardKind.remote => l10n.forwardRemoteHow,
+                },
+                options: {
+                  SshForwardKind.local: l10n.forwardLocalKind,
+                  SshForwardKind.dynamic: l10n.forwardDynamicKind,
+                  SshForwardKind.remote: l10n.forwardRemoteKind,
+                },
+                onChanged: (kind) => setState(() => _kind = kind!),
+              ),
+              gap,
+              Choice<String?>(
+                key: ValueKey(remote),
+                label: l10n.forwardThrough,
+                value: _places.any((p) => _id(p) == _through) ? _through : null,
+                error: _throughError,
+                options: {
+                  if (!_places.any((p) => _id(p) == _through))
+                    null: l10n.choose,
+                  for (final place in _places) _id(place): place.name,
+                },
+                onChanged: (id) => setState(() => _through = id),
+              ),
+              if (_kind != SshForwardKind.dynamic) ...[
+                gap,
+                TextField(
+                  controller: _to,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  keyboardType: TextInputType.url,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: l10n.forwardTo,
+                    helperText: remote
+                        ? l10n.forwardToHere
+                        : l10n.forwardToThere,
+                    errorText: _toError,
+                  ),
+                ),
+              ],
               gap,
               TextField(
-                controller: _to,
-                autocorrect: false,
-                enableSuggestions: false,
-                keyboardType: TextInputType.url,
+                controller: _port,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
-                  labelText: l10n.forwardTo,
-                  helperText: remote ? l10n.forwardToHere : l10n.forwardToThere,
-                  errorText: _toError,
+                  labelText: remote ? l10n.portThere : l10n.portHere,
+                  helperText: remote ? l10n.portThereHow : l10n.portHereHow,
+                  errorText: _portError,
                 ),
               ),
-            ],
-            gap,
-            TextField(
-              controller: _port,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: remote ? l10n.portThere : l10n.portHere,
-                helperText: remote ? l10n.portThereHow : l10n.portHereHow,
-                errorText: _portError,
+              gap,
+              TextField(
+                controller: _name,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _save(),
+                decoration: InputDecoration(labelText: l10n.nameOptional),
               ),
-            ),
-            gap,
-            TextField(
-              controller: _name,
-              decoration: InputDecoration(labelText: l10n.nameOptional),
-            ),
-            if (_failure case final failure?) ErrorLine(failure),
-          ],
-        ),
-      ),
-      actions: [
-        if (_was != null)
-          TextButton(
-            onPressed: _saving ? null : _delete,
-            style: TextButton.styleFrom(
-              foregroundColor: theme.colorScheme.error,
-            ),
-            child: Text(l10n.delete),
+              if (_failure case final failure?) ErrorLine(failure),
+            ],
           ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
         ),
-        FilledButton(onPressed: _saving ? null : _save, child: Text(l10n.save)),
-      ],
+        actions: [
+          if (_was != null)
+            TextButton(
+              onPressed: _saving ? null : _delete,
+              style: TextButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
+              ),
+              child: Text(l10n.delete),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
     );
   }
 }

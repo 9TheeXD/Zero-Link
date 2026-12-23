@@ -470,26 +470,13 @@ class PeerDetails extends StatelessWidget {
   Future<void> _confirmForget(BuildContext context) async {
     final l10n = L10n.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final colors = Theme.of(context).colorScheme;
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.forgetTitle(peer.name)),
-        content: Text(l10n.forgetBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: colors.error),
-            child: Text(l10n.forget),
-          ),
-        ],
-      ),
+    final sure = await confirmDelete(
+      context,
+      l10n.forgetTitle(peer.name),
+      l10n.forgetBody,
+      action: l10n.forget,
     );
-    if (sure != true) return;
+    if (!sure) return;
     try {
       await state.forget(peer);
       onForgotten();

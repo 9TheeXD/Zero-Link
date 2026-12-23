@@ -114,9 +114,11 @@ class PanelPage extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: SafeArea(child: PanelBody(child: child)),
+  Widget build(BuildContext context) => FormKeys(
+    child: Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: SafeArea(child: PanelBody(child: child)),
+    ),
   );
 }
 
@@ -431,6 +433,106 @@ class Choice<T> extends StatelessWidget {
   );
 }
 
+/// On a touch screen a focused button would only look chosen.
+bool get byKeyboard =>
+    FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+
+/// Goes on to the next field of a form, past the buttons and lists between them.
+/// False in the last one.
+bool nextField() {
+  final from = FocusManager.instance.primaryFocus;
+  final below = [
+    for (final node
+        in from?.nearestScope?.traversalDescendants ?? <FocusNode>[])
+      if (node.rect.top > from!.rect.top &&
+          node.context
+                  ?.findAncestorWidgetOfExactType<EditableText>()
+                  ?.readOnly ==
+              false)
+        node,
+  ]..sort((a, b) => a.rect.top.compareTo(b.rect.top));
+  below.firstOrNull?.requestFocus();
+  return below.isNotEmpty;
+}
+
+/// Esc runs [onEscape] while the focus is somewhere in [child].
+class EscapeKey extends StatelessWidget {
+  const EscapeKey({super.key, required this.onEscape, required this.child});
+
+  final VoidCallback onEscape;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Actions(
+    actions: {
+      DismissIntent: CallbackAction<DismissIntent>(onInvoke: (_) => onEscape()),
+    },
+    child: child,
+  );
+}
+
+/// The keys of a page, or of a dialog that a tap beside it does not close.
+/// It takes the focus when it comes up, and keeps it when a field is left.
+class FormKeys extends StatefulWidget {
+  const FormKeys({
+    super.key,
+    this.onEscape,
+    this.onSubmit,
+    required this.child,
+  });
+
+  /// Without it Esc goes back, asking first where Back would.
+  final VoidCallback? onEscape;
+
+  /// For Ctrl or Cmd+Enter, as Enter makes a new line in some fields.
+  final VoidCallback? onSubmit;
+  final Widget child;
+
+  @override
+  State<FormKeys> createState() => _FormKeysState();
+}
+
+class _FormKeysState extends State<FormKeys> {
+  // Tab still reaches what is beside it.
+  final _scope = FocusScopeNode(
+    traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scope.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _scope.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => EscapeKey(
+    onEscape: widget.onEscape ?? () => Navigator.of(context).maybePop(),
+    child: CallbackShortcuts(
+      bindings: {
+        if (widget.onSubmit case final submit?)
+          for (final enter in [
+            LogicalKeyboardKey.enter,
+            LogicalKeyboardKey.numpadEnter,
+          ]) ...{
+            SingleActivator(enter, control: true, includeRepeats: false):
+                submit,
+            SingleActivator(enter, meta: true, includeRepeats: false): submit,
+          },
+      },
+      child: FocusScope(node: _scope, child: widget.child),
+    ),
+  );
+}
+
+/// Enter alone does no harm: the safe answer has the focus.
 Future<bool> confirmDelete(
   BuildContext context,
   String title,
@@ -445,6 +547,7 @@ Future<bool> confirmDelete(
       content: Text(body),
       actions: [
         TextButton(
+          autofocus: byKeyboard,
           onPressed: () => Navigator.pop(context, false),
           child: Text(l10n.cancel),
         ),

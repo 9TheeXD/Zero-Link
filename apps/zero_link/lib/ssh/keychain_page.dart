@@ -165,6 +165,7 @@ class _KeyDetailsState extends State<_KeyDetails> {
             child: Text(l10n.delete),
           ),
         TextButton(
+          autofocus: byKeyboard,
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.close),
         ),
@@ -230,7 +231,7 @@ class _AddKeyState extends State<_AddKey> {
       _keyError = widget.import && pem.trim().isEmpty ? l10n.keyMissing : null;
       _passphraseError = _failure = null;
     });
-    if (_nameError != null || _keyError != null) return;
+    if (_saving || _nameError != null || _keyError != null) return;
     setState(() => _saving = true);
     try {
       final key = widget.import
@@ -261,92 +262,99 @@ class _AddKeyState extends State<_AddKey> {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     const gap = SizedBox(height: 14);
-    return AlertDialog(
-      title: Text(widget.import ? l10n.importKey : l10n.newKey),
-      scrollable: true,
-      content: SizedBox(
-        width: 480,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(widget.import ? l10n.importKeyHow : l10n.newKeyHow),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _name,
-              autofocus: !widget.import,
-              onSubmitted: widget.import ? null : (_) => _save(),
-              decoration: InputDecoration(
-                labelText: l10n.name,
-                errorText: _nameError,
+    return FormKeys(
+      onSubmit: _save,
+      child: AlertDialog(
+        title: Text(widget.import ? l10n.importKey : l10n.newKey),
+        scrollable: true,
+        content: SizedBox(
+          width: 480,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(widget.import ? l10n.importKeyHow : l10n.newKeyHow),
+              const SizedBox(height: 20),
+              TextField(
+                controller: _name,
+                autofocus: !widget.import,
+                textInputAction: widget.import
+                    ? TextInputAction.next
+                    : TextInputAction.done,
+                onEditingComplete: widget.import ? nextField : null,
+                onSubmitted: widget.import ? null : (_) => _save(),
+                decoration: InputDecoration(
+                  labelText: l10n.name,
+                  errorText: _nameError,
+                ),
               ),
-            ),
-            if (widget.import) ...[
-              gap,
-              if (_file case final file?)
-                InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: l10n.privateKey,
-                    errorText: _keyError,
-                    suffixIcon: IconButton(
-                      onPressed: () => setState(() => _file = null),
-                      tooltip: l10n.removeFromList(file.name),
-                      icon: const Icon(Icons.close),
+              if (widget.import) ...[
+                gap,
+                if (_file case final file?)
+                  InputDecorator(
+                    decoration: InputDecoration(
+                      labelText: l10n.privateKey,
+                      errorText: _keyError,
+                      suffixIcon: IconButton(
+                        onPressed: () => setState(() => _file = null),
+                        tooltip: l10n.removeFromList(file.name),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ),
+                    child: Text(file.name),
+                  )
+                else
+                  TextField(
+                    controller: _pasted,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    smartDashesType: SmartDashesType.disabled,
+                    minLines: 3,
+                    maxLines: 5,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(fontFamily: 'Zero Link Mono'),
+                    decoration: InputDecoration(
+                      labelText: l10n.privateKeyPaste,
+                      alignLabelWithHint: true,
+                      errorText: _keyError,
                     ),
                   ),
-                  child: Text(file.name),
-                )
-              else
-                TextField(
-                  controller: _pasted,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  smartDashesType: SmartDashesType.disabled,
-                  minLines: 3,
-                  maxLines: 5,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(fontFamily: 'Zero Link Mono'),
-                  decoration: InputDecoration(
-                    labelText: l10n.privateKeyPaste,
-                    alignLabelWithHint: true,
-                    errorText: _keyError,
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.tonalIcon(
+                    onPressed: _choose,
+                    icon: const Icon(Icons.file_open_outlined),
+                    label: Text(l10n.chooseFile),
                   ),
                 ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilledButton.tonalIcon(
-                  onPressed: _choose,
-                  icon: const Icon(Icons.file_open_outlined),
-                  label: Text(l10n.chooseFile),
+                gap,
+                TextField(
+                  controller: _passphrase,
+                  obscureText: true,
+                  onSubmitted: (_) => _save(),
+                  decoration: InputDecoration(
+                    labelText: l10n.passphrase,
+                    helperText: l10n.passphraseHow,
+                    helperMaxLines: 3,
+                    errorText: _passphraseError,
+                  ),
                 ),
-              ),
-              gap,
-              TextField(
-                controller: _passphrase,
-                obscureText: true,
-                onSubmitted: (_) => _save(),
-                decoration: InputDecoration(
-                  labelText: l10n.passphrase,
-                  helperText: l10n.passphraseHow,
-                  helperMaxLines: 3,
-                  errorText: _passphraseError,
-                ),
-              ),
+              ],
+              if (_failure case final failure?) ErrorLine(failure),
             ],
-            if (_failure case final failure?) ErrorLine(failure),
-          ],
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(widget.import ? l10n.import : l10n.create),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: Text(widget.import ? l10n.import : l10n.create),
-        ),
-      ],
     );
   }
 }

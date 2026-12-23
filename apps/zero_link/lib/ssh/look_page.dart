@@ -550,42 +550,44 @@ class PreviewScaffold extends StatelessWidget {
           Padding(padding: const EdgeInsets.only(top: 6), child: bar),
       ],
     );
-    return Scaffold(
-      appBar: AppBar(title: Text(title), actions: actions),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final wide = box.maxWidth >= 900;
-            final list = ListView(
-              padding: EdgeInsets.fromLTRB(16, wide ? 8 : 16, 16, 24),
-              children: children,
-            );
-            return wide
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: list),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 8, 16, 24),
-                          child: preview,
+    return FormKeys(
+      child: Scaffold(
+        appBar: AppBar(title: Text(title), actions: actions),
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final wide = box.maxWidth >= 900;
+              final list = ListView(
+                padding: EdgeInsets.fromLTRB(16, wide ? 8 : 16, 16, 24),
+                children: children,
+              );
+              return wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: list),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 8, 16, 24),
+                            child: preview,
+                          ),
                         ),
-                      ),
-                    ],
-                  )
-                : Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                        child: SizedBox(
-                          height: (box.maxHeight * 0.36).clamp(150, 310),
-                          child: preview,
+                      ],
+                    )
+                  : Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                          child: SizedBox(
+                            height: (box.maxHeight * 0.36).clamp(150, 310),
+                            child: preview,
+                          ),
                         ),
-                      ),
-                      Expanded(child: list),
-                    ],
-                  );
-          },
+                        Expanded(child: list),
+                      ],
+                    );
+            },
+          ),
         ),
       ),
     );
@@ -817,6 +819,10 @@ class _ColorDialogState extends State<_ColorDialog> {
     _hex.text = formatHex(color.toColor());
   });
 
+  // The exact code, not what the sliders make of it.
+  void _save() =>
+      Navigator.pop(context, parseHex(_hex.text) ?? _color.toColor());
+
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
@@ -836,6 +842,9 @@ class _ColorDialogState extends State<_ColorDialog> {
                 Expanded(
                   child: TextField(
                     controller: _hex,
+                    autofocus: byKeyboard,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: _wrong ? null : (_) => _save(),
                     autocorrect: false,
                     enableSuggestions: false,
                     decoration: InputDecoration(
@@ -889,16 +898,7 @@ class _ColorDialogState extends State<_ColorDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.cancel),
         ),
-        FilledButton(
-          onPressed: _wrong
-              ? null
-              : () => Navigator.pop(
-                  context,
-                  // The exact code, not what the sliders make of it.
-                  parseHex(_hex.text) ?? _color.toColor(),
-                ),
-          child: Text(l10n.save),
-        ),
+        FilledButton(onPressed: _wrong ? null : _save, child: Text(l10n.save)),
       ],
     );
   }

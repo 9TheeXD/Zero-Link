@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../widgets.dart';
 import 'files.dart';
 import 'hosts_page.dart';
 import 'ssh.dart';
@@ -154,10 +155,6 @@ class _SecondsState extends State<_Seconds> {
   }
 }
 
-/// On a touch screen a focused button would only look chosen.
-bool get _byKeyboard =>
-    FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
-
 /// Takes the terminal's place while there is something to wait for, decide or fill in.
 class SessionQuestion extends StatelessWidget {
   const SessionQuestion({
@@ -177,7 +174,12 @@ class SessionQuestion extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final text = Theme.of(context).textTheme;
-    return Center(
+    void escape() => switch (session.state) {
+      SshAskTrust() => session.trust(false),
+      SshAskLogin() => session.answer(null),
+      _ => onClose(),
+    };
+    final question = Center(
       heightFactor: inDialog ? 1 : null,
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -219,6 +221,7 @@ class SessionQuestion extends StatelessWidget {
                   const SizedBox(height: 20),
                   _Buttons(
                     main: FilledButton(
+                      autofocus: byKeyboard,
                       onPressed: session.retry,
                       child: Text(l10n.tryAgain),
                     ),
@@ -229,18 +232,23 @@ class SessionQuestion extends StatelessWidget {
                   ),
                 ],
                 final state => [
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(switch (state) {
-                      SshConnecting(:final address, :final through) =>
-                        through.isEmpty
-                            ? l10n.sshConnecting(formatAddress(address))
-                            : l10n.sshConnectingVia(
-                                formatAddress(address),
-                                through.join(', '),
-                              ),
-                      _ => l10n.sshReconnectingNow(1),
-                    }, style: text.bodyLarge),
+                  // For Esc. On the button, an Enter typed too early would cancel.
+                  Focus(
+                    autofocus: true,
+                    skipTraversal: true,
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(switch (state) {
+                        SshConnecting(:final address, :final through) =>
+                          through.isEmpty
+                              ? l10n.sshConnecting(formatAddress(address))
+                              : l10n.sshConnectingVia(
+                                  formatAddress(address),
+                                  through.join(', '),
+                                ),
+                        _ => l10n.sshReconnectingNow(1),
+                      }, style: text.bodyLarge),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   if (!MediaQuery.disableAnimationsOf(context))
@@ -259,6 +267,10 @@ class SessionQuestion extends StatelessWidget {
         ),
       ),
     );
+    // Beside other terminals it must not take the focus from the one being typed in.
+    return inDialog
+        ? FormKeys(onEscape: escape, child: question)
+        : EscapeKey(onEscape: escape, child: question);
   }
 
   List<Widget> _trust(BuildContext context, L10n l10n, SshAskTrust ask) {
@@ -300,7 +312,7 @@ class SessionQuestion extends StatelessWidget {
       if (changed)
         _Buttons(
           main: FilledButton(
-            autofocus: _byKeyboard,
+            autofocus: byKeyboard,
             onPressed: () => session.trust(false),
             child: Text(l10n.trustRefuse),
           ),
@@ -315,11 +327,11 @@ class SessionQuestion extends StatelessWidget {
       else
         _Buttons(
           main: FilledButton(
-            autofocus: _byKeyboard,
             onPressed: () => session.trust(true),
             child: Text(l10n.trustAccept),
           ),
           other: TextButton(
+            autofocus: byKeyboard,
             onPressed: () => session.trust(false),
             child: Text(l10n.cancel),
           ),

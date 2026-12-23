@@ -139,6 +139,14 @@ class _ShellState extends State<Shell> {
     if (event is! KeyDownEvent || ModalRoute.of(context)?.isCurrent != true) {
       return false;
     }
+    if (event.logicalKey == LogicalKeyboardKey.escape &&
+        _panel != null &&
+        _panelFits &&
+        _front == null &&
+        _section == Section.devices) {
+      setState(() => _panel = null);
+      return true;
+    }
     final pressed = KeyCombo.of(event);
     // Ctrl+K alone belongs to the shell in a terminal.
     final search =

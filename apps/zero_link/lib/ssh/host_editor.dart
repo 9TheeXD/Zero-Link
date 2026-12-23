@@ -123,6 +123,7 @@ class HostEditorState extends State<HostEditor> {
             child: Text(l10n.discard),
           ),
           FilledButton(
+            autofocus: byKeyboard,
             onPressed: () => Navigator.pop(context, false),
             child: Text(l10n.keepEditing),
           ),
@@ -130,6 +131,10 @@ class HostEditorState extends State<HostEditor> {
       ),
     );
     return leave ?? false;
+  }
+
+  Future<void> _leave() async {
+    if (await mayLeave() && mounted) widget.onDone();
   }
 
   @override
@@ -144,6 +149,16 @@ class HostEditorState extends State<HostEditor> {
     final text = field.text.trim();
     return text.isEmpty ? null : text;
   }
+
+  /// What the first button does.
+  void _submit() => _save(open: _host != null);
+
+  void _enter() {
+    if (!nextField()) _submit();
+  }
+
+  TextInputAction _last(bool last) =>
+      last && !_more ? TextInputAction.go : TextInputAction.next;
 
   Future<void> _save({bool open = false}) async {
     final l10n = L10n.of(context);
@@ -283,6 +298,8 @@ class HostEditorState extends State<HostEditor> {
         TextField(
           controller: _name,
           autofocus: _own != null && _isNew,
+          textInputAction: TextInputAction.next,
+          onEditingComplete: _enter,
           decoration: InputDecoration(
             labelText: _host != null ? l10n.nameOptional : l10n.name,
             errorText: _wrong[-2],
@@ -297,6 +314,8 @@ class HostEditorState extends State<HostEditor> {
         gap,
         TextField(
           controller: _user,
+          textInputAction: TextInputAction.next,
+          onEditingComplete: _enter,
           autocorrect: false,
           enableSuggestions: false,
           decoration: InputDecoration(
@@ -307,6 +326,8 @@ class HostEditorState extends State<HostEditor> {
         gap,
         TextField(
           controller: _password,
+          textInputAction: _last(_host == null),
+          onEditingComplete: _enter,
           obscureText: true,
           autocorrect: false,
           enableSuggestions: false,
@@ -358,6 +379,8 @@ class HostEditorState extends State<HostEditor> {
           gap,
           TextField(
             controller: _tags,
+            textInputAction: _last(true),
+            onEditingComplete: _enter,
             decoration: InputDecoration(
               labelText: l10n.tags,
               helperText: l10n.tagsHow,
@@ -430,12 +453,12 @@ class HostEditorState extends State<HostEditor> {
       listenable: Listenable.merge(_fields),
       builder: (context, child) => PopScope(
         canPop: _now == _before,
-        onPopInvokedWithResult: (left, _) async {
-          if (!left && await mayLeave() && mounted) widget.onDone();
+        onPopInvokedWithResult: (left, _) {
+          if (!left) _leave();
         },
         child: child!,
       ),
-      child: form,
+      child: FormKeys(onEscape: _leave, onSubmit: _submit, child: form),
     );
   }
 
@@ -451,6 +474,8 @@ class HostEditorState extends State<HostEditor> {
               child: TextField(
                 controller: field,
                 autofocus: _isNew && i == 0,
+                textInputAction: TextInputAction.next,
+                onEditingComplete: _enter,
                 autocorrect: false,
                 enableSuggestions: false,
                 keyboardType: TextInputType.url,
@@ -574,6 +599,8 @@ class HostEditorState extends State<HostEditor> {
         gap,
         TextField(
           controller: _proxy,
+          textInputAction: TextInputAction.next,
+          onEditingComplete: _enter,
           autocorrect: false,
           keyboardType: TextInputType.url,
           decoration: InputDecoration(
@@ -585,6 +612,8 @@ class HostEditorState extends State<HostEditor> {
       gap,
       TextField(
         controller: _startup,
+        textInputAction: TextInputAction.next,
+        onEditingComplete: _enter,
         autocorrect: false,
         enableSuggestions: false,
         decoration: InputDecoration(

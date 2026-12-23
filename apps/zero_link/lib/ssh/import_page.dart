@@ -232,6 +232,7 @@ class _ImportPageState extends State<ImportPage> {
       if (found.hosts.isNotEmpty) ...[
         const SizedBox(height: 24),
         FilledButton(
+          autofocus: byKeyboard,
           onPressed: _busy || hosts.isEmpty ? null : () => _import(hosts),
           child: Text(l10n.importCount(hosts.length)),
         ),
@@ -253,6 +254,7 @@ class _ImportPageState extends State<ImportPage> {
         ),
       const SizedBox(height: 24),
       FilledButton(
+        autofocus: byKeyboard,
         onPressed: () => Navigator.pop(context),
         child: Text(l10n.close),
       ),

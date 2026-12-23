@@ -84,42 +84,45 @@ class _OfferDialogState extends State<OfferDialog> {
     final text = Theme.of(context).textTheme;
     final offer = widget.offer;
     final more = offer.count - _shown;
-    return AlertDialog(
-      title: Text(l10n.offerTitle(widget.sharing.nameOf(offer))),
-      scrollable: true,
-      content: SizedBox(
-        width: 400,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final name in offer.names.take(_shown))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(name, style: text.bodyLarge),
-              ),
-            if (more > 0) Text(l10n.andMore(more), style: text.bodyLarge),
-            const SizedBox(height: 12),
-            Text(l10n.offerSize(offer.count, _bytes(offer.total))),
-            const SizedBox(height: 4),
-            Text(switch (widget.sharing.folder) {
-              final folder? => l10n.offerFolder(folder),
-              null when defaultTargetPlatform == TargetPlatform.iOS =>
-                l10n.offerFilesApp,
-              null => l10n.offerDownloads,
-            }, style: text.bodySmall),
-          ],
+    return FormKeys(
+      child: AlertDialog(
+        title: Text(l10n.offerTitle(widget.sharing.nameOf(offer))),
+        scrollable: true,
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final name in offer.names.take(_shown))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(name, style: text.bodyLarge),
+                ),
+              if (more > 0) Text(l10n.andMore(more), style: text.bodyLarge),
+              const SizedBox(height: 12),
+              Text(l10n.offerSize(offer.count, _bytes(offer.total))),
+              const SizedBox(height: 4),
+              Text(switch (widget.sharing.folder) {
+                final folder? => l10n.offerFolder(folder),
+                null when defaultTargetPlatform == TargetPlatform.iOS =>
+                  l10n.offerFilesApp,
+                null => l10n.offerDownloads,
+              }, style: text.bodySmall),
+            ],
+          ),
         ),
+        actions: [
+          TextButton(
+            autofocus: byKeyboard,
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.refuse),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.accept),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(l10n.refuse),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(l10n.accept),
-        ),
-      ],
     );
   }
 }

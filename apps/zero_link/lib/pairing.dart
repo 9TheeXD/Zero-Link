@@ -447,6 +447,7 @@ class _DigitsFormState extends State<_DigitsForm> {
           focusNode: _digitsFocus,
           readOnly: _busy,
           keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.go,
           autofillHints: const [AutofillHints.oneTimeCode],
           // Drops the space of a typed or pasted "123 456".
           inputFormatters: [
@@ -598,6 +599,7 @@ class _PairLinkDialogState extends State<PairLinkDialog> {
       ),
       actions: [
         TextButton(
+          autofocus: byKeyboard,
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.cancel),
         ),

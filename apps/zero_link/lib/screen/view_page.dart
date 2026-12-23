@@ -462,6 +462,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
         content: SingleChildScrollView(child: Text(body)),
         actions: [
           TextButton(
+            autofocus: byKeyboard,
             onPressed: () => Navigator.pop(context),
             child: Text(L10n.of(context).close),
           ),
