@@ -3,7 +3,6 @@
 use crate::frb_generated::StreamSink;
 use crate::ssh::{self, Copy, Ssh, Step};
 use anyhow::{Context, Result};
-use core_net::Node;
 use core_ssh::Zeroizing;
 pub use core_ssh::{
     Address, Config, Entry, Found, Group, Host, Keep, Kept, Key, Kind, LeftOut, LeftOutLine, Proxy,
@@ -29,11 +28,6 @@ pub async fn start_ssh(data_dir: String) -> Result<()> {
         old.close_all();
     }
     Ok(())
-}
-
-pub(super) fn serve(_node: &Node) {
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    ssh::serve(_node);
 }
 
 #[frb(mirror(Address))]

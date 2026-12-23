@@ -5,7 +5,7 @@ import UserNotifications
 /// Keeps the app running while it is linked. iOS suspends an app that is left, and its links with it,
 /// unless it plays sound, so this plays silence that mixes with whatever else plays.
 final class Background {
-  private static let notice = "link"
+  private static let notice = "link", offer = "offer"
   private var stay = false
   private var player: AVAudioPlayer?
 
@@ -15,7 +15,7 @@ final class Background {
         if call.method == "ask" {
           UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { _, _ in }
         } else if let said = call.arguments as? [String: Any] {
-          self.update(said)
+          if call.method == "offer" { self.tellOffer(said) } else { self.update(said) }
         }
         result(nil)
       }
@@ -34,6 +34,20 @@ final class Background {
         self?.play()
       }
     }
+  }
+
+  /// Files wait for an answer in the app, or no longer without a title.
+  private func tellOffer(_ said: [String: Any]) {
+    let center = UNUserNotificationCenter.current()
+    guard let title = said["title"] as? String else {
+      center.removePendingNotificationRequests(withIdentifiers: [Self.offer])
+      center.removeDeliveredNotifications(withIdentifiers: [Self.offer])
+      return
+    }
+    let content = UNMutableNotificationContent()
+    content.title = title
+    content.body = said["text"] as? String ?? ""
+    center.add(UNNotificationRequest(identifier: Self.offer, content: content, trigger: nil))
   }
 
   private func update(_ said: [String: Any]) {

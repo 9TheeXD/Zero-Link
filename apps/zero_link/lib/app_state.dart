@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'background.dart';
 import 'firewall.dart';
+import 'share.dart';
 import 'src/rust/api/link.dart' as link;
 import 'src/rust/api/screen.dart' show watchViewer;
 import 'src/rust/frb_generated.dart';
@@ -39,6 +40,9 @@ class Peer {
 
   /// What it may do on this device, and what this device may do there.
   link.Grants granted = noGrants, allowed = noGrants;
+
+  /// Its app knows files and clipboard text. Not known while it is not linked.
+  bool shares = false;
   String? connectError;
 }
 
@@ -48,9 +52,10 @@ const noGrants = link.Grants(
   terminal: false,
   files: false,
   forward: false,
+  clipboard: false,
 );
 
-enum Permission { view, control, terminal, files, forward }
+enum Permission { view, control, terminal, files, forward, clipboard }
 
 extension GrantsByPermission on link.Grants {
   bool has(Permission permission) => switch (permission) {
@@ -59,6 +64,7 @@ extension GrantsByPermission on link.Grants {
     Permission.terminal => terminal,
     Permission.files => files,
     Permission.forward => forward,
+    Permission.clipboard => clipboard,
   };
 
   link.Grants set(Permission permission, bool on) => link.Grants(
@@ -67,6 +73,7 @@ extension GrantsByPermission on link.Grants {
     terminal: permission == Permission.terminal ? on : terminal,
     files: permission == Permission.files ? on : files,
     forward: permission == Permission.forward ? on : forward,
+    clipboard: permission == Permission.clipboard ? on : clipboard,
   );
 }
 
@@ -160,6 +167,8 @@ class AppState extends ChangeNotifier {
 
   final DateTime Function() now;
 
+  late final sharing = Sharing(this);
+
   bool ready = false;
   String? startError;
   String deviceName = '';
@@ -244,6 +253,7 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _ticker?.cancel();
+    sharing.dispose();
     _stopSearch();
     _viewers?.cancel();
     _events?.cancel();
@@ -269,6 +279,7 @@ class AppState extends ChangeNotifier {
         if (deviceName.isEmpty) deviceName = await _readDeviceName();
         await link.start(dataDir: dir, deviceName: deviceName, kind: _kind);
         _events = link.events().listen(_onLinkEvent);
+        unawaited(sharing.start());
         if (background != null) {
           _viewers = watchViewer().listen((viewer) {
             _viewer = viewer;
@@ -444,7 +455,8 @@ class AppState extends ChangeNotifier {
     ..dialable = info.dialable
     ..dialedByUs = info.dialedByUs
     ..granted = info.granted
-    ..allowed = info.allowed;
+    ..allowed = info.allowed
+    ..shares = info.shares;
 
   /// Throws when it could not be saved; it holds until the app closes even then.
   Future<void> setPermission(Peer peer, Permission permission, bool on) async {

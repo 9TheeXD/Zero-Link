@@ -4,12 +4,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'android.dart';
 import 'app_state.dart';
 import 'background.dart';
 import 'firewall.dart';
 import 'l10n/l10n.dart';
 import 'pairing.dart';
+import 'share.dart';
+import 'share_widgets.dart';
 import 'shell.dart';
+import 'src/rust/api/share.dart' show TransferInfo;
 import 'ssh/rust_ssh.dart';
 import 'ssh/ssh.dart';
 import 'ssh/terminal_prefs.dart';
@@ -36,17 +40,18 @@ void main() {
   final state = AppState(
     isMobile: Platform.isAndroid || Platform.isIOS,
     firewall: Platform.isWindows ? Firewall() : null,
-    permissions: Platform.isWindows || Platform.isLinux || Platform.isAndroid
-        ? {
-            Permission.view,
-            Permission.control,
-            if (!Platform.isAndroid) ...{
-              Permission.terminal,
-              Permission.files,
-              Permission.forward,
-            },
-          }
-        : const {},
+    permissions: {
+      if (Platform.isWindows || Platform.isLinux || Platform.isAndroid) ...{
+        Permission.view,
+        Permission.control,
+      },
+      if (Platform.isWindows || Platform.isLinux) ...{
+        Permission.terminal,
+        Permission.files,
+        Permission.forward,
+      },
+      Permission.clipboard,
+    },
     background: Platform.isAndroid || Platform.isIOS ? Background() : null,
   );
   final ssh = RustSsh();
@@ -72,6 +77,8 @@ class ZeroLinkApp extends StatefulWidget {
 
 class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
   final _navigator = GlobalKey<NavigatorState>();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  bool _asking = false;
   AppLifecycleListener? _lifecycle;
   late var _look = _currentLook;
 
@@ -84,8 +91,16 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
     // Before the one of MaterialApp, which takes every link for one of its pages.
     WidgetsBinding.instance.addObserver(this);
     final first = PlatformDispatcher.instance.defaultRouteName;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _open(first));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _open(first);
+      _ask();
+      _lookForShared();
+    });
     final state = widget.state..addListener(_onState);
+    state.sharing
+      ..addListener(_ask)
+      ..onEnded = _onEnded;
+    if (Platform.isAndroid) AndroidSharing.onShared = _lookForShared;
     if (state.isMobile) {
       _lifecycle = AppLifecycleListener(
         onHide: state.onHide,
@@ -112,6 +127,62 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
     return true;
   }
 
+  /// One after the other, wherever its owner is in the app.
+  Future<void> _ask() async {
+    final sharing = widget.state.sharing;
+    final offer = sharing.offer;
+    final context = _navigator.currentContext;
+    if (_asking || offer == null || context == null) return;
+    _asking = true;
+    final accept = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => OfferDialog(sharing: sharing, offer: offer),
+    );
+    _asking = false;
+    sharing.answer(offer.id, accept ?? false);
+  }
+
+  void _onEnded(TransferInfo transfer) {
+    final l10n = _l10n;
+    if (l10n == null) return;
+    final status = transferStatus(
+      l10n,
+      transfer,
+      widget.state.sharing.nameOf(transfer),
+    );
+    _say('${filesTitle(l10n, transfer)}\n$status');
+  }
+
+  L10n? get _l10n => switch (_navigator.currentContext) {
+    final context? => L10n.of(context),
+    null => null,
+  };
+
+  void _say(String text) =>
+      _messenger.currentState?.showSnackBar(SnackBar(content: Text(text)));
+
+  /// Files that another Android app shared to this one.
+  Future<void> _lookForShared() async {
+    if (!Platform.isAndroid) return;
+    final kind = await AndroidSharing.shared();
+    final context = _navigator.currentContext;
+    if (kind == null || context == null || !context.mounted) return;
+    final l10n = L10n.of(context);
+    if (kind != 'files') return _say(l10n.shareOnlyFiles(l10n.sendClipboard));
+    final files = AndroidSharing.takeShared()..ignore();
+    final peer = await showDialog<Peer>(
+      context: context,
+      builder: (_) => ShareToDialog(state: widget.state, files: files),
+    );
+    if (peer != null) return _say(l10n.shareAsked(peer.name));
+    try {
+      await Sharing.deleteCopies(await files);
+    } catch (_) {
+      // There are none.
+    }
+  }
+
   void _onState() {
     if (_look != _currentLook) setState(() => _look = _currentLook);
   }
@@ -120,6 +191,8 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.state.removeListener(_onState);
+    widget.state.sharing.removeListener(_ask);
+    if (Platform.isAndroid) AndroidSharing.onShared = null;
     _lifecycle?.dispose();
     super.dispose();
   }
@@ -128,6 +201,7 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Zero Link',
     navigatorKey: _navigator,
+    scaffoldMessengerKey: _messenger,
     debugShowCheckedModeBanner: false,
     theme: lightTheme,
     darkTheme: darkTheme,

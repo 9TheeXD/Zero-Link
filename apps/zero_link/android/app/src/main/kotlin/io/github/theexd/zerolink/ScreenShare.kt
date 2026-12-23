@@ -72,6 +72,7 @@ object ScreenShare {
         System.loadLibrary("rust_lib_zero_link")
         register()
         Control.attach()
+        Downloads.attach(this.context)
     }
 
     fun onStart(activity: Activity) {

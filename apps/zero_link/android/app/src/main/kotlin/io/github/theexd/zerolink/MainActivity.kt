@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import androidx.core.content.FileProvider
@@ -16,6 +17,19 @@ import java.io.File
 class UpdateProvider : FileProvider()
 
 class MainActivity : FlutterActivity() {
+    private var sharing: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Restored, it has the old one.
+        if (savedInstanceState == null) Shared.take(this, intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (Shared.take(this, intent)) sharing?.invokeMethod("shared", null)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         ScreenShare.attach(this)
@@ -47,12 +61,19 @@ class MainActivity : FlutterActivity() {
                 )
                 result.success(null)
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zero_link/sharing")
-            .setMethodCallHandler { call, result ->
+        sharing = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zero_link/sharing").apply {
+            setMethodCallHandler { call, result ->
                 when (call.method) {
                     "canControl" -> return@setMethodCallHandler result.success(Control.service != null)
                     // From Android 13, apps from outside a store have to be unlocked first.
                     "isRestricted" -> return@setMethodCallHandler result.success(Build.VERSION.SDK_INT >= 33)
+                    "readClipboard" -> return@setMethodCallHandler try {
+                        result.success(readClipboard(this@MainActivity))
+                    } catch (_: SecurityException) {
+                        result.error("secret", null, null)
+                    }
+                    "shared" -> return@setMethodCallHandler result.success(Shared.kind())
+                    "takeShared" -> return@setMethodCallHandler Shared.copy(applicationContext, result)
                     "openControlSettings" -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                     "openAppInfo" -> {
                         val app = Uri.fromParts("package", packageName, null)
@@ -62,18 +83,21 @@ class MainActivity : FlutterActivity() {
                 }
                 result.success(null)
             }
+        }
     }
 
     private fun handleBackground(messenger: BinaryMessenger) {
         val channel = MethodChannel(messenger, "zero_link/background")
         LinkService.onDisconnect = { channel.invokeMethod("disconnect", null) }
         channel.setMethodCallHandler { call, result ->
+            fun say(what: String) = call.argument<String>(what)!!
             if (call.method == "ask") {
                 if (Build.VERSION.SDK_INT >= 33) {
                     requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
                 }
+            } else if (call.method == "offer") {
+                tellOffer(this, call.argument("title"), call.argument("text"), say("channel"))
             } else {
-                fun say(what: String) = call.argument<String>(what)!!
                 val notice = Notice(
                     call.argument<Boolean>("stay")!!,
                     say("title"), say("text"), say("stopSharing"), say("disconnect"), say("channel"),

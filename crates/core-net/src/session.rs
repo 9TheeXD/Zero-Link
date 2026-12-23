@@ -4,7 +4,9 @@ use crate::node::{Event, Node, Peer, Route};
 use crate::pairing::{self, Attempt, CLIENT_PROOF, HOST_PROOF};
 use crate::{frame, frame::CONTROL_PRIORITY, named, tls, tls::Expected};
 use anyhow::{Context, Error, Result, anyhow, bail, ensure};
-use core_proto::{Body, DeviceOs, Grants, Hello, PROTOCOL_VERSION, RejectReason, Welcome};
+use core_proto::{
+    Body, DeviceOs, Grants, Hello, PROTOCOL_MINOR, PROTOCOL_VERSION, RejectReason, Welcome,
+};
 use quinn::{Connection, ConnectionError, Endpoint, Incoming, RecvStream, SendStream};
 use std::env::consts::OS;
 use std::net::SocketAddr;
@@ -125,6 +127,7 @@ impl Node {
             instance: hello.instance,
             rank: (hello.generation, session.peer.clone()),
             allowed: Grants::default(),
+            minor: hello.minor,
         };
         let addresses = known.map(|k| k.addresses).unwrap_or_default();
         let (os, kind) = (hello.os, hello.kind);
@@ -135,6 +138,7 @@ impl Node {
                 proof,
                 os: named::<DeviceOs>(OS).into(),
                 kind: self.kind().into(),
+                minor: PROTOCOL_MINOR,
             }),
             Ok(false) => Err(RejectReason::Superseded),
             Err(_) => Err(RejectReason::Internal),
@@ -172,6 +176,7 @@ impl Node {
             generation: self.state().next_generation(&host),
             os: named::<DeviceOs>(OS).into(),
             kind: self.kind().into(),
+            minor: PROTOCOL_MINOR,
             ..Hello::default()
         };
         let mut pake = None;
@@ -219,6 +224,7 @@ impl Node {
             instance: welcome.instance,
             rank: (generation, us.clone()),
             allowed: Grants::default(),
+            minor: welcome.minor,
         };
         let peer = {
             let mut state = self.state();

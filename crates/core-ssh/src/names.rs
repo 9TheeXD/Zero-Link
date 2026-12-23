@@ -5,6 +5,7 @@ pub fn local(name: &[u8]) -> Option<String> {
     check(name, cfg!(windows))
 }
 
+/// `local` for Windows or for any other system.
 pub fn check(name: &[u8], windows: bool) -> Option<String> {
     // shortcut: bytes that are not UTF-8 become U+FFFD in the local copy, use OsStr on Unix when
     // someone needs them back unchanged.

@@ -14,6 +14,22 @@ abstract final class AndroidSharing {
   static Future<bool> isRestricted() async =>
       await _channel.invokeMethod<bool>('isRestricted') ?? false;
 
+  /// Fails with the code `secret` for what a password manager put there.
+  static Future<String?> readClipboard() =>
+      _channel.invokeMethod<String>('readClipboard');
+
+  /// What another app shared to this one: `files`, `other`, or null for nothing.
+  static Future<String?> shared() => _channel.invokeMethod<String>('shared');
+
+  /// Copies of those files. Takes as long as copying does.
+  static Future<List<String>> takeShared() async =>
+      await _channel.invokeListMethod<String>('takeShared') ?? [];
+
+  /// When there is something new for [shared].
+  static set onShared(VoidCallback? shared) => _channel.setMethodCallHandler(
+    shared == null ? null : (_) async => shared(),
+  );
+
   static Future<void> openControlSettings() =>
       _channel.invokeMethod<void>('openControlSettings');
   static Future<void> openAppInfo() =>

@@ -14,7 +14,7 @@ impl Device {
         let dir = TempDir::new().unwrap();
         let node = Node::open(dir.path(), name, DeviceKind::Computer).unwrap();
         node.start_host().await.unwrap();
-        serve(&node);
+        node.on_bi_stream(server(&node));
         let ssh = Arc::new(Ssh::new(node, dir.path()));
         Self { dir, ssh }
     }

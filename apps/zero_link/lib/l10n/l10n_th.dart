@@ -2263,4 +2263,187 @@ class L10nTh extends L10n {
   String forwardMoved(String address, String port) {
     return 'เปิดที่ $address เพราะพอร์ต $port ในเครื่องนี้ถูกใช้อยู่';
   }
+
+  @override
+  String get clipboardTitle => 'แชร์คลิปบอร์ด';
+
+  @override
+  String get clipboardWhat =>
+      'ข้อความที่คัดลอกบนเครื่องหนึ่งจะวางบนอีกเครื่องได้ เมื่อเปิดสิทธิ์นี้ทั้งสองเครื่อง ข้อความที่โปรแกรมจัดการรหัสผ่านระบุว่าเป็นความลับจะไม่ถูกส่ง';
+
+  @override
+  String clipboardWhatPhone(String button) {
+    return 'ข้อความที่คัดลอกบนอีกเครื่องจะวางบนเครื่องนี้ได้ เมื่อเปิดสิทธิ์นี้ทั้งสองเครื่อง แต่ระบบของเครื่องนี้ไม่ให้แอปเห็นสิ่งที่คุณคัดลอก ถ้าต้องการส่งให้แตะ “$button”';
+  }
+
+  @override
+  String get clipboardWhenOpen =>
+      'ข้อความที่มาถึงขณะ Zero Link อยู่เบื้องหลังจะวางได้หลังเปิดแอป';
+
+  @override
+  String get mayClipboard => 'แชร์คลิปบอร์ด';
+
+  @override
+  String get sendClipboard => 'ส่งคลิปบอร์ด';
+
+  @override
+  String clipboardSent(String name) {
+    return 'ส่งแล้ว วางบน $name ได้เลย';
+  }
+
+  @override
+  String clipboardNotSent(String name) {
+    return 'ส่งคลิปบอร์ดไปที่ $name ไม่ได้ ลองอีกครั้ง';
+  }
+
+  @override
+  String get clipboardEmpty =>
+      'ไม่มีข้อความในคลิปบอร์ด หรือระบบไม่ให้ Zero Link อ่าน';
+
+  @override
+  String get clipboardSecret =>
+      'ข้อความนี้ถูกระบุว่าเป็นความลับ Zero Link จึงไม่ส่ง';
+
+  @override
+  String get clipboardTooLong =>
+      'ข้อความยาวเกินไป Zero Link ส่งได้ไม่เกิน 1 MB';
+
+  @override
+  String get sendFiles => 'ส่งไฟล์';
+
+  @override
+  String sharingNeedsUpdate(String name) {
+    return '$name ใช้ Zero Link รุ่นเก่า อัปเดตบนเครื่องนั้นก่อน จึงจะส่งไฟล์และแชร์คลิปบอร์ดได้';
+  }
+
+  @override
+  String offerTitle(String name) {
+    return '$name ต้องการส่งไฟล์ให้คุณ';
+  }
+
+  @override
+  String offerSize(int count, String size) {
+    return '$count ไฟล์ $size';
+  }
+
+  @override
+  String andMore(int count) {
+    return 'และอีก $count ไฟล์';
+  }
+
+  @override
+  String filesAndMore(String name, int count) {
+    return '$name และอีก $count ไฟล์';
+  }
+
+  @override
+  String get offerDownloads =>
+      'ไฟล์จะอยู่ในโฟลเดอร์ดาวน์โหลด โดยไม่ทับไฟล์เดิม';
+
+  @override
+  String get offerFilesApp =>
+      'ไฟล์จะอยู่ในโฟลเดอร์ Zero Link ในแอปไฟล์ โดยไม่ทับไฟล์เดิม';
+
+  @override
+  String offerFolder(String folder) {
+    return 'ไฟล์จะอยู่ใน $folder โดยไม่ทับไฟล์เดิม';
+  }
+
+  @override
+  String get accept => 'รับไฟล์';
+
+  @override
+  String get refuse => 'ไม่รับ';
+
+  @override
+  String get receiving => 'กำลังรับ';
+
+  @override
+  String get sending => 'กำลังส่ง';
+
+  @override
+  String sharePaused(String done) {
+    return '$done การเชื่อมต่อหลุด จะส่งต่อเมื่อเชื่อมต่อกันอีกครั้งและเปิด Zero Link อยู่ทั้งสองเครื่อง';
+  }
+
+  @override
+  String shareAsked(String name) {
+    return 'รอ $name ตอบรับ ถ้าเครื่องนั้นไม่ถาม ให้เปิด Zero Link บนเครื่องนั้น';
+  }
+
+  @override
+  String shareSent(String name) {
+    return 'ส่งให้ $name แล้ว';
+  }
+
+  @override
+  String shareReceived(String name) {
+    return 'ได้รับจาก $name แล้ว';
+  }
+
+  @override
+  String shareRefused(String name) {
+    return '$name ไม่รับไฟล์';
+  }
+
+  @override
+  String shareCancelled(String name) {
+    return '$name ยกเลิกแล้ว';
+  }
+
+  @override
+  String shareNoSpace(String name) {
+    return 'พื้นที่บน $name ไม่พอ';
+  }
+
+  @override
+  String get shareNoSpaceHere => 'พื้นที่บนเครื่องนี้ไม่พอ';
+
+  @override
+  String shareNotSaved(String name) {
+    return '$name บันทึกไฟล์ไม่ได้';
+  }
+
+  @override
+  String get shareNotSavedHere => 'บันทึกไฟล์บนเครื่องนี้ไม่ได้';
+
+  @override
+  String get shareUnreadable => 'มีไฟล์ที่อ่านไม่ได้ หรือถูกแก้ไขระหว่างส่ง';
+
+  @override
+  String shareUnavailable(String name) {
+    return '$name ยังรับไฟล์ไม่ได้ เปิด Zero Link บนเครื่องนั้น ตอบคำถามที่ค้างอยู่ แล้วลองใหม่';
+  }
+
+  @override
+  String tooManyFiles(int count) {
+    return 'ไฟล์มากเกินไป เลือกได้ครั้งละไม่เกิน $count ไฟล์';
+  }
+
+  @override
+  String get offersChannel => 'ไฟล์ที่รอรับ';
+
+  @override
+  String offerNotice(String files) {
+    return '$files เปิด Zero Link เพื่อรับหรือไม่รับ';
+  }
+
+  @override
+  String get shareTo => 'ส่งไปที่';
+
+  @override
+  String get shareNobody =>
+      'ยังไม่มีเครื่องที่เชื่อมต่อและรับไฟล์ได้ เปิด Zero Link บนอีกเครื่อง';
+
+  @override
+  String get sharePreparing => 'กำลังเตรียมไฟล์…';
+
+  @override
+  String get shareFailed =>
+      'แอปนั้นไม่ได้ส่งไฟล์มาให้ หรือพื้นที่บนเครื่องนี้ไม่พอ';
+
+  @override
+  String shareOnlyFiles(String button) {
+    return 'Zero Link รับได้เฉพาะไฟล์จากแอปอื่น ถ้าต้องการส่งข้อความ ให้คัดลอกแล้วใช้ “$button”';
+  }
 }

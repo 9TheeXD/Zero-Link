@@ -15,6 +15,7 @@ import 'package:zero_link/firewall.dart';
 import 'package:zero_link/main.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
+import 'package:zero_link/src/rust/api/share.dart';
 import 'package:zero_link/src/rust/frb_generated.dart';
 import 'package:zero_link/ssh/files.dart';
 import 'package:zero_link/ssh/ssh.dart';
@@ -33,6 +34,7 @@ PeerInfo peer(
   Grants allowed = noGrants,
   DeviceOs os = DeviceOs.unknown,
   DeviceKind kind = DeviceKind.unknown,
+  bool? shares,
 }) => PeerInfo(
   fingerprint: fingerprint,
   name: name,
@@ -43,6 +45,7 @@ PeerInfo peer(
   dialedByUs: dialedByUs,
   granted: granted,
   allowed: allowed,
+  shares: shares ?? connected,
 );
 
 class FakeRust extends RustLibApi {
@@ -52,10 +55,11 @@ class FakeRust extends RustLibApi {
 
   late StreamController<LinkEvent> events;
   late StreamController<String?> viewer;
+  late StreamController<ShareEvent> share;
   late List<PeerInfo> paired;
   late List<String> calls;
   late bool failStart, failConnect, failSave;
-  String? pairError;
+  String? pairError, failSend;
   late int codes, port;
   late bool locked;
 
@@ -72,11 +76,12 @@ class FakeRust extends RustLibApi {
   void reset() {
     events = StreamController();
     viewer = StreamController();
+    share = StreamController();
     paired = [];
     calls = [];
     inputs.clear();
     failStart = failConnect = failSave = locked = false;
-    pairError = null;
+    pairError = failSend = null;
     codes = 0;
     port = 51734;
     connectGate = null;
@@ -98,6 +103,45 @@ class FakeRust extends RustLibApi {
 
   @override
   Stream<LinkEvent> crateApiLinkEvents() => events.stream;
+
+  @override
+  Stream<ShareEvent> crateApiShareShareEvents({required String folder}) =>
+      share.stream;
+
+  @override
+  Future<int> crateApiShareSendFiles({
+    required String fingerprint,
+    required List<String> paths,
+  }) async {
+    calls.add('send ${fingerprint[0]} ${paths.join(',')}');
+    if (failSend case final error?) throw AnyhowException(error);
+    return 1;
+  }
+
+  @override
+  Future<void> crateApiShareAnswerFiles({
+    required int id,
+    required bool accept,
+  }) async => calls.add('answer $id $accept');
+
+  @override
+  Future<void> crateApiShareCancelFiles({required int id}) async =>
+      calls.add('cancel $id');
+
+  @override
+  Future<bool> crateApiShareSendText({
+    required String fingerprint,
+    required String text,
+  }) async {
+    calls.add('text ${fingerprint[0]} $text');
+    return true;
+  }
+
+  @override
+  Future<void> crateApiShareCallOwner({
+    required String title,
+    required String text,
+  }) async => calls.add('call $title');
 
   @override
   Stream<String?> crateApiScreenWatchViewer() => viewer.stream;

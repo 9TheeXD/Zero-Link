@@ -42,6 +42,8 @@ pub struct Peer {
     pub granted: Grants,
     /// What it says we may do there, while linked. A hint: it decides again on every use.
     pub allowed: Grants,
+    /// Its version of the app takes files and text. Only known while linked.
+    pub shares: bool,
 }
 
 pub struct HostInfo {
@@ -141,6 +143,8 @@ pub(crate) struct Route {
     pub(crate) rank: (u64, String),
     /// The last `Allowed` from the peer.
     pub(crate) allowed: Grants,
+    /// The peer's `PROTOCOL_MINOR`.
+    pub(crate) minor: u32,
 }
 
 impl Route {
@@ -456,6 +460,7 @@ impl State {
             dialed_by_us: link.is_some_and(|l| l.dialed_by_us(fingerprint)),
             granted: stored.grants,
             allowed: link.map(|l| l.allowed).unwrap_or_default(),
+            shares: link.is_some_and(|l| l.minor >= 1),
         })
     }
 

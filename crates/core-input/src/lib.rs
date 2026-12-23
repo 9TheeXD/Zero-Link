@@ -1,4 +1,5 @@
-//! Input events on the wire and how each OS replays them.
+//! Input events on the wire and how each OS replays them, and the clipboard.
+pub mod clipboard;
 mod coalesce;
 #[cfg(any(windows, target_os = "linux"))]
 mod inject;

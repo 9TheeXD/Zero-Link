@@ -18,7 +18,10 @@ mod uri;
 #[cfg(test)]
 mod tests;
 
-pub use core_proto::{DeviceKind, DeviceOs, Grants};
+pub use core_proto::{
+    DeviceKind, DeviceOs, FileAnswer, FileOffer, FileVerdict, Grants, OfferedFile,
+};
+pub use frame::{read_message, write_message};
 pub use link::Link;
 pub use node::{Event, HostInfo, Node, Peer};
 pub use pairing::PairingCode;

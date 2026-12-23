@@ -1,0 +1,513 @@
+use super::*;
+use core_net::{DeviceKind, Grants};
+use std::fs;
+use tempfile::TempDir;
+use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver};
+
+struct Device {
+    share: Arc<Share>,
+    events: UnboundedReceiver<ShareEvent>,
+    dir: TempDir,
+    /// Its clipboard, and how often it was written.
+    clipboard: Arc<Mutex<(String, u32)>>,
+}
+
+impl Device {
+    async fn new(name: &str) -> Self {
+        let dir = TempDir::new().unwrap();
+        let node = Node::open(dir.path(), name, DeviceKind::Computer).unwrap();
+        node.start_host().await.unwrap();
+        let clipboard = Arc::new(Mutex::new((String::new(), 0)));
+        let written = clipboard.clone();
+        let write: WriteText = Box::new(move |text| {
+            let mut clipboard = lock(&written);
+            *clipboard = (text.into(), clipboard.1 + 1);
+            Ok(())
+        });
+        let share = Share::new(node, write, |_, _, _, _| {});
+        let (sender, events) = unbounded_channel();
+        share.listen(dir.path().join("Downloads"), move |event| {
+            let _ = sender.send(event);
+        });
+        Self {
+            share,
+            events,
+            dir,
+            clipboard,
+        }
+    }
+
+    async fn pair(&self, host: &Node) {
+        let uri = host.new_pairing_code(true).unwrap().uri;
+        let (before, after) = uri.split_once("h=").unwrap();
+        let (_, after) = after.split_once('&').unwrap();
+        let uri = format!("{before}h=127.0.0.1&{after}");
+        self.share.node.pair(&uri).await.unwrap();
+    }
+
+    fn peer(&self) -> String {
+        self.share.node.peers()[0].fingerprint.clone()
+    }
+
+    fn put(&self, name: &str, bytes: &[u8]) -> String {
+        let path = self.dir.path().join(name);
+        fs::write(&path, bytes).unwrap();
+        path.to_str().unwrap().into()
+    }
+
+    /// Reads as zeros, and takes a while to send.
+    fn put_huge(&self) -> String {
+        let path = self.put("huge", b"");
+        let file = fs::OpenOptions::new().write(true).open(&path).unwrap();
+        file.set_len(8 << 30).unwrap();
+        path
+    }
+
+    async fn send(&self, paths: &[String]) {
+        self.share.send(self.peer(), paths.into()).await.unwrap();
+    }
+
+    /// The names in its Downloads, unfinished ones included.
+    fn arrived(&self) -> Vec<String> {
+        let entries = fs::read_dir(self.dir.path().join("Downloads"));
+        let entries = entries.into_iter().flatten().flatten();
+        let mut names: Vec<_> = entries
+            .map(|e| e.file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        names
+    }
+
+    fn read(&self, name: &str) -> Vec<u8> {
+        fs::read(self.dir.path().join("Downloads").join(name)).unwrap()
+    }
+
+    async fn until(&mut self, wanted: impl Fn(&TransferInfo) -> bool) -> TransferInfo {
+        let find = async {
+            loop {
+                if let ShareEvent::Transfer { transfer } = self.events.recv().await.unwrap() {
+                    if wanted(&transfer) {
+                        return transfer;
+                    }
+                }
+            }
+        };
+        let found = timeout(Duration::from_secs(60), find).await;
+        found.expect("not in time")
+    }
+
+    async fn reaches(&mut self, state: TransferState) -> TransferInfo {
+        self.until(|t| {
+            let over = t.state.is_end() && t.state != state;
+            assert!(!over, "{t:?}");
+            t.state == state
+        })
+        .await
+    }
+
+    async fn runs(&mut self) -> TransferInfo {
+        self.until(|t| t.state == TransferState::Running && t.done > 0)
+            .await
+    }
+
+    async fn accept(&mut self) -> TransferInfo {
+        let asked = self.reaches(TransferState::Asked).await;
+        assert!(asked.incoming);
+        self.share.answer(asked.id, true);
+        asked
+    }
+
+    /// Unfinished files go in the background.
+    async fn cleared(&self) {
+        let cleared = async {
+            while self.arrived().iter().any(|name| name.ends_with(".part")) {
+                sleep(Duration::from_millis(20)).await;
+            }
+        };
+        let cleared = timeout(Duration::from_secs(5), cleared).await;
+        assert!(cleared.is_ok(), "{:?}", self.arrived());
+    }
+}
+
+async fn linked() -> (Device, Device) {
+    let (pc, phone) = (Device::new("pc").await, Device::new("phone").await);
+    phone.pair(&pc.share.node).await;
+    (pc, phone)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn files_arrive_beside_those_that_are_there() {
+    let (mut pc, mut phone) = linked().await;
+    fs::create_dir(pc.dir.path().join("Downloads")).unwrap();
+    pc.put("Downloads/a.txt", b"old");
+    fs::create_dir(phone.dir.path().join("more")).unwrap();
+    let big: Vec<u8> = (0..5_000_000u32).map(|i| (i % 251) as u8).collect();
+    let files = [
+        phone.put("a.txt", b"new"),
+        phone.put("more/a.txt", b"newer"),
+        phone.put("empty", b""),
+        phone.put("รูป.jpg", &big),
+    ];
+    phone.send(&files).await;
+    let asked = pc.reaches(TransferState::Asked).await;
+    assert_eq!(asked.names, ["a.txt", "a.txt", "empty", "รูป.jpg"]);
+    assert_eq!((asked.count, asked.total), (4, 5_000_008));
+    assert_eq!(pc.arrived(), ["a.txt"], "nothing before the answer");
+    pc.share.answer(asked.id, true);
+    assert_eq!(phone.reaches(TransferState::Done).await.done, 5_000_008);
+    pc.reaches(TransferState::Done).await;
+    let names = ["a (1).txt", "a (2).txt", "a.txt", "empty", "รูป.jpg"];
+    assert_eq!(pc.arrived(), names);
+    assert_eq!(pc.read("a.txt"), b"old");
+    assert_eq!(pc.read("a (1).txt"), b"new");
+    assert_eq!(pc.read("a (2).txt"), b"newer");
+    assert!(pc.read("รูป.jpg") == big);
+
+    // The other way, only an empty one.
+    let empty = pc.put("nothing", b"");
+    pc.send(&[empty]).await;
+    phone.accept().await;
+    pc.reaches(TransferState::Done).await;
+    assert_eq!(phone.arrived(), ["nothing"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn either_side_can_refuse_or_cancel() {
+    let (mut pc, mut phone) = linked().await;
+    let small = phone.put("small", b"1");
+    let huge = phone.put_huge();
+    phone.send(std::slice::from_ref(&small)).await;
+    let asked = pc.reaches(TransferState::Asked).await;
+    pc.share.answer(asked.id, false);
+    pc.reaches(TransferState::Refused).await;
+    phone.reaches(TransferState::Refused).await;
+
+    // Taken back before the answer.
+    phone.send(std::slice::from_ref(&small)).await;
+    let sent = phone.reaches(TransferState::Asked).await;
+    pc.reaches(TransferState::Asked).await;
+    phone.share.cancel(sent.id);
+    pc.reaches(TransferState::Cancelled).await;
+    assert!(pc.arrived().is_empty());
+
+    // In the middle, first by the sender, then by the receiver. What is complete stays.
+    for by_sender in [true, false] {
+        phone.send(&[small.clone(), huge.clone()]).await;
+        pc.accept().await;
+        let (sent, got) = (phone.runs().await, pc.runs().await);
+        if by_sender {
+            phone.share.cancel(sent.id);
+            pc.reaches(TransferState::Cancelled).await;
+        } else {
+            pc.share.cancel(got.id);
+            phone.reaches(TransferState::Cancelled).await;
+        }
+        pc.cleared().await;
+    }
+    assert_eq!(pc.arrived(), ["small", "small (1)"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_transfer_goes_on_after_the_link_was_lost() {
+    let (mut pc, mut phone) = linked().await;
+    let data: Vec<u8> = (0..300_000_000u32).map(|i| (i % 251) as u8).collect();
+    let files = [phone.put("first", b"1"), phone.put("data", &data)];
+    phone.send(&files).await;
+    let asked = pc.accept().await;
+    for _ in 0..2 {
+        pc.runs().await;
+        phone.share.node.disconnect(&phone.peer());
+        phone.reaches(TransferState::Paused).await;
+        pc.reaches(TransferState::Paused).await;
+        assert!(pc.arrived().iter().all(|name| name != "data"));
+        phone.share.node.connect(&phone.peer(), &[]).await.unwrap();
+        let on = pc.reaches(TransferState::Running).await;
+        assert_eq!(on.id, asked.id, "nobody is asked again");
+        assert!(on.done > 1, "it began again");
+    }
+    phone.reaches(TransferState::Done).await;
+    pc.reaches(TransferState::Done).await;
+    assert_eq!(pc.arrived(), ["data", "first"]);
+    assert!(pc.read("data") == data);
+
+    // Given up while the other one is away: it hears of it later.
+    for by_sender in [true, false] {
+        phone.send(&[phone.put_huge()]).await;
+        pc.accept().await;
+        let (sent, got) = (phone.runs().await, pc.runs().await);
+        phone.share.node.disconnect(&phone.peer());
+        phone.reaches(TransferState::Paused).await;
+        pc.reaches(TransferState::Paused).await;
+        if by_sender {
+            phone.share.cancel(sent.id);
+        } else {
+            pc.share.cancel(got.id);
+        }
+        phone.share.node.connect(&phone.peer(), &[]).await.unwrap();
+        let other = if by_sender { &mut pc } else { &mut phone };
+        other.reaches(TransferState::Cancelled).await;
+        pc.cleared().await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_that_changed_or_cannot_be_saved_ends_it_on_both_sides() {
+    let (mut pc, mut phone) = linked().await;
+    let file = phone.put("a", b"1234");
+    assert!(phone
+        .share
+        .send(phone.peer(), vec!["/none".into()])
+        .await
+        .is_err());
+    let many = vec![file.clone(); MAX_FILES + 1];
+    assert!(phone.share.send(phone.peer(), many).await.is_err());
+
+    phone.send(std::slice::from_ref(&file)).await;
+    let asked = pc.reaches(TransferState::Asked).await;
+    phone.put("a", b"12345");
+    pc.share.answer(asked.id, true);
+    let failed = phone.reaches(TransferState::Unreadable).await;
+    assert!(failed.detail.contains(&file), "{}", failed.detail);
+    pc.reaches(TransferState::Cancelled).await;
+    pc.cleared().await;
+    assert!(pc.arrived().is_empty());
+
+    // A file where the folder should be.
+    fs::remove_dir(pc.dir.path().join("Downloads")).unwrap();
+    pc.put("Downloads", b"");
+    phone.send(&[file]).await;
+    pc.accept().await;
+    phone.reaches(TransferState::NotSaved).await;
+    let failed = pc.reaches(TransferState::NotSaved).await;
+    assert!(!failed.detail.is_empty());
+    let full = not_saved(ErrorKind::StorageFull.into());
+    assert!(matches!(full, Stop::End(TransferState::NoSpace, _)));
+}
+
+/// `mount -t tmpfs -o size=20m none <folder>`, then this with `SMALL_DISK=<folder>`.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore]
+async fn a_full_disk_ends_it_on_both_sides() {
+    let (mut pc, mut phone) = linked().await;
+    let disk = PathBuf::from(std::env::var("SMALL_DISK").unwrap());
+    *lock(&pc.share.folder) = disk.clone();
+    phone.send(&[phone.put_huge()]).await;
+    pc.accept().await;
+    phone.reaches(TransferState::NoSpace).await;
+    pc.reaches(TransferState::NoSpace).await;
+    sleep(Duration::from_millis(500)).await;
+    assert_eq!(fs::read_dir(disk).unwrap().count(), 0);
+}
+
+fn offer(id: u64, files: &[(&str, u64)]) -> FileOffer {
+    let files = files.iter().map(|(name, size)| OfferedFile {
+        name: (*name).into(),
+        size: *size,
+    });
+    FileOffer {
+        id,
+        files: files.collect(),
+        cancel: false,
+    }
+}
+
+/// A sender that does as it likes. `None` when it is not even answered.
+async fn send_raw(from: &Device, offer: &FileOffer, bytes: &[u8]) -> Option<FileVerdict> {
+    let link = from.share.node.link(&from.peer()).unwrap();
+    let (mut send, mut recv) = link.open_bi(FILES, 0).await.unwrap();
+    // Refused before all of it was read, this fails.
+    let _ = write_message(&mut send, offer).await;
+    let answer: FileAnswer = read_message(&mut recv, MAX_ANSWER).await.ok()?;
+    if answer.verdict() != FileVerdict::Go {
+        return Some(answer.verdict());
+    }
+    let _ = send.write_all(bytes).await;
+    let _ = send.finish();
+    let last: FileAnswer = read_message(&mut recv, MAX_ANSWER).await.ok()?;
+    Some(last.verdict())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_hostile_sender_gets_nothing_past_the_checks() {
+    let (mut pc, phone) = linked().await;
+    let many = vec![("x", 1); MAX_FILES + 1];
+    let endless = [("x", u64::MAX), ("y", 5)];
+    for files in [&many[..], &[], &endless] {
+        let refused = send_raw(&phone, &offer(1, files), b"").await;
+        assert_eq!(refused, Some(FileVerdict::Refused));
+    }
+    let long = "x".repeat(MAX_OFFER);
+    assert_eq!(send_raw(&phone, &offer(1, &[(&long, 1)]), b"").await, None);
+
+    // Two more bytes than it said.
+    let longer = offer(2, &[("../../a\u{202e}txt.exe", 2), ("CON", 2)]);
+    let (answer, asked) = tokio::join!(send_raw(&phone, &longer, b"123456"), pc.accept());
+    assert_eq!(answer, Some(FileVerdict::Failed));
+    assert_eq!(asked.names, ["atxt.exe", "_CON"]);
+    pc.reaches(TransferState::NotSaved).await;
+    pc.cleared().await;
+    assert_eq!(pc.arrived(), ["atxt.exe"]);
+    // It hears the same again, and nobody is asked.
+    let again = send_raw(&phone, &longer, b"1234").await;
+    assert_eq!(again, Some(FileVerdict::Failed));
+
+    // Shorter than it said: it may go on, but nothing has its name yet.
+    let short = offer(3, &[("short", 9)]);
+    let (_, _) = tokio::join!(send_raw(&phone, &short, b"1234"), pc.accept());
+    let paused = pc.reaches(TransferState::Paused).await;
+    assert_eq!(paused.done, 4);
+    assert!(!pc.arrived().contains(&"short".into()));
+    let rest = send_raw(&phone, &short, b"56789").await;
+    assert_eq!(rest, Some(FileVerdict::Done));
+    pc.reaches(TransferState::Done).await;
+    assert_eq!(pc.read("short"), b"123456789");
+
+    // Only so many questions at a time.
+    let mut open = Vec::new();
+    for id in 0..MAX_QUESTIONS as u64 {
+        let link = phone.share.node.link(&phone.peer()).unwrap();
+        let mut stream = link.open_bi(FILES, 0).await.unwrap();
+        let one = offer(100 + id, &[("x", 1)]);
+        write_message(&mut stream.0, &one).await.unwrap();
+        open.push(stream);
+        pc.reaches(TransferState::Asked).await;
+    }
+    let busy = send_raw(&phone, &offer(200, &[("x", 1)]), b"").await;
+    assert_eq!(busy, Some(FileVerdict::Unavailable));
+}
+
+/// Text from `from`, as if copied there.
+async fn copied_reaches(from: &Device, to: &Device, text: &str) -> bool {
+    from.share.copied(Some(text.into()));
+    let arrives = async {
+        while lock(&to.clipboard).0 != text {
+            sleep(Duration::from_millis(10)).await;
+        }
+    };
+    timeout(Duration::from_millis(500), arrives).await.is_ok()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn text_is_shared_once_both_sides_agree() {
+    let (pc, phone) = linked().await;
+    let allow = |device: &Device, on| {
+        let grants = Grants {
+            clipboard: on,
+            ..Grants::default()
+        };
+        device
+            .share
+            .node
+            .set_grants(&device.peer(), grants)
+            .unwrap();
+    };
+    assert!(!copied_reaches(&pc, &phone, "neither").await);
+    allow(&pc, true);
+    assert!(!copied_reaches(&pc, &phone, "one side").await);
+    // Whatever the sender believes, the receiver checks.
+    let link = pc.share.node.link(&pc.peer()).unwrap();
+    let (mut send, mut recv) = link.open_bi(TEXT, 0).await.unwrap();
+    let _ = send.write_all(b"\0\0\0\x01x").await;
+    assert!(recv.read_u8().await.is_err());
+    allow(&phone, true);
+    sleep(Duration::from_millis(300)).await;
+    assert!(copied_reaches(&pc, &phone, "both").await);
+    assert!(copied_reaches(&phone, &pc, "สวัสดี\n👋").await);
+    let long = "x".repeat(MAX_TEXT);
+    assert!(copied_reaches(&pc, &phone, &long).await);
+    assert!(!copied_reaches(&pc, &phone, &(long + "x")).await);
+
+    // What was written there is told there as a copy, and does not come back.
+    let writes = lock(&pc.clipboard).1;
+    assert!(copied_reaches(&pc, &phone, "echo").await);
+    for _ in 0..3 {
+        phone.share.copied(Some("echo".into()));
+        pc.share.copied(Some("echo".into()));
+    }
+    sleep(Duration::from_millis(300)).await;
+    assert_eq!(lock(&pc.clipboard).1, writes);
+    // Unless its owner copies it again after something else.
+    phone.share.copied(None);
+    assert!(copied_reaches(&phone, &pc, "echo").await);
+    // Quickly one after the other: the last one stays.
+    for i in 0..50 {
+        pc.share.copied(Some(format!("quick {i}")));
+    }
+    assert!(copied_reaches(&pc, &phone, "last").await);
+
+    for lie in [&b"\0\x10\0\x01x"[..], b"\0\0\0\x02x", b"\0\0\0\x01\xff"] {
+        let link = pc.share.node.link(&pc.peer()).unwrap();
+        let (mut send, mut recv) = link.open_bi(TEXT, 0).await.unwrap();
+        let _ = send.write_all(lie).await;
+        let _ = send.finish();
+        assert!(recv.read_u8().await.is_err());
+    }
+    assert_eq!(lock(&phone.clipboard).0, "last");
+    allow(&phone, false);
+    assert!(!copied_reaches(&pc, &phone, "off").await);
+    assert!(!copied_reaches(&phone, &pc, "off").await);
+}
+
+/// The whole way, with the real clipboard.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a desktop"]
+async fn the_clipboard_of_this_computer_is_shared() {
+    let (pc, phone) = linked().await;
+    let _pc = Share::start(&pc.share.node);
+    let (sender, mut told) = unbounded_channel();
+    let program = Clipboard::open(|| true, move |text| drop(sender.send(text))).unwrap();
+    let allow = |device: &Device| {
+        let grants = Grants {
+            clipboard: true,
+            ..Grants::default()
+        };
+        let node = &device.share.node;
+        node.set_grants(&device.peer(), grants).unwrap();
+    };
+    program.write("before").unwrap();
+    allow(&pc);
+    allow(&phone);
+    sleep(Duration::from_millis(300)).await;
+    assert_eq!(lock(&phone.clipboard).1, 0);
+    program.write("from the pc").unwrap();
+    sleep(Duration::from_millis(500)).await;
+    assert_eq!(*lock(&phone.clipboard), ("from the pc".into(), 1));
+
+    while told.try_recv().is_ok() {}
+    assert!(phone.share.send_text(&phone.peer(), "สวัสดี").await);
+    assert_eq!(told.recv().await.unwrap().as_deref(), Some("สวัสดี"));
+    sleep(Duration::from_millis(500)).await;
+    assert_eq!(lock(&phone.clipboard).1, 1, "it came back");
+}
+
+/// A phone without this feature has no handler at all, a computer refuses the kinds it does not
+/// know.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_peer_without_this_takes_nothing_and_stays_linked() {
+    for computer in [false, true] {
+        let dir = TempDir::new().unwrap();
+        let old = Node::open(dir.path(), "old", DeviceKind::Computer).unwrap();
+        old.start_host().await.unwrap();
+        if computer {
+            old.on_bi_stream(crate::ssh::server(&old));
+        }
+        let mut new = Device::new("new").await;
+        new.pair(&old).await;
+        let all = Grants {
+            clipboard: true,
+            files: true,
+            ..Grants::default()
+        };
+        new.share.node.set_grants(&new.peer(), all).unwrap();
+        let us = old.peers()[0].fingerprint.clone();
+        old.set_grants(&us, all).unwrap();
+        sleep(Duration::from_millis(300)).await;
+        assert!(!new.share.send_text(&new.peer(), "x").await);
+        new.send(&[new.put("a", b"1")]).await;
+        let sent = new.reaches(TransferState::Asked).await;
+        sleep(Duration::from_secs(1)).await;
+        new.share.cancel(sent.id);
+        new.reaches(TransferState::Cancelled).await;
+        assert!(old.peers()[0].connected);
+    }
+}

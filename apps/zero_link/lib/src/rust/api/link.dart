@@ -99,12 +99,16 @@ class Grants {
   /// Reach network ports.
   final bool forward;
 
+  /// Have the text that is copied here, and copy text to here. Both sides must have it on.
+  final bool clipboard;
+
   const Grants({
     required this.view,
     required this.control,
     required this.terminal,
     required this.files,
     required this.forward,
+    required this.clipboard,
   });
 
   @override
@@ -113,7 +117,8 @@ class Grants {
       control.hashCode ^
       terminal.hashCode ^
       files.hashCode ^
-      forward.hashCode;
+      forward.hashCode ^
+      clipboard.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -124,7 +129,8 @@ class Grants {
           control == other.control &&
           terminal == other.terminal &&
           files == other.files &&
-          forward == other.forward;
+          forward == other.forward &&
+          clipboard == other.clipboard;
 }
 
 class HostInfo {
@@ -239,6 +245,9 @@ class PeerInfo {
   /// peer checks every use itself.
   final Grants allowed;
 
+  /// It can take files and text. False while linked means that it needs an update.
+  final bool shares;
+
   const PeerInfo({
     required this.fingerprint,
     required this.name,
@@ -249,6 +258,7 @@ class PeerInfo {
     required this.dialedByUs,
     required this.granted,
     required this.allowed,
+    required this.shares,
   });
 
   @override
@@ -261,7 +271,8 @@ class PeerInfo {
       dialable.hashCode ^
       dialedByUs.hashCode ^
       granted.hashCode ^
-      allowed.hashCode;
+      allowed.hashCode ^
+      shares.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -276,5 +287,6 @@ class PeerInfo {
           dialable == other.dialable &&
           dialedByUs == other.dialedByUs &&
           granted == other.granted &&
-          allowed == other.allowed;
+          allowed == other.allowed &&
+          shares == other.shares;
 }

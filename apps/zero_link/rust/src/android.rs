@@ -1,5 +1,5 @@
-//! Android gives screen capture and input to Java only. `ScreenShare.kt` and `Control.kt` in the
-//! app do that work, and this file steers them.
+//! Android gives screen capture, input and the shared Downloads to Java only. `ScreenShare.kt`,
+//! `Control.kt` and `Downloads.kt` in the app do that work, and this file steers them.
 use crate::screen::{Capturing, Machine};
 use anyhow::{ensure, Context, Result};
 use core_input::Input;
@@ -8,6 +8,9 @@ use core_media::{Display, Frame, Output, Settings};
 use jni::objects::{GlobalRef, JByteBuffer, JObject, JString, JValue, JValueOwned};
 use jni::sys::{jboolean, jint, jlong};
 use jni::{JNIEnv, JavaVM};
+use std::fs::File;
+use std::io;
+use std::os::fd::FromRawFd;
 use std::sync::atomic::{AtomicI64, Ordering::Relaxed};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
@@ -16,6 +19,7 @@ struct Java(JavaVM, GlobalRef);
 
 static SHARE: OnceLock<Java> = OnceLock::new();
 static CONTROL: OnceLock<Java> = OnceLock::new();
+static DOWNLOADS: OnceLock<Java> = OnceLock::new();
 
 fn register(env: &JNIEnv, object: &JObject, java: &OnceLock<Java>) {
     if let (Ok(vm), Ok(object)) = (env.get_java_vm(), env.new_global_ref(object)) {
@@ -31,6 +35,11 @@ extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_register(env: JNIE
 #[no_mangle]
 extern "system" fn Java_io_github_theexd_zerolink_Control_register(env: JNIEnv, this: JObject) {
     register(&env, &this, &CONTROL);
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_Downloads_register(env: JNIEnv, this: JObject) {
+    register(&env, &this, &DOWNLOADS);
 }
 
 /// Swiped away, the app may live on for its accessibility service, but not for its peers.
@@ -59,6 +68,7 @@ fn call(
     // Only numbers come back, so nothing in it belongs to this thread.
     Ok(match result? {
         JValueOwned::Bool(value) => JValueOwned::Bool(value),
+        JValueOwned::Int(value) => JValueOwned::Int(value),
         JValueOwned::Long(value) => JValueOwned::Long(value),
         _ => JValueOwned::Void,
     })
@@ -247,11 +257,57 @@ fn apply(input: &Input) -> Result<bool> {
 }
 
 fn type_text(text: &str) -> Result<bool> {
-    let Java(vm, _) = CONTROL.get().context("the app is not running")?;
+    Ok(call_with_text(&CONTROL, "text", "(Ljava/lang/String;)Z", text)?.z()?)
+}
+
+fn call_with_text(
+    java: &OnceLock<Java>,
+    name: &str,
+    signature: &str,
+    text: &str,
+) -> Result<JValueOwned<'static>> {
+    let Java(vm, _) = java.get().context("the app is not running")?;
     let env = vm.attach_current_thread()?;
     let text = env.new_string(text)?;
-    let text = [JValue::Object(&text)];
-    Ok(call(&CONTROL, "text", "(Ljava/lang/String;)Z", &text)?.z()?)
+    call(java, name, signature, &[JValue::Object(&text)])
+}
+
+/// A file in the shared Downloads, which others see only once it is finished. Dropping it before
+/// removes it.
+pub struct Download(Option<i64>);
+
+impl Download {
+    /// `None` before Android 10, which has no such place. Android numbers a name that is taken.
+    pub fn create(name: &str) -> io::Result<Option<(File, Self)>> {
+        let create = || {
+            let row = call_with_text(&DOWNLOADS, "create", "(Ljava/lang/String;)J", name)?.j()?;
+            if row < 0 {
+                return Ok(None);
+            }
+            let download = Self(Some(row));
+            let file = call(&DOWNLOADS, "open", "(J)I", &[JValue::Long(row)])?.i()?;
+            // SAFETY: Kotlin gave it away.
+            Ok(Some((unsafe { File::from_raw_fd(file) }, download)))
+        };
+        create().map_err(|e: anyhow::Error| io::Error::other(e))
+    }
+
+    pub fn finish(mut self) -> io::Result<()> {
+        if let Some(row) = self.0 {
+            let row = [JValue::Long(row)];
+            call(&DOWNLOADS, "finish", "(J)V", &row).map_err(io::Error::other)?;
+        }
+        self.0 = None;
+        Ok(())
+    }
+}
+
+impl Drop for Download {
+    fn drop(&mut self) {
+        if let Some(row) = self.0 {
+            let _ = call(&DOWNLOADS, "discard", "(J)V", &[JValue::Long(row)]);
+        }
+    }
 }
 
 struct Injector;

@@ -2,6 +2,8 @@
 //! files for those it lets in.
 use crate::keystore;
 use anyhow::{anyhow, Context, Result};
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+use core_net::quinn::{RecvStream, SendStream};
 use core_net::{Node, Peer};
 use core_ssh::messages::{CLOSED, NO_ANSWER, REFUSED};
 use core_ssh::{typed, Client, Event, Files, Keep, Pipe, Progress, Route, Rule, Sessions, Target};
@@ -20,7 +22,7 @@ use tokio_util::sync::CancellationToken;
 /// so that typing stays quick, and without one after it, so that a copy does not stop the picture.
 const TERMINAL: u8 = 1;
 const BULK: u8 = 2;
-const LAST: i32 = i32::MIN;
+pub const LAST: i32 = i32::MIN;
 
 /// How long the terminal of a linked device waits for it to come back.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -335,12 +337,12 @@ fn permissions(grants: core_net::Grants) -> Option<(bool, bool, bool)> {
     (terminal || files || forward).then_some((terminal, files, forward))
 }
 
-/// Lets linked devices in, as far as their grants go. Takes over the node's two-way streams.
+/// For `Node::on_bi_stream`: lets linked devices in, as far as their grants go.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
-pub fn serve(node: &Node) {
+pub fn server(node: &Node) -> impl Fn(String, u8, SendStream, RecvStream) + Send + Sync + 'static {
     let server = Arc::new(core_ssh::Server::new(KEEP));
     let (all, runtime) = (node.clone(), Handle::current());
-    node.on_bi_stream(move |peer, kind, send, recv| {
+    move |peer, kind, send, recv| {
         let Some(allowed) = permissions(all.grants(&peer)) else {
             return; // which refuses it
         };
@@ -368,7 +370,7 @@ pub fn serve(node: &Node) {
                 server.revoke(&peer);
             }
         });
-    });
+    }
 }
 
 #[cfg(all(test, target_os = "linux"))]

@@ -1403,5 +1403,202 @@
         "type": "String"
       }
     }
+  },
+  "clipboardTitle": "Share the clipboard",
+  "clipboardWhat": "Text you copy on one of the two devices can be pasted on the other, once both have this on. What a password manager marks as secret is never sent.",
+  "clipboardWhatPhone": "Text copied on the other device can be pasted here, once both have this on. This system hides from apps what you copy here, so tap “{button}” to send it.",
+  "@clipboardWhatPhone": {
+    "placeholders": {
+      "button": {
+        "type": "String"
+      }
+    }
+  },
+  "clipboardWhenOpen": "What arrives while Zero Link is in the background can be pasted once you open it.",
+  "mayClipboard": "share its clipboard",
+  "sendClipboard": "Send clipboard",
+  "clipboardSent": "Sent. Paste it on {name}.",
+  "@clipboardSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clipboardNotSent": "Couldn't send the clipboard to {name}. Try again.",
+  "@clipboardNotSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clipboardEmpty": "There is no text in the clipboard, or this system didn't let Zero Link read it.",
+  "clipboardSecret": "This is marked as secret, so Zero Link doesn't send it.",
+  "clipboardTooLong": "This text is too long. Zero Link sends up to 1 MB.",
+  "sendFiles": "Send files",
+  "sharingNeedsUpdate": "{name} has an older Zero Link. Update it there to send files and share the clipboard.",
+  "@sharingNeedsUpdate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offerTitle": "{name} wants to send you files",
+  "@offerTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offerSize": "{count, plural, =1{1 file} other{{count} files}}, {size}",
+  "@offerSize": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "andMore": "and {count} more",
+  "@andMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filesAndMore": "{name} and {count} more",
+  "@filesAndMore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offerDownloads": "They will be in your Downloads. Nothing there is replaced.",
+  "offerFilesApp": "They will be in the folder of Zero Link in the Files app. Nothing there is replaced.",
+  "offerFolder": "They will be in {folder}. Nothing there is replaced.",
+  "@offerFolder": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "accept": "Accept",
+  "refuse": "Refuse",
+  "receiving": "Receiving",
+  "sending": "Sending",
+  "sharePaused": "{done}. The link is lost. This goes on when the devices are linked again and Zero Link is open on both.",
+  "@sharePaused": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      }
+    }
+  },
+  "shareAsked": "Waiting for {name} to accept. If it doesn't ask, open Zero Link there.",
+  "@shareAsked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareSent": "Sent to {name}",
+  "@shareSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareReceived": "Received from {name}",
+  "@shareReceived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareRefused": "{name} refused",
+  "@shareRefused": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareCancelled": "{name} cancelled",
+  "@shareCancelled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareNoSpace": "No space left on {name}",
+  "@shareNoSpace": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareNoSpaceHere": "No space left on this device",
+  "shareNotSaved": "{name} couldn't save it",
+  "@shareNotSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareNotSavedHere": "Couldn't save it on this device",
+  "shareUnreadable": "A file could not be read, or was changed",
+  "shareUnavailable": "{name} can't take files right now. Open Zero Link there, answer what it asks, and try again.",
+  "@shareUnavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tooManyFiles": "Too many files. Choose up to {count} at once.",
+  "@tooManyFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offersChannel": "Files to accept",
+  "offerNotice": "{files}. Open Zero Link to accept or refuse.",
+  "@offerNotice": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      }
+    }
+  },
+  "shareTo": "Send to",
+  "shareNobody": "No linked device can take files now. Open Zero Link on the other device.",
+  "sharePreparing": "Preparing the files…",
+  "shareFailed": "The other app didn't hand over the files. There may be no space left here.",
+  "shareOnlyFiles": "Zero Link takes files from other apps. To send text, copy it and use “{button}”.",
+  "@shareOnlyFiles": {
+    "placeholders": {
+      "button": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -30,6 +30,8 @@ pub struct PeerInfo {
     /// What this device may do on the peer, while linked. Only for showing what will work: the
     /// peer checks every use itself.
     pub allowed: Grants,
+    /// It can take files and text. False while linked means that it needs an update.
+    pub shares: bool,
 }
 
 pub enum DeviceOs {
@@ -57,6 +59,8 @@ pub struct Grants {
     pub files: bool,
     /// Reach network ports.
     pub forward: bool,
+    /// Have the text that is copied here, and copy text to here. Both sides must have it on.
+    pub clipboard: bool,
 }
 
 pub struct PairingCode {
@@ -118,7 +122,7 @@ pub async fn start(data_dir: String, device_name: String, kind: DeviceKind) -> R
     if node.is_none() {
         let opened = Node::open(Path::new(&data_dir), &device_name, kind.into())?;
         super::screen::start(&opened, Path::new(&data_dir));
-        super::ssh::serve(&opened);
+        super::share::start(&opened);
         *node = Some(opened);
     }
     Ok(())
@@ -202,6 +206,7 @@ pub fn set_grants(fingerprint: String, grants: Grants) -> Result<()> {
 
 /// Unpairs and disconnects.
 pub fn forget(fingerprint: String) -> Result<()> {
+    super::share::forget(&fingerprint);
     node()?.forget(&fingerprint)
 }
 
@@ -217,6 +222,7 @@ impl From<Peer> for PeerInfo {
             dialed_by_us: peer.dialed_by_us,
             granted: peer.granted.into(),
             allowed: peer.allowed.into(),
+            shares: peer.shares,
         }
     }
 }
@@ -229,6 +235,7 @@ impl From<core_net::Grants> for Grants {
             terminal: grants.terminal,
             files: grants.files,
             forward: grants.forward,
+            clipboard: grants.clipboard,
         }
     }
 }
@@ -241,6 +248,7 @@ impl From<Grants> for core_net::Grants {
             terminal: grants.terminal,
             files: grants.files,
             forward: grants.forward,
+            clipboard: grants.clipboard,
         }
     }
 }

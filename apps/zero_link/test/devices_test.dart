@@ -246,7 +246,7 @@ void main() {
     await pumpApp(tester, const Size(1280, 1100));
     await openDesk(tester);
     final switches = find.byType(Switch);
-    expect(switches, findsNWidgets(5));
+    expect(switches, findsNWidgets(6));
     expect(tester.widgetList<Switch>(switches).every((s) => !s.value), isTrue);
     expect(find.textContaining('has not turned on anything'), findsOneWidget);
 

@@ -4,6 +4,10 @@ use serde::{Deserialize, Serialize};
 /// Bump when an old peer could misread a message. Peers must match exactly.
 pub const PROTOCOL_VERSION: u32 = 3;
 
+/// Counts what older peers do without. 0 is before it was sent, 1 brought `FileOffer` and
+/// sharing the clipboard.
+pub const PROTOCOL_MINOR: u32 = 1;
+
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Envelope {
     #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9")]
@@ -55,6 +59,57 @@ pub struct Grants {
     /// Reach network ports.
     #[prost(bool, tag = "5")]
     pub forward: bool,
+    /// Text goes from one clipboard to the other while both sides have this on.
+    #[prost(bool, tag = "6")]
+    pub clipboard: bool,
+}
+
+/// First message of a stream that sends files. The same one again goes on where it stopped.
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct FileOffer {
+    /// Random, the sender's own.
+    #[prost(uint64, tag = "1")]
+    pub id: u64,
+    #[prost(message, repeated, tag = "2")]
+    pub files: Vec<OfferedFile>,
+    /// The sender gave it up. Nothing follows.
+    #[prost(bool, tag = "3")]
+    pub cancel: bool,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct OfferedFile {
+    #[prost(string, tag = "1")]
+    pub name: String,
+    #[prost(uint64, tag = "2")]
+    pub size: u64,
+}
+
+/// After `Go` the sender sends the files' bytes one after another, and waits for `Done`.
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct FileAnswer {
+    #[prost(enumeration = "FileVerdict", tag = "1")]
+    pub verdict: i32,
+    /// With `Go`: the first file that is not complete, and how much of it is there.
+    #[prost(uint32, tag = "2")]
+    pub file: u32,
+    #[prost(uint64, tag = "3")]
+    pub offset: u64,
+}
+
+/// `Failed` stays first: prost takes the first for values it does not know.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, prost::Enumeration)]
+#[repr(i32)]
+pub enum FileVerdict {
+    Failed = 0,
+    Go = 1,
+    Done = 2,
+    Refused = 3,
+    /// The receiver gave it up.
+    Cancelled = 4,
+    NoSpace = 5,
+    /// Nobody can be asked there now.
+    Unavailable = 6,
 }
 
 /// First message of every connection, client to host.
@@ -80,6 +135,9 @@ pub struct Hello {
     pub os: i32,
     #[prost(enumeration = "DeviceKind", tag = "8")]
     pub kind: i32,
+    /// `PROTOCOL_MINOR`.
+    #[prost(uint32, tag = "9")]
+    pub minor: u32,
 }
 
 #[derive(Clone, PartialEq, prost::Message)]
@@ -95,6 +153,9 @@ pub struct Welcome {
     pub os: i32,
     #[prost(enumeration = "DeviceKind", tag = "5")]
     pub kind: i32,
+    /// `PROTOCOL_MINOR`.
+    #[prost(uint32, tag = "6")]
+    pub minor: u32,
 }
 
 /// Only for showing the device. mDNS carries the names in lowercase. `Unknown` stays

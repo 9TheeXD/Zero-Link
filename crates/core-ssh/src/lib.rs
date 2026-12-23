@@ -28,6 +28,7 @@ pub use dial::{Address, Pipe, Proxy, ProxyKind, Stream};
 pub use files::{Copied, Entry, Files, Kind, Progress, Transfer};
 pub use forward::Forward;
 pub use keys::{forget_host, known_hosts, new_key};
+pub use names::check as check_name;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub use server::{Permissions, Server};
 pub use session::{Event, Hop, Keep, Kept, Opener, Return, Route, Rule, Sessions, State, Target};

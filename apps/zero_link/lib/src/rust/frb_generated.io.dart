@@ -5,6 +5,7 @@
 
 import 'api/link.dart';
 import 'api/screen.dart';
+import 'api/share.dart';
 import 'api/ssh.dart';
 
 import 'dart:async';
@@ -53,6 +54,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<String?> dco_decode_StreamSink_opt_String_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<ShareEvent> dco_decode_StreamSink_share_event_Sse(dynamic raw);
 
   @protected
   RustStreamSink<SshProgress> dco_decode_StreamSink_ssh_progress_Sse(
@@ -121,6 +125,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   State dco_decode_box_autoadd_state(dynamic raw);
+
+  @protected
+  TransferInfo dco_decode_box_autoadd_transfer_info(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_u_16(dynamic raw);
@@ -336,6 +343,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Settings dco_decode_settings(dynamic raw);
 
   @protected
+  ShareEvent dco_decode_share_event(dynamic raw);
+
+  @protected
   Snippet dco_decode_snippet(dynamic raw);
 
   @protected
@@ -349,6 +359,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   State dco_decode_state(dynamic raw);
+
+  @protected
+  TransferInfo dco_decode_transfer_info(dynamic raw);
+
+  @protected
+  TransferState dco_decode_transfer_state(dynamic raw);
 
   @protected
   int dco_decode_u_16(dynamic raw);
@@ -411,6 +427,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<String?> sse_decode_StreamSink_opt_String_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<ShareEvent> sse_decode_StreamSink_share_event_Sse(
     SseDeserializer deserializer,
   );
 
@@ -487,6 +508,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   State sse_decode_box_autoadd_state(SseDeserializer deserializer);
+
+  @protected
+  TransferInfo sse_decode_box_autoadd_transfer_info(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int sse_decode_box_autoadd_u_16(SseDeserializer deserializer);
@@ -722,6 +748,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Settings sse_decode_settings(SseDeserializer deserializer);
 
   @protected
+  ShareEvent sse_decode_share_event(SseDeserializer deserializer);
+
+  @protected
   Snippet sse_decode_snippet(SseDeserializer deserializer);
 
   @protected
@@ -735,6 +764,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   State sse_decode_state(SseDeserializer deserializer);
+
+  @protected
+  TransferInfo sse_decode_transfer_info(SseDeserializer deserializer);
+
+  @protected
+  TransferState sse_decode_transfer_state(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_16(SseDeserializer deserializer);
@@ -805,6 +840,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_opt_String_Sse(
     RustStreamSink<String?> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_share_event_Sse(
+    RustStreamSink<ShareEvent> self,
     SseSerializer serializer,
   );
 
@@ -897,6 +938,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_state(State self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_transfer_info(
+    TransferInfo self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer);
@@ -1163,6 +1210,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_settings(Settings self, SseSerializer serializer);
 
   @protected
+  void sse_encode_share_event(ShareEvent self, SseSerializer serializer);
+
+  @protected
   void sse_encode_snippet(Snippet self, SseSerializer serializer);
 
   @protected
@@ -1176,6 +1226,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_state(State self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transfer_info(TransferInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_transfer_state(TransferState self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);

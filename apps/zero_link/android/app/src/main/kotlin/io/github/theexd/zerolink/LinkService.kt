@@ -23,6 +23,32 @@ class Notice(
     val channel: String = "Zero Link",
 )
 
+/** Files wait for an answer in the app, or no longer when `title` is null. */
+fun tellOffer(context: Context, title: String?, text: String?, channelName: String) {
+    val manager = context.getSystemService(NotificationManager::class.java)
+    if (title == null) return manager.cancel(2)
+    val builder = if (Build.VERSION.SDK_INT >= 26) {
+        val channel = NotificationChannel("offers", channelName, NotificationManager.IMPORTANCE_HIGH)
+        manager.createNotificationChannel(channel)
+        Notification.Builder(context, channel.id)
+    } else {
+        // Without both it does not show above other apps.
+        @Suppress("DEPRECATION")
+        Notification.Builder(context)
+            .setPriority(Notification.PRIORITY_HIGH)
+            .setDefaults(Notification.DEFAULT_ALL)
+    }
+    val open = Intent(context, MainActivity::class.java)
+    val notification = builder
+        .setSmallIcon(R.drawable.ic_sharing)
+        .setContentTitle(title)
+        .setContentText(text)
+        .setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
+        .setAutoCancel(true)
+        .build()
+    manager.notify(2, notification)
+}
+
 /** Keeps the app awake while it is linked or this screen is shared. Used on the main thread only. */
 class LinkService : Service() {
     private var types = -1

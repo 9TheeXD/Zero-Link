@@ -14,6 +14,7 @@ const mayView = Grants(
   terminal: false,
   files: false,
   forward: false,
+  clipboard: false,
 );
 const mayBoth = Grants(
   view: true,
@@ -21,6 +22,7 @@ const mayBoth = Grants(
   terminal: false,
   files: false,
   forward: false,
+  clipboard: false,
 );
 
 const one = ViewDisplay(

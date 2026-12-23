@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'ssh.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `serve`, `ssh`
+// These functions are ignored because they are not marked as `pub`: `ssh`
 
 /// Call it once the link is started. Calling again closes every session, as the app that had
 /// opened them is gone.

@@ -3842,6 +3842,270 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Open at {address}, because port {port} is in use here'**
   String forwardMoved(String address, String port);
+
+  /// No description provided for @clipboardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the clipboard'**
+  String get clipboardTitle;
+
+  /// No description provided for @clipboardWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Text you copy on one of the two devices can be pasted on the other, once both have this on. What a password manager marks as secret is never sent.'**
+  String get clipboardWhat;
+
+  /// No description provided for @clipboardWhatPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Text copied on the other device can be pasted here, once both have this on. This system hides from apps what you copy here, so tap “{button}” to send it.'**
+  String clipboardWhatPhone(String button);
+
+  /// No description provided for @clipboardWhenOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'What arrives while Zero Link is in the background can be pasted once you open it.'**
+  String get clipboardWhenOpen;
+
+  /// No description provided for @mayClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'share its clipboard'**
+  String get mayClipboard;
+
+  /// No description provided for @sendClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Send clipboard'**
+  String get sendClipboard;
+
+  /// No description provided for @clipboardSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. Paste it on {name}.'**
+  String clipboardSent(String name);
+
+  /// No description provided for @clipboardNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send the clipboard to {name}. Try again.'**
+  String clipboardNotSent(String name);
+
+  /// No description provided for @clipboardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no text in the clipboard, or this system didn\'t let Zero Link read it.'**
+  String get clipboardEmpty;
+
+  /// No description provided for @clipboardSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'This is marked as secret, so Zero Link doesn\'t send it.'**
+  String get clipboardSecret;
+
+  /// No description provided for @clipboardTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This text is too long. Zero Link sends up to 1 MB.'**
+  String get clipboardTooLong;
+
+  /// No description provided for @sendFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Send files'**
+  String get sendFiles;
+
+  /// No description provided for @sharingNeedsUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has an older Zero Link. Update it there to send files and share the clipboard.'**
+  String sharingNeedsUpdate(String name);
+
+  /// No description provided for @offerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to send you files'**
+  String offerTitle(String name);
+
+  /// No description provided for @offerSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}}, {size}'**
+  String offerSize(int count, String size);
+
+  /// No description provided for @andMore.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more'**
+  String andMore(int count);
+
+  /// No description provided for @filesAndMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} and {count} more'**
+  String filesAndMore(String name, int count);
+
+  /// No description provided for @offerDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'They will be in your Downloads. Nothing there is replaced.'**
+  String get offerDownloads;
+
+  /// No description provided for @offerFilesApp.
+  ///
+  /// In en, this message translates to:
+  /// **'They will be in the folder of Zero Link in the Files app. Nothing there is replaced.'**
+  String get offerFilesApp;
+
+  /// No description provided for @offerFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'They will be in {folder}. Nothing there is replaced.'**
+  String offerFolder(String folder);
+
+  /// No description provided for @accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get accept;
+
+  /// No description provided for @refuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuse'**
+  String get refuse;
+
+  /// No description provided for @receiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving'**
+  String get receiving;
+
+  /// No description provided for @sending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get sending;
+
+  /// No description provided for @sharePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'{done}. The link is lost. This goes on when the devices are linked again and Zero Link is open on both.'**
+  String sharePaused(String done);
+
+  /// No description provided for @shareAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name} to accept. If it doesn\'t ask, open Zero Link there.'**
+  String shareAsked(String name);
+
+  /// No description provided for @shareSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {name}'**
+  String shareSent(String name);
+
+  /// No description provided for @shareReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received from {name}'**
+  String shareReceived(String name);
+
+  /// No description provided for @shareRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} refused'**
+  String shareRefused(String name);
+
+  /// No description provided for @shareCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cancelled'**
+  String shareCancelled(String name);
+
+  /// No description provided for @shareNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'No space left on {name}'**
+  String shareNoSpace(String name);
+
+  /// No description provided for @shareNoSpaceHere.
+  ///
+  /// In en, this message translates to:
+  /// **'No space left on this device'**
+  String get shareNoSpaceHere;
+
+  /// No description provided for @shareNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} couldn\'t save it'**
+  String shareNotSaved(String name);
+
+  /// No description provided for @shareNotSavedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save it on this device'**
+  String get shareNotSavedHere;
+
+  /// No description provided for @shareUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'A file could not be read, or was changed'**
+  String get shareUnreadable;
+
+  /// No description provided for @shareUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can\'t take files right now. Open Zero Link there, answer what it asks, and try again.'**
+  String shareUnavailable(String name);
+
+  /// No description provided for @tooManyFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many files. Choose up to {count} at once.'**
+  String tooManyFiles(int count);
+
+  /// No description provided for @offersChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Files to accept'**
+  String get offersChannel;
+
+  /// No description provided for @offerNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{files}. Open Zero Link to accept or refuse.'**
+  String offerNotice(String files);
+
+  /// No description provided for @shareTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to'**
+  String get shareTo;
+
+  /// No description provided for @shareNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked device can take files now. Open Zero Link on the other device.'**
+  String get shareNobody;
+
+  /// No description provided for @sharePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the files…'**
+  String get sharePreparing;
+
+  /// No description provided for @shareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The other app didn\'t hand over the files. There may be no space left here.'**
+  String get shareFailed;
+
+  /// No description provided for @shareOnlyFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero Link takes files from other apps. To send text, copy it and use “{button}”.'**
+  String shareOnlyFiles(String button);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -9,6 +9,7 @@ import 'l10n/l10n.dart';
 import 'pairing.dart';
 import 'scan_page.dart';
 import 'screen/view_page.dart';
+import 'share_widgets.dart';
 import 'src/rust/api/link.dart' show DeviceOs;
 import 'widgets.dart';
 
@@ -206,7 +207,12 @@ class _PeerCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: state.sharing,
+    builder: (context, _) => _card(context),
+  );
+
+  Widget _card(BuildContext context) {
     final l10n = L10n.of(context);
     final theme = Theme.of(context);
     final connected = peer.status == PeerStatus.connected;
@@ -215,7 +221,9 @@ class _PeerCard extends StatelessWidget {
     return EntityCard(
       tile: deviceTile(peer.os, peer.kind),
       title: peer.name,
-      line: peerStatus(l10n, state, peer),
+      line:
+          transferLine(l10n, state.sharing.of(peer)) ??
+          peerStatus(l10n, state, peer),
       lineColor: connected
           ? theme.colorScheme.primary
           : failed
@@ -335,6 +343,7 @@ class PeerDetails extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
+        ShareSection(state: state, peer: peer),
         if (peer.dialable)
           connected
               ? FilledButton.tonal(
@@ -419,6 +428,15 @@ class PeerDetails extends StatelessWidget {
       Permission.terminal => (l10n.terminalTitle, l10n.terminalWhat),
       Permission.files => (l10n.filesTitle, l10n.filesWhat),
       Permission.forward => (l10n.forwardTitle, l10n.forwardWhat),
+      Permission.clipboard when state.isMobile => (
+        l10n.clipboardTitle,
+        [
+          l10n.clipboardWhatPhone(l10n.sendClipboard),
+          if (defaultTargetPlatform == TargetPlatform.iOS)
+            l10n.clipboardWhenOpen,
+        ].join(' '),
+      ),
+      Permission.clipboard => (l10n.clipboardTitle, l10n.clipboardWhat),
     };
     final text = Theme.of(context).textTheme;
     return SwitchListTile(
@@ -446,6 +464,7 @@ class PeerDetails extends StatelessWidget {
     Permission.terminal => l10n.mayTerminal,
     Permission.files => l10n.mayFiles,
     Permission.forward => l10n.mayForward,
+    Permission.clipboard => l10n.mayClipboard,
   };
 
   Future<void> _confirmForget(BuildContext context) async {

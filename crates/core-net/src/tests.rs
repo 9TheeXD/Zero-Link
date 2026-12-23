@@ -70,6 +70,7 @@ impl Device {
             dialed_by_us: dialable,
             granted: Grants::default(),
             allowed: Grants::default(),
+            shares: true,
         }
     }
 
@@ -173,6 +174,7 @@ async fn pairs_then_reconnects_after_restart_without_a_token() {
     let offline = Peer {
         connected: false,
         dialed_by_us: false,
+        shares: false,
         ..host.peer(true)
     };
     assert_eq!(phone.node.peers(), [offline]);
@@ -1066,12 +1068,31 @@ async fn two_way_streams_are_refused_without_a_handler() {
     assert_eq!(recv.read(&mut [0]).await.unwrap(), None);
 }
 
+/// One from before `minor`, dialing with the certificate of a paired phone.
+#[tokio::test]
+async fn a_peer_without_a_minor_version_links_and_shares_nothing() {
+    let (mut host, phone) = paired().await;
+    let port = PairingUri::parse(&host.code()).unwrap().port;
+    phone.node.disconnect(&host.fingerprint());
+    host.next_change().await;
+    let identity = Identity::load_or_create(phone.dir.path()).unwrap();
+    let config = tls::client_config(&identity, Expected::Device(host.fingerprint())).unwrap();
+    let connection = connect_with(config, port).await.unwrap();
+    let answer = say_hello(&connection, PROTOCOL_VERSION).await.unwrap();
+    assert!(matches!(answer, Body::Welcome(_)), "{answer:?}");
+    let Event::Connected(peer) = host.next_change().await else {
+        panic!("not connected");
+    };
+    assert!(peer.connected && !peer.shares);
+}
+
 const TERMINAL: Grants = Grants {
     view: false,
     control: false,
     terminal: true,
     files: false,
     forward: false,
+    clipboard: false,
 };
 
 #[tokio::test]

@@ -2297,4 +2297,193 @@ class L10nEn extends L10n {
   String forwardMoved(String address, String port) {
     return 'Open at $address, because port $port is in use here';
   }
+
+  @override
+  String get clipboardTitle => 'Share the clipboard';
+
+  @override
+  String get clipboardWhat =>
+      'Text you copy on one of the two devices can be pasted on the other, once both have this on. What a password manager marks as secret is never sent.';
+
+  @override
+  String clipboardWhatPhone(String button) {
+    return 'Text copied on the other device can be pasted here, once both have this on. This system hides from apps what you copy here, so tap “$button” to send it.';
+  }
+
+  @override
+  String get clipboardWhenOpen =>
+      'What arrives while Zero Link is in the background can be pasted once you open it.';
+
+  @override
+  String get mayClipboard => 'share its clipboard';
+
+  @override
+  String get sendClipboard => 'Send clipboard';
+
+  @override
+  String clipboardSent(String name) {
+    return 'Sent. Paste it on $name.';
+  }
+
+  @override
+  String clipboardNotSent(String name) {
+    return 'Couldn\'t send the clipboard to $name. Try again.';
+  }
+
+  @override
+  String get clipboardEmpty =>
+      'There is no text in the clipboard, or this system didn\'t let Zero Link read it.';
+
+  @override
+  String get clipboardSecret =>
+      'This is marked as secret, so Zero Link doesn\'t send it.';
+
+  @override
+  String get clipboardTooLong =>
+      'This text is too long. Zero Link sends up to 1 MB.';
+
+  @override
+  String get sendFiles => 'Send files';
+
+  @override
+  String sharingNeedsUpdate(String name) {
+    return '$name has an older Zero Link. Update it there to send files and share the clipboard.';
+  }
+
+  @override
+  String offerTitle(String name) {
+    return '$name wants to send you files';
+  }
+
+  @override
+  String offerSize(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return '$_temp0, $size';
+  }
+
+  @override
+  String andMore(int count) {
+    return 'and $count more';
+  }
+
+  @override
+  String filesAndMore(String name, int count) {
+    return '$name and $count more';
+  }
+
+  @override
+  String get offerDownloads =>
+      'They will be in your Downloads. Nothing there is replaced.';
+
+  @override
+  String get offerFilesApp =>
+      'They will be in the folder of Zero Link in the Files app. Nothing there is replaced.';
+
+  @override
+  String offerFolder(String folder) {
+    return 'They will be in $folder. Nothing there is replaced.';
+  }
+
+  @override
+  String get accept => 'Accept';
+
+  @override
+  String get refuse => 'Refuse';
+
+  @override
+  String get receiving => 'Receiving';
+
+  @override
+  String get sending => 'Sending';
+
+  @override
+  String sharePaused(String done) {
+    return '$done. The link is lost. This goes on when the devices are linked again and Zero Link is open on both.';
+  }
+
+  @override
+  String shareAsked(String name) {
+    return 'Waiting for $name to accept. If it doesn\'t ask, open Zero Link there.';
+  }
+
+  @override
+  String shareSent(String name) {
+    return 'Sent to $name';
+  }
+
+  @override
+  String shareReceived(String name) {
+    return 'Received from $name';
+  }
+
+  @override
+  String shareRefused(String name) {
+    return '$name refused';
+  }
+
+  @override
+  String shareCancelled(String name) {
+    return '$name cancelled';
+  }
+
+  @override
+  String shareNoSpace(String name) {
+    return 'No space left on $name';
+  }
+
+  @override
+  String get shareNoSpaceHere => 'No space left on this device';
+
+  @override
+  String shareNotSaved(String name) {
+    return '$name couldn\'t save it';
+  }
+
+  @override
+  String get shareNotSavedHere => 'Couldn\'t save it on this device';
+
+  @override
+  String get shareUnreadable => 'A file could not be read, or was changed';
+
+  @override
+  String shareUnavailable(String name) {
+    return '$name can\'t take files right now. Open Zero Link there, answer what it asks, and try again.';
+  }
+
+  @override
+  String tooManyFiles(int count) {
+    return 'Too many files. Choose up to $count at once.';
+  }
+
+  @override
+  String get offersChannel => 'Files to accept';
+
+  @override
+  String offerNotice(String files) {
+    return '$files. Open Zero Link to accept or refuse.';
+  }
+
+  @override
+  String get shareTo => 'Send to';
+
+  @override
+  String get shareNobody =>
+      'No linked device can take files now. Open Zero Link on the other device.';
+
+  @override
+  String get sharePreparing => 'Preparing the files…';
+
+  @override
+  String get shareFailed =>
+      'The other app didn\'t hand over the files. There may be no space left here.';
+
+  @override
+  String shareOnlyFiles(String button) {
+    return 'Zero Link takes files from other apps. To send text, copy it and use “$button”.';
+  }
 }

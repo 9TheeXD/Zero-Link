@@ -1,0 +1,233 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'android.dart';
+import 'app_state.dart';
+import 'background.dart';
+import 'l10n/l10n.dart';
+import 'src/rust/api/share.dart';
+
+bool isOver(TransferState state) => switch (state) {
+  TransferState.asked || TransferState.running || TransferState.paused => false,
+  _ => true,
+};
+
+/// Which files, in one line.
+String filesTitle(L10n l10n, TransferInfo transfer) => transfer.count == 1
+    ? transfer.names.first
+    : l10n.filesAndMore(transfer.names.first, transfer.count - 1);
+
+/// Files and clipboard text that linked devices give each other. Rust does the work.
+class Sharing extends ChangeNotifier {
+  Sharing(this._state);
+
+  /// As many bytes as the other side takes.
+  static const _maxText = 1 << 20;
+
+  final AppState _state;
+
+  /// By id, until they are closed. Those that nobody accepted here are not kept.
+  final _transfers = <int, TransferInfo>{};
+  final _answered = <int>{}, _closed = <int>{};
+
+  /// By id, the copies that Android made of what is sent.
+  final _copies = <int, List<String>>{};
+
+  /// Where files arrive, if that is not a place that everybody knows.
+  String? folder;
+
+  /// Tells of a transfer that ended without its owner ending it here.
+  ValueChanged<TransferInfo>? onEnded;
+
+  StreamSubscription<ShareEvent>? _events;
+  AppLifecycleListener? _lifecycle;
+
+  /// Came while iOS did not let this app write it.
+  String? _held;
+  bool _noticed = false;
+
+  static bool get _inFront => switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed => true,
+    _ => false,
+  };
+
+  Future<void> start() async {
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_held case final text?) _write(text);
+        _held = null;
+      },
+    );
+    try {
+      _events = shareEvents(folder: await _findFolder()).listen(_onEvent);
+    } catch (_) {
+      // The rest of the app works without it, and senders hear that nobody can be asked.
+    }
+  }
+
+  @override
+  void dispose() {
+    _events?.cancel();
+    _lifecycle?.dispose();
+    super.dispose();
+  }
+
+  Future<String> _findFolder() async {
+    if (Platform.isIOS) return (await getApplicationDocumentsDirectory()).path;
+    if (Platform.isAndroid) {
+      final own = (await getExternalStorageDirectory())!.path;
+      // Later ones have Downloads that this app may write to, and Rust uses them.
+      final sdk = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
+      if (sdk < 29) folder = own;
+      return own;
+    }
+    try {
+      if (await getDownloadsDirectory() case final downloads?) {
+        return downloads.path;
+      }
+    } catch (_) {
+      // A desktop without folders of its own for each kind of file.
+    }
+    return '${Platform.environment['HOME']}/Downloads';
+  }
+
+  List<TransferInfo> of(Peer peer) => [
+    for (final transfer in _transfers.values)
+      if (transfer.fingerprint == peer.fingerprint && !_isQuestion(transfer))
+        transfer,
+  ];
+
+  /// The next one to ask the owner of this device about.
+  TransferInfo? get offer => _transfers.values
+      .where((t) => _isQuestion(t) && !_answered.contains(t.id))
+      .firstOrNull;
+
+  bool isAsked(int id) => switch (_transfers[id]) {
+    final transfer? => _isQuestion(transfer),
+    null => false,
+  };
+
+  static bool _isQuestion(TransferInfo transfer) =>
+      transfer.incoming && transfer.state == TransferState.asked;
+
+  String nameOf(TransferInfo transfer) =>
+      _state.peers
+          .where((peer) => peer.fingerprint == transfer.fingerprint)
+          .firstOrNull
+          ?.name ??
+      '';
+
+  void _onEvent(ShareEvent event) {
+    switch (event) {
+      case ShareEvent_Transfer(:final transfer):
+        _onTransfer(transfer);
+      case ShareEvent_Text(:final text) when Platform.isIOS && !_inFront:
+        _held = text;
+      case ShareEvent_Text(:final text):
+        _write(text);
+    }
+  }
+
+  static void _write(String text) =>
+      Clipboard.setData(ClipboardData(text: text)).ignore();
+
+  void _onTransfer(TransferInfo transfer) {
+    if (_closed.contains(transfer.id)) return;
+    final before = _transfers[transfer.id];
+    final over = isOver(transfer.state);
+    if (over) deleteCopies(_copies.remove(transfer.id));
+    if (over && (before == null || _isQuestion(before))) {
+      _transfers.remove(transfer.id);
+    } else {
+      _transfers[transfer.id] = transfer;
+      if (over) onEnded?.call(transfer);
+    }
+    _notice(before == null && _isQuestion(transfer) ? transfer : null);
+    notifyListeners();
+  }
+
+  /// Calls the owner of this device to [question] if the app is not in front.
+  void _notice(TransferInfo? question) {
+    final l10n = Background.l10nFor(_state.language);
+    if (question != null && !_inFront) {
+      final title = l10n.offerTitle(nameOf(question));
+      final text = l10n.offerNotice(filesTitle(l10n, question));
+      if (_state.background case final background?) {
+        _noticed = true;
+        background.offer(l10n, (title, text));
+      } else {
+        callOwner(title: title, text: text).ignore();
+      }
+    } else if (_noticed && offer == null) {
+      _noticed = false;
+      _state.background?.offer(l10n, null);
+    }
+  }
+
+  void answer(int id, bool accept) {
+    _answered.add(id);
+    answerFiles(id: id, accept: accept).ignore();
+    notifyListeners();
+  }
+
+  /// Stops it if it still goes on, and takes it off the list.
+  void close(TransferInfo transfer) {
+    if (!isOver(transfer.state)) cancelFiles(id: transfer.id).ignore();
+    _closed.add(transfer.id);
+    _transfers.remove(transfer.id);
+    deleteCopies(_copies.remove(transfer.id));
+    notifyListeners();
+  }
+
+  /// Null when they are offered, else what is wrong.
+  Future<String?> send(L10n l10n, Peer peer, List<String> paths) async {
+    try {
+      final id = await sendFiles(fingerprint: peer.fingerprint, paths: paths);
+      _copies[id] = paths;
+      return null;
+    } catch (e) {
+      deleteCopies(paths);
+      final error = errorText(e);
+      return error.startsWith('Too many files')
+          ? l10n.tooManyFiles(1000)
+          : '${l10n.shareUnreadable}\n$error';
+    }
+  }
+
+  static Future<void> deleteCopies(List<String>? paths) async {
+    if (paths == null || !Platform.isAndroid) return;
+    try {
+      final cache = (await getTemporaryDirectory()).path;
+      for (final path in paths) {
+        if (path.startsWith('$cache/')) await File(path).delete();
+      }
+    } catch (_) {
+      // Android empties that folder when it needs the space.
+    }
+  }
+
+  /// Says how it went.
+  Future<String> sendClipboard(L10n l10n, Peer peer) async {
+    try {
+      final text = Platform.isAndroid
+          ? await AndroidSharing.readClipboard()
+          : (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+      if (text == null || text.isEmpty) return l10n.clipboardEmpty;
+      if (utf8.encode(text).length > _maxText) return l10n.clipboardTooLong;
+      final sent = await sendText(fingerprint: peer.fingerprint, text: text);
+      return sent
+          ? l10n.clipboardSent(peer.name)
+          : l10n.clipboardNotSent(peer.name);
+    } on PlatformException catch (e) {
+      return e.code == 'secret' ? l10n.clipboardSecret : l10n.clipboardEmpty;
+    } catch (_) {
+      return l10n.clipboardNotSent(peer.name);
+    }
+  }
+}

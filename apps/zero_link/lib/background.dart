@@ -38,6 +38,14 @@ class Background {
     }).ignore();
   }
 
+  /// Above other apps, that files wait for an answer. Null when they do not any more.
+  void offer(L10n l10n, (String, String)? notice) =>
+      _channel.invokeMethod<void>('offer', {
+        'title': notice?.$1,
+        'text': notice?.$2,
+        'channel': l10n.offersChannel,
+      }).ignore();
+
   static L10n l10nFor(String? language) => lookupL10n(
     language != null
         ? Locale(language)

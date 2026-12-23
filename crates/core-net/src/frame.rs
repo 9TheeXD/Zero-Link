@@ -1,4 +1,4 @@
-//! Length-prefixed (u32, big endian) `Envelope`s.
+//! Length-prefixed (u32, big endian) messages.
 use anyhow::{Context, Result, ensure};
 use core_proto::{Body, Envelope};
 use prost::Message;
@@ -10,17 +10,31 @@ const MAX_FRAME: usize = 64 * 1024;
 
 /// Not cancel safe: dropping this half way loses the frame boundary.
 pub async fn read(stream: &mut (impl AsyncRead + Unpin)) -> Result<Body> {
+    let envelope: Envelope = read_message(stream, MAX_FRAME).await?;
+    envelope.body.context("unknown message")
+}
+
+pub async fn read_message<M: Message + Default>(
+    stream: &mut (impl AsyncRead + Unpin),
+    max: usize,
+) -> Result<M> {
     let len = stream.read_u32().await? as usize;
-    ensure!(len <= MAX_FRAME, "frame of {len} bytes is too large");
+    ensure!(len <= max, "frame of {len} bytes is too large");
     let mut bytes = vec![0; len];
     stream.read_exact(&mut bytes).await?;
-    let envelope = Envelope::decode(&bytes[..])?;
-    envelope.body.context("unknown message")
+    Ok(M::decode(&bytes[..])?)
 }
 
 /// Not cancel safe either.
 pub async fn write(stream: &mut (impl AsyncWrite + Unpin), body: Body) -> Result<()> {
-    let bytes = Envelope { body: Some(body) }.encode_to_vec();
+    write_message(stream, &Envelope { body: Some(body) }).await
+}
+
+pub async fn write_message(
+    stream: &mut (impl AsyncWrite + Unpin),
+    message: &impl Message,
+) -> Result<()> {
+    let bytes = message.encode_to_vec();
     let mut frame = u32::try_from(bytes.len())?.to_be_bytes().to_vec();
     frame.extend(bytes);
     Ok(stream.write_all(&frame).await?)
