@@ -130,6 +130,18 @@ abstract class L10n {
   /// **'This device'**
   String get thisDevice;
 
+  /// No description provided for @renameDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Name this device'**
+  String get renameDevice;
+
+  /// No description provided for @renameDeviceHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other devices see this name. Leave it empty to use the system\'s.'**
+  String get renameDeviceHow;
+
   /// No description provided for @noNetwork.
   ///
   /// In en, this message translates to:

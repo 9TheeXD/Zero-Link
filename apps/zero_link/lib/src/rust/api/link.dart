@@ -24,6 +24,10 @@ Future<void> start({
   kind: kind,
 );
 
+/// Gives this device another name, for linked devices at once.
+Future<void> rename({required String name}) =>
+    RustLib.instance.api.crateApiLinkRename(name: name);
+
 /// Link events from now on. One listener at a time; a new one replaces the old.
 Stream<LinkEvent> events() => RustLib.instance.api.crateApiLinkEvents();
 

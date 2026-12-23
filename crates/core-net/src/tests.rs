@@ -62,7 +62,7 @@ impl Device {
     fn peer(&self, dialable: bool) -> Peer {
         Peer {
             fingerprint: self.fingerprint(),
-            name: self.node.name().into(),
+            name: self.node.name(),
             os: named(std::env::consts::OS),
             kind: self.node.kind(),
             connected: true,
@@ -1102,6 +1102,28 @@ async fn grants_start_off_reach_both_sides_and_survive_a_restart() {
     assert_eq!(host.next_change().await, Event::Connected(granted));
     assert_eq!(phone.next_change().await, Event::Connected(host.peer(true)));
     assert_eq!(phone.next_change().await, Event::Changed(allowed));
+}
+
+#[tokio::test]
+async fn a_new_name_reaches_linked_peers_and_stays() {
+    let (mut host, mut phone) = paired().await;
+    host.node
+        .set_grants(&phone.fingerprint(), TERMINAL)
+        .unwrap();
+    host.next_change().await;
+    phone.next_change().await;
+    let phone_node = phone.node.clone();
+    for (from, to) in [(host.node.clone(), &mut phone), (phone_node, &mut host)] {
+        from.rename(" New\u{202e} name ").unwrap();
+        let Event::Changed(peer) = to.next_change().await else {
+            panic!("not told");
+        };
+        assert_eq!(peer.name, "New name");
+    }
+    let phone_then = host.node.peers().remove(0);
+    assert_eq!(phone_then.granted, TERMINAL);
+    let host = Device::reopen("PC", host.dir);
+    assert_eq!(host.node.peers()[0].name, "New name");
 }
 
 #[tokio::test]

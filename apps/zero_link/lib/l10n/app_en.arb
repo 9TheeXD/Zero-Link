@@ -6,6 +6,8 @@
   "close": "Close",
   "cancel": "Cancel",
   "thisDevice": "This device",
+  "renameDevice": "Name this device",
+  "renameDeviceHow": "Your other devices see this name. Leave it empty to use the system's.",
   "noNetwork": "Not connected to a network",
   "pairedDevices": "Paired devices",
   "emptyHow": "No paired devices yet. To pair two devices, show the code on one and scan or type it on the other. Either one can show it.",

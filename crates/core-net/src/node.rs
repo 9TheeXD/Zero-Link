@@ -86,7 +86,8 @@ pub struct Node(Arc<Inner>);
 
 struct Inner {
     identity: Identity,
-    name: String,
+    /// Every link watches it, to tell the peer.
+    name: watch::Sender<String>,
     kind: DeviceKind,
     instance: u64,
     /// Remembers the port, so that the addresses our peers stored stay good.
@@ -156,7 +157,7 @@ impl Node {
             .with_context(|| format!("Cannot create {}", data_dir.display()))?;
         Ok(Self(Arc::new(Inner {
             identity: Identity::load_or_create(data_dir)?,
-            name: clean_name(name),
+            name: watch::Sender::new(clean_name(name)),
             kind,
             instance: u64::from_be_bytes(pairing::random()?),
             port_file: data_dir.join("port.json"),
@@ -183,8 +184,21 @@ impl Node {
         &self.0.identity
     }
 
-    pub(crate) fn name(&self) -> &str {
-        &self.0.name
+    pub(crate) fn name(&self) -> String {
+        self.0.name.borrow().clone()
+    }
+
+    pub(crate) fn watch_name(&self) -> watch::Receiver<String> {
+        self.0.name.subscribe()
+    }
+
+    /// Tells linked peers and the network. Others hear it on the next link.
+    pub fn rename(&self, name: &str) -> Result<()> {
+        self.0.name.send_replace(clean_name(name));
+        let state = self.state();
+        let host = state.host.as_ref();
+        host.and_then(|host| Some((host.mdns.as_ref()?, host.port)))
+            .map_or(Ok(()), |(mdns, port)| mdns.advertise(self, port))
     }
 
     pub(crate) fn kind(&self) -> DeviceKind {
@@ -307,7 +321,7 @@ impl Node {
             port,
             fingerprint: self.identity().fingerprint.clone(),
             token: code.token.clone(),
-            name: self.name().into(),
+            name: self.name(),
         };
         Ok(PairingCode {
             uri: uri.build(),
@@ -477,6 +491,20 @@ impl State {
         if let Some(route) = self.links.get_mut(fingerprint) {
             route.allowed = allowed;
         }
+        self.tell_change(fingerprint, before);
+    }
+
+    pub(crate) fn set_name(&mut self, fingerprint: &str, link: &Connection, name: &str) {
+        let stored = self.store.peers().get(fingerprint).cloned();
+        let Some(stored) = stored.filter(|_| self.is_current(fingerprint, link)) else {
+            return;
+        };
+        let before = self.peer(fingerprint);
+        let name = clean_name(name);
+        // Not saved is not lost: the next link brings it again.
+        let _ = self
+            .store
+            .insert(fingerprint, StoredPeer { name, ..stored });
         self.tell_change(fingerprint, before);
     }
 

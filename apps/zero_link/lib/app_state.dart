@@ -220,7 +220,8 @@ class AppState extends ChangeNotifier {
         if (saved['language'] case 'th' || 'en') language = saved['language'];
         if (saved['theme'] case 'light' || 'dark') theme = saved['theme'];
         notifyListeners();
-        deviceName = await _readDeviceName();
+        deviceName = _clean('${saved['name'] ?? ''}');
+        if (deviceName.isEmpty) deviceName = await _readDeviceName();
         await link.start(dataDir: dir, deviceName: deviceName, kind: _kind);
         _events = link.events().listen(_onLinkEvent);
       }
@@ -681,6 +682,17 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// An empty name brings the system's back.
+  Future<void> rename(String name) async {
+    final own = _clean(name);
+    final next = own.isEmpty ? await _readDeviceName() : own;
+    await link.rename(name: next);
+    deviceName = next;
+    _writeFile(_settings, 'name', own.isEmpty ? null : own);
+    notifyListeners();
+    if (isMobile && ready && !_hidden) await _advertise();
+  }
+
   void setLanguage(String? value) {
     language = value;
     _writeFile(_settings, 'language', value);
@@ -763,17 +775,28 @@ String _clean(String name) {
   final text = name
       .replaceAll(RegExp(r'[\p{C}\p{Zl}\p{Zp}]', unicode: true), '')
       .trim();
-  return text.length > 64 ? text.substring(0, 64) : text;
+  return String.fromCharCodes(text.runes.take(60)).trim();
+}
+
+/// Since iOS 16 [name] is only `iPad` or `iPhone`: Apple keeps the one its owner chose from apps
+/// without a permission that free accounts cannot get.
+String iosName(String name, String model, String modelName) {
+  if (name.isNotEmpty && name != model) return name;
+  // What the plugin says for models newer than itself.
+  return modelName == 'Unknown device' ? model : modelName;
 }
 
 Future<String> _readDeviceName() async {
+  final info = DeviceInfoPlugin();
+  if (Platform.isIOS) {
+    final ios = await info.iosInfo;
+    return iosName(ios.name, ios.model, ios.modelName);
+  }
   final name = Platform.localHostname.replaceFirst(RegExp(r'\.local$'), '');
   if (name.isNotEmpty && name != 'localhost') return name;
-  final info = DeviceInfoPlugin();
   if (Platform.isAndroid) {
     final android = await info.androidInfo;
     return android.name.isNotEmpty ? android.name : android.model;
   }
-  if (Platform.isIOS) return (await info.iosInfo).modelName;
   return name;
 }

@@ -121,6 +121,11 @@ pub async fn start(data_dir: String, device_name: String, kind: DeviceKind) -> R
     Ok(())
 }
 
+/// Gives this device another name, for linked devices at once.
+pub fn rename(name: String) -> Result<()> {
+    node()?.rename(&name)
+}
+
 /// Link events from now on. One listener at a time; a new one replaces the old.
 pub fn events(sink: StreamSink<LinkEvent>) -> Result<()> {
     node()?.listen(move |event| {

@@ -130,7 +130,7 @@ impl Node {
         let (os, kind) = (hello.os, hello.kind);
         match state.admit(&session.peer, route, &hello.name, os, kind, addresses) {
             Ok(true) => Ok(Welcome {
-                name: self.name().into(),
+                name: self.name(),
                 instance: self.instance(),
                 proof,
                 os: named::<DeviceOs>(OS).into(),
@@ -167,7 +167,7 @@ impl Node {
         let _ = send.set_priority(CONTROL_PRIORITY);
         let mut hello = Hello {
             version: PROTOCOL_VERSION,
-            name: self.name().into(),
+            name: self.name(),
             instance: self.instance(),
             generation: self.state().next_generation(&host),
             os: named::<DeviceOs>(OS).into(),
@@ -279,6 +279,7 @@ impl Node {
             let mut number = 0;
             let mut grants = self.watch_grants(&peer);
             grants.mark_changed();
+            let mut name = self.watch_name();
             loop {
                 tokio::select! {
                     _ = ticks.tick() => {
@@ -293,6 +294,10 @@ impl Node {
                         }
                         let now = *grants.borrow();
                         frame::write(&mut *send.lock().await, Body::Allowed(now)).await?;
+                    }
+                    Ok(()) = name.changed() => {
+                        let now = name.borrow_and_update().clone();
+                        frame::write(&mut *send.lock().await, Body::Renamed(now)).await?;
                     }
                 }
             }
@@ -313,6 +318,7 @@ impl Node {
                         }
                     }
                     Body::Allowed(now) => self.state().set_allowed(&peer, &connection, now),
+                    Body::Renamed(name) => self.state().set_name(&peer, &connection, &name),
                     _ => break anyhow::Ok(()),
                 }
             }

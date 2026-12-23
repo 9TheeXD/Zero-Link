@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zero_link/app_state.dart';
@@ -32,6 +34,42 @@ void main() {
     await tester.tap(find.text('Pixel 9'));
     await tester.pump();
     expect(find.textContaining('connects to this one'), findsOneWidget);
+  });
+
+  testWidgets('this device takes a new name and keeps it', (tester) async {
+    await pumpApp(tester, desktop);
+    Future<void> rename(String name) async {
+      await tester.tap(find.byTooltip('Name this device'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, name);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> restart() async {
+      rust.events = StreamController();
+      await pumpApp(tester, desktop);
+    }
+
+    final system = rust.startedAs!;
+    expect(find.text(system), findsOneWidget);
+    await rename('  ไอแพดของฉัน ');
+    expect(rust.calls, ['rename ไอแพดของฉัน']);
+    expect(find.text('ไอแพดของฉัน'), findsOneWidget);
+    await restart();
+    expect(rust.startedAs, 'ไอแพดของฉัน');
+
+    rust.calls.clear();
+    await rename(' ');
+    expect(rust.calls, ['rename $system']);
+    await restart();
+    expect(rust.startedAs, system);
+  });
+
+  test('an iPad has a name, however new it is', () {
+    expect(iosName("Ann's iPad", 'iPad', 'iPad Air'), "Ann's iPad");
+    expect(iosName('iPad', 'iPad', 'iPad Air'), 'iPad Air');
+    expect(iosName('iPad', 'iPad', 'Unknown device'), 'iPad');
   });
 
   testWidgets('a tile shows what kind of device it is', (tester) async {

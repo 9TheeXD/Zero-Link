@@ -75,7 +75,22 @@ class DevicesPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(l10n.thisDevice, style: text.bodySmall),
-                Text(state.deviceName, style: text.headlineSmall),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(state.deviceName, style: text.headlineSmall),
+                    ),
+                    IconButton(
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => _RenameDialog(state),
+                      ),
+                      tooltip: l10n.renameDevice,
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                    ),
+                  ],
+                ),
                 if (host.addresses.isEmpty)
                   Text(
                     l10n.noNetwork,
@@ -300,10 +315,7 @@ class PeerDetails extends StatelessWidget {
           Failure(error),
         ],
         const SizedBox(height: 24),
-        if (connected) ...[
-          _viewScreen(context),
-          const SizedBox(height: 8),
-        ],
+        if (connected) ...[_viewScreen(context), const SizedBox(height: 8)],
         if (connected && peer.allowed.terminal && onTerminal != null) ...[
           FilledButton.tonalIcon(
             onPressed: onTerminal,
@@ -452,5 +464,66 @@ class PeerDetails extends StatelessWidget {
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.forgetFailed)));
     }
+  }
+}
+
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog(this.state);
+
+  final AppState state;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _name = TextEditingController(text: widget.state.deviceName);
+  String? _failure;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    try {
+      await widget.state.rename(_name.text);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) setState(() => _failure = errorText(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return AlertDialog(
+      title: Text(l10n.renameDevice),
+      scrollable: true,
+      content: SizedBox(
+        width: 400,
+        child: TextField(
+          controller: _name,
+          autofocus: true,
+          maxLength: 60,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _save(),
+          decoration: InputDecoration(
+            helperText: l10n.renameDeviceHow,
+            helperMaxLines: 3,
+            errorText: _failure,
+            errorMaxLines: 3,
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(onPressed: _save, child: Text(l10n.save)),
+      ],
+    );
   }
 }

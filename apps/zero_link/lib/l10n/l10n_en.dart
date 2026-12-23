@@ -28,6 +28,13 @@ class L10nEn extends L10n {
   String get thisDevice => 'This device';
 
   @override
+  String get renameDevice => 'Name this device';
+
+  @override
+  String get renameDeviceHow =>
+      'Your other devices see this name. Leave it empty to use the system\'s.';
+
+  @override
   String get noNetwork => 'Not connected to a network';
 
   @override

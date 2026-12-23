@@ -16,22 +16,10 @@ pub struct Mdns(ServiceDaemon);
 impl Mdns {
     /// Call with the node's state locked, inside a tokio runtime.
     pub fn start(node: &Node, port: u16) -> Result<Self> {
-        let fingerprint = node.identity().fingerprint.as_str();
-        let id = &fingerprint[..16];
-        let host = format!("zerolink-{id}.local.");
-        let kind = serde_json::to_value(node.kind())?;
-        let kind = kind.as_str().unwrap_or_default();
-        let txt = [
-            ("fp", fingerprint),
-            ("name", node.name()),
-            ("os", OS),
-            ("kind", kind),
-        ];
-        let service = ServiceInfo::new(SERVICE, id, &host, (), port, &txt[..])?.enable_addr_auto();
-        let daemon = ServiceDaemon::new()?;
-        daemon.register(service)?;
-        let events = daemon.browse(SERVICE)?;
-        let status = daemon.status()?;
+        let mdns = Self(ServiceDaemon::new()?);
+        mdns.advertise(node, port)?;
+        let events = mdns.0.browse(SERVICE)?;
+        let status = mdns.0.status()?;
         let node = node.clone();
         tokio::spawn(async move {
             // It keeps running on one IP version if another program blocks port 5353 of the other.
@@ -44,7 +32,24 @@ impl Mdns {
                 node.watch(event);
             }
         });
-        Ok(Self(daemon))
+        Ok(mdns)
+    }
+
+    /// Again after a new name, which replaces the old one.
+    pub fn advertise(&self, node: &Node, port: u16) -> Result<()> {
+        let fingerprint = node.identity().fingerprint.as_str();
+        let id = &fingerprint[..16];
+        let host = format!("zerolink-{id}.local.");
+        let kind = serde_json::to_value(node.kind())?;
+        let kind = kind.as_str().unwrap_or_default();
+        let txt = [
+            ("fp", fingerprint),
+            ("name", &node.name()),
+            ("os", OS),
+            ("kind", kind),
+        ];
+        let service = ServiceInfo::new(SERVICE, id, &host, (), port, &txt[..])?.enable_addr_auto();
+        Ok(self.0.register(service)?)
     }
 
     /// Says goodbye on the network, which also ends the browsing.

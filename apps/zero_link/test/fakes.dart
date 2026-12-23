@@ -61,6 +61,9 @@ class FakeRust extends RustLibApi {
   late StreamController<ViewEvent> view;
   final inputs = <ViewInput>[];
 
+  /// The name this device started with.
+  String? startedAs;
+
   /// Holds connect() open until completed.
   Completer<void>? connectGate;
 
@@ -84,7 +87,11 @@ class FakeRust extends RustLibApi {
     required String dataDir,
     required String deviceName,
     required DeviceKind kind,
-  }) async {}
+  }) async => startedAs = deviceName;
+
+  @override
+  Future<void> crateApiLinkRename({required String name}) async =>
+      calls.add('rename $name');
 
   @override
   Stream<LinkEvent> crateApiLinkEvents() => events.stream;

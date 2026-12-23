@@ -28,6 +28,13 @@ class L10nTh extends L10n {
   String get thisDevice => 'เครื่องนี้';
 
   @override
+  String get renameDevice => 'ตั้งชื่อเครื่องนี้';
+
+  @override
+  String get renameDeviceHow =>
+      'เครื่องอื่นของคุณจะเห็นชื่อนี้ เว้นว่างไว้เพื่อใช้ชื่อจากระบบ';
+
+  @override
   String get noNetwork => 'ยังไม่ได้เชื่อมต่อเครือข่าย';
 
   @override

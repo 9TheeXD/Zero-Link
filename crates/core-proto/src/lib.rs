@@ -6,7 +6,7 @@ pub const PROTOCOL_VERSION: u32 = 3;
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Envelope {
-    #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5, 6, 7, 8")]
+    #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9")]
     pub body: Option<Body>,
 }
 
@@ -33,6 +33,9 @@ pub enum Body {
     /// What the sender lets the receiver do, after the handshake and on every change.
     #[prost(message, tag = "8")]
     Allowed(Grants),
+    /// The sender has a new name.
+    #[prost(string, tag = "9")]
+    Renamed(String),
 }
 
 /// What one device lets another do. Also stored with the peer; anything missing there is off.
