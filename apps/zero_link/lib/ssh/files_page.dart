@@ -485,6 +485,7 @@ class _TransferRow extends StatelessWidget {
             ),
             actions: [
               TextButton(
+                autofocus: true,
                 onPressed: () => Navigator.pop(context),
                 child: Text(l10n.close),
               ),

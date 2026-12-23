@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -147,7 +148,28 @@ void main() {
     await tap(find.text('Zero Link'));
     await tap(find.text('Files'));
     await tap(find.text('lab').last);
+    File('${there.path}/hello.txt').writeAsStringSync('hello from there');
     await copyUp(there.path, 'copied');
+
+    // Read without keeping it, then dragged over with the mouse.
+    await tap(find.text('hello.txt'));
+    await tap(find.byTooltip('Preview'));
+    await see(find.text('hello from there'));
+    await shoot('previewed');
+    await tap(find.byTooltip('Close'));
+    await tester.pump(const Duration(seconds: 1));
+    final carry = await tester.startGesture(
+      tester.getCenter(find.text('hello.txt')),
+      kind: PointerDeviceKind.mouse,
+    );
+    await carry.moveBy(const Offset(-20, 0));
+    await tester.pump();
+    await carry.moveTo(tester.getCenter(find.text('photo.bin').first));
+    await tester.pump();
+    await carry.up();
+    final fetched = File('${here.path}/hello.txt');
+    await until('the dragged file', fetched.existsSync);
+    expect(fetched.readAsStringSync(), 'hello from there');
 
     // A forward whose port another program has.
     final web = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
