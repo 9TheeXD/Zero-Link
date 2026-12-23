@@ -61,10 +61,11 @@ class _FilePaneState extends State<FilePane> {
   double _rowHeight = 1;
 
   EdgeDraggingAutoScroller? _edges;
+  Offset? _dragAt;
 
   @override
   void dispose() {
-    _edges?.stopAutoScroll();
+    _stopScroll();
     _focus.dispose();
     _scroll.dispose();
     super.dispose();
@@ -517,7 +518,7 @@ class _FilePaneState extends State<FilePane> {
       to: view,
       folder: view.folder!,
       onMove: _scrollAtEdge,
-      onEnd: () => _edges?.stopAutoScroll(),
+      onEnd: _stopScroll,
       builder: (context, over) => DecoratedBox(
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(
@@ -549,17 +550,29 @@ class _FilePaneState extends State<FilePane> {
     );
   }
 
-  /// Dragging near the top or the bottom scrolls there.
+  /// Dragging near the top or the bottom scrolls there, for as long as it stays.
   void _scrollAtEdge(Offset at) {
     if (!_scroll.hasClients) return;
+    _dragAt = at;
     final list = _scroll.position.context as ScrollableState;
     if (_edges?.scrollable != list) {
       _edges?.stopAutoScroll();
-      _edges = EdgeDraggingAutoScroller(list, velocityScalar: 20);
+      _edges = EdgeDraggingAutoScroller(
+        list,
+        velocityScalar: 20,
+        onScrollViewScrolled: () {
+          if (_dragAt case final at?) _scrollAtEdge(at);
+        },
+      );
     }
     _edges!.startAutoScrollIfNecessary(
       Rect.fromCenter(center: at, width: 1, height: 64),
     );
+  }
+
+  void _stopScroll() {
+    _dragAt = null;
+    _edges?.stopAutoScroll();
   }
 
   Widget _scrolled(BuildContext context, BoxConstraints box) {
@@ -709,6 +722,8 @@ class _FilePaneState extends State<FilePane> {
             desk: desk,
             to: view,
             folder: entry.path,
+            onMove: _scrollAtEdge,
+            onEnd: _stopScroll,
             builder: (context, over) => pressed(over),
           )
         : pressed(false);

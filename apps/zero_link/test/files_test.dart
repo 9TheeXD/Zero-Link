@@ -435,6 +435,31 @@ void main() {
       ]);
     });
 
+    testWidgets('a drag held at the edge scrolls', (tester) async {
+      final server = await pumpPanes(tester);
+      server.folders['/home/me']!.addAll([
+        for (var i = 10; i < 70; i++)
+          FakeFiles.entry('/home/me/f$i', FileKind.folder),
+      ]);
+      await desk.there!.open();
+      await tester.pumpAndSettle();
+      final press = await tester.startGesture(
+        tester.getCenter(inPane(1, 'f10')),
+        kind: mouse,
+      );
+      await press.moveBy(const Offset(12, 0));
+      await press.moveTo(Offset(tester.getCenter(inPane(1, 'f10')).dx, 850));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(inPane(1, 'f10'), findsNothing);
+      await press.moveTo(tester.getCenter(find.byType(FilePane).first));
+      await tester.pump();
+      await press.up();
+      await tester.pumpAndSettle();
+      expect(server.copies.single.what, '/home/me/f10 > /home/me');
+    });
+
     testWidgets('the keys of a file manager', (tester) async {
       final server = await pumpPanes(tester);
       final view = desk.there!;
