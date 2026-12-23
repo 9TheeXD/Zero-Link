@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zero Link ดูจอและคุมคอมจากทุกเครื่อง</title>
+<meta name="description" content="ดูจอและคุมคอมของคุณจากมือถือ แท็บเล็ต หรือคอมอีกเครื่อง ผ่านวง LAN โดยตรง พร้อม SSH ที่ต่อกลับเองเมื่อเน็ตหลุด">
+<meta property="og:title" content="Zero Link">
+<meta property="og:description" content="ขยับเครื่องนี้ เครื่องโน้นขยับตาม">
+<meta property="og:image" content="https://9theexd.github.io/Zero-Link/img/screen.webp">
+<meta name="theme-color" content="#f2f6f3">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main" data-en="Skip to content">ข้ามไปเนื้อหา</a>
+<header class="nav container">
+  <a class="wordmark" href="./"><img src="icon.svg" alt="" width="32" height="32">Zero Link</a>
+  <nav aria-label="Zero Link">
+    <a class="wide" href="#terminal" data-en="Terminal">เทอร์มินัล</a>
+    <a href="https://github.com/9TheeXD/Zero-Link">GitHub</a>
+    <a class="button small" href="#download" data-en="Download">โหลด</a>
+    <button type="button" class="language" id="language" lang="en">English</button>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="container head">
+      <h1><span data-en="Move it here.">ขยับเครื่องนี้</span> <span data-en="It moves there.">เครื่องโน้นขยับตาม</span></h1>
+      <div class="say">
+        <p class="lead" data-en="See and control your PC from a phone, a tablet or another PC, straight over your own network.">ดูจอและคุมคอมจากมือถือ แท็บเล็ต หรือคอมอีกเครื่อง ต่อกันตรงในวง LAN</p>
+        <p class="actions">
+          <a class="button" id="get" href="#download" data-en="Get the app">โหลดแอป</a>
+          <a class="button quiet" href="https://github.com/9TheeXD/Zero-Link" data-en="See the code on GitHub">ดูโค้ดบน GitHub</a>
+        </p>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true"><canvas id="stage"></canvas></div>
+  </section>
+
+  <section class="screen container">
+    <div class="head">
+      <h2 data-en="Your whole PC, in your hand">จอคอมทั้งจอ ในมือคุณ</h2>
+      <p class="lead" data-en="Tap in place of the mouse and type in any language. Ctrl, Alt, Win and F1 to F12 are all there.">แตะแทนเมาส์ พิมพ์ไทยได้ ปุ่ม Ctrl, Alt, Win และ F1 ถึง F12 อยู่ครบ</p>
+    </div>
+    <img class="rise" src="img/screen.webp" width="2388" height="1668" loading="lazy" alt="แท็บเล็ตกำลังดูจอคอมใน Zero Link มีแถบปุ่มคีย์บอร์ดด้านล่าง" data-en-alt="A tablet showing a PC’s screen in Zero Link, with a row of keyboard keys below">
+  </section>
+
+  <section class="pairs container">
+    <div class="head">
+      <h2 data-en="Any two of them link">คู่ไหนก็ต่อกันได้</h2>
+      <p class="lead" data-en="Scan a QR code or type six digits once. After that they link by themselves.">สแกนคิวอาร์หรือพิมพ์เลข 6 หลักครั้งเดียว ครั้งต่อไปเปิดแอปแล้วต่อเอง</p>
+    </div>
+    <table>
+      <thead><tr><th scope="col" data-en="Your device">เครื่องของคุณ</th><th scope="col" data-en="Sees other screens">ดูจอเครื่องอื่น</th><th scope="col" data-en="Shares its screen">แชร์จอตัวเอง</th><th scope="col" data-en="Can be controlled">ให้เครื่องอื่นคุม</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Windows</th><td data-en="Yes">ได้</td><td data-en="Yes">ได้</td><td data-en="Yes">ได้</td></tr>
+        <tr><th scope="row">Linux</th><td data-en="Yes">ได้</td><td data-en="Yes, on Wayland">ได้ บน Wayland</td><td data-en="Yes">ได้</td></tr>
+        <tr><th scope="row">Android</th><td data-en="Yes">ได้</td><td class="not" data-en="In the works">กำลังทำ</td><td class="not" data-en="In the works">กำลังทำ</td></tr>
+        <tr><th scope="row">iPhone, iPad</th><td data-en="Yes">ได้</td><td class="not" data-en="Not yet">ยังไม่ได้</td><td class="not" data-en="Apple does not allow it">Apple ไม่อนุญาต</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="lost">
+    <div class="container split">
+      <div class="head">
+        <h2 data-en="The line drops, the work stays">เน็ตหลุด งานยังอยู่</h2>
+        <p class="lead" data-en="SSH to a server anywhere. The app reconnects by itself, and with tmux on the server you get the same screen back.">SSH ไปเซิร์ฟเวอร์ที่ไหนก็ได้ สายขาดแล้วแอปต่อให้เอง ถ้าเซิร์ฟเวอร์มี tmux คุณได้หน้าจอเดิมกลับมา</p>
+      </div>
+      <div class="stack">
+        <figure><figcaption data-en="Before the line drops">ก่อนเน็ตหลุด</figcaption><img src="img/link-1.webp" width="1600" height="523" loading="lazy" alt="เทอร์มินัลตั้งค่า WORK=still-here" data-en-alt="A terminal that sets WORK=still-here"></figure>
+        <figure><figcaption data-en="The app is reconnecting">แอปกำลังต่อใหม่</figcaption><img src="img/link-2.webp" width="1600" height="523" loading="lazy" alt="แถบบอกว่าเชื่อมต่อใหม่ครั้งที่ 3 ในอีก 4 วินาที ข้อความเดิมยังอยู่" data-en-alt="A bar says it reconnects, try 3, in 4 seconds; the text is still there"></figure>
+        <figure><figcaption data-en="Back, with the same shell">กลับมาแล้ว ค่าเดิมยังอยู่</figcaption><img src="img/link-3.webp" width="1600" height="523" loading="lazy" alt="หลังต่อกลับ คำสั่ง echo $WORK ตอบว่า still-here" data-en-alt="After reconnecting, echo $WORK answers still-here"></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="terminal" id="terminal" data-look="zero-link">
+    <div class="container">
+      <div class="head">
+        <h2 data-en="A terminal that looks like yours">เทอร์มินัลหน้าตาแบบคุณ</h2>
+        <p class="lead" data-en="Pick one of 65 themes or make your own, choose every key on the bar, and get past commands after a few letters.">มีธีมให้ 65 แบบหรือแต่งเอง เลือกปุ่มลัดได้ทุกปุ่ม พิมพ์ไม่กี่ตัวก็ขึ้นคำสั่งที่เคยใช้</p>
+      </div>
+      <div class="looks" role="group" aria-label="ธีม / Themes">
+        <button type="button" value="zero-link" aria-pressed="true">Zero Link</button>
+        <button type="button" value="dracula" aria-pressed="false">Dracula</button>
+        <button type="button" value="nord" aria-pressed="false">Nord</button>
+        <button type="button" value="gruvbox" aria-pressed="false">Gruvbox</button>
+        <button type="button" value="rose-pine" aria-pressed="false">Rosé Pine</button>
+        <button type="button" value="solarized" aria-pressed="false">Solarized</button>
+      </div>
+      <div class="look"><img src="img/term-zero-link.webp" width="1800" height="952" loading="lazy" alt="เทอร์มินัลใน Zero Link พิมพ์ tmu แล้วขึ้นคำสั่ง tmux ที่เคยใช้" data-en-alt="A terminal in Zero Link: typing tmu brings up past tmux commands"></div>
+    </div>
+  </section>
+
+  <section class="allow container split">
+    <div class="head">
+      <h2 data-en="You decide what each device may do">คุณเปิดสิทธิ์เองทีละเครื่อง</h2>
+      <p class="lead" data-en="A paired device can see and control nothing until you turn it on.">จับคู่แล้ว อีกเครื่องยังดูหรือคุมอะไรไม่ได้ จนกว่าคุณจะเปิดให้</p>
+      <dl>
+        <div><dt data-en="Nobody in between">ไม่มีคนกลาง</dt><dd data-en="No account. Pictures and files go straight between your devices.">ไม่ต้องสมัครบัญชี ภาพและไฟล์วิ่งตรงระหว่างเครื่องของคุณ</dd></div>
+        <div><dt data-en="Every link encrypted">เข้ารหัสทุกสาย</dt><dd data-en="TLS 1.3, and only devices you paired get in.">TLS 1.3 และรับเฉพาะเครื่องที่จับคู่ไว้เท่านั้น</dd></div>
+        <div><dt data-en="No guessing">เดารหัสไม่ได้</dt><dd data-en="After three wrong tries the six digits stop working.">ใส่เลข 6 หลักผิด 3 ครั้ง รหัสนั้นใช้ไม่ได้อีก</dd></div>
+      </dl>
+    </div>
+    <img class="rise" src="img/allow.webp" width="780" height="1280" loading="lazy" alt="หน้าสิทธิ์ของเครื่อง WORKSTATION เปิดให้ดูหน้าจอและใช้ไฟล์ ปิดการควบคุม เทอร์มินัล และเครือข่าย" data-en-alt="What WORKSTATION may do: see the screen and use files are on, control, terminal and network are off">
+  </section>
+
+  <section class="download" id="download">
+    <div class="container">
+      <div class="head">
+        <h2 data-en="Put it on your devices">โหลดลงเครื่องของคุณ</h2>
+        <p class="lead" id="version" data-en="Free, in beta. Every file is on GitHub.">ฟรี รุ่นทดลอง (Beta) ไฟล์ทั้งหมดอยู่บน GitHub</p>
+      </div>
+      <ul>
+        <li><a data-end="-Windows.exe" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Windows</b><span data-en="Windows 10 and 11">Windows 10 และ 11</span><code>.exe</code></a></li>
+        <li><a data-end="-Android.apk" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Android</b><span data-en="Android 7 or newer, installed from the file">Android 7 ขึ้นไป ติดตั้งเองจากไฟล์</span><code>.apk</code></a></li>
+        <li><a data-end="-iOS.ipa" href="https://github.com/9TheeXD/Zero-Link/releases"><b>iPhone, iPad</b><span data-en="Through SideStore, AltStore or Sideloadly">ลงผ่าน SideStore, AltStore หรือ Sideloadly</span><code>.ipa</code></a></li>
+        <li><a data-end="-Arch.pkg.tar.zst" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Arch Linux</b><span data-en="Install with pacman -U">ติดตั้งด้วย pacman -U</span><code>.pkg.tar.zst</code></a></li>
+        <li><a data-end="-Linux.tar.gz" href="https://github.com/9TheeXD/Zero-Link/releases"><b data-en="Other Linux">Linux อื่น</b><span data-en="Needs GTK 3 and GStreamer 1.22">ต้องมี GTK 3 และ GStreamer 1.22</span><code>.tar.gz</code></a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="container">
+  <p class="mast">Zero Link</p>
+  <p class="links"><a href="https://github.com/9TheeXD/Zero-Link" data-en="Code">โค้ด</a><a href="https://github.com/9TheeXD/Zero-Link/releases" data-en="All versions">ทุกรุ่น</a><a href="https://github.com/9TheeXD/Zero-Link/issues" data-en="Report a problem">แจ้งปัญหา</a></p>
+</footer>
+</body>
+</html>
