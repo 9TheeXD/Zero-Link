@@ -74,6 +74,10 @@ impl Clipboard {
     }
 }
 
+/// All programs share one clipboard, and so do all tests.
+#[cfg(all(test, windows))]
+static TESTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[cfg(all(test, any(windows, target_os = "linux")))]
 mod tests {
     use super::Clipboard;
@@ -86,6 +90,8 @@ mod tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "needs a desktop")]
     fn copied_text_is_told_unless_nobody_wants_it() {
+        #[cfg(windows)]
+        let _alone = super::TESTING.lock();
         let wanted = Arc::new(AtomicBool::new(true));
         let (sender, told) = mpsc::channel();
         let asked = wanted.clone();

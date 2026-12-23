@@ -212,6 +212,7 @@ mod tests {
 
     #[test]
     fn secrets_are_not_read() {
+        let _alone = crate::clipboard::TESTING.lock();
         let window = window().unwrap();
         let marks: [(PCWSTR, u32); 4] = [
             (w!("ExcludeClipboardContentFromMonitorProcessing"), 1),
