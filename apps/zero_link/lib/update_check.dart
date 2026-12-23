@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show AppExitType;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
@@ -152,7 +151,7 @@ Future<File> downloadUpdate(
   }
 }
 
-/// Hands [file] to the system, which asks the user. False if they said no.
+/// Hands [file] to the system, which asks the user. False if they said no or setup did not start.
 Future<bool> startInstall(File file) async {
   if (Platform.isAndroid) {
     await const MethodChannel('zero_link/update')
@@ -168,13 +167,12 @@ Future<bool> startInstall(File file) async {
       '-NonInteractive',
       '-Command',
       "\$ErrorActionPreference = 'Stop'; "
-          "Start-Process -FilePath '$path' -Verb RunAs -ArgumentList '/S','/UPDATE'",
+          "Start-Process -FilePath '$path' -Verb RunAs -ArgumentList '/UPDATE'",
     ],
   );
   if (result.exitCode != 0) return false;
-  // Setup waits for this program to close and opens the new one.
-  await ServicesBinding.instance.exitApplication(AppExitType.required);
-  return true;
+  // Setup waits for this program to end and opens the new one.
+  exit(0);
 }
 
 Future<String> fetchReleases() async {

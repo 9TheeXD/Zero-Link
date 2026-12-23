@@ -108,6 +108,7 @@
   "updateNow": "อัปเดตเลย",
   "updateDownloading": "กำลังโหลด {percent}%",
   "updateInstallFailed": "ติดตั้งอัปเดตไม่สำเร็จ โหลดเองได้จากหน้ารุ่นใหม่",
+  "updateDeclined": "ตัวติดตั้งยังไม่เริ่ม ต้องกดอนุญาตให้ Windows ติดตั้งก่อน",
   "updateAvailable": "มี Zero Link {version} ให้อัปเดต",
   "viewRelease": "ดูรายละเอียด",
   "openFailed": "เปิดเบราว์เซอร์ไม่สำเร็จ",

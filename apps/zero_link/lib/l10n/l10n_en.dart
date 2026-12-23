@@ -396,6 +396,10 @@ class L10nEn extends L10n {
       'The update couldn\'t be installed. You can download it from the release page.';
 
   @override
+  String get updateDeclined =>
+      'Setup did not start. Windows needs your permission to install the update.';
+
+  @override
   String updateAvailable(String version) {
     return 'Zero Link $version is available';
   }
