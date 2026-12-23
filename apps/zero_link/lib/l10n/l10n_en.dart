@@ -2602,7 +2602,7 @@ class L10nEn extends L10n {
 
   @override
   String previewAsk(String size) {
-    return 'To show it, $size have to be loaded first.';
+    return '$size must be loaded first to show it.';
   }
 
   @override

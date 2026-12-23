@@ -4302,7 +4302,7 @@ abstract class L10n {
   /// No description provided for @previewAsk.
   ///
   /// In en, this message translates to:
-  /// **'To show it, {size} have to be loaded first.'**
+  /// **'{size} must be loaded first to show it.'**
   String previewAsk(String size);
 
   /// No description provided for @previewLoading.

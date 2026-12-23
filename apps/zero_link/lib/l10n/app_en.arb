@@ -1647,7 +1647,7 @@
   "filePrevious": "Previous file",
   "previewNone": "There is no preview for this kind of file.",
   "previewTooBig": "This file is too large for a preview.",
-  "previewAsk": "To show it, {size} have to be loaded first.",
+  "previewAsk": "{size} must be loaded first to show it.",
   "@previewAsk": {
     "placeholders": {
       "size": {

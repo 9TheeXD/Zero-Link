@@ -219,8 +219,9 @@ class _FilePaneState extends State<FilePane> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _head(),
-            if (view.selected.isEmpty) _path() else _chosen(),
+            // The way stays: what is selected can be dropped on a folder of it.
+            if (view.selected.isEmpty) _head() else _chosen(),
+            _path(),
             SizedBox(
               height: 2,
               child: view.loading ? const LinearProgressIndicator() : null,
@@ -313,41 +314,50 @@ class _FilePaneState extends State<FilePane> {
           ),
           Expanded(
             // The end of a long path says more than its start.
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              reverse: true,
-              child: Row(
-                children: [
-                  for (final (i, (path, name))
-                      in (way ?? const []).indexed) ...[
-                    // The top is a slash already.
-                    if (i > 0 && way![i - 1].$2 != '/')
-                      Text('/', style: theme.textTheme.bodySmall),
-                    _Target(
-                      desk: desk,
-                      to: view,
-                      folder: path,
-                      builder: (context, over) => TextButton(
-                        onPressed: path == folder
-                            ? view.open
-                            : () => view.open(path),
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(28, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          foregroundColor: path == folder
-                              ? theme.colorScheme.onSurface
-                              : theme.colorScheme.onSurfaceVariant,
-                          backgroundColor: over
-                              ? theme.colorScheme.secondaryContainer
-                              : null,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                reverse: true,
+                child: Row(
+                  children: [
+                    for (final (i, (path, name))
+                        in (way ?? const []).indexed) ...[
+                      if (i > 0)
+                        Icon(
+                          Icons.chevron_right,
+                          size: 16,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                        child: name.isEmpty
-                            ? Icon(Icons.computer, semanticLabel: widget.title)
-                            : Text(name),
+                      _Target(
+                        desk: desk,
+                        to: view,
+                        folder: path,
+                        builder: (context, over) => TextButton(
+                          onPressed: path == folder
+                              ? view.open
+                              : () => view.open(path),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(28, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            foregroundColor: path == folder
+                                ? theme.colorScheme.onSurface
+                                : theme.colorScheme.onSurfaceVariant,
+                            backgroundColor: over
+                                ? theme.colorScheme.secondaryContainer
+                                : null,
+                          ),
+                          child: name.isEmpty
+                              ? Icon(
+                                  Icons.computer,
+                                  semanticLabel: widget.title,
+                                )
+                              : Text(name),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -367,7 +377,7 @@ class _FilePaneState extends State<FilePane> {
     final chosen = view.chosen;
     return Container(
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.all(4),
       child: Row(
         children: [
           IconButton(
@@ -563,7 +573,7 @@ class _FilePaneState extends State<FilePane> {
     final Widget items;
     var wide = false;
     if (fileLook.grid) {
-      final least = const [96.0, 120.0, 156.0, 204.0, 264.0][level];
+      final least = const [86.0, 116.0, 156.0, 204.0, 264.0][level];
       final room = box.maxWidth - 16;
       _columns = max(1, (room + 8) ~/ (least + 8));
       final width = (room - (_columns - 1) * 8) / _columns;
@@ -810,16 +820,13 @@ class _FilePaneState extends State<FilePane> {
                 padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
                 child: Column(
                   children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: Text(
-                          entry.name,
-                          style: theme.textTheme.labelLarge,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                    Flexible(
+                      child: Text(
+                        entry.name,
+                        style: theme.textTheme.labelLarge,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     Text(
@@ -1087,7 +1094,12 @@ class _Columns extends StatelessWidget {
   static const size = 84.0, date = 168.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: fileLook,
+    builder: (context, _) => _built(context),
+  );
+
+  Widget _built(BuildContext context) {
     final l10n = L10n.of(context);
     final theme = Theme.of(context);
     Widget column(FileSort sort, {double? width}) {
@@ -1144,7 +1156,12 @@ class _LookButton extends StatelessWidget {
   const _LookButton();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: fileLook,
+    builder: (context, _) => _built(context),
+  );
+
+  Widget _built(BuildContext context) {
     final l10n = L10n.of(context);
     final theme = Theme.of(context);
     return MenuAnchor(
@@ -1211,6 +1228,9 @@ class _LookButton extends StatelessWidget {
                     selected: fileLook.sort == sort,
                     child: MenuItemButton(
                       closeOnActivate: false,
+                      style: MenuItemButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
                       onPressed: () => fileLook.sortBy(sort),
                       trailingIcon: fileLook.sort == sort
                           ? _sortArrow(l10n)
