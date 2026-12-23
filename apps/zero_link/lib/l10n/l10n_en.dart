@@ -2606,6 +2606,9 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get previewLoading => 'Loading…';
+
+  @override
   String get previewLoad => 'Load';
 
   @override

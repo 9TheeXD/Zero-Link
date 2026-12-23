@@ -2565,6 +2565,9 @@ class L10nTh extends L10n {
   }
 
   @override
+  String get previewLoading => 'กำลังโหลด…';
+
+  @override
   String get previewLoad => 'โหลด';
 
   @override

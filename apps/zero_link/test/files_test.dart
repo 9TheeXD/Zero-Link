@@ -5,7 +5,6 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zero_link/ssh/files.dart';
-import 'package:zero_link/ssh/files_page.dart';
 import 'package:zero_link/ssh/ssh.dart';
 import 'package:zero_link/ssh/transfers.dart';
 

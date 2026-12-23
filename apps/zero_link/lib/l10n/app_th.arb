@@ -701,6 +701,7 @@
   "previewNone": "ไฟล์ชนิดนี้ดูตัวอย่างไม่ได้",
   "previewTooBig": "ไฟล์นี้ใหญ่เกินกว่าจะดูตัวอย่างได้",
   "previewAsk": "ต้องโหลด {size} ก่อนจึงจะดูได้",
+  "previewLoading": "กำลังโหลด…",
   "previewLoad": "โหลด",
   "previewCut": "แสดงเฉพาะ {size} แรก",
   "previewBroken": "แสดงรูปนี้ไม่ได้"

@@ -1655,6 +1655,7 @@
       }
     }
   },
+  "previewLoading": "Loading…",
   "previewLoad": "Load",
   "previewCut": "Only the first {size} are shown.",
   "@previewCut": {

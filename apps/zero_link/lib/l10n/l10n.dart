@@ -4305,6 +4305,12 @@ abstract class L10n {
   /// **'To show it, {size} have to be loaded first.'**
   String previewAsk(String size);
 
+  /// No description provided for @previewLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get previewLoading;
+
   /// No description provided for @previewLoad.
   ///
   /// In en, this message translates to:

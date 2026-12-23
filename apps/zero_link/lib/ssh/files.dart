@@ -8,6 +8,18 @@ import 'package:path_provider/path_provider.dart';
 
 import '../app_state.dart' show errorText;
 
+String formatSize(int bytes) {
+  const units = ['B', 'kB', 'MB', 'GB', 'TB'];
+  var size = bytes.toDouble();
+  var unit = 0;
+  // 999.95 would round up to 1000.
+  while (size >= 999.95 && unit < units.length - 1) {
+    size /= 1000;
+    unit++;
+  }
+  return '${size.toStringAsFixed(unit == 0 || size >= 100 ? 0 : 1)} ${units[unit]}';
+}
+
 enum FileKind { file, folder, link, other }
 
 class FileEntry {
