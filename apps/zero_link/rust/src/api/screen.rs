@@ -5,6 +5,7 @@ use crate::frb_generated::StreamSink;
 use crate::screen::{self, Machine, Screen};
 use anyhow::{Context, Result};
 use core_input::Input;
+use core_media::mode::Extra;
 use core_media::stream::{End, Event};
 #[cfg(not(target_os = "android"))]
 use core_media::Speaker;
@@ -18,14 +19,13 @@ static SCREEN: OnceLock<Arc<Screen>> = OnceLock::new();
 /// Dart calls the functions below outside of it.
 static RUNTIME: OnceLock<Handle> = OnceLock::new();
 
-pub(super) fn start(node: &Node, data_dir: &Path) {
+pub(super) fn start(node: &Node, data_dir: &Path) -> &'static Arc<Screen> {
     RUNTIME.get_or_init(Handle::current);
-    SCREEN.get_or_init(|| Screen::new(node.clone(), Machine::this(data_dir)));
+    SCREEN.get_or_init(|| Screen::new(node.clone(), Machine::this(data_dir)))
 }
 
-fn screen() -> Result<&'static Screen> {
-    let screen = SCREEN.get().context("The link is not started")?;
-    Ok(screen)
+fn screen() -> Result<&'static Arc<Screen>> {
+    SCREEN.get().context("The link is not started")
 }
 
 pub struct ViewDisplay {
@@ -195,11 +195,91 @@ pub fn show_display(texture_id: i64, display: String, settings: ViewSettings) ->
     Ok(())
 }
 
-/// Whether to play the sound of the other device. Off at first; turn it on once there is a picture.
+/// Plays the sound of the other device in so many bits per second, or not at all. Off at first; turn
+/// it on once there is a picture.
 #[frb(sync)]
-pub fn set_sound(texture_id: i64, wanted: bool) -> Result<()> {
+pub fn set_sound(texture_id: i64, wanted: Option<u32>) -> Result<()> {
     screen()?.set_sound(texture_id, wanted);
     Ok(())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DisplaySize {
+    pub width: u32,
+    pub height: u32,
+    pub hz: u32,
+}
+
+/// A display more than are plugged in, which a driver makes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ExtraDisplay {
+    Unsupported,
+    /// Its owner has to install the driver there first.
+    NotInstalled,
+    Absent,
+    Present,
+}
+
+pub struct DisplayState {
+    /// The one asked about, or the extra one that was turned on.
+    pub display: String,
+    /// What it can show, the largest first. Empty when its size cannot be changed.
+    pub sizes: Vec<DisplaySize>,
+    pub current: Option<DisplaySize>,
+    pub extra: ExtraDisplay,
+    /// Why it was not done, in English. Empty when it was.
+    pub error: String,
+}
+
+/// Changes a display of the viewed device until the view ends, or only tells about it. Takes the
+/// nearest size that the display has. `extra` adds the extra display or takes it away; look at
+/// another one before that. Fails when the device does not allow control or is too old for this.
+pub async fn arrange_display(
+    texture_id: i64,
+    display: String,
+    size: Option<DisplaySize>,
+    extra: Option<bool>,
+) -> Result<DisplayState> {
+    let mode = size.map(|s| core_net::DisplayMode {
+        width: s.width,
+        height: s.height,
+        hz: s.hz,
+    });
+    let ask = core_net::DisplayAsk {
+        display,
+        mode,
+        extra,
+    };
+    let answer = screen()?.ask(texture_id, ask).await?;
+    let size = |m: core_net::DisplayMode| DisplaySize {
+        width: m.width,
+        height: m.height,
+        hz: m.hz,
+    };
+    Ok(DisplayState {
+        extra: match answer.extra() {
+            core_net::ExtraDisplay::Unsupported => ExtraDisplay::Unsupported,
+            core_net::ExtraDisplay::NotInstalled => ExtraDisplay::NotInstalled,
+            core_net::ExtraDisplay::Off => ExtraDisplay::Absent,
+            core_net::ExtraDisplay::On => ExtraDisplay::Present,
+        },
+        display: answer.display,
+        sizes: answer.modes.into_iter().map(size).collect(),
+        current: answer.current.map(size),
+        error: answer.error,
+    })
+}
+
+/// The extra display of this device, which stays until its owner turns it off. None only asks.
+pub async fn own_extra_display(wanted: Option<bool>) -> Result<ExtraDisplay> {
+    let screen = screen()?.clone();
+    let extra = tokio::task::spawn_blocking(move || screen.own_extra(wanted)).await??;
+    Ok(match extra {
+        Extra::Unsupported => ExtraDisplay::Unsupported,
+        Extra::NotInstalled => ExtraDisplay::NotInstalled,
+        Extra::Off => ExtraDisplay::Absent,
+        Extra::On(_) => ExtraDisplay::Present,
+    })
 }
 
 /// Ignored while the other device does not allow control.

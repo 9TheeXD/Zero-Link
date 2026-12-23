@@ -1,5 +1,6 @@
 //! Files and clipboard text for linked devices. Logic lives in `crate::share`.
 use crate::frb_generated::StreamSink;
+use crate::screen::Screen;
 use crate::share::Share;
 use anyhow::{Context, Result};
 use core_net::Node;
@@ -11,8 +12,8 @@ fn share() -> Result<&'static Arc<Share>> {
     SHARE.get().context("The link is not started")
 }
 
-pub(super) fn start(node: &Node) {
-    SHARE.get_or_init(|| Share::start(node));
+pub(super) fn start(node: &Node, screen: &Arc<Screen>) {
+    SHARE.get_or_init(|| Share::start(node, screen.clone()));
 }
 
 pub(super) fn forget(fingerprint: &str) {

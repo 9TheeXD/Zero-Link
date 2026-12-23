@@ -10,6 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:path_provider/path_provider.dart';
 
 import 'background.dart';
+import 'extra_display.dart';
 import 'firewall.dart';
 import 'share.dart';
 import 'src/rust/api/link.dart' as link;
@@ -87,6 +88,24 @@ typedef NearbyDevice = ({
   List<String> addresses,
 });
 
+/// How a viewed screen arrives here, whichever device it is of.
+enum Quality {
+  /// The longest side of the picture. Every phone decodes 1920.
+  size([1280, 1920, 2560, 3840], 1920),
+  fps([30, 60, 90, 120], 60),
+
+  /// In Mbit/s, which the link can bring down.
+  picture([5, 15, 40, 80], 15),
+
+  /// In kbit/s.
+  sound([64, 128, 256], 128);
+
+  const Quality(this.choices, this.usual);
+
+  final List<int> choices;
+  final int usual;
+}
+
 enum UpdateStatus { idle, checking, upToDate, failed }
 
 enum FirewallStatus { ok, blocked, asking, allowed, refused }
@@ -144,6 +163,7 @@ class AppState extends ChangeNotifier {
     this.permissions = const {},
     this.background,
     this.tray,
+    this.extraDisplay,
     this.now = DateTime.now,
   }) {
     background?.onDisconnect = _disconnectAll;
@@ -173,6 +193,9 @@ class AppState extends ChangeNotifier {
   /// Null on phones and tablets.
   final Tray? tray;
 
+  /// Null where there cannot be one.
+  final ExtraDisplayDriver? extraDisplay;
+
   final DateTime Function() now;
 
   late final sharing = Sharing(this);
@@ -201,6 +224,9 @@ class AppState extends ChangeNotifier {
 
   /// Whether a viewed screen is heard, too.
   bool sound = true;
+
+  final _quality = <Quality, int>{};
+  int quality(Quality of) => _quality[of] ?? of.usual;
 
   UpdateStatus updateStatus = UpdateStatus.idle;
   Release? update;
@@ -289,6 +315,10 @@ class AppState extends ChangeNotifier {
         if (saved['theme'] case 'light' || 'dark') theme = saved['theme'];
         stayConnected = saved['background'] != 'off';
         sound = saved['sound'] != 'off';
+        for (final of in Quality.values) {
+          final value = int.tryParse('${saved['view-${of.name}']}');
+          if (of.choices.contains(value)) _quality[of] = value!;
+        }
         notifyListeners();
         deviceName = _clean('${saved['name'] ?? ''}');
         if (deviceName.isEmpty) deviceName = await _readDeviceName();
@@ -806,6 +836,12 @@ class AppState extends ChangeNotifier {
   void setSound(bool value) {
     sound = value;
     _writeFile(_settings, 'sound', value ? null : 'off');
+    notifyListeners();
+  }
+
+  void setQuality(Quality of, int value) {
+    _quality[of] = value;
+    _writeFile(_settings, 'view-${of.name}', '$value');
     notifyListeners();
   }
 

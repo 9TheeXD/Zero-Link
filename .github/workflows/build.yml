@@ -218,6 +218,9 @@ jobs:
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" | Sort-Object FullName | Select-Object -Last 1
           Copy-Item "$crt\msvcp140.dll", "$crt\vcruntime140.dll", "$crt\vcruntime140_1.dll" "$env:APP\build\windows\x64\runner\Release"
+      - name: Bundle the driver of the extra display
+        shell: bash
+        run: tools/extra-display.sh "$APP/build/windows/x64/runner/Release/extra-display"
       - name: Installer and portable zip
         shell: pwsh
         run: |
@@ -274,9 +277,17 @@ jobs:
             }
             if ($app.Path -ne $exe) { throw "$how opened $($app.Path)" }
           }
+          # A person agrees to this in a window.
+          $store = [Security.Cryptography.X509Certificates.X509Store]::new('TrustedPublisher', 'LocalMachine')
+          $store.Open('ReadWrite')
+          $store.Add((Get-AuthenticodeSignature "$dir\extra-display\mttvdd.cat").SignerCertificate)
+          function Get-Extra { Get-CimInstance Win32_PnPEntity | Where-Object HardwareID -contains 'Root\MttVDD' }
+          $installing = Start-Process $exe '--extra-display install' -Wait -PassThru
+          if ($installing.ExitCode -or -not (Get-Extra)) { throw 'no extra display' }
           # The app is still open here too.
           Start-Process "$dir\uninstall.exe" /S -Wait
           Start-Sleep 10
+          if (Get-Extra) { throw 'uninstall left the extra display behind' }
           if (Test-Path $exe) { throw 'uninstall left the app behind' }
       - name: Closing the window leaves it in the tray, and a second start shows it again
         shell: pwsh

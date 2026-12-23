@@ -374,20 +374,20 @@ void main() {
 
   testWidgets('the sound can be turned off, and stays off', (tester) async {
     await openScreen(tester, allowed: mayView);
-    expect(rust.calls.last, 'setSound true');
+    expect(rust.calls.last, 'setSound 128000');
     await tester.tap(find.byTooltip('Turn sound off'));
     await tester.pump();
-    expect(rust.calls.last, 'setSound false');
+    expect(rust.calls.last, 'setSound null');
     await leave(tester);
     await tester.pumpWidget(const SizedBox());
 
     rust.reset();
     await openScreen(tester, allowed: mayView);
-    expect(rust.calls, contains('setSound false'));
-    expect(rust.calls, isNot(contains('setSound true')));
+    expect(rust.calls, contains('setSound null'));
+    expect(rust.calls, isNot(contains('setSound 128000')));
     await tester.tap(find.byTooltip('Turn sound on'));
     await tester.pump();
-    expect(rust.calls.last, 'setSound true');
+    expect(rust.calls.last, 'setSound 128000');
     expect(find.byTooltip('Turn sound off'), findsOneWidget);
     await end(tester, ViewEnd.stopped);
     expect(find.byTooltip('Turn sound off'), findsNothing);
@@ -487,12 +487,12 @@ void main() {
 
   testWidgets('displays, speed and blocked input', (tester) async {
     await openScreen(tester, displays: [one, two]);
-    expect(rust.calls, contains('showDisplay one'));
+    expect(rust.calls, contains('showDisplay one 1920 60 15'));
     await tester.tap(find.byTooltip('Choose a display'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('LG'), warnIfMissed: false);
     await tester.pumpAndSettle();
-    expect(rust.calls.last, 'showDisplay two');
+    expect(rust.calls.last, 'showDisplay two 1920 60 15');
 
     await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
@@ -559,4 +559,158 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('quality is chosen here, and kept', (tester) async {
+    await openScreen(tester, allowed: mayView);
+    Future<void> choose(String label, String value) async {
+      await tester.tap(find.widgetWithText(InputDecorator, label));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text(value).last);
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await tester.tap(find.byTooltip('Picture, sound and display'));
+    await settle(tester);
+    expect(find.text('Display size'), findsNothing, reason: 'an older device');
+    await choose('Picture size', 'Up to 2560 pixels');
+    await choose('Pictures per second', '120 Hz');
+    await choose('Picture quality', 'High · 40 Mbps');
+    expect(rust.calls.last, 'showDisplay one 2560 120 40');
+    await choose('Sound quality', 'High · 256 kbps');
+    expect(rust.calls.last, 'setSound 256000');
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await leave(tester);
+    await tester.pumpWidget(const SizedBox());
+
+    rust.reset();
+    await openScreen(tester, allowed: mayView);
+    expect(rust.calls, contains('showDisplay one 2560 120 40'));
+    expect(rust.calls, contains('setSound 256000'));
+    await leave(tester);
+  });
+
+  testWidgets('a phone becomes an extra display that fits it', (tester) async {
+    const extra = ViewDisplay(
+      id: 'extra',
+      name: 'VDD',
+      width: 720,
+      height: 1560,
+      primary: false,
+    );
+    var on = false;
+    DisplaySize? now;
+    rust.arrange = (display, size, wanted) {
+      on = wanted ?? on;
+      now = size ?? now;
+      return DisplayState(
+        display: wanted == true ? 'extra' : display,
+        sizes: const [
+          DisplaySize(width: 1920, height: 1080, hz: 144),
+          DisplaySize(width: 1920, height: 1080, hz: 60),
+          DisplaySize(width: 1280, height: 720, hz: 60),
+        ],
+        current: const DisplaySize(width: 1920, height: 1080, hz: 60),
+        extra: on ? ExtraDisplay.present : ExtraDisplay.absent,
+        error: '',
+      );
+    };
+    await openScreen(tester);
+    expect(rust.calls.where((c) => c.startsWith('arrange')), isEmpty);
+    Future<void> tapIn(String tooltip, String item) async {
+      await tester.tap(find.byTooltip(tooltip));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text(item));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await tapIn('Choose a display', 'Use this device as an extra display');
+    final size = '${phone.width.round()}x${phone.height.round()}@60';
+    expect(rust.calls, contains('arrange one $size extra true'));
+    rust.view.add(const ViewEvent.displays(displays: [one, extra]));
+    await settle(tester);
+    expect(rust.calls, contains('showDisplay extra 1920 60 15'));
+
+    // Turned, it asks once for the new shape.
+    rust.calls.clear();
+    tester.view.physicalSize = phone.flipped;
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    final turned = '${phone.height.round()}x${phone.width.round()}@60';
+    expect(rust.calls.where((c) => c.startsWith('arrange')), [
+      'arrange extra $turned',
+    ]);
+
+    // Nothing is left of it after a lost link, so it is asked for again.
+    rust.calls.clear();
+    on = false;
+    await end(tester, ViewEnd.linkLost);
+    await tester.pump(const Duration(seconds: 1));
+    await showPicture(tester);
+    expect(rust.calls, contains('arrange one $turned extra true'));
+    rust.view.add(const ViewEvent.displays(displays: [one, extra]));
+    await settle(tester);
+
+    rust.calls.clear();
+    await tapIn('Choose a display', 'Turn off the extra display');
+    expect(
+      rust.calls.where((c) => !c.startsWith('list')),
+      containsAllInOrder([
+        'showDisplay one 1920 60 15',
+        'arrange one extra false',
+      ]),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await leave(tester);
+  });
+
+  testWidgets('a display gets another size and rate', (tester) async {
+    rust.arrange = (display, size, extra) => DisplayState(
+      display: display,
+      sizes: const [
+        DisplaySize(width: 1920, height: 1080, hz: 144),
+        DisplaySize(width: 1920, height: 1080, hz: 60),
+        DisplaySize(width: 1280, height: 720, hz: 60),
+      ],
+      current: size ?? const DisplaySize(width: 1920, height: 1080, hz: 60),
+      extra: ExtraDisplay.notInstalled,
+      error: size?.width == 1280 ? 'Windows said no' : '',
+    );
+    await openScreen(tester);
+    await tester.tap(find.byTooltip('Picture, sound and display'));
+    await settle(tester);
+    Future<void> choose(String now, String value) async {
+      await tester.ensureVisible(find.text(now).last);
+      await tester.tap(find.text(now).last);
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text(value).last);
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await choose('60 Hz', '144 Hz');
+    expect(rust.calls, contains('arrange one 1920x1080@144'));
+    await choose('1920 × 1080', '1280 × 720');
+    expect(rust.calls, contains('arrange one 1280x720@144'));
+    expect(find.textContaining('Windows said no'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('Choose a display'));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Use this device as an extra display'));
+    await settle(tester);
+    expect(find.textContaining('desk has to be set up'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await leave(tester);
+  });
 }

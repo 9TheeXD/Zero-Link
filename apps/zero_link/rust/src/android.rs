@@ -439,11 +439,12 @@ pub fn machine() -> Machine {
         }),
         injector: Box::new(|| {
             let injector = Injector;
-            Ok(Box::new(move |input| {
+            Ok(Box::new(move |_, input| {
                 let _ = &injector;
                 apply(&input).unwrap_or(false)
             }))
         }),
         sound: Box::new(|heard| Ok(Box::new(Listener::start(heard)?))),
+        arranger: None,
     }
 }

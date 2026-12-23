@@ -4406,6 +4406,168 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'This picture can\'t be shown.'**
   String get previewBroken;
+
+  /// No description provided for @viewOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture, sound and display'**
+  String get viewOptions;
+
+  /// No description provided for @receiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What arrives here'**
+  String get receiveTitle;
+
+  /// No description provided for @receiveHow.
+  ///
+  /// In en, this message translates to:
+  /// **'More looks better and needs a faster link. If the picture fails on this device, choose a smaller one.'**
+  String get receiveHow;
+
+  /// No description provided for @pictureSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture size'**
+  String get pictureSize;
+
+  /// No description provided for @pictureRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures per second'**
+  String get pictureRate;
+
+  /// No description provided for @pictureQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture quality'**
+  String get pictureQuality;
+
+  /// No description provided for @soundQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound quality'**
+  String get soundQuality;
+
+  /// No description provided for @upToPixels.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {pixels} pixels'**
+  String upToPixels(String pixels);
+
+  /// No description provided for @hertz.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} Hz'**
+  String hertz(String number);
+
+  /// No description provided for @qualityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get qualityLow;
+
+  /// No description provided for @qualityMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get qualityMedium;
+
+  /// No description provided for @qualityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get qualityHigh;
+
+  /// No description provided for @qualityHighest.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest'**
+  String get qualityHighest;
+
+  /// No description provided for @displayOf.
+  ///
+  /// In en, this message translates to:
+  /// **'The display of {name}'**
+  String displayOf(String name);
+
+  /// No description provided for @fitDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit it to this device'**
+  String get fitDisplay;
+
+  /// No description provided for @displaySize.
+  ///
+  /// In en, this message translates to:
+  /// **'Display size'**
+  String get displaySize;
+
+  /// No description provided for @displayRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh rate'**
+  String get displayRate;
+
+  /// No description provided for @displayComesBack.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes back to how it was when you stop viewing.'**
+  String get displayComesBack;
+
+  /// No description provided for @extraDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra display'**
+  String get extraDisplay;
+
+  /// No description provided for @extraDisplayHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds a display to this PC that a linked device can show, like a second monitor.'**
+  String get extraDisplayHow;
+
+  /// No description provided for @extraDisplayFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'The first time, Windows asks for permission and whether to trust the driver from SignPath Foundation.'**
+  String get extraDisplayFirst;
+
+  /// No description provided for @extraNotAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'The driver was not installed. Allow it in both Windows questions.'**
+  String get extraNotAdded;
+
+  /// No description provided for @addExtraDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this device as an extra display'**
+  String get addExtraDisplay;
+
+  /// No description provided for @removeExtraDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the extra display'**
+  String get removeExtraDisplay;
+
+  /// No description provided for @extraNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has to be set up for this once. On {name}, open Settings in Zero Link and turn on “{setting}”.'**
+  String extraNotInstalled(String name, String setting);
+
+  /// No description provided for @extraFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} did not change the extra display'**
+  String extraFailed(String name);
+
+  /// No description provided for @displayNotChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The display was not changed: {error}'**
+  String displayNotChanged(String error);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

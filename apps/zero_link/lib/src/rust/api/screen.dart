@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'screen.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `event_for_dart`, `screen`, `start`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `from`, `from`, `from`, `from`
 
 /// Opens a view of a linked device's screen on a texture, in place of any other view of that
 /// device. The texture's id names the view below.
@@ -44,12 +44,31 @@ void showDisplay({
   settings: settings,
 );
 
-/// Whether to play the sound of the other device. Off at first; turn it on once there is a picture.
-void setSound({required PlatformInt64 textureId, required bool wanted}) =>
-    RustLib.instance.api.crateApiScreenSetSound(
-      textureId: textureId,
-      wanted: wanted,
-    );
+/// Plays the sound of the other device in so many bits per second, or not at all. Off at first; turn
+/// it on once there is a picture.
+void setSound({required PlatformInt64 textureId, int? wanted}) => RustLib
+    .instance
+    .api
+    .crateApiScreenSetSound(textureId: textureId, wanted: wanted);
+
+/// Changes a display of the viewed device until the view ends, or only tells about it. Takes the
+/// nearest size that the display has. `extra` adds the extra display or takes it away; look at
+/// another one before that. Fails when the device does not allow control or is too old for this.
+Future<DisplayState> arrangeDisplay({
+  required PlatformInt64 textureId,
+  required String display,
+  DisplaySize? size,
+  bool? extra,
+}) => RustLib.instance.api.crateApiScreenArrangeDisplay(
+  textureId: textureId,
+  display: display,
+  size: size,
+  extra: extra,
+);
+
+/// The extra display of this device, which stays until its owner turns it off. None only asks.
+Future<ExtraDisplay> ownExtraDisplay({bool? wanted}) =>
+    RustLib.instance.api.crateApiScreenOwnExtraDisplay(wanted: wanted);
 
 /// Ignored while the other device does not allow control.
 void sendInput({required PlatformInt64 textureId, required ViewInput input}) =>
@@ -93,6 +112,80 @@ class CursorImage {
           hotspotX == other.hotspotX &&
           hotspotY == other.hotspotY &&
           rgba == other.rgba;
+}
+
+class DisplaySize {
+  final int width;
+  final int height;
+  final int hz;
+
+  const DisplaySize({
+    required this.width,
+    required this.height,
+    required this.hz,
+  });
+
+  @override
+  int get hashCode => width.hashCode ^ height.hashCode ^ hz.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DisplaySize &&
+          runtimeType == other.runtimeType &&
+          width == other.width &&
+          height == other.height &&
+          hz == other.hz;
+}
+
+class DisplayState {
+  /// The one asked about, or the extra one that was turned on.
+  final String display;
+
+  /// What it can show, the largest first. Empty when its size cannot be changed.
+  final List<DisplaySize> sizes;
+  final DisplaySize? current;
+  final ExtraDisplay extra;
+
+  /// Why it was not done, in English. Empty when it was.
+  final String error;
+
+  const DisplayState({
+    required this.display,
+    required this.sizes,
+    this.current,
+    required this.extra,
+    required this.error,
+  });
+
+  @override
+  int get hashCode =>
+      display.hashCode ^
+      sizes.hashCode ^
+      current.hashCode ^
+      extra.hashCode ^
+      error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DisplayState &&
+          runtimeType == other.runtimeType &&
+          display == other.display &&
+          sizes == other.sizes &&
+          current == other.current &&
+          extra == other.extra &&
+          error == other.error;
+}
+
+/// A display more than are plugged in, which a driver makes.
+enum ExtraDisplay {
+  unsupported,
+
+  /// Its owner has to install the driver there first.
+  notInstalled,
+  absent,
+  present,
 }
 
 enum MouseButton { left, right, middle, back, forward }

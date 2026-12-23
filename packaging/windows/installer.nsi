@@ -540,9 +540,12 @@ Section Uninstall
   ${DisableX64FSRedirection}
   SetRegView 64
   Call un.CloseApp
+  ; Only what this copy of the app installed. One that was there before stays.
+  ExecWait '"$INSTDIR\zero_link.exe" --extra-display remove'
   nsExec::Exec 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\zero_link.exe"'
   Delete "$SMPROGRAMS\Zero Link.lnk"
   RMDir /r "$INSTDIR\data"
+  RMDir /r "$INSTDIR\extra-display"
   Delete "$INSTDIR\*.dll"
   Delete "$INSTDIR\zero_link.exe"
   Delete "$INSTDIR\uninstall.exe"

@@ -1,8 +1,9 @@
 use super::*;
 use core_input::Button;
+use core_media::mode::{nearest, Extra, Mode};
 use core_media::stream::Event;
 use core_media::Output;
-use core_net::DeviceKind;
+use core_net::{DeviceKind, DisplayMode};
 use std::sync::atomic::{AtomicBool, AtomicU32};
 use tempfile::TempDir;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -38,6 +39,62 @@ struct Fake {
     speakers_opened: AtomicU32,
     /// The loudest sample that the speaker got last.
     loudness: Mutex<f32>,
+    /// None is what the owner chose.
+    mode: Mutex<Option<Mode>>,
+    extra: AtomicBool,
+    lent: AtomicBool,
+}
+
+const fn mode(width: u32, height: u32) -> Mode {
+    Mode {
+        width,
+        height,
+        hz: 60,
+    }
+}
+const OWN: Mode = mode(1920, 1080);
+
+struct Displays(Arc<Fake>);
+
+impl Arranger for Displays {
+    fn modes(&self, _: &str) -> Vec<Mode> {
+        vec![OWN, mode(1600, 1200)]
+    }
+
+    fn current(&self, _: &str) -> Option<Mode> {
+        Some(lock(&self.0.mode).unwrap_or(OWN))
+    }
+
+    fn change(&self, display: &str, wanted: Mode) -> Result<bool> {
+        let nearest = nearest(&self.modes(display), wanted);
+        Ok(std::mem::replace(&mut *lock(&self.0.mode), nearest) != nearest)
+    }
+
+    fn restore(&self, _: &str) -> Result<()> {
+        *lock(&self.0.mode) = None;
+        Ok(())
+    }
+
+    fn extra(&self) -> Extra {
+        match self.0.extra.load(Relaxed) {
+            true => Extra::On("extra".into()),
+            false => Extra::Off,
+        }
+    }
+
+    fn add_extra(&self, _: Mode) -> Result<String> {
+        self.0.extra.store(true, Relaxed);
+        Ok("extra".into())
+    }
+
+    fn remove_extra(&self) -> Result<()> {
+        self.0.extra.store(false, Relaxed);
+        Ok(())
+    }
+
+    fn lend_extra(&self, lent: bool) {
+        self.0.lent.store(lent, Relaxed);
+    }
 }
 
 struct Counted(Arc<Fake>, fn(&Fake) -> &AtomicU32);
@@ -93,7 +150,8 @@ impl Fake {
             injector: Box::new(move || {
                 anyhow::ensure!(!injected.no_injector.load(Relaxed), "no permission");
                 let running = Counted::new(&injected, |f| &f.injectors);
-                Ok(Box::new(move |input| {
+                Ok(Box::new(move |display, input| {
+                    assert_eq!(display, "one");
                     let kept = input == KEPT;
                     lock(&running.0.applied).push(input);
                     !kept
@@ -103,6 +161,7 @@ impl Fake {
                 let fake = self.clone();
                 Box::new(move |heard| fake.play(heard))
             },
+            arranger: Some(Box::new(Displays(self.clone()))),
         }
     }
 
@@ -158,8 +217,14 @@ impl Device {
         let node = Node::open(dir.path(), name, DeviceKind::Computer).unwrap();
         let fingerprint = node.start_host().await.unwrap().fingerprint;
         let fake = Arc::new(Fake::default());
+        let screen = Screen::new(node.clone(), shares.then(|| fake.machine()));
+        let asked = screen.clone();
+        node.on_bi_stream(move |peer, kind, send, recv| {
+            assert_eq!(kind, DISPLAYS);
+            tokio::spawn(asked.clone().take_ask(peer, send, recv));
+        });
         Self {
-            screen: Screen::new(node, shares.then(|| fake.machine())),
+            screen,
             fake,
             fingerprint,
             _dir: dir,
@@ -430,28 +495,28 @@ async fn sound_lasts_as_long_as_it_is_wanted_and_allowed() {
     sleep(Duration::from_millis(100)).await;
     assert_eq!(sounds(), (0, 0));
 
-    phone.screen.set_sound(1, true);
+    phone.screen.set_sound(1, Some(64_000));
     eventually(|| phone.fake.is_loud()).await;
     assert_eq!(sounds(), (1, 1));
     view.more_frames().await;
-    phone.screen.set_sound(1, false);
+    phone.screen.set_sound(1, None);
     eventually(|| sounds() == (0, 0)).await;
     view.more_frames().await;
 
-    phone.screen.set_sound(1, true);
+    phone.screen.set_sound(1, Some(64_000));
     eventually(|| phone.fake.is_loud()).await;
     pc.allow(&phone, false, true).await;
     eventually(|| sounds() == (0, 0)).await;
 
     pc.allow(&phone, true, false).await;
     let _view = phone.watch(1, &pc).await;
-    phone.screen.set_sound(1, true);
+    phone.screen.set_sound(1, Some(64_000));
     eventually(|| phone.fake.is_loud()).await;
     phone.screen.close(1);
     eventually(|| sounds() == (0, 0)).await;
 
     let _view = phone.watch(1, &pc).await;
-    phone.screen.set_sound(1, true);
+    phone.screen.set_sound(1, Some(64_000));
     eventually(|| phone.fake.is_loud()).await;
     phone.screen.node.disconnect(&pc.fingerprint);
     eventually(|| sounds() == (0, 0)).await;
@@ -475,7 +540,7 @@ async fn sound_needs_a_running_view() {
     eventually(|| pc.fake.captures.load(Relaxed) == 1).await;
     refused(&mut ask(pc.shared_view()).await).await;
     // Too early, so it asks once more.
-    phone.screen.set_sound(1, true);
+    phone.screen.set_sound(1, Some(64_000));
     sleep(Duration::from_millis(100)).await;
     pc.fake.asking.store(false, Relaxed);
     view.more_frames().await;
@@ -489,7 +554,7 @@ async fn a_speaker_that_stops_is_opened_again() {
     let (pc, phone) = pc_and_phone().await;
     pc.allow(&phone, true, false).await;
     let _view = phone.watch(1, &pc).await;
-    phone.screen.set_sound(1, true);
+    phone.screen.set_sound(1, Some(64_000));
     eventually(|| phone.fake.is_loud()).await;
     phone.fake.speaker_stops.store(true, Relaxed);
     eventually(|| !phone.fake.is_loud()).await;
@@ -510,9 +575,9 @@ async fn two_that_view_each_other_send_no_sound() {
     pc.allow(&other, true, false).await;
     other.allow(&pc, true, false).await;
     let (_a, _b) = (other.watch(1, &pc).await, pc.watch(1, &other).await);
-    other.screen.set_sound(1, true);
+    other.screen.set_sound(1, Some(64_000));
     eventually(|| other.fake.is_loud()).await;
-    pc.screen.set_sound(1, true);
+    pc.screen.set_sound(1, Some(64_000));
     eventually(|| !other.fake.is_loud()).await;
     sleep(Duration::from_millis(200)).await;
     assert!(!other.fake.is_loud() && !pc.fake.is_loud());
@@ -824,4 +889,54 @@ async fn picture_shows(wanted: [u8; 3], act: impl AsyncFn()) {
         sleep(Duration::from_millis(100)).await;
     }
     panic!("waited for {wanted:?}, but saw {seen:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn displays_change_for_a_view_with_control_and_come_back() {
+    let (pc, phone) = pc_and_phone().await;
+    let ask = |mode: Option<(u32, u32)>, extra| {
+        let ask = DisplayAsk {
+            display: "one".into(),
+            mode: mode.map(|(width, height)| DisplayMode {
+                width,
+                height,
+                hz: 60,
+            }),
+            extra,
+        };
+        phone.screen.ask(1, ask)
+    };
+    let fake = &pc.fake;
+    let extra = || (fake.extra.load(Relaxed), fake.lent.load(Relaxed));
+    let tablet = Some((2048, 1536));
+
+    pc.allow(&phone, true, false).await;
+    assert!(ask(None, None).await.is_err(), "without a view");
+    let _view = phone.watch(1, &pc).await;
+    assert!(ask(tablet, Some(true)).await.is_err(), "without control");
+    assert_eq!((*lock(&fake.mode), extra()), (None, (false, false)));
+
+    pc.allow(&phone, true, true).await;
+    let answer = ask(None, None).await.unwrap();
+    assert_eq!((answer.display.as_str(), answer.modes.len()), ("one", 2));
+    assert_eq!(answer.current.unwrap().width, 1920);
+    assert_eq!(answer.extra(), ExtraDisplay::Off);
+    let answer = ask(tablet, None).await.unwrap();
+    assert_eq!(answer.current.unwrap().width, 1600);
+    assert_eq!(answer.error, "");
+    let answer = ask(None, Some(true)).await.unwrap();
+    assert_eq!(answer.display, "extra");
+    assert_eq!(answer.extra(), ExtraDisplay::On);
+    assert_eq!(extra(), (true, true));
+    phone.screen.close(1);
+    eventually(|| lock(&fake.mode).is_none() && extra() == (false, false)).await;
+
+    // What the owner turned on stays, and what the viewer takes away is gone.
+    pc.screen.own_extra(Some(true)).unwrap();
+    let _view = phone.watch(1, &pc).await;
+    assert_eq!(ask(None, Some(true)).await.unwrap().display, "extra");
+    phone.screen.node.disconnect(&pc.fingerprint);
+    eventually(|| pc.screen.viewer.borrow().is_none()).await;
+    sleep(Duration::from_millis(100)).await;
+    assert_eq!(extra(), (true, false));
 }

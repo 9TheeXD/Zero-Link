@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -8,12 +9,14 @@ import 'package:zl_video/zl_video.dart';
 import '../app_state.dart';
 import '../l10n/l10n.dart';
 import '../src/rust/api/link.dart' show DeviceOs;
-import '../src/rust/api/screen.dart' show ViewEnd, ViewEvent_Stats;
+import '../src/rust/api/screen.dart'
+    show DisplaySize, ExtraDisplay, ViewEnd, ViewEvent_Stats;
 import '../theme.dart';
 import '../widgets.dart';
 import 'remote_screen.dart';
 import 'touch_area.dart';
 import 'typing.dart';
+import 'view_options.dart';
 
 /// Shows the screen of a linked device, and controls it as far as that device allows.
 class ViewPage extends StatefulWidget {
@@ -71,6 +74,21 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _window.invokeMethod<void>('keepOn', true).ignore();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    // A desktop in every pixel of a phone would be too small to read.
+    final size = MediaQuery.sizeOf(context) * (_onPc ? ratio : min(ratio, 1.6));
+    _screen.setDevice(
+      DisplaySize(
+        width: size.width.round(),
+        height: size.height.round(),
+        hz: max(View.of(context).display.refreshRate.round(), 60),
+      ),
+    );
   }
 
   @override
@@ -306,6 +324,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     final l10n = L10n.of(context);
     final colors = Theme.of(context).colorScheme;
     final showing = _screen.phase == ViewPhase.showing;
+    final extra = _screen.arranged?.extra ?? ExtraDisplay.unsupported;
 
     /// One of the three buttons that Android has.
     Widget android(String label, Widget icon, VoidCallback press) => IconButton(
@@ -387,23 +406,45 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           color: colors.onSurface,
           icon: Icon(_screen.state.sound ? Icons.volume_up : Icons.volume_off),
         ),
-      if (showing && _screen.displays.length > 1)
-        PopupMenuButton(
+      if (showing &&
+          (_screen.displays.length > 1 || extra != ExtraDisplay.unsupported))
+        PopupMenuButton<VoidCallback>(
           tooltip: l10n.chooseDisplay,
           iconSize: 22,
           icon: const Icon(Icons.monitor),
-          onSelected: _screen.show,
+          onSelected: (run) => run(),
           itemBuilder: (_) => [
             for (final display in _screen.displays)
               CheckedPopupMenuItem(
-                value: display,
+                value: () => _screen.show(display),
                 checked: display.id == _screen.display?.id,
                 child: Text(
                   '${display.name}\n${display.width} × ${display.height}',
                 ),
               ),
+            if (extra != ExtraDisplay.unsupported) ...[
+              if (_screen.displays.isNotEmpty) const PopupMenuDivider(),
+              PopupMenuItem(
+                enabled: !_screen.arranging,
+                value: () => _setExtra(extra),
+                child: Text(
+                  extra == ExtraDisplay.present
+                      ? l10n.removeExtraDisplay
+                      : l10n.addExtraDisplay,
+                ),
+              ),
+            ],
           ],
         ),
+      IconButton(
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (_) => Theme(data: darkTheme, child: ViewOptions(_screen)),
+        ),
+        tooltip: l10n.viewOptions,
+        color: colors.onSurface,
+        icon: const Icon(Icons.tune),
+      ),
       if (showing)
         PopupMenuButton<VoidCallback>(
           tooltip: l10n.more,
@@ -437,6 +478,20 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
         ),
       ),
     );
+  }
+
+  Future<void> _setExtra(ExtraDisplay now) async {
+    final l10n = L10n.of(context);
+    if (now == ExtraDisplay.notInstalled) {
+      return _explain(
+        l10n.addExtraDisplay,
+        l10n.extraNotInstalled(widget.peer.name, l10n.extraDisplay),
+      );
+    }
+    await _screen.setExtra(now != ExtraDisplay.present);
+    if (_screen.arrangeError case final error? when mounted) {
+      _explain(l10n.extraFailed(widget.peer.name), error);
+    }
   }
 
   String _gestures(L10n l10n) => [

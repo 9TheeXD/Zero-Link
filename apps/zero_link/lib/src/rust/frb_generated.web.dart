@@ -81,7 +81,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Address dco_decode_box_autoadd_address(dynamic raw);
 
   @protected
+  bool dco_decode_box_autoadd_bool(dynamic raw);
+
+  @protected
   CursorImage dco_decode_box_autoadd_cursor_image(dynamic raw);
+
+  @protected
+  DisplaySize dco_decode_box_autoadd_display_size(dynamic raw);
 
   @protected
   Grants dco_decode_box_autoadd_grants(dynamic raw);
@@ -159,7 +165,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceOs dco_decode_device_os(dynamic raw);
 
   @protected
+  DisplaySize dco_decode_display_size(dynamic raw);
+
+  @protected
+  DisplayState dco_decode_display_state(dynamic raw);
+
+  @protected
   Entry dco_decode_entry(dynamic raw);
+
+  @protected
+  ExtraDisplay dco_decode_extra_display(dynamic raw);
 
   @protected
   double dco_decode_f_32(dynamic raw);
@@ -211,6 +226,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Address> dco_decode_list_address(dynamic raw);
+
+  @protected
+  List<DisplaySize> dco_decode_list_display_size(dynamic raw);
 
   @protected
   List<Entry> dco_decode_list_entry(dynamic raw);
@@ -267,7 +285,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
   CursorImage? dco_decode_opt_box_autoadd_cursor_image(dynamic raw);
+
+  @protected
+  DisplaySize? dco_decode_opt_box_autoadd_display_size(dynamic raw);
 
   @protected
   Keep? dco_decode_opt_box_autoadd_keep(dynamic raw);
@@ -460,7 +484,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Address sse_decode_box_autoadd_address(SseDeserializer deserializer);
 
   @protected
+  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
   CursorImage sse_decode_box_autoadd_cursor_image(SseDeserializer deserializer);
+
+  @protected
+  DisplaySize sse_decode_box_autoadd_display_size(SseDeserializer deserializer);
 
   @protected
   Grants sse_decode_box_autoadd_grants(SseDeserializer deserializer);
@@ -546,7 +576,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceOs sse_decode_device_os(SseDeserializer deserializer);
 
   @protected
+  DisplaySize sse_decode_display_size(SseDeserializer deserializer);
+
+  @protected
+  DisplayState sse_decode_display_state(SseDeserializer deserializer);
+
+  @protected
   Entry sse_decode_entry(SseDeserializer deserializer);
+
+  @protected
+  ExtraDisplay sse_decode_extra_display(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
@@ -598,6 +637,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Address> sse_decode_list_address(SseDeserializer deserializer);
+
+  @protected
+  List<DisplaySize> sse_decode_list_display_size(SseDeserializer deserializer);
 
   @protected
   List<Entry> sse_decode_list_entry(SseDeserializer deserializer);
@@ -662,7 +704,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
   CursorImage? sse_decode_opt_box_autoadd_cursor_image(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DisplaySize? sse_decode_opt_box_autoadd_display_size(
     SseDeserializer deserializer,
   );
 
@@ -876,8 +926,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_address(Address self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_cursor_image(
     CursorImage self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_display_size(
+    DisplaySize self,
     SseSerializer serializer,
   );
 
@@ -981,7 +1040,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_device_os(DeviceOs self, SseSerializer serializer);
 
   @protected
+  void sse_encode_display_size(DisplaySize self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_display_state(DisplayState self, SseSerializer serializer);
+
+  @protected
   void sse_encode_entry(Entry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_extra_display(ExtraDisplay self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
@@ -1033,6 +1101,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_address(List<Address> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_display_size(
+    List<DisplaySize> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_entry(List<Entry> self, SseSerializer serializer);
@@ -1110,8 +1184,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_cursor_image(
     CursorImage? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_display_size(
+    DisplaySize? self,
     SseSerializer serializer,
   );
 

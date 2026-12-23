@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:zero_link/app_state.dart';
 import 'package:zero_link/background.dart';
+import 'package:zero_link/extra_display.dart';
 import 'package:zero_link/firewall.dart';
 import 'package:zero_link/main.dart';
 import 'package:zero_link/src/rust/api/link.dart';
@@ -83,6 +84,8 @@ class FakeRust extends RustLibApi {
     inputs.clear();
     failStart = failConnect = failSave = locked = false;
     pairError = failSend = null;
+    arrange = null;
+    ownExtra = ExtraDisplay.absent;
     codes = 0;
     port = 51734;
     connectGate = null;
@@ -252,8 +255,38 @@ class FakeRust extends RustLibApi {
       calls.add('closeView');
 
   @override
-  void crateApiScreenSetSound({required int textureId, required bool wanted}) =>
+  void crateApiScreenSetSound({required int textureId, int? wanted}) =>
       calls.add('setSound $wanted');
+
+  /// What the other device says about its displays. Null for one that knows nothing of it.
+  DisplayState Function(String display, DisplaySize? size, bool? extra)?
+  arrange;
+
+  @override
+  Future<DisplayState> crateApiScreenArrangeDisplay({
+    required int textureId,
+    required String display,
+    DisplaySize? size,
+    bool? extra,
+  }) async {
+    final arrange = this.arrange;
+    if (arrange == null) throw AnyhowException('stream closed');
+    if (size != null || extra != null) {
+      final to = size == null ? '' : ' ${size.width}x${size.height}@${size.hz}';
+      calls.add('arrange $display$to${extra == null ? '' : ' extra $extra'}');
+    }
+    return arrange(display, size, extra);
+  }
+
+  ExtraDisplay ownExtra = ExtraDisplay.absent;
+
+  @override
+  Future<ExtraDisplay> crateApiScreenOwnExtraDisplay({bool? wanted}) async {
+    if (wanted != null && ownExtra != ExtraDisplay.notInstalled) {
+      ownExtra = wanted ? ExtraDisplay.present : ExtraDisplay.absent;
+    }
+    return ownExtra;
+  }
 
   @override
   void crateApiScreenListDisplays({required int textureId}) =>
@@ -264,7 +297,10 @@ class FakeRust extends RustLibApi {
     required int textureId,
     required String display,
     required ViewSettings settings,
-  }) => calls.add('showDisplay $display');
+  }) => calls.add(
+    'showDisplay $display ${settings.maxSize} ${settings.fps} '
+    '${settings.bitsPerSecond ~/ 1000000}',
+  );
 
   @override
   void crateApiScreenSendInput({
@@ -856,6 +892,7 @@ Future<AppState> pumpApp(
   SshBackend? ssh,
   Background? background,
   Tray? tray,
+  ExtraDisplayDriver? extraDisplay,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -866,6 +903,7 @@ Future<AppState> pumpApp(
     permissions: Permission.values.toSet(),
     background: background,
     tray: tray,
+    extraDisplay: extraDisplay,
     now: tester.binding.clock.now,
   );
   addTearDown(state.dispose);

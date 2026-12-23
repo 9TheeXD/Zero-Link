@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zero_link/extra_display.dart';
+import 'package:zero_link/src/rust/api/screen.dart' show ExtraDisplay;
 import 'package:zero_link/ssh/ssh.dart';
 
 import 'fakes.dart';
@@ -154,4 +156,41 @@ void main() {
       expect(read(no), isNull, reason: no);
     }
   });
+
+  testWidgets('a PC installs the extra display once, then switches it', (
+    tester,
+  ) async {
+    rust.ownExtra = ExtraDisplay.notInstalled;
+    final driver = FakeDriver();
+    await pumpApp(tester, desktop, extraDisplay: driver);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    final card = find.textContaining('Adds a display to this PC');
+    await tester.ensureVisible(card);
+    expect(find.textContaining('SignPath'), findsOneWidget);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('was not installed'), findsOneWidget);
+
+    driver.agreed = true;
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(rust.ownExtra, ExtraDisplay.present);
+    expect(find.textContaining('SignPath'), findsNothing);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(rust.ownExtra, ExtraDisplay.absent);
+    expect(driver.asked, 2);
+  });
+}
+
+class FakeDriver extends ExtraDisplayDriver {
+  bool agreed = false;
+  int asked = 0;
+
+  @override
+  Future<void> install() async {
+    asked++;
+    if (agreed) rust.ownExtra = ExtraDisplay.absent;
+  }
 }

@@ -453,7 +453,10 @@ async fn text_is_shared_once_both_sides_agree() {
 #[ignore = "needs a desktop"]
 async fn the_clipboard_of_this_computer_is_shared() {
     let (pc, phone) = linked().await;
-    let _pc = Share::start(&pc.share.node);
+    let _pc = Share::start(
+        &pc.share.node,
+        crate::screen::Screen::new(pc.share.node.clone(), None),
+    );
     let (sender, mut told) = unbounded_channel();
     let program = Clipboard::open(|| true, move |text| drop(sender.send(text))).unwrap();
     let allow = |device: &Device| {

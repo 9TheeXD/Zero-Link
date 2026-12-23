@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
 import 'cards.dart';
+import 'extra_display.dart';
 import 'l10n/l10n.dart';
 import 'shortcuts_page.dart';
+import 'src/rust/api/screen.dart' show ExtraDisplay, ownExtraDisplay;
 import 'ssh/keys_page.dart';
 import 'ssh/known_hosts.dart';
 import 'ssh/look_page.dart';
@@ -78,6 +80,11 @@ class SettingsPage extends StatelessWidget {
                     title: l10n.inTray,
                     child: Text(l10n.inTrayHow, style: text.bodySmall),
                   ),
+                if (state.extraDisplay case final driver?)
+                  _Setting(
+                    title: l10n.extraDisplay,
+                    child: _ExtraDisplay(driver),
+                  ),
                 if (ssh case final ssh?) ...[
                   _Setting(title: l10n.terminal, child: _Terminal(ssh)),
                   _Setting(
@@ -147,6 +154,92 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+class _ExtraDisplay extends StatefulWidget {
+  const _ExtraDisplay(this.driver);
+
+  final ExtraDisplayDriver driver;
+
+  @override
+  State<_ExtraDisplay> createState() => _ExtraDisplayState();
+}
+
+class _ExtraDisplayState extends State<_ExtraDisplay> {
+  /// Null until it is known.
+  ExtraDisplay? _now;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _run(ownExtraDisplay);
+  }
+
+  Future<void> _run(Future<ExtraDisplay> Function() change) async {
+    _busy = true;
+    _error = null;
+    try {
+      _now = await change();
+    } catch (e) {
+      _error = errorText(e);
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  void _set(bool on) {
+    final l10n = L10n.of(context);
+    setState(() {
+      _run(() async {
+        if (on && _now == ExtraDisplay.notInstalled) {
+          await widget.driver.install();
+          final now = await ownExtraDisplay();
+          if (now == ExtraDisplay.notInstalled) {
+            _error = l10n.extraNotAdded;
+            return now;
+          }
+        }
+        try {
+          return await ownExtraDisplay(wanted: on);
+        } catch (e) {
+          _error = l10n.displayNotChanged(errorText(e));
+          return ownExtraDisplay();
+        }
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.extraDisplayHow, style: text.bodySmall),
+          value: _now == ExtraDisplay.present,
+          onChanged: _busy ? null : _set,
+        ),
+        if (_now == ExtraDisplay.notInstalled)
+          Text(l10n.extraDisplayFirst, style: text.bodySmall),
+        if (_error case final error?) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              error,
+              style: text.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

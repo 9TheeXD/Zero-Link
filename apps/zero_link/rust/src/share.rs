@@ -1,6 +1,7 @@
 //! Files and clipboard text that linked devices give each other. Both sides keep a transfer when
 //! the link is lost: the sender offers it again, and the receiver says how much it has.
 use crate::api::share::{ShareEvent, TransferInfo, TransferState};
+use crate::screen::{Screen, DISPLAYS};
 use crate::ssh::LAST;
 use anyhow::{ensure, Context, Result};
 pub use call::call_owner;
@@ -110,11 +111,15 @@ impl TransferState {
 
 impl Share {
     /// Takes over the node's two-way streams, SSH included. Needs a tokio runtime.
-    pub fn start(node: &Node) -> Arc<Self> {
+    pub fn start(node: &Node, screen: Arc<Screen>) -> Arc<Self> {
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
-        let others = crate::ssh::server(node);
+        let ssh = crate::ssh::server(node);
         #[cfg(any(target_os = "android", target_os = "ios"))]
-        let others = |_: String, _: u8, _: SendStream, _: RecvStream| {};
+        let ssh = |_: String, _: u8, _: SendStream, _: RecvStream| {};
+        let others = move |peer, kind, send, recv| match kind {
+            DISPLAYS => drop(tokio::spawn(screen.clone().take_ask(peer, send, recv))),
+            _ => ssh(peer, kind, send, recv),
+        };
         let clipboard = Arc::new(OnceLock::<Clipboard>::new());
         let writer = clipboard.clone();
         let write = move |text: &str| writer.get().context("no clipboard")?.write(text);

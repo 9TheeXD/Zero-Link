@@ -31,6 +31,16 @@ bool ShowRunning() {
   return false;
 }
 
+// With administrator rights: `--extra-display install` puts the driver of the
+// extra display on this PC, `--extra-display remove` takes it away.
+int ExtraDisplay(bool install) {
+  HMODULE library = ::LoadLibraryW(L"rust_lib_zero_link.dll");
+  if (!library) return EXIT_FAILURE;
+  auto run = reinterpret_cast<int (*)(bool)>(
+      ::GetProcAddress(library, "zl_extra_display"));
+  return run ? run(install) : EXIT_FAILURE;
+}
+
 }  // namespace
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
@@ -39,6 +49,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // new console when running with a debugger.
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent()) {
     CreateAndAttachConsole();
+  }
+
+  std::vector<std::string> command_line_arguments =
+      GetCommandLineArguments();
+  if (command_line_arguments.size() == 2 &&
+      command_line_arguments[0] == "--extra-display") {
+    return ExtraDisplay(command_line_arguments[1] == "install");
   }
 
   if (ShowRunning()) {
@@ -50,9 +67,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
   flutter::DartProject project(L"data");
-
-  std::vector<std::string> command_line_arguments =
-      GetCommandLineArguments();
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 

@@ -45,11 +45,14 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Each frame is one QUIC unidirectional stream. The sender skips frames before encoding while earlier ones are still in flight; a lost reference asks for a keyframe.
 - Input goes on its own reliable stream with a higher priority than video. Anything held is released when the link ends.
 - Sound is part of viewing: Opus in QUIC datagrams, 10 ms each, never sent again. It flows only while the viewer keeps a stream open that asks for it, so older versions still work. Never wait for it, and never let it wait in a queue.
+- The viewer chooses size, rate and quality of what it receives. With control it also changes the shared display (Windows), until the view ends: then everything there is as before.
+- Input stays on the display that is viewed, wherever the pointer was before.
+- The extra display on Windows is made by the signed Virtual Display Driver (MIT), fetched at build time by `tools/extra-display.sh`. Its owner installs it once; the uninstaller removes it only when this app installed it.
 - Being paired is not permission. Viewing this screen and controlling this device are allowed per paired device, off until its owner turns them on.
 
 ## Files and clipboard contract
 
-- Two-way stream kinds: 1 and 2 are SSH, 3 sends files, 4 a clipboard text. A new kind raises `PROTOCOL_MINOR`, not the version, so older peers still link.
+- Two-way stream kinds: 1 and 2 are SSH, 3 sends files, 4 a clipboard text, 5 asks to change a display. A new kind raises `PROTOCOL_MINOR`, not the version, so older peers still link.
 - The owner accepts every file offer on the receiving device. A lost link goes on where it stopped, and nothing there is ever replaced.
 - Clipboard text flows only while both devices allow it, and never what a password manager marks as secret. Phones send it only when tapped.
 

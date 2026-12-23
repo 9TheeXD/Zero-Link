@@ -2618,4 +2618,101 @@ class L10nTh extends L10n {
 
   @override
   String get previewBroken => 'แสดงรูปนี้ไม่ได้';
+
+  @override
+  String get viewOptions => 'ภาพ เสียง และขนาดจอ';
+
+  @override
+  String get receiveTitle => 'ภาพและเสียงที่รับ';
+
+  @override
+  String get receiveHow =>
+      'ยิ่งมากยิ่งคมชัด แต่เครือข่ายต้องเร็วพอ ถ้าภาพไม่ขึ้นบนเครื่องนี้ ให้เลือกขนาดเล็กลง';
+
+  @override
+  String get pictureSize => 'ความละเอียดภาพ';
+
+  @override
+  String get pictureRate => 'ความลื่นไหล';
+
+  @override
+  String get pictureQuality => 'คุณภาพภาพ';
+
+  @override
+  String get soundQuality => 'คุณภาพเสียง';
+
+  @override
+  String upToPixels(String pixels) {
+    return 'ไม่เกิน $pixels พิกเซล';
+  }
+
+  @override
+  String hertz(String number) {
+    return '$number Hz';
+  }
+
+  @override
+  String get qualityLow => 'ต่ำ';
+
+  @override
+  String get qualityMedium => 'กลาง';
+
+  @override
+  String get qualityHigh => 'สูง';
+
+  @override
+  String get qualityHighest => 'สูงสุด';
+
+  @override
+  String displayOf(String name) {
+    return 'จอของ $name';
+  }
+
+  @override
+  String get fitDisplay => 'ปรับให้พอดีกับเครื่องนี้';
+
+  @override
+  String get displaySize => 'ขนาดจอ';
+
+  @override
+  String get displayRate => 'อัตรารีเฟรช';
+
+  @override
+  String get displayComesBack => 'เลิกดูแล้วจะกลับเป็นเหมือนเดิม';
+
+  @override
+  String get extraDisplay => 'จอเสริม';
+
+  @override
+  String get extraDisplayHow =>
+      'เพิ่มจอให้คอมเครื่องนี้ แล้วเปิดดูจากอุปกรณ์ที่เชื่อมต่อไว้ ใช้เป็นจอที่สองได้';
+
+  @override
+  String get extraDisplayFirst =>
+      'ครั้งแรก Windows จะขอสิทธิ์ผู้ดูแล และถามว่าเชื่อถือไดรเวอร์จาก SignPath Foundation หรือไม่';
+
+  @override
+  String get extraNotAdded =>
+      'ยังไม่ได้ติดตั้งไดรเวอร์ ต้องกดอนุญาตในคำถามของ Windows ทั้งสองครั้ง';
+
+  @override
+  String get addExtraDisplay => 'ใช้เครื่องนี้เป็นจอเสริม';
+
+  @override
+  String get removeExtraDisplay => 'ปิดจอเสริม';
+
+  @override
+  String extraNotInstalled(String name, String setting) {
+    return 'ต้องตั้งค่าที่ $name ก่อนหนึ่งครั้ง เปิด Zero Link บน $name ไปที่ตั้งค่า แล้วเปิด “$setting”';
+  }
+
+  @override
+  String extraFailed(String name) {
+    return '$name เปลี่ยนจอเสริมไม่สำเร็จ';
+  }
+
+  @override
+  String displayNotChanged(String error) {
+    return 'เปลี่ยนจอไม่สำเร็จ: $error';
+  }
 }

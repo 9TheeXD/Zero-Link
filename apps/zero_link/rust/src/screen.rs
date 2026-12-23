@@ -8,18 +8,21 @@ use core_media::stream::{
 };
 use core_media::{DecoderEvents, Display, Frame, Output, Settings};
 use core_net::quinn::{RecvStream, SendStream, WriteError};
+use core_net::{read_message, write_message, DisplayAnswer, DisplayAsk, ExtraDisplay};
 use core_net::{Grants, Link, Node};
+use displays::{Arranger, Changed, Restoring};
 use std::collections::HashMap;
 use std::future::Future;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::{mpsc, watch, Notify};
 use tokio::task::{JoinHandle, JoinSet};
-use tokio::time::sleep;
+use tokio::time::{sleep, timeout};
 
+mod displays;
 #[cfg(test)]
 mod tests;
 
@@ -28,9 +31,13 @@ const INPUT: u8 = 5;
 /// From the sharer, empty: the OS kept some input from it.
 const BLOCKED: u8 = 6;
 const INPUT_PRIORITY: i32 = 30;
-/// From the viewer: the view it belongs to (u64). It gets the sound until the stream ends. A device
-/// without sound refuses it.
+/// From the viewer: the view it belongs to (u64), then the bits per second (u32) at every change. It
+/// gets the sound until the stream ends. A device without sound refuses it.
 const LISTEN: u8 = 10;
+/// The first byte of a two-way stream with a `DisplayAsk`. SSH, files and text have those before.
+pub const DISPLAYS: u8 = 5;
+const MAX_ASK: usize = 4 << 10;
+const MAX_ANSWER: usize = 64 << 10;
 /// The kind of the packets with sound, whose `Packer` has the number of the `LISTEN` stream.
 const SOUND: u8 = 1;
 /// How long until a refused viewer asks for the sound again.
@@ -38,8 +45,9 @@ const ASK_AGAIN: Duration = Duration::from_secs(2);
 
 pub(crate) type Capturing = Box<dyn FnMut(Control) + Send>;
 type StartCapture = dyn Fn(&str, Settings, Ready, Sink) -> Result<Capturing> + Send + Sync;
-/// False when the OS keeps the input from this app. Dropping it releases what is held.
-type Injecting = Box<dyn FnMut(Input) -> bool>;
+/// Gets the display that the viewer sees, too. False when the OS keeps the input from this app.
+/// Dropping it releases what is held.
+type Injecting = Box<dyn FnMut(&str, Input) -> bool>;
 /// Dropping it stops the sound, in both directions.
 type Sounding = Box<dyn std::any::Any + Send>;
 
@@ -49,12 +57,14 @@ pub struct Machine {
     pub(crate) capture: Box<StartCapture>,
     pub(crate) injector: Box<dyn Fn() -> Result<Injecting> + Send + Sync>,
     pub(crate) sound: Box<dyn Fn(Heard) -> Result<Sounding> + Send + Sync>,
+    /// None where displays stay as they are.
+    pub(crate) arranger: Option<Box<dyn Arranger>>,
 }
 
 impl Machine {
     /// None where a screen cannot be shared yet.
     #[cfg(windows)]
-    pub fn this(_: &Path) -> Option<Self> {
+    pub fn this(data_dir: &Path) -> Option<Self> {
         use core_input::{Blocked, Injector};
         use core_media::windows::{displays, Capture};
         Some(Self {
@@ -68,7 +78,8 @@ impl Machine {
             }),
             injector: Box::new(|| {
                 let mut injector = Injector::new()?;
-                Ok(Box::new(move |input| {
+                Ok(Box::new(move |display, input| {
+                    injector.show(display);
                     !injector.apply(input).is_err_and(|e| e.is::<Blocked>())
                 }))
             }),
@@ -77,6 +88,7 @@ impl Machine {
                     heard,
                 )?))
             }),
+            arranger: Some(Box::new(displays::Windows::new(data_dir))),
         })
     }
 
@@ -96,11 +108,15 @@ impl Machine {
             }),
             injector: Box::new(|| {
                 let mut injector = Injector::new()?;
-                Ok(Box::new(move |input| injector.apply(input).is_ok()))
+                Ok(Box::new(move |display, input| {
+                    injector.show(display);
+                    injector.apply(input).is_ok()
+                }))
             }),
             sound: Box::new(|heard| {
                 Ok(Box::new(core_media::linux::sound::Listener::start(heard)?))
             }),
+            arranger: None,
         })
     }
 
@@ -117,11 +133,17 @@ impl Machine {
 }
 
 /// The view that a peer has of this screen.
+type Shown = Arc<Mutex<String>>;
+
 struct Sharing {
     peer: String,
     view: u64,
     inputs: mpsc::Sender<RecvStream>,
     listens: mpsc::Sender<RecvStream>,
+    /// The display that the viewer sees.
+    shown: Shown,
+    /// Set at the end, after which nothing may change the displays for it any more.
+    over: Arc<AtomicBool>,
     task: JoinHandle<()>,
 }
 
@@ -131,8 +153,8 @@ struct View {
     streams: mpsc::UnboundedSender<(u8, RecvStream)>,
     commands: mpsc::UnboundedSender<Command>,
     inputs: mpsc::UnboundedSender<Input>,
-    /// Whether to play the sound.
-    sound: watch::Sender<bool>,
+    /// The bits per second to play it in. None for no sound.
+    sound: watch::Sender<Option<u32>>,
     hearing: Arc<Hearing>,
 }
 
@@ -162,6 +184,8 @@ pub struct Screen {
     // people want to watch together.
     sharing: Mutex<Option<Sharing>>,
     capturing: tokio::sync::Mutex<()>,
+    /// Held while displays change, one after the other.
+    changed: Mutex<Changed>,
     views: Mutex<HashMap<i64, View>>,
     /// Who sees this screen.
     pub viewer: watch::Sender<Option<String>>,
@@ -184,6 +208,7 @@ impl Screen {
             machine,
             sharing: Mutex::default(),
             capturing: tokio::sync::Mutex::default(),
+            changed: Mutex::default(),
             views: Mutex::default(),
             viewer: watch::Sender::default(),
         });
@@ -245,14 +270,25 @@ impl Screen {
         if let Some(before) = sharing.take() {
             before.task.abort();
         }
+        let requests_id = requests.id().index();
         let (inputs, input) = mpsc::channel(1);
         let (listens, listen) = mpsc::channel(1);
+        let (shown, over) = (Shown::default(), Arc::<AtomicBool>::default());
+        let restoring = Restoring(self.clone(), over.clone());
+        let serving = self
+            .clone()
+            .serve(link, requests, input, listen, shown.clone());
         *sharing = Some(Sharing {
             peer,
-            view: requests.id().index(),
+            view: requests_id,
             inputs,
             listens,
-            task: tokio::spawn(self.clone().serve(link, requests, input, listen)),
+            shown,
+            over,
+            task: tokio::spawn(async move {
+                let _restoring = restoring;
+                serving.await;
+            }),
         });
     }
 
@@ -262,6 +298,7 @@ impl Screen {
         requests: RecvStream,
         mut inputs: mpsc::Receiver<RecvStream>,
         listens: mpsc::Receiver<RecvStream>,
+        shown: Shown,
     ) {
         let Some(machine) = &self.machine else {
             return;
@@ -281,6 +318,7 @@ impl Screen {
         let seen = Arc::new(AtomicBool::new(false));
         let start = |display: &str, settings, ready, mut sink: Sink| {
             seen.store(false, Relaxed);
+            *lock(&shown) = display.into();
             let (seen, screen, peer) = (seen.clone(), self.clone(), link.peer.clone());
             let sink = Box::new(move |output| {
                 if matches!(output, Ok(Output::Frame(_))) && !seen.swap(true, Relaxed) {
@@ -294,7 +332,7 @@ impl Screen {
         let controlled = async {
             while let Some(stream) = inputs.recv().await {
                 if seen.load(Relaxed) {
-                    self.be_controlled(&link, stream, &seen).await;
+                    self.be_controlled(&link, stream, &seen, &shown).await;
                 }
             }
         };
@@ -351,7 +389,10 @@ impl Screen {
         let mut packer = Packer::new(stream.id().index())?;
         let ended = Arc::new(Notify::new());
         let running = Arc::new(());
+        // Zero when there is nothing to change.
+        let bitrate = Arc::new(AtomicU32::new(0));
         let hear = {
+            let bitrate = bitrate.clone();
             let (screen, link, seen) = (self.clone(), link.clone(), seen.clone());
             let (running, ended) = (Arc::downgrade(&running), ended.clone());
             move |samples: Result<&[f32]>| {
@@ -364,6 +405,10 @@ impl Screen {
                 if running.strong_count() == 0 || !allowed {
                     return;
                 }
+                let bits = bitrate.swap(0, Relaxed);
+                if bits != 0 {
+                    let _ = packer.set_bitrate(bits);
+                }
                 let sent = packer.push(samples, |packet| {
                     // Only fails when the link is gone.
                     let _ = link.send_packet(SOUND, packet);
@@ -374,8 +419,13 @@ impl Screen {
             }
         };
         let _sound = (machine.sound)(Box::new(hear))?;
+        let steered = async {
+            while let Ok(bits) = stream.read_u32().await {
+                bitrate.store(bits, Relaxed);
+            }
+        };
         tokio::select! {
-            _ = stream.read_u8() => {}
+            () = steered => {}
             () = ended.notified() => {}
         }
         Ok(())
@@ -393,6 +443,7 @@ impl Screen {
         link: &Link,
         stream: RecvStream,
         seen: &Arc<AtomicBool>,
+        shown: &Shown,
     ) {
         let mut grants = self.node.watch_grants(&link.peer);
         let (sender, mut inputs) = mpsc::channel::<Input>(64);
@@ -401,18 +452,20 @@ impl Screen {
         let inject = {
             let (screen, blocked, grants) = (self.clone(), blocked.clone(), grants.clone());
             let (running, seen) = (Arc::downgrade(&running), seen.clone());
+            let shown = shown.clone();
             move || {
                 let Some(machine) = &screen.machine else {
                     return;
                 };
-                let mut apply = (machine.injector)().unwrap_or_else(|_| Box::new(|_| false));
+                let mut apply = (machine.injector)().unwrap_or_else(|_| Box::new(|_, _| false));
                 while let Some(input) = inputs.blocking_recv() {
                     // What is still queued when it ends must not be typed.
                     let allowed = seen.load(Relaxed) && may_control(&grants.borrow());
                     if running.strong_count() == 0 || !allowed {
                         break;
                     }
-                    if !apply(input) {
+                    let display = lock(&shown).clone();
+                    if !apply(&display, input) {
                         blocked.notify_one();
                     }
                 }
@@ -455,7 +508,7 @@ impl Screen {
         let (streams, streamed) = mpsc::unbounded_channel();
         let (commands, commanded) = mpsc::unbounded_channel();
         let (inputs, input) = mpsc::unbounded_channel();
-        let (sound, wanted) = watch::channel(false);
+        let (sound, wanted) = watch::channel(None);
         let hearing = Arc::<Hearing>::default();
         let mut views = lock(&self.views);
         views.retain(|_, view| view.peer != peer);
@@ -521,10 +574,10 @@ impl Screen {
         }
     }
 
-    /// Off at first. Turn it on when there is a picture.
-    pub fn set_sound(&self, id: i64, on: bool) {
+    /// In so many bits per second. Off at first; turn it on when there is a picture.
+    pub fn set_sound(&self, id: i64, wanted: Option<u32>) {
         if let Some(view) = lock(&self.views).get(&id) {
-            view.sound.send_replace(on);
+            view.sound.send_replace(wanted);
         }
     }
 
@@ -675,24 +728,38 @@ async fn open_input(link: &Link, view: u64) -> Result<SendStream> {
 async fn listen<S>(
     link: Link,
     view: u64,
-    mut wanted: watch::Receiver<bool>,
+    mut wanted: watch::Receiver<Option<u32>>,
     hearing: Arc<Hearing>,
     speaker: impl Fn(Fill) -> Result<S>,
 ) {
-    while wanted.wait_for(|on| *on).await.is_ok() {
+    while wanted.wait_for(Option::is_some).await.is_ok() {
+        let mut quality = wanted.clone();
         let asked = async {
             let mut stream = link.open(LISTEN, INPUT_PRIORITY).await?;
             *lock(&hearing.ear) = Some(Ear::new(stream.id().index())?);
             stream.write_u64(view).await?;
-            stream.stopped().await?;
-            anyhow::Ok(())
+            // An older device takes more bytes for the end.
+            let steers = link.minor >= 2;
+            loop {
+                let bits = *quality.borrow_and_update();
+                if let Some(bits) = bits.filter(|_| steers) {
+                    stream.write_u32(bits).await?;
+                }
+                tokio::select! {
+                    stopped = stream.stopped() => {
+                        stopped?;
+                        return anyhow::Ok(());
+                    }
+                    changed = quality.changed() => changed?,
+                }
+            }
         };
         let refused = async {
             let _ = asked.await;
             sleep(ASK_AGAIN).await;
         };
         tokio::select! {
-            _ = wanted.wait_for(|on| !*on) => {}
+            _ = wanted.wait_for(Option::is_none) => {}
             () = refused => {}
             () = play(&hearing, &speaker) => {}
         }

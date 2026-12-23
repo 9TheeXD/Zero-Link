@@ -48,18 +48,12 @@ class RemoteCursor {
 
 /// The screen of [peer], from opening its page to closing it.
 class RemoteScreen extends ChangeNotifier {
-  RemoteScreen(this.state, this.peer) : _allowed = peer.allowed.view {
+  RemoteScreen(this.state, this.peer)
+    : _allowed = peer.allowed.view,
+      _controlled = peer.allowed.control {
     state.addListener(_onState);
     _start();
   }
-
-  // shortcut: every phone decodes this size, but text on larger displays is a little soft when
-  // zoomed in or on a large monitor; ask the decoder for its limit when that bothers someone.
-  static const _settings = ViewSettings(
-    maxSize: 1920,
-    fps: 60,
-    bitsPerSecond: 15000000,
-  );
 
   final AppState state;
   final Peer peer;
@@ -78,6 +72,27 @@ class RemoteScreen extends ChangeNotifier {
   ui.Size? size;
   ViewEvent_Stats? stats;
 
+  /// What the shown display can be, and whether there is an extra one. Null while this device may not
+  /// change that.
+  DisplayState? arranged;
+
+  /// While something there changes.
+  bool arranging = false;
+
+  /// Why the last change was not made.
+  String? arrangeError;
+
+  /// The sizes chosen here by display. Null follows the size of this device.
+  final _chosen = <String, DisplaySize?>{};
+  DisplaySize? _device;
+  Timer? _fitting;
+
+  /// The extra display that this view turned on. It goes when the link does, and comes back with it.
+  String? _extra;
+
+  /// A display to show as soon as it is listed.
+  String? _next;
+
   /// The system there just kept input from Zero Link.
   bool inputBlocked = false;
   final cursor = ValueNotifier<RemoteCursor?>(null);
@@ -93,7 +108,7 @@ class RemoteScreen extends ChangeNotifier {
   StreamSubscription<ViewEvent>? _events;
   Timer? _retry, _unblock;
   bool _closed = false, _hidden = false, _asked = false;
-  bool _allowed;
+  bool _allowed, _controlled;
 
   bool get canControl => phase == ViewPhase.showing && peer.allowed.control;
 
@@ -134,8 +149,10 @@ class RemoteScreen extends ChangeNotifier {
       case ViewEvent_Displays(:final displays):
         if (displays.isEmpty) return _finish(ViewEnd.failed, 'No display');
         this.displays = displays;
+        final wanted = displays.any((d) => d.id == _next) ? _next : display?.id;
+        if (wanted == _next) _next = null;
         final next = displays.firstWhere(
-          (d) => d.id == display?.id,
+          (d) => d.id == wanted,
           orElse: () => displays.firstWhere(
             (d) => d.primary,
             orElse: () => displays.first,
@@ -147,8 +164,10 @@ class RemoteScreen extends ChangeNotifier {
         // The display may have a new resolution, which places the cursor.
         if (phase == ViewPhase.showing) listDisplays(textureId: texture!.id);
         size = ui.Size(width.toDouble(), height.toDouble());
+        final first = phase != ViewPhase.showing;
         phase = ViewPhase.showing;
-        setSound(textureId: texture!.id, wanted: state.sound);
+        _setSound();
+        if (first) _arrangeAgain();
       case ViewEvent_Cursor():
         unawaited(_moveCursor(event));
         return;
@@ -174,13 +193,134 @@ class RemoteScreen extends ChangeNotifier {
   void show(ViewDisplay next) {
     display = next;
     _asked = true;
-    showDisplay(textureId: texture!.id, display: next.id, settings: _settings);
+    _showDisplay();
+    if (phase == ViewPhase.showing) _arrangeAgain();
+    notifyListeners();
+  }
+
+  void _showDisplay() => showDisplay(
+    textureId: texture!.id,
+    display: display!.id,
+    settings: ViewSettings(
+      maxSize: state.quality(Quality.size),
+      fps: state.quality(Quality.fps),
+      bitsPerSecond: state.quality(Quality.picture) * 1000000,
+    ),
+  );
+
+  void _setSound() => setSound(
+    textureId: texture!.id,
+    wanted: state.sound ? state.quality(Quality.sound) * 1000 : null,
+  );
+
+  void setQuality(Quality of, int value) {
+    state.setQuality(of, value);
+    if (phase != ViewPhase.showing) return;
+    of == Quality.sound ? _setSound() : _showDisplay();
+  }
+
+  /// Whether the shown display follows the size of this device.
+  bool get fits =>
+      _chosen.containsKey(display?.id) && _chosen[display?.id] == null;
+
+  DisplaySize? _sizeFor(String? display) =>
+      _chosen.containsKey(display) ? _chosen[display] ?? _device : null;
+
+  void setFits(bool on) {
+    final id = display!.id;
+    // Off leaves it as it is now.
+    final now = arranged?.current;
+    if (!on && now == null) return;
+    _chosen[id] = on ? null : now;
+    on ? _arrange(size: _device) : notifyListeners();
+  }
+
+  Future<void> resize(DisplaySize size) {
+    _chosen[display!.id] = size;
+    return _arrange(size: size);
+  }
+
+  /// How large a display would have to be to fill this device, at every change of that.
+  void setDevice(DisplaySize device) {
+    if (_device == device) return;
+    _device = device;
+    if (!fits) return;
+    // Turning a phone and dragging a window go through many sizes.
+    _fitting?.cancel();
+    _fitting = Timer(const Duration(milliseconds: 500), () {
+      if (fits) _arrange(size: _device);
+    });
+  }
+
+  /// With another display there, this device becomes its screen.
+  Future<void> setExtra(bool on) async {
+    if (!on) {
+      _next = null;
+      _extra = null;
+      final other = displays.firstWhere(
+        (d) => d.primary,
+        orElse: () => displays.first,
+      );
+      if (other.id != display?.id) show(other);
+      return _arrange(extra: false);
+    }
+    await _arrange(size: _device, extra: true);
+    final id = arranged?.display;
+    if (arrangeError != null || id == null || _closed) return;
+    _chosen.putIfAbsent(id, () => null);
+    _extra = id;
+    _next = id;
+    if (phase == ViewPhase.showing) listDisplays(textureId: texture!.id);
+  }
+
+  /// Nothing of it outlasts a view there, and only the shown display is asked about.
+  void _arrangeAgain() {
+    final id = _extra;
+    if (id == null || displays.any((d) => d.id == id)) {
+      _arrange(size: _sizeFor(display?.id));
+    } else {
+      setExtra(true);
+    }
+  }
+
+  Future<void> _arrange({DisplaySize? size, bool? extra}) async {
+    final texture = this.texture;
+    if (!canControl || texture == null) {
+      arranged = null;
+      return;
+    }
+    final asked = display!.id;
+    arranging = true;
+    arrangeError = null;
+    notifyListeners();
+    DisplayState? answer;
+    try {
+      answer = await arrangeDisplay(
+        textureId: texture.id,
+        display: asked,
+        size: size,
+        extra: extra,
+      );
+    } catch (e) {
+      // One from before this could be asked says nothing, and then nothing is offered.
+      if (arranged != null) arrangeError = errorText(e);
+    }
+    if (_closed) return;
+    arranging = false;
+    if (answer != null) {
+      arrangeError = answer.error.isEmpty ? null : answer.error;
+      // Another one may be shown by now.
+      if (extra != null || display?.id == asked) arranged = answer;
+      if (size != null && phase == ViewPhase.showing) {
+        listDisplays(textureId: texture.id);
+      }
+    }
     notifyListeners();
   }
 
   void toggleSound() {
     state.setSound(!state.sound);
-    setSound(textureId: texture!.id, wanted: state.sound);
+    _setSound();
   }
 
   void _stop() {
@@ -188,6 +328,9 @@ class RemoteScreen extends ChangeNotifier {
     _events = null;
     sticky.clear();
     stats = null;
+    arranged = null;
+    arranging = false;
+    _fitting?.cancel();
   }
 
   void _finish(ViewEnd reason, String detail) {
@@ -225,6 +368,13 @@ class RemoteScreen extends ChangeNotifier {
         !wasAllowed) {
       open();
     } else {
+      final controlled = peer.allowed.control;
+      if (controlled != _controlled) {
+        _controlled = controlled;
+        controlled && phase == ViewPhase.showing
+            ? _arrangeAgain()
+            : arranged = null;
+      }
       notifyListeners();
     }
   }

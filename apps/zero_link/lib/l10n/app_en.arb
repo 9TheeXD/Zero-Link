@@ -17,7 +17,13 @@
   "searchFailed": "Couldn't search this network. You can still pair with a code.",
   "pair": "Pair",
   "pairLink": "Pair with {name}?",
-  "@pairLink": { "placeholders": { "name": { "type": "String" } } },
+  "@pairLink": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "pairLinkOnly": "Only go on if you just scanned the code on that device yourself.",
   "showCode": "Show code",
   "enterCode": "Enter code",
@@ -1678,5 +1684,77 @@
       }
     }
   },
-  "previewBroken": "This picture can't be shown."
+  "previewBroken": "This picture can't be shown.",
+  "viewOptions": "Picture, sound and display",
+  "receiveTitle": "What arrives here",
+  "receiveHow": "More looks better and needs a faster link. If the picture fails on this device, choose a smaller one.",
+  "pictureSize": "Picture size",
+  "pictureRate": "Pictures per second",
+  "pictureQuality": "Picture quality",
+  "soundQuality": "Sound quality",
+  "upToPixels": "Up to {pixels} pixels",
+  "@upToPixels": {
+    "placeholders": {
+      "pixels": {
+        "type": "String"
+      }
+    }
+  },
+  "hertz": "{number} Hz",
+  "@hertz": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "qualityLow": "Low",
+  "qualityMedium": "Medium",
+  "qualityHigh": "High",
+  "qualityHighest": "Highest",
+  "displayOf": "The display of {name}",
+  "@displayOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fitDisplay": "Fit it to this device",
+  "displaySize": "Display size",
+  "displayRate": "Refresh rate",
+  "displayComesBack": "It goes back to how it was when you stop viewing.",
+  "extraDisplay": "Extra display",
+  "extraDisplayHow": "Adds a display to this PC that a linked device can show, like a second monitor.",
+  "extraDisplayFirst": "The first time, Windows asks for permission and whether to trust the driver from SignPath Foundation.",
+  "extraNotAdded": "The driver was not installed. Allow it in both Windows questions.",
+  "addExtraDisplay": "Use this device as an extra display",
+  "removeExtraDisplay": "Turn off the extra display",
+  "extraNotInstalled": "{name} has to be set up for this once. On {name}, open Settings in Zero Link and turn on “{setting}”.",
+  "@extraNotInstalled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "extraFailed": "{name} did not change the extra display",
+  "@extraFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "displayNotChanged": "The display was not changed: {error}",
+  "@displayNotChanged": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

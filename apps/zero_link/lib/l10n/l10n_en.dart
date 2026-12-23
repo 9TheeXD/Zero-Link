@@ -2660,4 +2660,102 @@ class L10nEn extends L10n {
 
   @override
   String get previewBroken => 'This picture can\'t be shown.';
+
+  @override
+  String get viewOptions => 'Picture, sound and display';
+
+  @override
+  String get receiveTitle => 'What arrives here';
+
+  @override
+  String get receiveHow =>
+      'More looks better and needs a faster link. If the picture fails on this device, choose a smaller one.';
+
+  @override
+  String get pictureSize => 'Picture size';
+
+  @override
+  String get pictureRate => 'Pictures per second';
+
+  @override
+  String get pictureQuality => 'Picture quality';
+
+  @override
+  String get soundQuality => 'Sound quality';
+
+  @override
+  String upToPixels(String pixels) {
+    return 'Up to $pixels pixels';
+  }
+
+  @override
+  String hertz(String number) {
+    return '$number Hz';
+  }
+
+  @override
+  String get qualityLow => 'Low';
+
+  @override
+  String get qualityMedium => 'Medium';
+
+  @override
+  String get qualityHigh => 'High';
+
+  @override
+  String get qualityHighest => 'Highest';
+
+  @override
+  String displayOf(String name) {
+    return 'The display of $name';
+  }
+
+  @override
+  String get fitDisplay => 'Fit it to this device';
+
+  @override
+  String get displaySize => 'Display size';
+
+  @override
+  String get displayRate => 'Refresh rate';
+
+  @override
+  String get displayComesBack =>
+      'It goes back to how it was when you stop viewing.';
+
+  @override
+  String get extraDisplay => 'Extra display';
+
+  @override
+  String get extraDisplayHow =>
+      'Adds a display to this PC that a linked device can show, like a second monitor.';
+
+  @override
+  String get extraDisplayFirst =>
+      'The first time, Windows asks for permission and whether to trust the driver from SignPath Foundation.';
+
+  @override
+  String get extraNotAdded =>
+      'The driver was not installed. Allow it in both Windows questions.';
+
+  @override
+  String get addExtraDisplay => 'Use this device as an extra display';
+
+  @override
+  String get removeExtraDisplay => 'Turn off the extra display';
+
+  @override
+  String extraNotInstalled(String name, String setting) {
+    return '$name has to be set up for this once. On $name, open Settings in Zero Link and turn on “$setting”.';
+  }
+
+  @override
+  String extraFailed(String name) {
+    return '$name did not change the extra display';
+  }
+
+  @override
+  String displayNotChanged(String error) {
+    return 'The display was not changed: $error';
+  }
 }

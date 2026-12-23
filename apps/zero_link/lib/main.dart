@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'android.dart';
 import 'app_state.dart';
 import 'background.dart';
+import 'extra_display.dart';
 import 'firewall.dart';
 import 'l10n/l10n.dart';
 import 'pairing.dart';
@@ -35,6 +36,9 @@ void main() {
     yield LicenseEntryWithLineBreaks([
       'Opus',
     ], await rootBundle.loadString('assets/licences/opus.txt'));
+    yield LicenseEntryWithLineBreaks([
+      'Virtual Display Driver',
+    ], await rootBundle.loadString('assets/licences/extra-display.txt'));
     for (final (names, text) in themeLicences) {
       yield LicenseEntryWithLineBreaks([
         for (final name in names) '$name (terminal theme)',
@@ -44,6 +48,7 @@ void main() {
   final state = AppState(
     isMobile: Platform.isAndroid || Platform.isIOS,
     firewall: Platform.isWindows ? Firewall() : null,
+    extraDisplay: Platform.isWindows ? ExtraDisplayDriver() : null,
     permissions: {
       if (Platform.isWindows || Platform.isLinux || Platform.isAndroid) ...{
         Permission.view,
