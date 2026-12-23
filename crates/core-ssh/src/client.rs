@@ -1,4 +1,6 @@
+use crate::dial::{Address, Pipe, Stream, Via, reach};
 use crate::files::Files;
+use crate::forward::{Forward, listen};
 use crate::keys::{self, DeviceKey, host_name, known_host, trust_host};
 use crate::messages::*;
 use crate::relay::relay;
@@ -9,20 +11,20 @@ use russh::client::{
     Msg,
 };
 use russh::keys::{Algorithm, HashAlg, PrivateKeyWithHashAlg, PublicKey, PublicKeyOrCertificate};
-use russh::{Channel, ChannelMsg, ChannelReadHalf, ChannelWriteHalf, Disconnect, MethodKind};
+use russh::{
+    Channel, ChannelMsg, ChannelOpenFailure, ChannelReadHalf, ChannelWriteHalf, Disconnect,
+    MethodKind,
+};
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fmt::Display;
-use std::io::ErrorKind;
-use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream, lookup_host};
-use tokio::task::{AbortHandle, JoinSet};
-use tokio::time::{sleep, timeout};
+use tokio::sync::watch;
+use tokio::time::timeout;
 use tokio_util::sync::{CancellationToken, DropGuard};
 
 const MAX_OUTPUT: usize = 16 << 20;
@@ -36,12 +38,13 @@ pub enum Auth {
         passphrase: Option<Zeroizing<String>>,
     },
     Device(DeviceKey),
-    /// Asks the user whatever the server asks. `None` gives up.
+    /// Asks the user whatever the server asks, again if an answer was wrong. `None` gives up.
     Interactive(Box<dyn FnMut(Prompt) -> Answers + Send>),
 }
 
 pub type Answers = Pin<Box<dyn Future<Output = Option<Vec<Zeroizing<String>>>> + Send>>;
 
+#[derive(Default)]
 pub struct Prompt {
     pub title: String,
     pub instructions: String,
@@ -56,42 +59,47 @@ pub struct ExecOutput {
     pub code: Option<u32>,
 }
 
-struct Host {
-    data_dir: PathBuf,
-    name: String,
-    known: Option<PublicKey>,
-    accept: Option<String>,
+/// How a server proves who it is.
+pub(crate) struct Trust {
+    pub data_dir: PathBuf,
+    /// What the key is remembered under.
+    pub name: String,
+    /// The fingerprint the user has just confirmed.
+    pub accept: Option<String>,
+    /// Whether the user has confirmed it in place of the known one.
+    pub replace: bool,
 }
 
 struct Events {
     /// `None` if the caller has proved who is at the other end of the stream.
-    host: Option<Host>,
+    trust: Option<(Trust, Option<PublicKey>)>,
     forwards: Forwards,
     closed: CancellationToken,
     _close: DropGuard,
 }
 
-/// Ports the server listens on for us, and the local ports they lead to.
-type Forwards = Arc<Mutex<HashMap<u32, u16>>>;
+/// Ports the server listens on for us, and where they lead from here.
+type Forwards = Arc<Mutex<HashMap<u32, Address>>>;
 
 impl client::Handler for Events {
     type Error = Error;
 
     async fn check_server_key(&mut self, key: &PublicKeyOrCertificate) -> Result<bool> {
-        let Some(host) = &self.host else {
+        let Some((trust, known)) = &self.trust else {
             return Ok(true);
         };
         let PublicKeyOrCertificate::PublicKey { key, .. } = key else {
             return Ok(false);
         };
         let fingerprint = key.fingerprint(HashAlg::Sha256).to_string();
-        match &host.known {
+        let confirmed = trust.accept.as_ref() == Some(&fingerprint);
+        match known {
             Some(known) if known.key_data() == key.key_data() => {}
-            Some(_) => return Err(detailed(HOST_CHANGED, fingerprint)),
-            None if host.accept.as_ref() == Some(&fingerprint) => {
-                trust_host(&host.data_dir, &host.name, key)?
+            Some(_) if !(confirmed && trust.replace) => {
+                return Err(detailed(HOST_CHANGED, fingerprint));
             }
-            None => return Err(detailed(UNKNOWN_HOST, fingerprint)),
+            None if !confirmed => return Err(detailed(UNKNOWN_HOST, fingerprint)),
+            _ => trust_host(&trust.data_dir, &trust.name, key)?,
         }
         Ok(true)
     }
@@ -106,11 +114,11 @@ impl client::Handler for Events {
         reply: ChannelOpenHandle,
         _session: &mut client::Session,
     ) -> Result<()> {
-        let target = self.forwards.lock().unwrap().get(&port).copied();
+        let target = self.forwards.lock().unwrap().get(&port).cloned();
         if let Some(target) = target {
             let closed = self.closed.clone();
             tokio::spawn(closed.run_until_cancelled_owned(async move {
-                if let Ok(tcp) = TcpStream::connect((Ipv4Addr::LOCALHOST, target)).await {
+                if let Ok(tcp) = reach(Via::Direct, &target).await {
                     reply.accept().await;
                     let _ = relay(tcp, channel.into_stream()).await;
                 }
@@ -126,7 +134,12 @@ pub struct Client {
     closed: CancellationToken,
     forwards: Forwards,
     origin: String,
+    /// The server this one was reached through.
+    _through: Option<Arc<Client>>,
 }
+
+/// A server that has proved who it is, and does not know yet who we are.
+pub(crate) struct Opening(Client);
 
 impl Client {
     /// Connects to an ordinary SSH server. A server that is not known yet is an [`UNKNOWN_HOST`]
@@ -139,27 +152,21 @@ impl Client {
         auth: Vec<Auth>,
         accept: Option<&str>,
     ) -> Result<Self> {
-        let tcp = dial(host, port).await?;
-        let name = host_name(host, port);
-        let known = known_host(data_dir, &name)?;
-        let mut config = config();
-        // A server may own several keys. Ask for the one we know, or it would seem changed.
-        let known_first = |a: &Algorithm| match (a, known.as_ref().map(PublicKey::algorithm)) {
-            (Algorithm::Rsa { .. }, Some(Algorithm::Rsa { .. })) => false,
-            (a, Some(known)) => *a != known,
-            _ => true,
+        let address = Address {
+            host: host.into(),
+            port,
         };
-        let mut algorithms = config.preferred.key.to_vec();
-        algorithms.retain(|a| *a != Algorithm::Rsa { hash: None }); // SHA-1
-        algorithms.sort_by_key(known_first);
-        config.preferred.key = Cow::Owned(algorithms);
-        let trust = Host {
+        let trust = Trust {
             data_dir: data_dir.into(),
-            name: name.clone(),
-            known,
+            name: host_name(host, port),
             accept: accept.map(Into::into),
+            replace: false,
         };
-        Self::open(config, tcp, Some(trust), name, user, auth).await
+        let pipe = reach(Via::Direct, &address).await?;
+        Opening::new(pipe, trust, None)
+            .await?
+            .login(user, auth)
+            .await
     }
 
     /// Talks to a `Server` on a linked device, over a stream on which the caller has already
@@ -168,42 +175,8 @@ impl Client {
     where
         S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
     {
-        Self::open(config(), stream, None, peer.into(), "", vec![]).await
-    }
-
-    async fn open<S>(
-        config: client::Config,
-        stream: S,
-        host: Option<Host>,
-        origin: String,
-        user: &str,
-        auth: Vec<Auth>,
-    ) -> Result<Self>
-    where
-        S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
-    {
-        let closed = CancellationToken::new();
-        let forwards = Forwards::default();
-        let events = Events {
-            host,
-            forwards: forwards.clone(),
-            closed: closed.clone(),
-            _close: closed.clone().drop_guard(),
-        };
-        let connecting = client::connect_stream(config.into(), stream, events);
-        let mut ssh = match timeout(Duration::from_secs(20), connecting).await {
-            Ok(Ok(ssh)) => ssh,
-            Ok(Err(e)) if e.is::<russh::Error>() => return Err(detailed(CANNOT_CONNECT, e)),
-            Ok(Err(e)) => return Err(e),
-            Err(_) => return Err(anyhow!(NO_ANSWER)),
-        };
-        login(&mut ssh, user, auth).await?;
-        Ok(Self {
-            ssh: ssh.into(),
-            closed,
-            forwards,
-            origin,
-        })
+        let opening = Opening::open(config(), Box::new(stream), None, peer.into(), None).await?;
+        opening.login("", vec![]).await
     }
 
     /// The commands [`shell`](Self::shell) can start on a linked device, its default first. Empty
@@ -230,10 +203,25 @@ impl Client {
         term: &str,
         command: Option<&str>,
     ) -> Result<(ShellInput, ShellOutput)> {
+        self.shell_with(cols, rows, term, &[], command).await
+    }
+
+    /// Few servers accept variables. The others ignore them.
+    pub(crate) async fn shell_with(
+        &self,
+        cols: u16,
+        rows: u16,
+        term: &str,
+        variables: &[(String, String)],
+        command: Option<&str>,
+    ) -> Result<(ShellInput, ShellOutput)> {
         let (mut read, write) = self.session().await?;
         let pty = write.request_pty(true, term, cols.into(), rows.into(), 0, 0, &[]);
         pty.await.map_err(closed)?;
         granted(&mut read).await?;
+        for (name, value) in variables {
+            write.set_env(false, name, value).await.map_err(closed)?;
+        }
         match command {
             Some(command) => write.exec(true, command).await,
             None => write.request_shell(true).await,
@@ -327,49 +315,53 @@ impl Client {
 
     /// Listens on 127.0.0.1 and leads every connection to `host:port` as seen from the server.
     /// `prefer` is the local port to use if it is free, 0 for any.
-    pub async fn forward(&self, prefer: u16, host: &str, port: u16) -> Result<Forward> {
-        let listener = match TcpListener::bind((Ipv4Addr::LOCALHOST, prefer)).await {
-            Err(_) => TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await,
-            listener => listener,
-        };
-        let listener = listener.map_err(|e| detailed(CANNOT_LISTEN, e))?;
-        let local = listener.local_addr()?.port();
-        let (ssh, host) = (self.ssh.clone(), host.to_owned());
-        let accept = async move {
-            let mut links = JoinSet::new();
-            loop {
-                while links.try_join_next().is_some() {}
-                let Ok((tcp, from)) = listener.accept().await else {
-                    sleep(Duration::from_millis(100)).await; // out of file descriptors
-                    continue;
-                };
-                let (ssh, host) = (ssh.clone(), host.clone());
-                links.spawn(async move {
-                    let (ip, from) = (from.ip().to_string(), from.port().into());
-                    let channel = ssh.channel_open_direct_tcpip(host, port.into(), ip, from);
-                    if let Ok(channel) = channel.await {
-                        let _ = relay(tcp, channel.into_stream()).await;
-                    }
-                });
+    pub async fn forward(self: &Arc<Self>, prefer: u16, host: &str, port: u16) -> Result<Forward> {
+        let (_, client) = watch::channel(Some(self.clone()));
+        listen(
+            prefer,
+            Some(Address {
+                host: host.into(),
+                port,
+            }),
+            client,
+        )
+        .await
+    }
+
+    /// Connects to an address as seen from the server.
+    pub(crate) async fn reach(&self, host: &str, port: u16) -> Result<impl Stream + use<>> {
+        let open = self
+            .ssh
+            .channel_open_direct_tcpip(host, port.into(), "127.0.0.1", 0);
+        let open = self.closed.run_until_cancelled(open).await;
+        let channel = open.ok_or_else(|| anyhow!(CLOSED))?.map_err(|e| match e {
+            russh::Error::ChannelOpenFailure(ChannelOpenFailure::ConnectFailed) => {
+                detailed(CANNOT_CONNECT, format!("{host}:{port}"))
             }
-        };
-        let task = tokio::spawn(self.closed.clone().run_until_cancelled_owned(accept));
-        Ok(Forward {
-            port: local,
-            task: task.abort_handle(),
-        })
+            e => opening(e),
+        })?;
+        Ok(channel.into_stream())
     }
 
     /// Makes an ordinary server listen on its own loopback, on `port` or on one it picks for 0,
-    /// and leads every connection to `local` on this device. Returns the port on the server.
-    pub async fn forward_back(&self, port: u16, local: u16) -> Result<u16> {
+    /// and leads every connection to `to` as seen from here. Returns the port on the server.
+    pub async fn forward_back(&self, port: u16, to: Address) -> Result<u16> {
         let given = self.ssh.tcpip_forward("localhost", port.into()).await;
         let given = match given.map_err(opening)? {
             0 => port.into(),
             given => given,
         };
-        self.forwards.lock().unwrap().insert(given, local);
+        self.forwards.lock().unwrap().insert(given, to);
         Ok(u16::try_from(given)?)
+    }
+
+    pub(crate) fn is_closed(&self) -> bool {
+        self.closed.is_cancelled()
+    }
+
+    /// Resolves when the server has answered.
+    pub(crate) async fn ping(&self) {
+        let _ = self.ssh.send_ping().await;
     }
 
     pub async fn stop_forward_back(&self, port: u16) -> Result<()> {
@@ -395,37 +387,97 @@ impl Client {
     async fn session(&self) -> Result<(ChannelReadHalf, Write)> {
         let channel = self.ssh.channel_open_session().await.map_err(opening)?;
         let (read, write) = channel.split();
-        let runtime = tokio::runtime::Handle::current();
-        Ok((read, Write(Some(write.into()), runtime)))
+        let write = Write {
+            half: Some(write.into()),
+            ssh: self.ssh.clone(),
+            runtime: tokio::runtime::Handle::current(),
+        };
+        Ok((read, write))
     }
 }
 
-/// A local port that leads through the connection. Dropping it closes the port.
-pub struct Forward {
-    pub port: u16,
-    task: AbortHandle,
-}
+impl Opening {
+    pub async fn new(pipe: Pipe, trust: Trust, through: Option<Arc<Client>>) -> Result<Self> {
+        let known = known_host(&trust.data_dir, &trust.name)?;
+        let mut config = config();
+        // A server may own several keys. Ask for the one we know, or it would seem changed.
+        let known_first = |a: &Algorithm| match (a, known.as_ref().map(PublicKey::algorithm)) {
+            (Algorithm::Rsa { .. }, Some(Algorithm::Rsa { .. })) => false,
+            (a, Some(known)) => *a != known,
+            _ => true,
+        };
+        let mut algorithms = config.preferred.key.to_vec();
+        algorithms.retain(|a| *a != Algorithm::Rsa { hash: None }); // SHA-1
+        algorithms.sort_by_key(known_first);
+        config.preferred.key = Cow::Owned(algorithms);
+        let name = trust.name.clone();
+        Self::open(config, pipe, Some((trust, known)), name, through).await
+    }
 
-impl Drop for Forward {
-    fn drop(&mut self) {
-        self.task.abort();
+    async fn open(
+        config: client::Config,
+        pipe: Pipe,
+        trust: Option<(Trust, Option<PublicKey>)>,
+        origin: String,
+        through: Option<Arc<Client>>,
+    ) -> Result<Self> {
+        let closed = CancellationToken::new();
+        let forwards = Forwards::default();
+        let events = Events {
+            trust,
+            forwards: forwards.clone(),
+            closed: closed.clone(),
+            _close: closed.clone().drop_guard(),
+        };
+        let connecting = client::connect_stream(config.into(), pipe, events);
+        let ssh = match timeout(Duration::from_secs(20), connecting).await {
+            Ok(Ok(ssh)) => ssh.into(),
+            Ok(Err(e)) if e.is::<russh::Error>() => return Err(detailed(CANNOT_CONNECT, e)),
+            Ok(Err(e)) => return Err(e),
+            Err(_) => return Err(anyhow!(NO_ANSWER)),
+        };
+        Ok(Self(Client {
+            ssh,
+            closed,
+            forwards,
+            origin,
+            _through: through,
+        }))
+    }
+
+    pub async fn login(mut self, user: &str, auth: Vec<Auth>) -> Result<Client> {
+        let closed = self.0.closed.clone();
+        let ssh = Arc::get_mut(&mut self.0.ssh).expect("nobody else has it yet");
+        // A server that hangs up while the user types ends the question.
+        let login = closed.run_until_cancelled(login(ssh, user, auth)).await;
+        login.unwrap_or_else(|| Err(anyhow!(CLOSED)))?;
+        Ok(self.0)
     }
 }
 
 /// Closes its channel when dropped, on whatever thread that happens.
-struct Write(Option<Box<ChannelWriteHalf<Msg>>>, tokio::runtime::Handle);
+struct Write {
+    half: Option<Box<ChannelWriteHalf<Msg>>>,
+    ssh: Arc<Handle<Events>>,
+    runtime: tokio::runtime::Handle,
+}
 
 impl std::ops::Deref for Write {
     type Target = ChannelWriteHalf<Msg>;
     fn deref(&self) -> &Self::Target {
-        self.0.as_ref().expect("only drop takes it")
+        self.half.as_ref().expect("only drop takes it")
     }
 }
 
 impl Drop for Write {
     fn drop(&mut self) {
-        if let Some(write) = self.0.take() {
-            self.1.spawn(async move { write.close().await });
+        if let Some(write) = self.half.take() {
+            let ssh = self.ssh.clone();
+            self.runtime.spawn(async move {
+                let _ = write.close().await;
+                // The connection stays until the server knows, or a lasting shell would live on.
+                let _ = timeout(Duration::from_secs(5), ssh.send_ping()).await;
+            });
         }
     }
 }
@@ -437,6 +489,11 @@ pub struct ShellInput {
 }
 
 impl ShellInput {
+    /// Lets go without closing the terminal, for a connection that is given up.
+    pub(crate) fn detach(mut self) {
+        self.write.half.take();
+    }
+
     pub async fn write(&self, data: Vec<u8>) -> Result<()> {
         // A send that waits for the window would never learn that the connection is gone.
         let sent = self.closed.run_until_cancelled(self.write.data_bytes(data));
@@ -556,48 +613,33 @@ fn config() -> client::Config {
     }
 }
 
-async fn dial(host: &str, port: u16) -> Result<TcpStream> {
-    let addresses = lookup_host((host, port)).await;
-    let mut error = anyhow!(NO_ADDRESS);
-    for address in addresses.map_err(|e| detailed(NO_ADDRESS, e))? {
-        match timeout(Duration::from_secs(5), TcpStream::connect(address)).await {
-            Ok(Ok(tcp)) => {
-                let _ = tcp.set_nodelay(true);
-                return Ok(tcp);
-            }
-            Ok(Err(e)) if e.kind() == ErrorKind::ConnectionRefused => {
-                error = detailed(NOT_LISTENING, address);
-            }
-            Ok(Err(e)) => error = detailed(CANNOT_CONNECT, format!("{address}: {e}")),
-            Err(_) => error = detailed(NO_ANSWER, address),
-        }
-    }
-    Err(error)
-}
+/// How often the user can answer before the login fails.
+const TRIES: usize = 3;
 
 async fn login(ssh: &mut Handle<Events>, user: &str, auth: Vec<Auth>) -> Result<()> {
     let mut result = ssh.authenticate_none(user).await;
-    let mut auth = auth.into_iter();
+    let mut auth: VecDeque<_> = auth.into();
+    let mut asked = 0;
     loop {
-        let answer = result.map_err(|e| match e {
-            russh::Error::NoAuthMethod => anyhow!(LOGIN_REFUSED),
-            e => closed(e),
-        });
-        let left = match answer? {
+        let left = match result.map_err(refused)? {
             AuthResult::Success => return Ok(()),
             AuthResult::Failure {
                 remaining_methods, ..
             } => remaining_methods,
         };
         ensure!(!ssh.is_closed(), CLOSED);
-        let next = auth.find(|auth| {
-            left.contains(&match auth {
-                Auth::Password(_) => MethodKind::Password,
-                Auth::Key { .. } | Auth::Device(_) => MethodKind::PublicKey,
-                Auth::Interactive(_) => MethodKind::KeyboardInteractive,
-            })
-        });
-        result = match next {
+        let fits = |auth: &Auth| match auth {
+            Auth::Password(_) => left.contains(&MethodKind::Password),
+            Auth::Key { .. } | Auth::Device(_) => left.contains(&MethodKind::PublicKey),
+            Auth::Interactive(_) => {
+                let kinds = [MethodKind::KeyboardInteractive, MethodKind::Password];
+                asked < TRIES && kinds.iter().any(|kind| left.contains(kind))
+            }
+        };
+        while auth.front().is_some_and(|auth| !fits(auth)) {
+            auth.pop_front();
+        }
+        result = match auth.pop_front() {
             Some(Auth::Password(password)) => {
                 ssh.authenticate_password(user, password.as_str()).await
             }
@@ -606,12 +648,37 @@ async fn login(ssh: &mut Handle<Events>, user: &str, auth: Vec<Auth>) -> Result<
                 with_key(ssh, user, key.into()).await
             }
             Some(Auth::Device(key)) => with_key(ssh, user, key.0).await,
-            Some(Auth::Interactive(ask)) => interactive(ssh, user, ask).await,
+            Some(Auth::Interactive(mut ask)) => {
+                asked += 1;
+                let result = if left.contains(&MethodKind::KeyboardInteractive) {
+                    interactive(ssh, user, &mut ask).await
+                } else {
+                    let questions = vec![("Password: ".into(), false)];
+                    let prompt = Prompt {
+                        questions,
+                        ..Default::default()
+                    };
+                    let answer = ask(prompt)
+                        .await
+                        .and_then(|answers| answers.into_iter().next());
+                    let answer = answer.ok_or_else(|| anyhow!(LOGIN_REFUSED))?;
+                    ssh.authenticate_password(user, answer.as_str()).await
+                };
+                auth.push_front(Auth::Interactive(ask));
+                result
+            }
             None => {
                 let methods: Vec<&str> = left.iter().map(Into::into).collect();
                 return Err(detailed(LOGIN_REFUSED, methods.join(", ")));
             }
         };
+    }
+}
+
+fn refused(error: russh::Error) -> Error {
+    match error {
+        russh::Error::NoAuthMethod => anyhow!(LOGIN_REFUSED),
+        e => closed(e),
     }
 }
 
@@ -632,7 +699,7 @@ async fn with_key(
 async fn interactive(
     ssh: &mut Handle<Events>,
     user: &str,
-    mut ask: Box<dyn FnMut(Prompt) -> Answers + Send>,
+    ask: &mut (dyn FnMut(Prompt) -> Answers + Send),
 ) -> Result<AuthResult, russh::Error> {
     let start = ssh.authenticate_keyboard_interactive_start(user, None);
     let mut step = start.await?;

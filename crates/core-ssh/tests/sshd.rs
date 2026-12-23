@@ -1,114 +1,20 @@
 //! The client against the real OpenSSH server, on ports the OS picks.
 #![cfg(unix)]
+mod common;
+use common::{new_host_key, noise, server};
 use core_ssh::messages::*;
-use core_ssh::{Auth, Client, DeviceKey, Files, Kind, forget_host};
+use core_ssh::{Address, Auth, DeviceKey, Files, Kind, Transfer, forget_host};
+use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::Path;
-use std::process::{Command, Stdio};
 use std::sync::{
     Mutex,
     atomic::{AtomicU64, Ordering::Relaxed},
 };
 use std::time::{Duration, Instant};
-use std::{fs, net::TcpListener};
-use tempfile::TempDir;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::time::timeout;
-
-const SSHD: &str = "/usr/sbin/sshd";
-
-struct Server {
-    dir: TempDir,
-    port: u16,
-    user: String,
-}
-
-/// An sshd process for each connection, as inetd would start them: nothing has to guess a port.
-fn server() -> Option<Server> {
-    if !Path::new(SSHD).exists() {
-        println!("skipped: {SSHD} is not installed");
-        return None;
-    }
-    let _ = fs::create_dir_all("/run/sshd"); // needed only when the tests run as root
-    let dir = tempfile::tempdir().unwrap();
-    let path = |name: &str| dir.path().join(name).display().to_string();
-    let user = Command::new("id").arg("-un").output().unwrap().stdout;
-    let line = DeviceKey::load_or_create(dir.path())
-        .unwrap()
-        .public_line()
-        .unwrap();
-    fs::write(path("authorized"), line).unwrap();
-    new_host_key(dir.path());
-    let config = format!(
-        "HostKey {}\nAuthorizedKeysFile {}\nStrictModes no\nUsePAM no\nPermitRootLogin yes\n\
-         PasswordAuthentication no\nSubsystem sftp internal-sftp\nPidFile none\nAcceptEnv LC_*\n",
-        path("host"),
-        path("authorized"),
-    );
-    fs::write(path("config"), config).unwrap();
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = listener.local_addr().unwrap().port();
-    let config = path("config");
-    std::thread::spawn(move || {
-        for tcp in listener.incoming().flatten() {
-            let mut sshd = Command::new(SSHD);
-            sshd.args(["-i", "-f", &config]).stderr(Stdio::null());
-            sshd.stdin(std::os::fd::OwnedFd::from(tcp.try_clone().unwrap()));
-            let mut sshd = sshd
-                .stdout(std::os::fd::OwnedFd::from(tcp))
-                .spawn()
-                .unwrap();
-            std::thread::spawn(move || sshd.wait());
-        }
-    });
-    Some(Server {
-        dir,
-        port,
-        user: String::from_utf8(user).unwrap().trim().into(),
-    })
-}
-
-fn new_host_key(dir: &Path) {
-    let _ = fs::remove_file(dir.join("host"));
-    let mut keygen = Command::new("ssh-keygen");
-    keygen
-        .args(["-q", "-t", "ed25519", "-N", "", "-f"])
-        .arg(dir.join("host"));
-    assert!(keygen.status().unwrap().success());
-}
-
-impl Server {
-    async fn login(&self, auth: Vec<Auth>, accept: Option<&str>) -> anyhow::Result<Client> {
-        Client::connect(
-            self.dir.path(),
-            "127.0.0.1",
-            self.port,
-            &self.user,
-            auth,
-            accept,
-        )
-        .await
-    }
-
-    fn device(&self) -> Vec<Auth> {
-        vec![Auth::Device(
-            DeviceKey::load_or_create(self.dir.path()).unwrap(),
-        )]
-    }
-
-    async fn connect(&self) -> Client {
-        let error = self
-            .login(self.device(), None)
-            .await
-            .err()
-            .unwrap()
-            .to_string();
-        let (sentence, fingerprint) = error.split_once('\n').unwrap();
-        assert_eq!(sentence, UNKNOWN_HOST);
-        self.login(self.device(), Some(fingerprint)).await.unwrap()
-    }
-}
 
 fn sentence<T>(result: anyhow::Result<T>) -> String {
     result
@@ -245,7 +151,7 @@ async fn echoes(port: u16) -> bool {
 #[tokio::test(flavor = "multi_thread")]
 async fn forwarding_both_ways() {
     let Some(server) = server() else { return };
-    let client = server.connect().await;
+    let client = std::sync::Arc::new(server.connect().await);
     let target = echo().await;
     let forward = client.forward(0, "127.0.0.1", target).await.unwrap();
     assert!(echoes(forward.port).await);
@@ -260,21 +166,19 @@ async fn forwarding_both_ways() {
     tokio::time::sleep(Duration::from_millis(100)).await;
     assert!(TcpStream::connect(("127.0.0.1", port)).await.is_err());
 
-    let remote = client.forward_back(0, target).await.unwrap();
+    let remote = client
+        .forward_back(
+            0,
+            Address {
+                host: "127.0.0.1".into(),
+                port: target,
+            },
+        )
+        .await
+        .unwrap();
     assert!(remote != 0 && echoes(remote).await);
     client.stop_forward_back(remote).await.unwrap();
     assert!(!echoes(remote).await);
-}
-
-fn noise(length: usize) -> Vec<u8> {
-    let mut state = 1u64;
-    let mut next = || {
-        state = state
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        (state >> 56) as u8
-    };
-    (0..length).map(|_| next()).collect()
 }
 
 /// Copies with `copy` and stops it once `enough` bytes are done.
@@ -307,13 +211,18 @@ async fn round_trip(files: &Files, dir: &Path) {
     let into = there.as_os_str().as_encoded_bytes();
 
     cancelled(10 << 20, async |p| {
-        files.upload(&source, into, false, p).await
+        files
+            .upload(&source, into, false, &Transfer::default(), p)
+            .await
     })
     .await;
     assert!(!there.join("big file").exists());
     let first = Mutex::new(vec![]);
     let progress = |p: core_ssh::Progress| first.lock().unwrap().push(p.done);
-    let sent = files.upload(&source, into, false, progress).await.unwrap();
+    let sent = files
+        .upload(&source, into, false, &Transfer::default(), progress)
+        .await
+        .unwrap();
     // The first report says how much was there already.
     assert!(
         first.lock().unwrap()[1] > 1 << 20,
@@ -322,25 +231,38 @@ async fn round_trip(files: &Files, dir: &Path) {
     );
     assert!(fs::read(there.join("big file")).unwrap() == data);
     assert_eq!(
-        sentence(files.upload(&source, into, false, |_| {}).await),
+        sentence(
+            files
+                .upload(&source, into, false, &Transfer::default(), |_| {})
+                .await
+        ),
         EXISTS
     );
-    files.upload(&source, into, true, |_| {}).await.unwrap();
+    files
+        .upload(&source, into, true, &Transfer::default(), |_| {})
+        .await
+        .unwrap();
 
     cancelled(10 << 20, async |p| {
-        files.download(&sent.path, &back, false, p).await
+        files
+            .download(&sent.path, &back, false, &Transfer::default(), p)
+            .await
     })
     .await;
     assert!(!back.join("big file").exists());
     first.lock().unwrap().clear();
     files
-        .download(&sent.path, &back, false, progress)
+        .download(&sent.path, &back, false, &Transfer::default(), progress)
         .await
         .unwrap();
     assert!(first.lock().unwrap()[1] > 1 << 20);
     assert!(fs::read(back.join("big file")).unwrap() == data);
     assert_eq!(
-        sentence(files.download(&sent.path, &back, false, |_| {}).await),
+        sentence(
+            files
+                .download(&sent.path, &back, false, &Transfer::default(), |_| {})
+                .await
+        ),
         EXISTS
     );
     // Nothing partial is left behind by a copy that ended well.
@@ -348,6 +270,63 @@ async fn round_trip(files: &Files, dir: &Path) {
         fs::read_dir(&there).unwrap().count() + fs::read_dir(&back).unwrap().count(),
         2
     );
+}
+
+async fn a_folder_goes_on_where_it_stopped(files: &Files) {
+    let dir = tempfile::tempdir().unwrap();
+    let from = dir.path().join("many");
+    fs::create_dir(&from).unwrap();
+    for i in 0..40 {
+        fs::write(from.join(i.to_string()), noise(1 << 20)).unwrap();
+    }
+    let (there, back) = (dir.path().join("there"), dir.path().join("back"));
+    fs::create_dir(&there).unwrap();
+    fs::create_dir(&back).unwrap();
+    let into = there.as_os_str().as_encoded_bytes();
+    let parts = |folder: &Path| {
+        let names = fs::read_dir(folder.join("many"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name());
+        names
+            .filter(|name| name.to_str().unwrap().ends_with(".zlpart"))
+            .count()
+    };
+    let (up, down) = (Transfer::default(), Transfer::default());
+    cancelled(20 << 20, async |p| {
+        files.upload(&from, into, false, &up, p).await
+    })
+    .await;
+    assert!(parts(&there) > 0);
+    files.upload(&from, into, false, &up, |_| {}).await.unwrap();
+    let source = [into, b"/many"].concat();
+    cancelled(20 << 20, async |p| {
+        files.download(&source, &back, false, &down, p).await
+    })
+    .await;
+    files
+        .download(&source, &back, false, &down, |_| {})
+        .await
+        .unwrap();
+    assert_eq!((parts(&there), parts(&back)), (0, 0));
+    for i in 0..40 {
+        assert!(fs::read(back.join(format!("many/{i}"))).unwrap() == noise(1 << 20));
+    }
+
+    // Given up for good, nothing partial stays.
+    let (up, down) = (Transfer::default(), Transfer::default());
+    cancelled(20 << 20, async |p| {
+        files.upload(&from, into, true, &up, p).await
+    })
+    .await;
+    assert!(parts(&there) > 0);
+    up.discard(Some(files)).await.unwrap();
+    cancelled(20 << 20, async |p| {
+        files.download(&source, &back, true, &down, p).await
+    })
+    .await;
+    assert!(parts(&back) > 0);
+    down.discard(None).await.unwrap();
+    assert_eq!((parts(&there), parts(&back)), (0, 0));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -360,6 +339,8 @@ async fn files() {
     let at = |name: &str| dir.path().join(name).into_os_string().into_encoded_bytes();
     assert!(files.home().await.unwrap().starts_with(b"/"));
     round_trip(&files, dir.path()).await;
+
+    a_folder_goes_on_where_it_stopped(&files).await;
 
     // A folder with names no other system would take, and links that lead out of it.
     let tree = dir.path().join("tree");
@@ -392,7 +373,7 @@ async fn files() {
 
     let back = dir.path().join("back");
     let copied = files
-        .download(&at("tree"), &back, false, |_| {})
+        .download(&at("tree"), &back, false, &Transfer::default(), |_| {})
         .await
         .unwrap();
     assert_eq!(copied.path, back.join("tree"));
@@ -406,7 +387,13 @@ async fn files() {
     let total = AtomicU64::new(0);
     let progress = |p: core_ssh::Progress| total.store(p.total, Relaxed);
     let sent = files
-        .upload(&back.join("tree"), &at("there"), false, progress)
+        .upload(
+            &back.join("tree"),
+            &at("there"),
+            false,
+            &Transfer::default(),
+            progress,
+        )
         .await
         .unwrap();
     assert!(sent.skipped.is_empty() && total.load(Relaxed) > 0);
@@ -445,11 +432,20 @@ async fn measure(files: &Files, dir: &Path) {
     }
     let start = Instant::now();
     let up = dir.join("up").into_os_string().into_encoded_bytes();
-    let sent = files.upload(&source, &up, false, |_| {}).await.unwrap();
+    let sent = files
+        .upload(&source, &up, false, &Transfer::default(), |_| {})
+        .await
+        .unwrap();
     println!("up {:.0} MB/s", 1073.7 / start.elapsed().as_secs_f64());
     let start = Instant::now();
     files
-        .download(&sent.path, &dir.join("down"), false, |_| {})
+        .download(
+            &sent.path,
+            &dir.join("down"),
+            false,
+            &Transfer::default(),
+            |_| {},
+        )
         .await
         .unwrap();
     println!("down {:.0} MB/s", 1073.7 / start.elapsed().as_secs_f64());

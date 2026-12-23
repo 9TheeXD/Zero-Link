@@ -41,4 +41,4 @@ windows = { version = "0.101", features = [
 ] }
 
 [dev-dependencies]
-tokio = { version = "1", features = ["process", "rt-multi-thread"] }
+tokio = { version = "1", features = ["process", "rt-multi-thread", "test-util"] }

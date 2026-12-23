@@ -11,12 +11,14 @@ pub const NO_ADDRESS: &str = "No address was found for this SSH server";
 pub const NO_ANSWER: &str = "No answer from the SSH server";
 pub const NOT_LISTENING: &str = "Nothing listens for SSH at this address";
 pub const CANNOT_CONNECT: &str = "Could not connect to the SSH server";
+pub const PROXY_REFUSED: &str = "The proxy could not reach the SSH server";
 pub const LOGIN_REFUSED: &str = "The SSH server refused the login";
 pub const CLOSED: &str = "The SSH connection was closed";
 pub const REFUSED: &str = "The other side does not allow this";
 pub const BAD_KEY: &str = "This is not a private key Zero Link can read";
 pub const KEY_LOCKED: &str = "This private key needs its passphrase";
 pub const BAD_PASSPHRASE: &str = "The passphrase of this private key is wrong";
+pub const WRONG_SETTINGS: &str = "These SSH settings cannot be used";
 pub const TOO_MUCH_OUTPUT: &str = "The command printed too much";
 pub const CANNOT_LISTEN: &str = "This device could not start listening";
 pub const NOT_FOUND: &str = "The file or folder does not exist";
@@ -30,4 +32,9 @@ pub const DATA_ERROR: &str = "The data of Zero Link on this device could not be 
 
 pub fn detailed(sentence: &str, detail: impl Display) -> Error {
     anyhow!("{sentence}\n{detail:#}")
+}
+
+/// Whether `error` shows this sentence.
+pub fn is(error: &Error, sentence: &str) -> bool {
+    error.to_string().lines().next() == Some(sentence)
 }

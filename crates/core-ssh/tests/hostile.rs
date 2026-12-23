@@ -1,6 +1,6 @@
 //! The client against a server that asks for passwords and one that lies about its files.
 use core_ssh::messages::*;
-use core_ssh::{Auth, Client, Prompt};
+use core_ssh::*;
 use russh::keys::{Algorithm, PrivateKey, key::safe_rng};
 use russh::server::{Auth as Answer, Config, Msg, Response, Session, run_stream};
 use russh::{Channel, ChannelId, MethodSet, server::ChannelOpenHandle};
@@ -51,7 +51,13 @@ impl russh::server::Handler for Hostile {
         }
         match answers == [b"right", b"12345"] {
             true => Ok(Answer::Accept),
-            false => Ok(Answer::reject()),
+            false => {
+                self.asked = false;
+                Ok(Answer::Reject {
+                    proceed_with_methods: Some(MethodSet::server_supported()),
+                    partial_success: false,
+                })
+            }
         }
     }
 
@@ -269,6 +275,105 @@ async fn passwords_and_questions() {
     );
 }
 
+async fn state(events: &mut tokio::sync::mpsc::Receiver<Event>) -> State {
+    loop {
+        match timeout(Duration::from_secs(20), events.recv())
+            .await
+            .unwrap()
+            .unwrap()
+        {
+            Event::State(State::Connecting { .. }) => {}
+            Event::State(state) => return state,
+            _ => {}
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_tries_a_wrong_password_once() {
+    let (port, _) = server().await;
+    let dir = tempfile::tempdir().unwrap();
+    let sessions = Sessions::new(dir.path());
+    let hop = Hop {
+        name: "".into(),
+        trust: "a".into(),
+        addresses: vec![Address {
+            host: "localhost".into(),
+            port,
+        }],
+        user: "me".into(),
+        key: None,
+        password: Some("wrong".to_owned().into()),
+    };
+    let target = Target {
+        route: Route::Server {
+            hops: vec![hop],
+            proxy: None,
+        },
+        keep: Keep::Nothing,
+        startup: None,
+        variables: vec![],
+        forwards: vec![],
+    };
+    let (id, mut events) = sessions.open(target.clone(), None);
+    assert!(matches!(
+        state(&mut events).await,
+        State::AskTrust { known: None, .. }
+    ));
+    sessions.trust(id, true);
+    // The saved password answers what it can, and the user the rest.
+    let asked = |questions: &[(&str, bool)]| State::AskLogin {
+        title: "Login".into(),
+        instructions: "Two of them".into(),
+        questions: questions
+            .iter()
+            .map(|(text, shown)| (text.to_string(), *shown))
+            .collect(),
+    };
+    let answer = |answers: &[&str]| {
+        let answers = answers.iter().map(|a| a.to_string().into()).collect();
+        sessions.answer(id, Some(answers));
+    };
+    assert_eq!(state(&mut events).await, asked(&[("Code: ", true)]));
+    answer(&["12345"]);
+    assert_eq!(
+        state(&mut events).await,
+        asked(&[("Password: ", false), ("Code: ", true)])
+    );
+    answer(&["right", "12345"]);
+    assert!(matches!(
+        state(&mut events).await,
+        State::Connected {
+            kept: Kept::Nothing,
+            ..
+        }
+    ));
+    sessions.close(id);
+
+    // A login given up is the end, until the user wants another try.
+    let (id, mut events) = sessions.open(target, None);
+    assert_eq!(state(&mut events).await, asked(&[("Code: ", true)]));
+    sessions.answer(id, None);
+    let State::Ended {
+        code: None,
+        error: Some(error),
+    } = state(&mut events).await
+    else {
+        panic!("it goes on");
+    };
+    assert!(error.starts_with(LOGIN_REFUSED));
+    assert!(
+        timeout(Duration::from_secs(2), events.recv())
+            .await
+            .is_err()
+    );
+    sessions.retry(id);
+    assert_eq!(
+        state(&mut events).await,
+        asked(&[("Password: ", false), ("Code: ", true)])
+    );
+}
+
 #[tokio::test]
 async fn files_that_lie() {
     let (port, _) = server().await;
@@ -283,7 +388,8 @@ async fn files_that_lie() {
     let into = dir.path().join("into");
     std::fs::create_dir(&into).unwrap();
     let get = async |path: &str| {
-        let get = files.download(path.as_bytes(), &into, false, |_| {});
+        let transfer = Transfer::default();
+        let get = files.download(path.as_bytes(), &into, false, &transfer, |_| {});
         timeout(Duration::from_secs(20), get)
             .await
             .expect("it goes on for ever")

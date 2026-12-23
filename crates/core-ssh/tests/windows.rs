@@ -1,6 +1,6 @@
 //! Our server on Windows: its shells, its drives, and the end of what it started.
 #![cfg(windows)]
-use core_ssh::{Client, Kind, Permissions, Server};
+use core_ssh::{Client, Kind, Permissions, Server, Transfer};
 use std::time::{Duration, Instant};
 use tokio::io::duplex;
 use tokio::time::{sleep, timeout};
@@ -109,10 +109,22 @@ async fn files() {
     std::fs::write(source.join("deep/file"), vec![9; 3 << 20]).unwrap();
     let into = [&there[..], b"/into"].concat();
     files.create_folder(&into).await.unwrap();
-    let sent = files.upload(&source, &into, false, |_| {}).await.unwrap();
-    files.upload(&source, &into, true, |_| {}).await.unwrap();
+    let sent = files
+        .upload(&source, &into, false, &Transfer::default(), |_| {})
+        .await
+        .unwrap();
     files
-        .download(&sent.path, &dir.path().join("back"), false, |_| {})
+        .upload(&source, &into, true, &Transfer::default(), |_| {})
+        .await
+        .unwrap();
+    files
+        .download(
+            &sent.path,
+            &dir.path().join("back"),
+            false,
+            &Transfer::default(),
+            |_| {},
+        )
         .await
         .unwrap();
     let back = std::fs::read(dir.path().join("back/source/deep/file")).unwrap();

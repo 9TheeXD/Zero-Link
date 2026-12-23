@@ -1,7 +1,7 @@
 //! The client against our own server, over a stream as a link would give it.
 #![cfg(target_os = "linux")]
 use core_ssh::messages::*;
-use core_ssh::{Client, Permissions, Resumed, Server, ShellOutput};
+use core_ssh::{Address, Client, Permissions, Resumed, Server, ShellOutput, Transfer};
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
@@ -23,13 +23,13 @@ async fn link(
     server: &Arc<Server>,
     peer: &str,
     permissions: Permissions,
-) -> (Client, JoinHandle<()>) {
+) -> (Arc<Client>, JoinHandle<()>) {
     let (here, there) = duplex(64 << 10);
     let (server, name) = (server.clone(), peer.to_owned());
     let task = tokio::spawn(async move {
         let _ = server.serve(there, &name, permissions).await;
     });
-    (Client::over(here, peer).await.unwrap(), task)
+    (Client::over(here, peer).await.unwrap().into(), task)
 }
 
 fn sentence<T>(result: anyhow::Result<T>) -> String {
@@ -182,7 +182,18 @@ async fn nothing_is_allowed_by_itself() {
             }
         });
         assert_eq!(reached.await, Ok(permissions.forward));
-        assert!(refused(client.forward_back(0, port).await.map(drop))); // the server never listens
+        assert!(refused(
+            client
+                .forward_back(
+                    0,
+                    Address {
+                        host: "127.0.0.1".into(),
+                        port
+                    }
+                )
+                .await
+                .map(drop)
+        )); // the server never listens
     };
     let none = Permissions::default();
     check(none).await;
@@ -236,7 +247,6 @@ async fn nothing_outlives_the_connection() {
         .shell(80, 24, "xterm", Some("sleep 98763"))
         .await
         .unwrap();
-    let client = Arc::new(client);
     let exec = tokio::spawn({
         let client = client.clone();
         async move { client.exec("sleep 98764 & sleep 98765").await }
@@ -270,7 +280,7 @@ async fn a_lasting_terminal_misses_and_repeats_nothing() {
     let (mut client, mut task) = link(&server, "a", ALL).await;
     // More than the history holds, so that it also has to wait for the client.
     let count = "i=0; while [ $i -lt 1500000 ]; do i=$((i+1)); echo $i; done; exit 3";
-    let shell = |client: Client, from| async move {
+    let shell = |client: Arc<Client>, from| async move {
         let shell = client
             .lasting_shell("key", from, 80, 24, "xterm", Some(count))
             .await
@@ -388,7 +398,13 @@ async fn files() {
     );
 
     let copied = files
-        .download(&at("tree"), &dir.path().join("back"), false, |_| {})
+        .download(
+            &at("tree"),
+            &dir.path().join("back"),
+            false,
+            &Transfer::default(),
+            |_| {},
+        )
         .await
         .unwrap();
     assert_eq!(copied.skipped.len(), 2);
@@ -397,7 +413,13 @@ async fn files() {
         b"hello"
     );
     files
-        .upload(&dir.path().join("back/tree"), &at("tree/a"), false, |_| {})
+        .upload(
+            &dir.path().join("back/tree"),
+            &at("tree/a"),
+            false,
+            &Transfer::default(),
+            |_| {},
+        )
         .await
         .unwrap();
     assert_eq!(
@@ -405,7 +427,13 @@ async fn files() {
         b"hello"
     );
     files
-        .upload(&dir.path().join("back/tree"), &at("tree/a"), true, |_| {})
+        .upload(
+            &dir.path().join("back/tree"),
+            &at("tree/a"),
+            true,
+            &Transfer::default(),
+            |_| {},
+        )
         .await
         .unwrap();
     assert_eq!(
@@ -423,7 +451,13 @@ async fn files() {
     }
     assert_eq!(files.list(&at("many")).await.unwrap().len(), 1000);
     files
-        .download(&at("many"), &dir.path().join("back"), false, |_| {})
+        .download(
+            &at("many"),
+            &dir.path().join("back"),
+            false,
+            &Transfer::default(),
+            |_| {},
+        )
         .await
         .unwrap();
     assert_eq!(
@@ -543,11 +577,20 @@ async fn speed() {
     }
     let start = Instant::now();
     let up = dir.path().join("up").into_os_string().into_encoded_bytes();
-    let sent = files.upload(&source, &up, false, |_| {}).await.unwrap();
+    let sent = files
+        .upload(&source, &up, false, &Transfer::default(), |_| {})
+        .await
+        .unwrap();
     println!("up {:.0} MB/s", 1073.7 / start.elapsed().as_secs_f64());
     let start = Instant::now();
     files
-        .download(&sent.path, &dir.path().join("down"), false, |_| {})
+        .download(
+            &sent.path,
+            &dir.path().join("down"),
+            false,
+            &Transfer::default(),
+            |_| {},
+        )
         .await
         .unwrap();
     println!("down {:.0} MB/s", 1073.7 / start.elapsed().as_secs_f64());

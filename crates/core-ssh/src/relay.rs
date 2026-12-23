@@ -1,7 +1,6 @@
 use std::io;
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader, copy_buf, split};
-use tokio::net::TcpStream;
 use tokio::time::timeout;
 
 /// How long one consumer may take nothing before it is given up. Shorter than the keepalives.
@@ -10,8 +9,11 @@ use tokio::time::timeout;
 pub const STALL: Duration = Duration::from_secs(20);
 
 /// Copies both ways between a forwarded TCP connection and its SSH channel.
-pub async fn relay(mut tcp: TcpStream, channel: impl AsyncRead + AsyncWrite) -> io::Result<()> {
-    let (tcp_read, mut tcp_write) = tcp.split();
+pub async fn relay(
+    tcp: impl AsyncRead + AsyncWrite,
+    channel: impl AsyncRead + AsyncWrite,
+) -> io::Result<()> {
+    let (tcp_read, mut tcp_write) = split(tcp);
     let (mut ssh_read, mut ssh_write) = split(channel);
     let out = async {
         copy_buf(

@@ -9,6 +9,7 @@ use std::collections::HashSet;
 use std::fs::Metadata;
 use std::io::{ErrorKind, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use tokio::fs;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeekExt, AsyncWrite, AsyncWriteExt};
@@ -20,7 +21,7 @@ const CHUNK: usize = 256 << 10;
 const MAX_PATH: usize = 16 << 10;
 
 /// The files at the other side of a [`Client`](crate::Client). Dropping a future cancels what it
-/// does. A cancelled copy keeps its partial file, and the same copy started again resumes there.
+/// does.
 pub struct Files {
     sftp: SftpSession,
     origin: String,
@@ -78,6 +79,57 @@ pub struct Copied<P> {
     pub path: P,
     /// What was left out of a folder: links, devices, and names this device cannot hold.
     pub skipped: Vec<String>,
+}
+
+/// How far one copy has come. Dropping the copy pauses it, and the same copy started again with the
+/// same `Transfer` goes on where it stopped, also after a new connection.
+#[derive(Default)]
+pub struct Transfer {
+    /// The sources of the files that are complete.
+    finished: Mutex<HashSet<Vec<u8>>>,
+    parts: Mutex<HashSet<Part>>,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Part {
+    Here(PathBuf),
+    There(Vec<u8>),
+}
+
+impl Transfer {
+    fn is_finished(&self, source: &[u8]) -> bool {
+        self.finished.lock().unwrap().contains(source)
+    }
+
+    fn start(&self, part: Part) {
+        self.parts.lock().unwrap().insert(part);
+    }
+
+    fn finish(&self, source: &[u8], part: Part) {
+        self.finished.lock().unwrap().insert(source.into());
+        self.parts.lock().unwrap().remove(&part);
+    }
+
+    /// Removes the partial files of a copy that nobody will continue. Those of an upload need
+    /// `files`.
+    pub async fn discard(&self, files: Option<&Files>) -> Result<()> {
+        let parts: Vec<_> = self.parts.lock().unwrap().iter().cloned().collect();
+        for part in parts {
+            match (&part, files) {
+                (Part::Here(path), _) => match fs::remove_file(path).await {
+                    Err(e) if e.kind() != ErrorKind::NotFound => return Err(failed(path, e)),
+                    _ => {}
+                },
+                (Part::There(path), Some(files)) if files.exists(path).await? => {
+                    files.sftp.remove_file(path).await.map_err(remote)?;
+                }
+                (Part::There(_), Some(_)) => {}
+                (Part::There(_), None) => continue,
+            }
+            self.parts.lock().unwrap().remove(&part);
+        }
+        Ok(())
+    }
 }
 
 struct Item<F, T> {
@@ -174,6 +226,7 @@ impl Files {
         path: &[u8],
         into: &Path,
         overwrite: bool,
+        transfer: &Transfer,
         progress: impl Fn(Progress) + Sync,
     ) -> Result<Copied<PathBuf>> {
         let name = local(last(path)).ok_or_else(|| bad_name(last(path)))?;
@@ -215,7 +268,8 @@ impl Files {
             }
         }
         for item in files.iter().filter(|_| !overwrite) {
-            ensure!(!item.to.exists(), detailed(EXISTS, item.to.display()));
+            let exists = item.to.exists() && !transfer.is_finished(&item.from);
+            ensure!(!exists, detailed(EXISTS, item.to.display()));
         }
         for folder in folders {
             fs::create_dir_all(&folder)
@@ -227,7 +281,13 @@ impl Files {
             .map(Ok::<_, Error>)
             .try_for_each_concurrent(PARALLEL, |item| {
                 let progress = &progress;
-                async move { self.fetch(&item, overwrite, progress).await }
+                async move {
+                    if transfer.is_finished(&item.from) {
+                        progress.add(item.size);
+                        return Ok(());
+                    }
+                    self.fetch(&item, overwrite, transfer, progress).await
+                }
             })
             .await?;
         Ok(Copied {
@@ -240,19 +300,17 @@ impl Files {
         &self,
         item: &Item<Vec<u8>, PathBuf>,
         overwrite: bool,
+        transfer: &Transfer,
         progress: &Counter<'_>,
     ) -> Result<()> {
         let part = item.to.with_file_name(self.part(&item.from, item));
         let io = |e| failed(&part, e);
         let mut from = self.sftp.open(&item.from).await.map_err(remote)?;
-        let mut to = fs::OpenOptions::new();
-        let to = to
-            .create(true)
-            .write(true)
-            .truncate(false)
-            .open(&part)
-            .await;
-        let mut to = to.map_err(io)?;
+        transfer.start(Part::Here(part.clone()));
+        // Not in the background, where it could still create the file after `discard`.
+        let mut to = std::fs::OpenOptions::new();
+        let to = to.create(true).write(true).truncate(false).open(&part);
+        let mut to = fs::File::from_std(to.map_err(io)?);
         let mut done = to.metadata().await.map_err(io)?.len();
         if done > item.size {
             to.set_len(0).await.map_err(io)?;
@@ -286,7 +344,9 @@ impl Files {
         );
         fs::rename(&part, &item.to)
             .await
-            .map_err(|e| failed(&item.to, e))
+            .map_err(|e| failed(&item.to, e))?;
+        transfer.finish(&item.from, Part::Here(part));
+        Ok(())
     }
 
     /// Copies a local file, or a folder with everything in it, into the folder `into` of the other
@@ -296,6 +356,7 @@ impl Files {
         path: &Path,
         into: &[u8],
         overwrite: bool,
+        transfer: &Transfer,
         progress: impl Fn(Progress) + Sync,
     ) -> Result<Copied<Vec<u8>>> {
         let name = path
@@ -335,7 +396,8 @@ impl Files {
         }
         for item in files.iter().filter(|_| !overwrite) {
             let shown = String::from_utf8_lossy(&item.to);
-            ensure!(!self.exists(&item.to).await?, detailed(EXISTS, shown));
+            let exists = self.exists(&item.to).await? && !transfer.is_finished(source(&item.from));
+            ensure!(!exists, detailed(EXISTS, shown));
         }
         for folder in folders {
             // SFTP has no code for a folder that is already there.
@@ -349,7 +411,13 @@ impl Files {
             .map(Ok::<_, Error>)
             .try_for_each_concurrent(PARALLEL, |item| {
                 let progress = &progress;
-                async move { self.send(&item, overwrite, progress).await }
+                async move {
+                    if transfer.is_finished(source(&item.from)) {
+                        progress.add(item.size);
+                        return Ok(());
+                    }
+                    self.send(&item, overwrite, transfer, progress).await
+                }
             })
             .await?;
         Ok(Copied {
@@ -362,12 +430,13 @@ impl Files {
         &self,
         item: &Item<PathBuf, Vec<u8>>,
         overwrite: bool,
+        transfer: &Transfer,
         progress: &Counter<'_>,
     ) -> Result<()> {
         let io = |e| failed(&item.from, e);
         let folder = &item.to[..item.to.len() - last(&item.to).len()];
-        let source = [item.from.as_os_str().as_encoded_bytes(), &item.to].concat();
-        let part = join(folder, self.part(&source, item).as_bytes());
+        let id = [source(&item.from), &item.to].concat();
+        let part = join(folder, self.part(&id, item).as_bytes());
         let mut from = fs::File::open(&item.from).await.map_err(io)?;
         let mut done = match self.sftp.metadata(&part).await {
             Ok(attributes) if attributes.len() <= item.size => attributes.len(),
@@ -377,6 +446,7 @@ impl Files {
         if done == 0 {
             flags |= OpenFlags::TRUNCATE;
         }
+        transfer.start(Part::There(part.clone()));
         let mut to = self
             .sftp
             .open_with_flags(&part, flags)
@@ -402,22 +472,22 @@ impl Files {
             let _ = self.sftp.remove_file(&part).await;
             return Err(detailed(CHANGED, item.from.display()));
         }
+        let mut renamed = false;
         if self.exists(&item.to).await? {
-            ensure!(
-                overwrite,
-                detailed(EXISTS, String::from_utf8_lossy(&item.to))
-            );
-            if self
-                .sftp
-                .posix_rename(&part, &item.to)
-                .await
-                .map_err(remote)?
-            {
-                return Ok(());
+            let shown = String::from_utf8_lossy(&item.to);
+            ensure!(overwrite, detailed(EXISTS, shown));
+            let rename = self.sftp.posix_rename(&part, &item.to).await;
+            renamed = rename.map_err(remote)?;
+            if !renamed {
+                self.sftp.remove_file(&item.to).await.map_err(remote)?;
             }
-            self.sftp.remove_file(&item.to).await.map_err(remote)?;
         }
-        self.sftp.rename(&part, &item.to).await.map_err(remote)
+        if !renamed {
+            let rename = self.sftp.rename(&part, &item.to).await;
+            rename.map_err(remote)?;
+        }
+        transfer.finish(source(&item.from), Part::There(part));
+        Ok(())
     }
 
     /// The same copy always gets the same partial file, and never one of something else.
@@ -468,6 +538,10 @@ impl<'a> Counter<'a> {
             total: self.total,
         });
     }
+}
+
+fn source(path: &Path) -> &[u8] {
+    path.as_os_str().as_encoded_bytes()
 }
 
 fn version(metadata: &Metadata) -> u128 {

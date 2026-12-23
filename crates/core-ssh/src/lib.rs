@@ -1,8 +1,11 @@
 //! SSH for every device: terminals, commands, files and port forwarding, against an ordinary SSH
 //! server or a linked device. Desktops also serve it, over a stream the caller has authorized.
 mod client;
+mod dial;
 mod file;
 mod files;
+mod forward;
+mod keeper;
 mod keys;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod lasting;
@@ -13,16 +16,18 @@ mod process;
 mod relay;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod server;
+mod session;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod sftp;
 
-pub use client::{
-    Answers, Auth, Client, ExecOutput, Forward, Prompt, Resumed, ShellInput, ShellOutput,
-};
-pub use files::{Copied, Entry, Files, Kind, Progress};
+pub use client::{Answers, Auth, Client, ExecOutput, Prompt, Resumed, ShellInput, ShellOutput};
+pub use dial::{Address, Pipe, Proxy, ProxyKind, Stream};
+pub use files::{Copied, Entry, Files, Kind, Progress, Transfer};
+pub use forward::Forward;
 pub use keys::{DeviceKey, forget_host};
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub use server::{Permissions, Server};
+pub use session::{Event, Hop, Keep, Kept, Opener, Return, Route, Rule, Sessions, State, Target};
 pub use zeroize::Zeroizing;
 
 /// Subsystem that lists the shells of a linked device, one command per line.
