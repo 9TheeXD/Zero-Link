@@ -73,6 +73,11 @@ class SettingsPage extends StatelessWidget {
                       onChanged: state.setStayConnected,
                     ),
                   ),
+                if (state.tray?.shown ?? false)
+                  _Setting(
+                    title: l10n.inTray,
+                    child: Text(l10n.inTrayHow, style: text.bodySmall),
+                  ),
                 if (ssh case final ssh?) ...[
                   _Setting(title: l10n.terminal, child: _Terminal(ssh)),
                   _Setting(

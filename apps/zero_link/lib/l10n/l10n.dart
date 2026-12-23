@@ -1066,6 +1066,24 @@ abstract class L10n {
   /// **'Links go on when you leave the app or turn off the screen, and a silent notification says so. This uses some battery. Swiping the app away ends them.'**
   String get stayConnectedHow;
 
+  /// No description provided for @inTray.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays open in the tray'**
+  String get inTray;
+
+  /// No description provided for @inTrayHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing the window leaves Zero Link running next to the clock, so links stay up. To end it, choose “Quit” from the menu of its icon there.'**
+  String get inTrayHow;
+
+  /// No description provided for @quit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get quit;
+
   /// No description provided for @linksChannel.
   ///
   /// In en, this message translates to:

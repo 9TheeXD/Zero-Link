@@ -19,6 +19,7 @@ import 'package:zero_link/src/rust/api/share.dart';
 import 'package:zero_link/src/rust/frb_generated.dart';
 import 'package:zero_link/ssh/files.dart';
 import 'package:zero_link/ssh/ssh.dart';
+import 'package:zero_link/tray.dart';
 
 final fpA = 'a' * 64;
 final fpB = 'b' * 64;
@@ -854,6 +855,7 @@ Future<AppState> pumpApp(
   Firewall? firewall,
   SshBackend? ssh,
   Background? background,
+  Tray? tray,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -863,6 +865,7 @@ Future<AppState> pumpApp(
     firewall: firewall,
     permissions: Permission.values.toSet(),
     background: background,
+    tray: tray,
     now: tester.binding.clock.now,
   );
   addTearDown(state.dispose);

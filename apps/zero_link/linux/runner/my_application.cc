@@ -3,6 +3,7 @@
 #include <flutter_linux/flutter_linux.h>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "tray.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -19,6 +20,12 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
+
+  // Started a second time, maybe while the window is hidden.
+  if (GList* open = gtk_application_get_windows(GTK_APPLICATION(application))) {
+    gtk_window_present(GTK_WINDOW(open->data));
+    return;
+  }
 
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
@@ -38,6 +45,8 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
   gtk_widget_set_size_request(GTK_WIDGET(view), 360, 560);
+
+  tray_attach(window, view);
 
   // Show the window when Flutter renders.
   // Requires the view to be realized so we can start rendering.
@@ -116,5 +125,5 @@ MyApplication* my_application_new() {
 
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",
-                                     G_APPLICATION_NON_UNIQUE, nullptr));
+                                     G_APPLICATION_DEFAULT_FLAGS, nullptr));
 }

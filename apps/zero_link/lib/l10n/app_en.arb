@@ -268,6 +268,9 @@
   "openAppInfo": "Open App info",
   "stayConnected": "Stay connected in the background",
   "stayConnectedHow": "Links go on when you leave the app or turn off the screen, and a silent notification says so. This uses some battery. Swiping the app away ends them.",
+  "inTray": "Stays open in the tray",
+  "inTrayHow": "Closing the window leaves Zero Link running next to the clock, so links stay up. To end it, choose “Quit” from the menu of its icon there.",
+  "quit": "Quit",
   "linksChannel": "Links",
   "linkedTo": "Linked to {names}",
   "@linkedTo": {
