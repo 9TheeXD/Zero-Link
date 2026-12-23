@@ -17,13 +17,13 @@
 <p id="how">แตะปุ่มเพื่อจับคู่ในแอป<br><span lang="en">Tap the button to pair in the app.</span></p>
 <p id="none" hidden>ลิงก์นี้ไม่มีรหัส ให้สแกนคิวอาร์ใหม่<br><span lang="en">This link has no code. Scan the QR code again.</span></p>
 <a id="open">เปิด Zero Link <span lang="en">(Open)</span></a>
-<p>ยังไม่มีแอป? <a href="https://github.com/9TheeXD/Zero-Link/releases/latest">โหลดที่นี่ <span lang="en">(Get the app)</span></a></p>
+<p>ยังไม่มีแอป? <a href="https://github.com/9TheeXD/Zero-Link/releases">โหลดที่นี่ <span lang="en">(Get the app)</span></a></p>
 <script>
   // The code stays in the browser: what follows the # is never sent to a server.
   const code = location.hash.slice(1), button = document.getElementById('open');
   if (/^h=[\w.,:%~&=-]+$/.test(code)) {
     button.href = /Android/.test(navigator.userAgent)
-      ? `intent://pair?${code}#Intent;scheme=zerolink;package=io.github.theexd.zerolink;end`
+      ? `intent://pair?${code}#Intent;scheme=zerolink;package=net.yumistack.zerolink;end`
       : `zerolink://pair?${code}`;
     addEventListener('load', () => { location.href = button.href; });
   } else {

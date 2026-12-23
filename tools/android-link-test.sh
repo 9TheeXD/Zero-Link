@@ -33,19 +33,19 @@ until grep -q /pair/ host.log && grep -q /pair/ viewer.log; do sleep 1; done
 # What the owner would allow by hand. Again and again, because Android forgets it when Flutter
 # installs or stops the app. Without the accessibility service nothing but the app's own service keeps
 # it alive, so that goes before the app is left.
-app=io.github.theexd.zerolink
+app=net.yumistack.zerolink code=io.github.theexd.zerolink
 until grep -q LEAVE viewer.log; do
   "$adb" shell "pm grant $app android.permission.POST_NOTIFICATIONS
     appops set $app PROJECT_MEDIA allow
     if dumpsys accessibility | grep -q 'Crashed services:{{'
     then settings delete secure enabled_accessibility_services
-    else settings put secure enabled_accessibility_services $app/$app.ControlService; fi
+    else settings put secure enabled_accessibility_services $app/$code.ControlService; fi
     settings put secure accessibility_enabled 1
     settings put global hide_error_dialogs 1"
   sleep 1
 done > /dev/null 2>&1 && "$adb" shell "settings delete secure enabled_accessibility_services
   input keyevent HOME; sleep 2; input keyevent SLEEP; dumpsys deviceidle enable; dumpsys deviceidle force-idle; sleep 50
-  dumpsys deviceidle unforce; input keyevent WAKEUP; wm dismiss-keyguard; am start -n $app/.MainActivity" &
+  dumpsys deviceidle unforce; input keyevent WAKEUP; wm dismiss-keyguard; am start -n $app/$code.MainActivity" &
 
 # The emulator reaches this machine at 10.0.2.2.
 uri() { grep -om1 'https://[^ ]*/pair/[^ ]*' "$1" | sed -E 's/#h=[^&]*/#h=10.0.2.2/' | tr -d '\n' | xxd -p | tr -d '\n'; }
