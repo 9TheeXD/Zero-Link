@@ -43,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
-      - run: sudo apt-get update && sudo apt-get install -y libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-bad gstreamer1.0-libav
+      - run: tools/apt-update.sh && sudo apt-get install -y libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-bad gstreamer1.0-libav
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: sudo apt-get install -y openssh-server # core-ssh skips its tests without it
@@ -67,7 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev liblzma-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      - run: tools/apt-update.sh && sudo apt-get install -y ninja-build libgtk-3-dev liblzma-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       - run: flutter build linux --release ${{ needs.version.outputs.flags }}
         working-directory: ${{ env.APP }}
       - name: Tarball
@@ -147,7 +147,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
-      - run: sudo apt-get update && sudo apt-get install -y libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-bad gstreamer1.0-libav
+      - run: tools/apt-update.sh && sudo apt-get install -y libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-bad gstreamer1.0-libav
       - run: sudo chmod 666 /dev/kvm
       - run: tools/android-link-test.sh
 
@@ -157,7 +157,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
       - run: |
-          sudo apt-get update
+          tools/apt-update.sh
           sudo apt-get install -y ninja-build libgtk-3-dev liblzma-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
             openssh-server tmux xvfb gnome-keyring dbus imagemagick
       - run: tools/linux-ssh-test.sh pictures
