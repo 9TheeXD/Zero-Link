@@ -232,8 +232,10 @@ jobs:
       - name: Install, start and uninstall it
         shell: pwsh
         run: |
-          Start-Process (Get-Item dist\*.exe) /S -Wait
-          $exe = "$env:ProgramFiles\Zero Link\zero_link.exe"
+          # In a folder of its own: an update has to find it there.
+          $dir = "$env:SystemDrive\Zero Link Test"
+          Start-Process (Get-Item dist\*.exe) "/S /D=$dir" -Wait
+          $exe = "$dir\zero_link.exe"
           netsh advfirewall firewall show rule name="Zero Link ($exe)" verbose
           if ($LASTEXITCODE) { throw 'the installer left no firewall rule' }
           $app = Start-Process $exe -PassThru
@@ -243,20 +245,24 @@ jobs:
             if (++$tries -gt 30) { throw 'app never opened its port' }
             Start-Sleep 1
           }
-          # The app updates itself like this: setup starts while the app is still closing, then opens it again.
-          $update = Start-Process (Get-Item dist\*.exe) '/S /UPDATE' -PassThru
-          Start-Sleep 3
-          Stop-Process $app; $app.WaitForExit()
-          $update.WaitForExit()
-          if ($update.ExitCode) { throw "the update exited with $($update.ExitCode)" }
-          $tries = 0
-          while (-not ($app = Get-Process zero_link -ErrorAction Ignore)) {
-            if (++$tries -gt 30) { throw 'the update did not open the app again' }
-            Start-Sleep 1
+          # The app updates itself with /UPDATE, up to 0.1.0 with /S /UPDATE. Setup has to end an app that stays open.
+          foreach ($how in '/S /UPDATE', '/UPDATE') {
+            Set-Content "$dir\data\old.txt" old
+            $update = Start-Process (Get-Item dist\*.exe) $how -PassThru
+            if (-not $update.WaitForExit(120000)) { throw "$how did not end" }
+            if ($update.ExitCode) { throw "$how exited with $($update.ExitCode)" }
+            if (-not $app.HasExited) { throw "$how left the old app open" }
+            if (Test-Path "$dir\data\old.txt") { throw "$how did not replace the app in its folder" }
+            $tries = 0
+            while (-not ($app = Get-Process zero_link -ErrorAction Ignore)) {
+              if (++$tries -gt 30) { throw "$how did not open the app again" }
+              Start-Sleep 1
+            }
+            if ($app.Path -ne $exe) { throw "$how opened $($app.Path)" }
           }
-          Stop-Process $app; $app.WaitForExit()
-          Start-Process "$env:ProgramFiles\Zero Link\uninstall.exe" /S -Wait
-          Start-Sleep 5
+          # The app is still open here too.
+          Start-Process "$dir\uninstall.exe" /S -Wait
+          Start-Sleep 10
           if (Test-Path $exe) { throw 'uninstall left the app behind' }
       - name: Closing the window leaves it in the tray, and a second start shows it again
         shell: pwsh

@@ -209,6 +209,9 @@ class AppState extends ChangeNotifier {
   double? updateProgress;
   bool updateInstallFailed = false;
 
+  /// The administrator prompt was answered with no.
+  bool updateDeclined = false;
+
   link.DeviceKind get _kind {
     if (!isMobile) return link.DeviceKind.computer;
     final display = PlatformDispatcher.instance.displays.first;
@@ -936,10 +939,10 @@ class AppState extends ChangeNotifier {
     final file = update?.file;
     if (file == null || updateProgress != null) return;
     updateProgress = 0;
-    updateInstallFailed = false;
+    updateInstallFailed = updateDeclined = false;
     notifyListeners();
     try {
-      await startInstall(
+      updateDeclined = !await startInstall(
         await downloadUpdate(file, (progress) {
           final shown = (updateProgress! * 100).floor();
           updateProgress = progress;

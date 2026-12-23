@@ -57,7 +57,8 @@ class MainActivity : FlutterActivity() {
                 startActivity(
                     Intent(Intent.ACTION_VIEW)
                         .setDataAndType(apk, "application/vnd.android.package-archive")
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        // Android ends this app while it is replaced, and what sits in its task may go with it.
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
                 result.success(null)
             }

@@ -172,6 +172,7 @@
     }
   },
   "updateInstallFailed": "The update couldn't be installed. You can download it from the release page.",
+  "updateDeclined": "Setup did not start. Windows needs your permission to install the update.",
   "updateAvailable": "Zero Link {version} is available",
   "@updateAvailable": {
     "placeholders": {

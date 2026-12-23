@@ -391,6 +391,10 @@ class L10nTh extends L10n {
       'ติดตั้งอัปเดตไม่สำเร็จ โหลดเองได้จากหน้ารุ่นใหม่';
 
   @override
+  String get updateDeclined =>
+      'ตัวติดตั้งยังไม่เริ่ม ต้องกดอนุญาตให้ Windows ติดตั้งก่อน';
+
+  @override
   String updateAvailable(String version) {
     return 'มี Zero Link $version ให้อัปเดต';
   }

@@ -262,7 +262,11 @@ class UpdateNotice extends StatelessWidget {
     final progress = state.updateProgress;
     return _Notice(
       text: l10n.updateAvailable(release.tag.substring(1)),
-      detail: state.updateInstallFailed ? l10n.updateInstallFailed : null,
+      detail: state.updateInstallFailed
+          ? l10n.updateInstallFailed
+          : state.updateDeclined
+          ? l10n.updateDeclined
+          : null,
       action: release.file != null && !state.updateInstallFailed
           ? FilledButton(
               onPressed: progress == null ? state.installUpdate : null,

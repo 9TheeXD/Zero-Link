@@ -40,7 +40,7 @@ fun tellOffer(context: Context, title: String?, text: String?, channelName: Stri
     }
     val open = Intent(context, MainActivity::class.java)
     val notification = builder
-        .setSmallIcon(R.drawable.ic_sharing)
+        .setSmallIcon(R.drawable.ic_mark)
         .setContentTitle(title)
         .setContentText(text)
         .setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
@@ -122,7 +122,7 @@ class LinkService : Service() {
         }
         val open = Intent(this, MainActivity::class.java)
         builder
-            .setSmallIcon(R.drawable.ic_sharing)
+            .setSmallIcon(R.drawable.ic_mark)
             .setContentTitle(notice.title)
             .setContentText(notice.text)
             .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))

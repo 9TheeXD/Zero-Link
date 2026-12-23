@@ -742,6 +742,12 @@ abstract class L10n {
   /// **'The update couldn\'t be installed. You can download it from the release page.'**
   String get updateInstallFailed;
 
+  /// No description provided for @updateDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup did not start. Windows needs your permission to install the update.'**
+  String get updateDeclined;
+
   /// No description provided for @updateAvailable.
   ///
   /// In en, this message translates to:
