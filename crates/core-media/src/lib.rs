@@ -1,5 +1,6 @@
 //! Screen and sound capture, encode and decode. Each OS has one module with the same functions;
 //! pixels stay on the GPU inside it. This file holds what they share.
+pub mod mode;
 pub mod sound;
 pub mod stream;
 

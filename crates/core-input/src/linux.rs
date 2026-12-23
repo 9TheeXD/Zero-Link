@@ -24,6 +24,8 @@ pub struct Os {
     notches: (i32, i32),
     /// When they were read, too.
     outputs: (Option<Instant>, Vec<outputs::Output>),
+    /// Seen by whoever sends the input, and whether the pointer was brought there.
+    shown: (String, bool),
     clipboard: Clipboard,
 }
 
@@ -67,8 +69,24 @@ impl Os {
             pointer,
             notches: (0, 0),
             outputs: (None, Vec::new()),
+            shown: (String::new(), true),
             clipboard: Clipboard::default(),
         })
+    }
+
+    pub fn show(&mut self, display: &str) {
+        if self.shown.0 != display {
+            self.shown = (display.into(), false);
+        }
+    }
+
+    /// Once for each display, because Wayland does not tell where the pointer is.
+    pub fn enter(&mut self) -> Result<()> {
+        if !std::mem::replace(&mut self.shown.1, true) && self.read_outputs()?.len() > 1 {
+            let display = self.shown.0.clone();
+            self.move_to(&display, 32768, 32768)?;
+        }
+        Ok(())
     }
 
     pub fn move_by(&mut self, dx: i32, dy: i32) -> Result<()> {
@@ -76,6 +94,12 @@ impl Os {
     }
 
     pub fn move_to(&mut self, display: &str, x: u16, y: u16) -> Result<()> {
+        let (x, y) = outputs::position(self.read_outputs()?, display, x, y)?;
+        self.shown.1 |= self.shown.0 == display;
+        self.point(x, y)
+    }
+
+    fn read_outputs(&mut self) -> Result<&[outputs::Output]> {
         if self
             .outputs
             .0
@@ -83,8 +107,7 @@ impl Os {
         {
             self.outputs = (Some(Instant::now()), outputs::list()?);
         }
-        let (x, y) = outputs::position(&self.outputs.1, display, x, y)?;
-        self.point(x, y)
+        Ok(&self.outputs.1)
     }
 
     fn point(&mut self, x: i32, y: i32) -> Result<()> {

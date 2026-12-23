@@ -44,48 +44,52 @@ impl std::fmt::Display for Blocked {
 
 impl std::error::Error for Blocked {}
 
-pub struct Os;
+#[derive(Default)]
+pub struct Os {
+    shown: Option<String>,
+}
 
 impl Os {
     pub fn new() -> Result<Self> {
-        Ok(Self)
+        Ok(Self::default())
+    }
+
+    pub fn show(&mut self, display: &str) {
+        self.shown = Some(display.into());
+    }
+
+    /// Where the pointer may go. None when any place is fine.
+    fn area(&self) -> Option<Area> {
+        Area::of(self.shown.as_ref()?).ok()
+    }
+
+    pub fn enter(&mut self) -> Result<()> {
+        physical_pixels();
+        match (pointer(), self.area()) {
+            (Some(at), Some(area)) if !area.contains(at) => {
+                let (x, y) = area.at(32768, 32768);
+                move_to_pixel(x, y)
+            }
+            _ => Ok(()),
+        }
     }
 
     pub fn move_by(&mut self, dx: i32, dy: i32) -> Result<()> {
         // Windows bends relative moves by the user's pointer speed and acceleration, so go to an
         // absolute place. A hidden cursor means a game that reads the relative ones.
         physical_pixels();
-        let mut cursor = CURSORINFO {
-            cbSize: size_of::<CURSORINFO>() as u32,
-            ..Default::default()
-        };
-        let known = unsafe { GetCursorInfo(&mut cursor) }.is_ok();
-        if known && cursor.flags.0 != 0 {
-            let at = cursor.ptScreenPos;
-            return move_to_pixel(at.x.saturating_add(dx), at.y.saturating_add(dy));
+        if let Some(at) = pointer() {
+            let (x, y) = (at.x.saturating_add(dx), at.y.saturating_add(dy));
+            let (x, y) = self.area().map_or((x, y), |area| area.nearest(x, y));
+            return move_to_pixel(x, y);
         }
         send(&[mouse(MOUSEEVENTF_MOVE, dx, dy, 0)])
     }
 
     pub fn move_to(&mut self, display: &str, x: u16, y: u16) -> Result<()> {
         physical_pixels();
-        let mut mode = DEVMODEW {
-            dmSize: size_of::<DEVMODEW>() as u16,
-            ..Default::default()
-        };
-        let name = HSTRING::from(display);
-        let found = unsafe { EnumDisplaySettingsW(&name, ENUM_CURRENT_SETTINGS, &mut mode) };
-        ensure!(
-            found.as_bool() && mode.dmPelsWidth > 0,
-            "no display {display:?}"
-        );
-        let corner = unsafe { mode.Anonymous1.Anonymous2.dmPosition };
-        let scale =
-            |at: u16, size: u32| (f64::from(at) / 65535.0 * f64::from(size - 1)).round() as i32;
-        move_to_pixel(
-            corner.x + scale(x, mode.dmPelsWidth),
-            corner.y + scale(y, mode.dmPelsHeight.max(1)),
-        )
+        let (x, y) = Area::of(display)?.at(x, y);
+        move_to_pixel(x, y)
     }
 
     pub fn scroll(&mut self, dx: i32, dy: i32) -> Result<()> {
@@ -119,6 +123,67 @@ impl Os {
             });
         }
         type_keys(&events)
+    }
+}
+
+/// None while it is hidden.
+fn pointer() -> Option<POINT> {
+    let mut cursor = CURSORINFO {
+        cbSize: size_of::<CURSORINFO>() as u32,
+        ..Default::default()
+    };
+    let known = unsafe { GetCursorInfo(&mut cursor) }.is_ok();
+    (known && cursor.flags.0 != 0).then_some(cursor.ptScreenPos)
+}
+
+/// A display on the desktop, in physical pixels.
+struct Area {
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+}
+
+impl Area {
+    fn of(display: &str) -> Result<Self> {
+        let mut mode = DEVMODEW {
+            dmSize: size_of::<DEVMODEW>() as u16,
+            ..Default::default()
+        };
+        let name = HSTRING::from(display);
+        let found = unsafe { EnumDisplaySettingsW(&name, ENUM_CURRENT_SETTINGS, &mut mode) };
+        ensure!(
+            found.as_bool() && mode.dmPelsWidth > 0,
+            "no display {display:?}"
+        );
+        let corner = unsafe { mode.Anonymous1.Anonymous2.dmPosition };
+        Ok(Self {
+            x: corner.x,
+            y: corner.y,
+            width: mode.dmPelsWidth as i32,
+            height: mode.dmPelsHeight.max(1) as i32,
+        })
+    }
+
+    fn contains(&self, at: POINT) -> bool {
+        self.nearest(at.x, at.y) == (at.x, at.y)
+    }
+
+    fn nearest(&self, x: i32, y: i32) -> (i32, i32) {
+        (
+            x.clamp(self.x, self.x + self.width - 1),
+            y.clamp(self.y, self.y + self.height - 1),
+        )
+    }
+
+    /// 0 to 65535 across and down.
+    fn at(&self, x: u16, y: u16) -> (i32, i32) {
+        let scale =
+            |at: u16, size: i32| (f64::from(at) / 65535.0 * f64::from(size - 1)).round() as i32;
+        (
+            self.x + scale(x, self.width),
+            self.y + scale(y, self.height),
+        )
     }
 }
 
@@ -279,6 +344,20 @@ fn integrity(process: u32) -> windows::core::Result<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_place_stays_on_its_display() {
+        let area = Area {
+            x: -1920,
+            y: 100,
+            width: 1920,
+            height: 1080,
+        };
+        assert_eq!(area.at(0, 65535), (-1920, 1179));
+        assert_eq!(area.nearest(50, 50), (-1, 100));
+        assert!(area.contains(POINT { x: -1, y: 100 }));
+        assert!(!area.contains(POINT { x: 0, y: 100 }));
+    }
 
     #[test]
     fn integrity_levels() {

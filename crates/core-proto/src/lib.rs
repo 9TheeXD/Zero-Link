@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 pub const PROTOCOL_VERSION: u32 = 3;
 
 /// Counts what older peers do without. 0 is before it was sent, 1 brought `FileOffer` and
-/// sharing the clipboard.
-pub const PROTOCOL_MINOR: u32 = 1;
+/// sharing the clipboard, 2 brought `DisplayAsk` and choosing the quality of the sound.
+pub const PROTOCOL_MINOR: u32 = 2;
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Envelope {
@@ -110,6 +110,59 @@ pub enum FileVerdict {
     NoSpace = 5,
     /// Nobody can be asked there now.
     Unavailable = 6,
+}
+
+/// The only message of a stream that asks for the displays of the shared screen to change. The
+/// answer is a `DisplayAnswer`. Everything goes back to how it was when the view ends.
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct DisplayAsk {
+    /// As in the list of displays. Not needed with `extra`.
+    #[prost(string, tag = "1")]
+    pub display: String,
+    /// The nearest one that the display has is taken. Without it nothing changes.
+    #[prost(message, optional, tag = "2")]
+    pub mode: Option<DisplayMode>,
+    /// Whether there should be a display more than are plugged in.
+    #[prost(bool, optional, tag = "3")]
+    pub extra: Option<bool>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct DisplayAnswer {
+    /// The one asked about, or the extra one that was turned on.
+    #[prost(string, tag = "1")]
+    pub display: String,
+    /// What it can show, the largest first.
+    #[prost(message, repeated, tag = "2")]
+    pub modes: Vec<DisplayMode>,
+    #[prost(message, optional, tag = "3")]
+    pub current: Option<DisplayMode>,
+    #[prost(enumeration = "ExtraDisplay", tag = "4")]
+    pub extra: i32,
+    /// Why it was not done, in English. Empty when it was.
+    #[prost(string, tag = "5")]
+    pub error: String,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, prost::Message)]
+pub struct DisplayMode {
+    #[prost(uint32, tag = "1")]
+    pub width: u32,
+    #[prost(uint32, tag = "2")]
+    pub height: u32,
+    #[prost(uint32, tag = "3")]
+    pub hz: u32,
+}
+
+/// `Unsupported` stays first: prost takes the first for values it does not know.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, prost::Enumeration)]
+#[repr(i32)]
+pub enum ExtraDisplay {
+    Unsupported = 0,
+    /// Its owner has to install the driver there first.
+    NotInstalled = 1,
+    Off = 2,
+    On = 3,
 }
 
 /// First message of every connection, client to host.

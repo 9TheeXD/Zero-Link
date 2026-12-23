@@ -169,6 +169,20 @@ jobs:
       - run: cargo test -p core-net -p core-input -p core-ssh --locked -- --nocapture
       # One capture per display in a process, so one test at a time.
       - run: cargo test -p core-media --locked -- --nocapture --test-threads=1
+      - name: Extra display
+        shell: pwsh
+        run: |
+          bash tools/extra-display.sh extra-display
+          # A person agrees to this in a window.
+          $signed = (Get-AuthenticodeSignature extra-display\mttvdd.cat).SignerCertificate
+          $store = [Security.Cryptography.X509Certificates.X509Store]::new('TrustedPublisher', 'LocalMachine')
+          $store.Open('ReadWrite')
+          $store.Add($signed)
+          $env:EXTRA_DISPLAY = Resolve-Path extra-display
+          cargo test -p core-media --locked -- --ignored --nocapture an_extra_display
+          $failed = $LASTEXITCODE
+          if ($failed) { Get-Content "$env:windir\INF\setupapi.dev.log" -Tail 60 }
+          exit $failed
       # For real PCs: the runner has no GPU with video support.
       - name: Media tests as plain programs
         shell: bash

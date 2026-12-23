@@ -10,6 +10,8 @@ use quinn::{
 pub struct Link {
     /// The peer's fingerprint.
     pub peer: String,
+    /// The peer's `PROTOCOL_MINOR`.
+    pub minor: u32,
     pub(crate) connection: Connection,
 }
 

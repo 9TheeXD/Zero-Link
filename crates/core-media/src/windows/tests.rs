@@ -668,3 +668,105 @@ fn full_hd_decodes_on_the_gpu_and_on_the_cpu() -> Result<()> {
     }
     Ok(())
 }
+
+/// Installs the driver and removes it again, so it needs administrator rights, and `EXTRA_DISPLAY`
+/// has to name the folder with the driver.
+#[test]
+#[ignore = "changes the displays of this PC"]
+fn an_extra_display_comes_is_controlled_and_goes() -> Result<()> {
+    use super::desktop::{self, Extra};
+    use super::driver;
+    use crate::mode::Mode;
+    use core_input::{Button, Injector, Input};
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+
+    let folder = std::path::PathBuf::from(std::env::var("EXTRA_DISPLAY")?);
+    let before = displays()?;
+    println!("{before:?}");
+    assert_eq!(desktop::extra(), Extra::NotInstalled);
+    driver::install(&folder)?;
+    assert_eq!(desktop::extra(), Extra::Off);
+    assert_eq!(displays()?, before);
+
+    let mode = |width, height, hz| Mode { width, height, hz };
+    let name = desktop::add_extra(mode(1500, 700, 60))?;
+    println!("{name}: {:?}", desktop::modes(&name));
+    assert_eq!(desktop::extra(), Extra::On(name.clone()));
+    assert_eq!(desktop::current(&name), Some(mode(1560, 720, 60)));
+    let shown = displays()?;
+    let extra = shown.iter().find(|d| d.id == name).context("not shown")?;
+    assert_eq!(
+        (extra.width, extra.height, extra.primary),
+        (1560, 720, false)
+    );
+
+    // Held upright, then as it was.
+    assert!(desktop::change(&name, mode(720, 1600, 120))?);
+    assert_eq!(desktop::current(&name), Some(mode(720, 1600, 120)));
+    assert!(!desktop::change(&name, mode(720, 1600, 120))?);
+    desktop::restore(&name)?;
+    assert_eq!(desktop::current(&name), Some(mode(1560, 720, 60)));
+
+    // Its place is right of the others.
+    let left = before.iter().map(|d| d.width as i32).max().unwrap_or(0);
+    let cursor = || {
+        let mut at = POINT::default();
+        unsafe { GetCursorPos(&mut at) }.unwrap();
+        (at.x, at.y)
+    };
+    let mut injector = Injector::new()?;
+    let home = Input::MoveTo {
+        display: before[0].id.clone(),
+        x: 0,
+        y: 0,
+    };
+    injector.apply(home.clone())?;
+    println!("pointer at {:?}, the display starts at {left}", cursor());
+    // A touchpad starts in the middle and does not leave.
+    injector.show(&name);
+    injector.apply(Input::Move { dx: 10.0, dy: 5.0 })?;
+    let at = cursor();
+    assert!(
+        (at.0 - left - 790).abs() <= 1 && (at.1 - 365).abs() <= 1,
+        "{at:?}"
+    );
+    injector.apply(Input::Move {
+        dx: -9000.0,
+        dy: 9000.0,
+    })?;
+    assert_eq!(cursor(), (left, 719));
+    injector.apply(home)?;
+    for down in [true, false] {
+        injector.apply(Input::Button {
+            button: Button::Middle,
+            down,
+        })?;
+    }
+    assert!(cursor().0 > left, "{:?}", cursor());
+
+    let (sender, outputs) = mpsc::channel();
+    let capture = Capture::start(
+        &name,
+        SETTINGS,
+        || true,
+        move |output| {
+            let _ = sender.send(output);
+        },
+    )?;
+    let frame = std::iter::from_fn(|| outputs.recv_timeout(Duration::from_secs(10)).ok())
+        .find_map(|output| match output {
+            Ok(Output::Frame(frame)) => Some(Ok(frame)),
+            Ok(_) => None,
+            Err(e) => Some(Err(e)),
+        })
+        .context("no picture")??;
+    assert_eq!((frame.width, frame.height), (1560, 720));
+    drop(capture);
+
+    desktop::remove_extra()?;
+    assert_eq!(displays()?, before);
+    driver::uninstall(&folder)?;
+    assert_eq!(desktop::extra(), Extra::NotInstalled);
+    Ok(())
+}

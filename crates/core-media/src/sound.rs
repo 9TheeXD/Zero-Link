@@ -14,7 +14,8 @@ pub type Fill = Box<dyn FnMut(&mut [f32]) + Send>;
 pub const RATE: u32 = 48_000;
 /// Samples in a packet, of both channels.
 pub const FRAME: usize = 960;
-const BITS_PER_SECOND: i32 = 128_000;
+/// What a viewer gets that asks for nothing else.
+pub const BITS_PER_SECOND: u32 = 128_000;
 /// Fits the smallest packet of a link.
 const MAX_OPUS: usize = 1000;
 
@@ -46,16 +47,23 @@ impl Packer {
     /// `stream` is the number that `Ear` expects.
     pub fn new(stream: u64) -> Result<Self> {
         let mut encoder = Encoder::new(RATE, Channels::Stereo, Application::LowDelay)?;
-        encoder.set_bitrate(Bitrate::Bits(BITS_PER_SECOND))?;
         // At this bitrate more cannot be heard, and a phone has other work.
         encoder.set_complexity(5)?;
-        Ok(Self {
+        let mut packer = Self {
             encoder,
             stream,
             next: 0,
             waiting: Vec::new(),
             quiet: QUIET,
-        })
+        };
+        packer.set_bitrate(BITS_PER_SECOND)?;
+        Ok(packer)
+    }
+
+    /// It comes from the viewer, so anything is taken.
+    pub fn set_bitrate(&mut self, bits_per_second: u32) -> Result<()> {
+        let bits = bits_per_second.clamp(24_000, 510_000) as i32;
+        Ok(self.encoder.set_bitrate(Bitrate::Bits(bits))?)
     }
 
     pub fn push(&mut self, samples: &[f32], mut send: impl FnMut(&[u8])) -> Result<()> {

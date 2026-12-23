@@ -378,6 +378,7 @@ impl Node {
         let route = state.links.get(fingerprint)?;
         Some(Link {
             peer: fingerprint.into(),
+            minor: route.minor,
             connection: route.connection.clone(),
         })
     }

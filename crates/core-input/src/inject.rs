@@ -29,9 +29,22 @@ impl Injector {
         })
     }
 
+    /// The display that whoever sends the input sees. The pointer may be on another one, where a
+    /// touchpad would move and click unseen, so what goes to the pointer brings it here first.
+    pub fn show(&mut self, display: &str) {
+        self.os.show(display);
+    }
+
     pub fn apply(&mut self, input: Input) -> Result<()> {
         input.check()?;
         let os = &mut self.os;
+        if matches!(
+            input,
+            Input::Move { .. } | Input::Scroll { .. } | Input::Button { down: true, .. }
+        ) {
+            // Better in the wrong place than lost.
+            let _ = os.enter();
+        }
         match input {
             Input::Move { dx, dy } => match self.moved.add(dx.into(), dy.into()) {
                 (0, 0) => Ok(()),

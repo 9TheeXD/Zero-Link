@@ -9,6 +9,10 @@ mod capture;
 #[cfg(windows)]
 pub(crate) mod decode;
 #[cfg(windows)]
+pub mod desktop;
+#[cfg(windows)]
+pub mod driver;
+#[cfg(windows)]
 mod encode;
 #[cfg(windows)]
 mod gpu;
