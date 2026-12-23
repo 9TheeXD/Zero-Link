@@ -2538,4 +2538,126 @@ class L10nEn extends L10n {
   String shareOnlyFiles(String button) {
     return 'Zero Link takes files from other apps. To send text, copy it and use “$button”.';
   }
+
+  @override
+  String get fileOtherDrive =>
+      'This is on another drive. Nothing was moved: copy it there instead.';
+
+  @override
+  String get fileImage => 'Image';
+
+  @override
+  String get fileVideo => 'Video';
+
+  @override
+  String get fileAudio => 'Audio';
+
+  @override
+  String get fileDocument => 'Document';
+
+  @override
+  String get fileCode => 'Code';
+
+  @override
+  String get fileText => 'Text';
+
+  @override
+  String get fileArchive => 'Archive';
+
+  @override
+  String get fileProgram => 'Program';
+
+  @override
+  String get fileOther => 'File';
+
+  @override
+  String get filesView => 'View and sort';
+
+  @override
+  String get filesList => 'List';
+
+  @override
+  String get filesGrid => 'Grid';
+
+  @override
+  String get filesItemSize => 'Item size';
+
+  @override
+  String get filesSortBy => 'Sort by';
+
+  @override
+  String get filesSize => 'Size';
+
+  @override
+  String get filesDate => 'Date';
+
+  @override
+  String get filesType => 'Type';
+
+  @override
+  String get filesUp => 'Ascending';
+
+  @override
+  String get filesDown => 'Descending';
+
+  @override
+  String get filesMore => 'More actions';
+
+  @override
+  String get filesMove => 'Move';
+
+  @override
+  String filesMoveHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Moving $count items. Open the folder they go to.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesCopyHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items to copy here',
+      one: '1 item to copy here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get filePreview => 'Preview';
+
+  @override
+  String get fileNext => 'Next file';
+
+  @override
+  String get filePrevious => 'Previous file';
+
+  @override
+  String get previewNone => 'There is no preview for this kind of file.';
+
+  @override
+  String get previewTooBig => 'This file is too large for a preview.';
+
+  @override
+  String previewAsk(String size) {
+    return '$size must be loaded first to show it.';
+  }
+
+  @override
+  String get previewLoading => 'Loading…';
+
+  @override
+  String get previewLoad => 'Load';
+
+  @override
+  String previewCut(String size) {
+    return 'Only the first $size are shown.';
+  }
+
+  @override
+  String get previewBroken => 'This picture can\'t be shown.';
 }

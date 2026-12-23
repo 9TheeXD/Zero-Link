@@ -2497,4 +2497,125 @@ class L10nTh extends L10n {
   String shareOnlyFiles(String button) {
     return 'Zero Link รับได้เฉพาะไฟล์จากแอปอื่น ถ้าต้องการส่งข้อความ ให้คัดลอกแล้วใช้ “$button”';
   }
+
+  @override
+  String get fileOtherDrive =>
+      'อยู่คนละไดรฟ์ จึงยังไม่ได้ย้ายอะไร ให้คัดลอกไปแทน';
+
+  @override
+  String get fileImage => 'รูปภาพ';
+
+  @override
+  String get fileVideo => 'วิดีโอ';
+
+  @override
+  String get fileAudio => 'เสียง';
+
+  @override
+  String get fileDocument => 'เอกสาร';
+
+  @override
+  String get fileCode => 'โค้ด';
+
+  @override
+  String get fileText => 'ข้อความ';
+
+  @override
+  String get fileArchive => 'ไฟล์บีบอัด';
+
+  @override
+  String get fileProgram => 'โปรแกรม';
+
+  @override
+  String get fileOther => 'ไฟล์';
+
+  @override
+  String get filesView => 'มุมมองและการเรียง';
+
+  @override
+  String get filesList => 'รายการ';
+
+  @override
+  String get filesGrid => 'ตาราง';
+
+  @override
+  String get filesItemSize => 'ขนาดที่แสดง';
+
+  @override
+  String get filesSortBy => 'เรียงตาม';
+
+  @override
+  String get filesSize => 'ขนาด';
+
+  @override
+  String get filesDate => 'วันที่';
+
+  @override
+  String get filesType => 'ชนิด';
+
+  @override
+  String get filesUp => 'น้อยไปมาก';
+
+  @override
+  String get filesDown => 'มากไปน้อย';
+
+  @override
+  String get filesMore => 'คำสั่งอื่น';
+
+  @override
+  String get filesMove => 'ย้าย';
+
+  @override
+  String filesMoveHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'กำลังย้าย $count รายการ เปิดโฟลเดอร์ปลายทาง',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesCopyHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count รายการที่จะคัดลอกมาที่นี่',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get filePreview => 'ดูตัวอย่าง';
+
+  @override
+  String get fileNext => 'ไฟล์ถัดไป';
+
+  @override
+  String get filePrevious => 'ไฟล์ก่อนหน้า';
+
+  @override
+  String get previewNone => 'ไฟล์ชนิดนี้ดูตัวอย่างไม่ได้';
+
+  @override
+  String get previewTooBig => 'ไฟล์นี้ใหญ่เกินกว่าจะดูตัวอย่างได้';
+
+  @override
+  String previewAsk(String size) {
+    return 'ต้องโหลด $size ก่อนจึงจะดูได้';
+  }
+
+  @override
+  String get previewLoading => 'กำลังโหลด…';
+
+  @override
+  String get previewLoad => 'โหลด';
+
+  @override
+  String previewCut(String size) {
+    return 'แสดงเฉพาะ $size แรก';
+  }
+
+  @override
+  String get previewBroken => 'แสดงรูปนี้ไม่ได้';
 }

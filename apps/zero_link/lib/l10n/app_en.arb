@@ -1616,5 +1616,67 @@
         "type": "String"
       }
     }
-  }
+  },
+  "fileOtherDrive": "This is on another drive. Nothing was moved: copy it there instead.",
+  "fileImage": "Image",
+  "fileVideo": "Video",
+  "fileAudio": "Audio",
+  "fileDocument": "Document",
+  "fileCode": "Code",
+  "fileText": "Text",
+  "fileArchive": "Archive",
+  "fileProgram": "Program",
+  "fileOther": "File",
+  "filesView": "View and sort",
+  "filesList": "List",
+  "filesGrid": "Grid",
+  "filesItemSize": "Item size",
+  "filesSortBy": "Sort by",
+  "filesSize": "Size",
+  "filesDate": "Date",
+  "filesType": "Type",
+  "filesUp": "Ascending",
+  "filesDown": "Descending",
+  "filesMore": "More actions",
+  "filesMove": "Move",
+  "filesMoveHere": "{count, plural, other{Moving {count} items. Open the folder they go to.}}",
+  "@filesMoveHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filesCopyHere": "{count, plural, =1{1 item to copy here} other{{count} items to copy here}}",
+  "@filesCopyHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filePreview": "Preview",
+  "fileNext": "Next file",
+  "filePrevious": "Previous file",
+  "previewNone": "There is no preview for this kind of file.",
+  "previewTooBig": "This file is too large for a preview.",
+  "previewAsk": "{size} must be loaded first to show it.",
+  "@previewAsk": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "previewLoading": "Loading…",
+  "previewLoad": "Load",
+  "previewCut": "Only the first {size} are shown.",
+  "@previewCut": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "previewBroken": "This picture can't be shown."
 }

@@ -1,9 +1,14 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zero_link/l10n/l10n.dart';
+import 'package:zero_link/ssh/file_pane.dart';
+import 'package:zero_link/ssh/file_preview.dart';
 import 'package:zero_link/ssh/files.dart';
 import 'package:zero_link/ssh/files_page.dart';
 import 'package:zero_link/ssh/ssh.dart';
@@ -185,6 +190,419 @@ void main() {
       view.toggleHidden();
       expect(view.shown, hasLength(4));
       expect(view.shown.first.name, 'www');
+    });
+  });
+
+  group('a folder', () {
+    late FileView view;
+    setUp(() async {
+      fileLook.change(grid: false, size: 1, sort: FileSort.name, down: false);
+      view = FileView(FakeFiles(ssh.hosts.first));
+      await view.open();
+    });
+    List<String> names() => [for (final e in view.shown) e.name];
+    Set<String> chosen() => {for (final e in view.chosen) e.name};
+
+    test('is sorted, with folders first either way', () {
+      expect(names(), ['www', 'backup.tar', 'notes.txt']);
+      fileLook.sortBy(FileSort.name);
+      expect(names(), ['www', 'notes.txt', 'backup.tar']);
+      fileLook.sortBy(FileSort.size);
+      expect(names(), ['www', 'backup.tar', 'notes.txt']);
+      fileLook.sortBy(FileSort.type);
+      expect(names(), ['www', 'notes.txt', 'backup.tar']);
+    });
+
+    test('keeps how it is shown on the device', () async {
+      await fileLook.load();
+      fileLook.change(grid: true, size: 3, sort: FileSort.modified, down: true);
+      final next = FileLook();
+      await next.load();
+      expect(
+        (next.grid, next.size, next.sort, next.down),
+        (true, 3, FileSort.modified, true),
+      );
+      File('${dataDir.path}/files.json').writeAsStringSync('{"size": 99, "g');
+      await next.load();
+      expect((next.grid, next.size), (false, 1));
+    });
+
+    test('ranges grow and shrink from where they began', () {
+      view.step(1);
+      expect(chosen(), {'www'});
+      view.step(5, extend: true);
+      expect(chosen(), {'www', 'backup.tar', 'notes.txt'});
+      view.step(-1, extend: true);
+      expect(chosen(), {'www', 'backup.tar'});
+      view.point('/home/me/www', toggle: true);
+      expect(chosen(), {'backup.tar'});
+    });
+
+    test('a folder never goes into itself', () {
+      final www = view.shown.first;
+      expect(view.canMove([www], '/home/me/www'), isFalse);
+      expect(view.canMove([www], '/home/me/www/sub'), isFalse);
+      expect(view.canMove([www], '/home/me'), isFalse);
+      expect(view.canMove([www], '/home/me/www2'), isTrue);
+      expect(view.canMove([www], '/'), isTrue);
+    });
+
+    test('moving keeps a name that is not UTF-8', () {
+      const entry = FileEntry(
+        path: '/home/me/caf\xe9',
+        name: 'caf\u{FFFD}',
+        kind: FileKind.file,
+      );
+      expect(view.side.moved(entry, '/x'), '/x/caf\xe9');
+    });
+
+    test('the way to it', () {
+      expect(crumbs(view.side, '/home/me'), [
+        ('/', '/'),
+        ('/home', 'home'),
+        ('/home/me', 'me'),
+      ]);
+    });
+  });
+
+  test('a move stops at a name that is taken, and loses nothing', () async {
+    final folder = Directory.systemTemp.createTempSync('zl_move');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    const local = LocalFiles();
+    final sub = Directory(local.join(folder.path, 'sub'))..createSync();
+    File(local.join(folder.path, 'a')).writeAsStringSync('new');
+    File(local.join(folder.path, 'b')).writeAsStringSync('b');
+    File(local.join(sub.path, 'b')).writeAsStringSync('old');
+    final view = FileView(local);
+    await view.open(folder.path);
+    await view.move([
+      for (final e in view.shown)
+        if (e.kind == FileKind.file) e,
+    ], sub.path);
+    expect(fileFailure(view.error!), startsWith(alreadyExists));
+    expect(File(local.join(sub.path, 'a')).readAsStringSync(), 'new');
+    expect(File(local.join(sub.path, 'b')).readAsStringSync(), 'old');
+    expect([for (final e in view.shown) e.name], ['sub', 'b']);
+  });
+
+  test('a move to another drive says so and loses nothing', () async {
+    final from = Directory.systemTemp.createTempSync('zl_move');
+    final to = Directory('/dev/shm').createTempSync('zl_move');
+    addTearDown(() {
+      from.deleteSync(recursive: true);
+      to.deleteSync(recursive: true);
+    });
+    final file = File('${from.path}/a')..writeAsStringSync('a');
+    final sub = Directory('${from.path}/sub')..createSync();
+    for (final path in [file.path, sub.path]) {
+      final failure = await const LocalFiles()
+          .rename(path, '${to.path}/x')
+          .then((_) => '', onError: (Object e) => fileFailure(e));
+      expect(failure, startsWith(otherDrive));
+    }
+    expect(file.readAsStringSync(), 'a');
+    expect(sub.existsSync(), isTrue);
+    expect(to.listSync(), isEmpty);
+  }, skip: !Platform.isLinux);
+
+  group('two panes', () {
+    late FilesDesk desk;
+    late FakeFiles here;
+    const mouse = PointerDeviceKind.mouse;
+    Finder inPane(int pane, String name) => find.descendant(
+      of: find.byType(FilePane).at(pane),
+      matching: find.text(name),
+    );
+
+    Future<FakeFiles> pumpPanes(
+      WidgetTester tester, {
+      bool grid = false,
+    }) async {
+      fileLook.change(grid: grid, size: 1, sort: FileSort.name, down: false);
+      tester.view.physicalSize = desktop;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      here = FakeFiles(ssh.hosts.first);
+      desk = FilesDesk(ssh, local: here)..connect(ssh.hosts.first);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: L10n.localizationsDelegates,
+          supportedLocales: L10n.supportedLocales,
+          home: Scaffold(
+            body: FilesPage(
+              desk: desk,
+              places: const [],
+              onSearch: () async => null,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Reading the look of the disk of the test came between.
+      fileLook.change(grid: grid);
+      await tester.pumpAndSettle();
+      return ssh.files.single;
+    }
+
+    Future<void> hold(
+      WidgetTester tester,
+      LogicalKeyboardKey key,
+      Future<void> Function() what,
+    ) async {
+      await tester.sendKeyDownEvent(key);
+      await what();
+      await tester.sendKeyUpEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> drag(
+      WidgetTester tester,
+      Finder from,
+      Finder to, {
+      PointerDeviceKind kind = mouse,
+    }) async {
+      final press = await tester.startGesture(
+        tester.getCenter(from),
+        kind: kind,
+      );
+      if (kind != mouse) await tester.pump(const Duration(seconds: 1));
+      await press.moveBy(const Offset(12, 0));
+      await press.moveTo(tester.getCenter(to));
+      await tester.pump();
+      await press.up();
+      await tester.pumpAndSettle();
+    }
+
+    for (final grid in [false, true]) {
+      testWidgets('all that is selected is dragged, grid: $grid', (
+        tester,
+      ) async {
+        final server = await pumpPanes(tester, grid: grid);
+        await tester.tap(inPane(0, 'notes.txt'), kind: mouse);
+        await hold(
+          tester,
+          LogicalKeyboardKey.controlLeft,
+          () => tester.tap(inPane(0, 'backup.tar'), kind: mouse),
+        );
+        expect(desk.here.selected, hasLength(2));
+        await drag(tester, inPane(0, 'backup.tar'), inPane(1, 'www'));
+        expect(
+          [for (final copy in server.copies) copy.what],
+          [
+            '/home/me/backup.tar > /home/me/www',
+            '/home/me/notes.txt > /home/me/www',
+          ],
+        );
+        expect(here.said, isEmpty);
+      });
+    }
+
+    testWidgets('a drag to the other pane copies, within one it moves', (
+      tester,
+    ) async {
+      final server = await pumpPanes(tester);
+      await drag(tester, inPane(1, 'notes.txt'), inPane(0, 'backup.tar'));
+      expect(server.copies.single.what, '/home/me/notes.txt > /home/me');
+      await drag(tester, inPane(1, 'notes.txt'), inPane(1, 'www'));
+      expect(server.said, ['/home/me/notes.txt > /home/me/www/notes.txt']);
+      // Up, by the path above the list.
+      await drag(tester, inPane(1, 'backup.tar'), inPane(1, 'home'));
+      expect(server.said.last, '/home/me/backup.tar > /home/backup.tar');
+      // Where it is already, and into itself.
+      await drag(tester, inPane(1, 'notes.txt'), inPane(1, 'backup.tar'));
+      await drag(tester, inPane(1, 'www'), inPane(1, 'www'));
+      expect(server.said, hasLength(2));
+      expect(server.copies, hasLength(1));
+    });
+
+    testWidgets('a finger holds to select, and drags after that', (
+      tester,
+    ) async {
+      final server = await pumpPanes(tester);
+      await tester.longPress(inPane(1, 'notes.txt'));
+      await tester.pumpAndSettle();
+      expect(desk.there!.selected, {'/home/me/notes.txt'});
+      expect(server.said, isEmpty);
+      await drag(
+        tester,
+        inPane(1, 'backup.tar'),
+        inPane(1, 'www'),
+        kind: PointerDeviceKind.touch,
+      );
+      expect(server.said, [
+        '/home/me/notes.txt > /home/me/www/notes.txt',
+        '/home/me/backup.tar > /home/me/www/backup.tar',
+      ]);
+    });
+
+    testWidgets('a drag held at the edge scrolls', (tester) async {
+      final server = await pumpPanes(tester);
+      server.folders['/home/me']!.addAll([
+        for (var i = 10; i < 70; i++)
+          FakeFiles.entry('/home/me/f$i', FileKind.folder),
+      ]);
+      await desk.there!.open();
+      await tester.pumpAndSettle();
+      final press = await tester.startGesture(
+        tester.getCenter(inPane(1, 'f10')),
+        kind: mouse,
+      );
+      await press.moveBy(const Offset(12, 0));
+      await press.moveTo(Offset(tester.getCenter(inPane(1, 'f10')).dx, 850));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(inPane(1, 'f10'), findsNothing);
+      await press.moveTo(tester.getCenter(find.byType(FilePane).first));
+      await tester.pump();
+      await press.up();
+      await tester.pumpAndSettle();
+      expect(server.copies.single.what, '/home/me/f10 > /home/me');
+    });
+
+    testWidgets('the keys of a file manager', (tester) async {
+      final server = await pumpPanes(tester);
+      final view = desk.there!;
+      Future<void> key(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(inPane(1, 'www'), kind: mouse);
+      await tester.pumpAndSettle();
+      expect(view.selected, {'/home/me/www'});
+      await key(LogicalKeyboardKey.enter);
+      expect(view.folder, '/home/me/www');
+      await key(LogicalKeyboardKey.backspace);
+      expect(view.folder, '/home/me');
+      expect(view.cursor, '/home/me/www');
+      await key(LogicalKeyboardKey.arrowDown);
+      expect(view.selected, {'/home/me/backup.tar'});
+      await hold(
+        tester,
+        LogicalKeyboardKey.shiftLeft,
+        () => key(LogicalKeyboardKey.arrowDown),
+      );
+      expect(view.selected, hasLength(2));
+      await key(LogicalKeyboardKey.escape);
+      expect(view.selected, isEmpty);
+      await hold(
+        tester,
+        LogicalKeyboardKey.controlLeft,
+        () => key(LogicalKeyboardKey.keyA),
+      );
+      expect(view.selected, hasLength(3));
+
+      // Cut here, pasted a folder further down.
+      await tester.tap(inPane(1, 'notes.txt'), kind: mouse);
+      await tester.pumpAndSettle();
+      await hold(
+        tester,
+        LogicalKeyboardKey.controlLeft,
+        () => key(LogicalKeyboardKey.keyX),
+      );
+      await key(LogicalKeyboardKey.home);
+      await key(LogicalKeyboardKey.enter);
+      await hold(
+        tester,
+        LogicalKeyboardKey.controlLeft,
+        () => key(LogicalKeyboardKey.keyV),
+      );
+      expect(server.said, ['/home/me/notes.txt > /home/me/www/notes.txt']);
+      expect(desk.clip, isNull);
+
+      await hold(
+        tester,
+        LogicalKeyboardKey.altLeft,
+        () => key(LogicalKeyboardKey.arrowUp),
+      );
+      await key(LogicalKeyboardKey.end);
+      await key(LogicalKeyboardKey.f2);
+      await tester.enterText(find.byType(TextField), 'todo.txt');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(server.said.last, '/home/me/notes.txt > /home/me/todo.txt');
+      await key(LogicalKeyboardKey.delete);
+      expect(find.text('Delete notes.txt?'), findsOneWidget);
+      await key(LogicalKeyboardKey.escape);
+      expect(find.text('Delete notes.txt?'), findsNothing);
+      expect(inPane(1, 'notes.txt'), findsOneWidget);
+    });
+
+    testWidgets('a right click selects and offers what can be done', (
+      tester,
+    ) async {
+      await pumpPanes(tester);
+      await tester.tap(
+        inPane(0, 'notes.txt'),
+        kind: mouse,
+        buttons: kSecondaryButton,
+      );
+      await tester.pumpAndSettle();
+      expect(desk.here.selected, {'/home/me/notes.txt'});
+      await tester.tap(find.text('Move'));
+      await tester.pumpAndSettle();
+      expect(desk.clip!.cut, isTrue);
+      expect(find.text('Paste'), findsOneWidget);
+    });
+
+    /// Real files need real time.
+    Future<void> land(WidgetTester tester) async {
+      for (var i = 0; i < 12; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    Iterable<Directory> fetched() => dataDir
+        .listSync()
+        .whereType<Directory>()
+        .where((d) => d.path.contains('zero_link_preview'));
+
+    testWidgets('a file of a server is fetched to be read, then removed', (
+      tester,
+    ) async {
+      final server = await pumpPanes(tester);
+      await tester.tap(inPane(1, 'notes.txt'), kind: mouse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await land(tester);
+      final into = server.copies.single.what.split(' > ').last;
+      expect(into, startsWith(dataDir.path));
+      File('$into/any name').writeAsStringSync('<b>hello</b>\nworld');
+      server.copies.single.now.close();
+      await land(tester);
+      expect(find.text('<b>hello</b>'), findsOneWidget);
+      expect(find.text('2 / 2'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await land(tester);
+      expect(find.byType(FilePreview), findsNothing);
+      expect(fetched(), isEmpty);
+    });
+
+    testWidgets('closing or a file larger than listed stops the fetching', (
+      tester,
+    ) async {
+      final server = await pumpPanes(tester);
+      await tester.tap(inPane(1, 'notes.txt'), kind: mouse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await land(tester);
+      server.copies[0].now.add((done: 1, total: 6000000, skipped: const []));
+      await land(tester);
+      expect(server.copies[0].stopped, isTrue);
+      expect(
+        find.text('This file is too large for a preview.'),
+        findsOneWidget,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await land(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await land(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await land(tester);
+      expect(server.copies[1].stopped, isTrue);
+      expect(fetched(), isEmpty);
     });
   });
 
