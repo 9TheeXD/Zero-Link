@@ -1042,6 +1042,12 @@ abstract class L10n {
   /// **'Does Android say “Restricted setting”? It does that with apps from outside the Play Store. Open App info, tap ⋮ in the corner, choose “Allow restricted settings”, then turn Zero Link on again.'**
   String get controlRestricted;
 
+  /// No description provided for @controlNotInThisApp.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Zero Link can only show its screen. To control this device too, install the file ending in “Android-Control.apk” from the same page over this one. Google blocks it when opened on the phone, so install it from a computer over USB with adb.'**
+  String get controlNotInThisApp;
+
   /// No description provided for @openAppInfo.
   ///
   /// In en, this message translates to:

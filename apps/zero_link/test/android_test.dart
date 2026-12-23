@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zero_link/android.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 
 import 'fakes.dart';
@@ -44,6 +45,16 @@ void main() {
       LinkEvent.changed(peer: peer(fpA, 'desk', granted: mayBoth)),
     );
     await settle(tester);
+    expect(find.textContaining('Android-Control.apk'), findsOneWidget);
+    expect(open, findsNothing, reason: 'this APK has no such service');
+
+    controllable = true;
+    addTearDown(() => controllable = false);
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect(find.textContaining('Android-Control.apk'), findsNothing);
     expect(find.textContaining('read the screen'), findsOneWidget);
     expect(find.textContaining('Allow restricted settings'), findsOneWidget);
     await tester.ensureVisible(open);

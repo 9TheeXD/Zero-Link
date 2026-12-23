@@ -582,6 +582,10 @@ class L10nEn extends L10n {
       'Does Android say “Restricted setting”? It does that with apps from outside the Play Store. Open App info, tap ⋮ in the corner, choose “Allow restricted settings”, then turn Zero Link on again.';
 
   @override
+  String get controlNotInThisApp =>
+      'This version of Zero Link can only show its screen. To control this device too, install the file ending in “Android-Control.apk” from the same page over this one. Google blocks it when opened on the phone, so install it from a computer over USB with adb.';
+
+  @override
   String get openAppInfo => 'Open App info';
 
   @override

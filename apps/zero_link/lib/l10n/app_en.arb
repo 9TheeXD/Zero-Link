@@ -264,6 +264,7 @@
   "controlSetupWhat": "Android calls this an accessibility service. It is a broad permission: an app that has it can read the screen, tap and type anywhere. Zero Link uses it only for the taps, swipes and text of devices you allow to control this one, and reads only the text field it types into. Without it, they can still see the screen but not touch it.\n\nIn the settings, choose Zero Link (it may be under “Downloaded apps”) and turn it on.",
   "controlSetupOpen": "Open Android's settings",
   "controlRestricted": "Does Android say “Restricted setting”? It does that with apps from outside the Play Store. Open App info, tap ⋮ in the corner, choose “Allow restricted settings”, then turn Zero Link on again.",
+  "controlNotInThisApp": "This version of Zero Link can only show its screen. To control this device too, install the file ending in “Android-Control.apk” from the same page over this one. Google blocks it when opened on the phone, so install it from a computer over USB with adb.",
   "openAppInfo": "Open App info",
   "stayConnected": "Stay connected in the background",
   "stayConnectedHow": "Links go on when you leave the app or turn off the screen, and a silent notification says so. This uses some battery. Swiping the app away ends them.",

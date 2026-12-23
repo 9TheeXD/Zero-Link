@@ -23,7 +23,7 @@ for _ in {1..150}; do booted && break; sleep 2; done
 booted || { cat emulator.log; exit 1; }
 
 # Built ahead, because the pairing code lives for five minutes.
-(cd apps/zero_link && flutter build apk --debug --target-platform android-x64 -t integration_test/link_test.dart)
+(cd apps/zero_link && flutter build apk --debug --target-platform android-x64 -t integration_test/link_test.dart --dart-define=CONTROLLABLE=true)
 "${pc[@]}" -- --ignored --nocapture the_pc_of_the_phone_test > host.log 2>&1 &
 host=$!
 "${pc[@]}" -- --ignored --nocapture the_viewer_of_the_phone_test > viewer.log 2>&1 &
