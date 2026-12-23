@@ -56,17 +56,21 @@ void main() {
       'size': 3,
       'digest': digest ?? 'sha256:${'a' * 64}',
     };
-    Download? file(List<Object?> assets) => newestRelease(
-      jsonEncode([
-        {...release('v1.0.0'), 'assets': assets},
-      ]),
-      suffix: '-Windows.exe',
-    )?.file;
+    Download? file(List<Object?> assets, [String suffix = '-Windows.exe']) =>
+        newestRelease(
+          jsonEncode([
+            {...release('v1.0.0'), 'assets': assets},
+          ]),
+          suffix: suffix,
+        )?.file;
 
     final apk = asset('ZeroLink-1.0.0-Android.apk');
     const exe = 'ZeroLink-1.0.0-Windows.exe';
     expect(file([apk, asset(exe)])?.url.pathSegments.last, exe);
     expect(file([apk]), isNull);
+    // Google blocks this one on the phone, so the usual app must never take it.
+    final control = asset('ZeroLink-1.0.0-Android-Control.apk');
+    expect(file([control], '-Android.apk'), isNull);
     expect(file([asset(exe, url: 'https://evil.example/$exe')]), isNull);
     expect(file([asset(exe, digest: 'md5:1')]), isNull);
     expect(file([7]), isNull);

@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -50,6 +52,14 @@ android {
 if (findProperty("target-platform") == "android-arm64") {
     androidComponents.onVariants {
         it.packaging.jniLibs.excludes.addAll("lib/armeabi-v7a/**", "lib/x86_64/**")
+    }
+}
+
+// The app reads the same flag, see `controllable` in lib/android.dart.
+val defines = (findProperty("dart-defines") as String?).orEmpty().split(",")
+if (defines.any { String(Base64.getDecoder().decode(it)) == "CONTROLLABLE=true" }) {
+    androidComponents.onVariants {
+        it.sources.manifests.addStaticManifestFile("src/control/AndroidManifest.xml")
     }
 }
 

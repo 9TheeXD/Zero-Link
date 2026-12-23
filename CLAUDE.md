@@ -16,12 +16,13 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Git tags are the source of truth. Every merge to `main` releases: CI picks the bump from the merged commits (`feat:` = Y, `!` or `BREAKING CHANGE` = X, anything else = Z), builds, tags, and publishes a GitHub Release. Do not edit version numbers by hand.
 - While at `0.x`, a breaking change bumps Y. Going to `1.0.0` is a human decision.
 - So write commit and PR titles as Conventional Commits.
-- Released files are named `ZeroLink-<version>-<System>.<ext>`. The Windows and Android apps update themselves: they look for the ending `-Windows.exe` or `-Android.apk` in the newest release and check the SHA-256 GitHub publishes for it. Don't rename those two.
+- Released files are named `ZeroLink-<version>-<System>.<ext>`. The Windows and Android apps update themselves: they look for the ending `-Windows.exe`, `-Android.apk` or `-Android-Control.apk` in the newest release and check the SHA-256 GitHub publishes for it. Don't rename those three.
 - The app's name is `Zero Link` wherever a person reads it. Only ids and the repository have a hyphen.
 
 ## Rules
 
 - No store accounts: Android ships as a sideloaded `.apk`, iOS as an unsigned `.ipa`, all from GitHub Releases.
+- Google Play Protect stops people from installing an APK with an accessibility service, a notification listener or SMS permissions from a browser or file manager. So `-Android.apk` never has one, and only `-Android-Control.apk` (`--dart-define=CONTROLLABLE=true`) can be controlled.
 - Everything from the network is untrusted until the peer's certificate fingerprint is pinned.
 - Inbound UDP is allowed on Windows by a rule named `Zero Link (<full exe path>)`: this program only, any profile (Windows calls most home networks Public), local subnet only.
 - Drop video frames before the encoder, never after: later frames reference them.

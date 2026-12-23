@@ -3,6 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'l10n/l10n.dart';
 
+/// Whether this is the APK that other devices can control. The usual one leaves that out, as Google
+/// Play Protect stops people from installing an app that can do it.
+bool controllable = const bool.fromEnvironment(
+  'CONTROLLABLE',
+); // tests change it
+
 /// What Android itself has to allow before other devices can use this one.
 abstract final class AndroidSharing {
   static const _channel = MethodChannel('zero_link/sharing');
@@ -60,6 +66,12 @@ class _ControlSetupState extends State<ControlSetup> {
     if (_done) return const SizedBox.shrink();
     final l10n = L10n.of(context);
     final text = Theme.of(context).textTheme;
+    if (!controllable) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Text(l10n.controlNotInThisApp, style: text.bodyMedium),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
