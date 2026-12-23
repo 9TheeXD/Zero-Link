@@ -17,6 +17,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - While at `0.x`, a breaking change bumps Y. Going to `1.0.0` is a human decision.
 - So write commit and PR titles as Conventional Commits.
 - Released files are named `ZeroLink-<version>-<System>.<ext>`. The Windows and Android apps update themselves: they look for the ending `-Windows.exe`, `-Android.apk` or `-Android-Control.apk` in the newest release and check the SHA-256 GitHub publishes for it. Don't rename those three.
+- The Windows app starts setup with `/UPDATE` and ends itself; up to 0.1.0 it was `/S /UPDATE`. Both must keep working: find the installed folder, end an app that stays open, open the new one.
 - The app's name is `Zero Link` wherever a person reads it. Only ids and the repository have a hyphen.
 - The Android app's id is `net.yumistack.zerolink`, registered with Google together with the signing key. A phone takes another id or key for another app, so never change either.
 
@@ -27,6 +28,8 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Everything from the network is untrusted until the peer's certificate fingerprint is pinned.
 - Inbound UDP is allowed on Windows by a rule named `Zero Link (<full exe path>)`: this program only, any profile (Windows calls most home networks Public), local subnet only.
 - Drop video frames before the encoder, never after: later frames reference them.
+- On a computer, closing the window hides the app in the tray, so a polite close never ends it. Where there is no tray, closing ends it. Only one copy runs.
+- Enter does the main thing and Esc goes back in every form, dialog and page (`FormKeys` in `widgets.dart`). For a dangerous question Enter is the safe answer.
 
 ## Link contract
 
@@ -54,5 +57,6 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 - Hosts are saved, with several addresses tried in turn. A session reconnects by itself and says truthfully whether what was running survived.
 - To a linked device, SSH runs inside the link: no extra port, no password, and only with that device's terminal, files or forward permission.
+- On phones and tablets the terminal keeps its size while keyboard and key panel take turns: a new size makes the shell draw again. What is typed goes out letter by letter, always before its Enter.
 - A changed host key is never accepted by itself. Nothing is ever installed on a server.
 - Secrets live in one encrypted file whose key is in the OS keystore. The UI can set them, not read them back.
