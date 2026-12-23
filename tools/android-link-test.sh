@@ -50,7 +50,7 @@ done > /dev/null 2>&1 && "$adb" shell "settings delete secure enabled_accessibil
 # The emulator reaches this machine at 10.0.2.2.
 uri() { grep -om1 'https://[^ ]*/pair/[^ ]*' "$1" | sed -E 's/#h=[^&]*/#h=10.0.2.2/' | tr -d '\n' | xxd -p | tr -d '\n'; }
 host_uri=$(uri host.log) viewer_uri=$(uri viewer.log)
-(cd apps/zero_link && ../../tools/emulator-flutter-test.sh integration_test/link_test.dart \
+(cd apps/zero_link && ../../tools/emulator-flutter-test.sh integration_test/link_test.dart --dart-define=CONTROLLABLE=true \
   --dart-define=PAIRING_URI_HEX="$host_uri" --dart-define=VIEWER_URI_HEX="$viewer_uri") || { cat host.log viewer.log; tail -20 emulator.log; "$adb" devices; "$adb" logcat -d -s flutter -t 200; exit 1; }
 wait $host || { cat host.log; exit 1; }
 wait $viewer || { cat viewer.log; exit 1; }
