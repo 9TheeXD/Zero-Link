@@ -40,18 +40,6 @@ Windows และ Android อัปเดตจากในแอปได้เ
 
 มือถือกับแท็บเล็ตที่ต่อกันแล้วจะต่อค้างไว้ และมีแจ้งเตือนแบบเงียบบอกว่าต่อกับเครื่องไหน ปิดได้ในหน้าตั้งค่าถ้าอยากประหยัดแบต ปัดแอปทิ้งคือเลิกต่อ
 
-## กุญแจเซ็น APK
-
-Android ลงทับรุ่นเก่าได้เมื่อเซ็นด้วยกุญแจเดิมเท่านั้น สร้างครั้งเดียวใน WSL หรือ Linux แล้ว**เก็บ `zerolink.p12` กับรหัสผ่านสำรองไว้**
-
-```bash
-openssl req -x509 -newkey rsa:4096 -sha256 -days 10000 -subj "/CN=Zero Link" -keyout key.pem -out cert.pem
-openssl pkcs12 -export -name zerolink -inkey key.pem -in cert.pem -out zerolink.p12
-base64 -w0 zerolink.p12
-```
-
-ใส่ใน GitHub ที่ Settings → Secrets and variables → Actions: `ANDROID_KEYSTORE_B64` คือผลจากคำสั่งสุดท้าย และ `ANDROID_KEYSTORE_PASSWORD` คือรหัสผ่านของ `.p12` ห้าม commit ไฟล์พวกนี้
-
 ## พัฒนา
 
 ต้องมี Rust stable และ Flutter 3.50.4 โครงสร้าง กฎเลขเวอร์ชัน และข้อตกลงของโปรโตคอลอยู่ใน [CLAUDE.md](CLAUDE.md)
