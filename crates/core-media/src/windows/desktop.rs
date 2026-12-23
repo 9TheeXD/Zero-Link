@@ -1,6 +1,6 @@
 //! The size and rate of displays, and the extra one that a driver makes.
 use super::text;
-use crate::mode::{Mode, nearest};
+use crate::mode::{Extra, Mode, nearest};
 use anyhow::{Context, Result, ensure};
 use std::time::{Duration, Instant};
 use windows::Win32::Graphics::Gdi::*;
@@ -45,13 +45,6 @@ pub fn change(display: &str, wanted: Mode) -> Result<bool> {
 pub fn restore(display: &str) -> Result<()> {
     let name = HSTRING::from(display);
     done(unsafe { ChangeDisplaySettingsExW(&name, None, None, CDS_TYPE(0), None) })
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum Extra {
-    NotInstalled,
-    Off,
-    On(String),
 }
 
 pub fn extra() -> Extra {

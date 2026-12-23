@@ -1,6 +1,7 @@
 //! Puts the driver of the extra display on this PC, and takes it away. Both need administrator
 //! rights.
-use super::desktop::{self, DRIVER, Extra};
+use super::desktop::{self, DRIVER};
+use crate::mode::Extra;
 use anyhow::{Context, Result, ensure};
 use std::path::Path;
 use windows::Win32::Devices::DeviceAndDriverInstallation::*;

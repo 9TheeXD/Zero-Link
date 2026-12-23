@@ -6,6 +6,16 @@ pub struct Mode {
     pub hz: u32,
 }
 
+/// A display more than are plugged in, which a driver makes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Extra {
+    Unsupported,
+    NotInstalled,
+    Off,
+    /// By its id.
+    On(String),
+}
+
 /// The one of `modes` that fits a screen like `wanted` best: first its shape, then its size.
 pub fn nearest(modes: &[Mode], wanted: Mode) -> Option<Mode> {
     let ratio = |a: u32, b: u32| (f64::from(a.max(1)) / f64::from(b.max(1))).ln();

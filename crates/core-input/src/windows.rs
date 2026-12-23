@@ -55,7 +55,9 @@ impl Os {
     }
 
     pub fn show(&mut self, display: &str) {
-        self.shown = Some(display.into());
+        if self.shown.as_deref() != Some(display) {
+            self.shown = Some(display.into());
+        }
     }
 
     /// Where the pointer may go. None when any place is fine.

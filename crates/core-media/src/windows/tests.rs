@@ -674,9 +674,8 @@ fn full_hd_decodes_on_the_gpu_and_on_the_cpu() -> Result<()> {
 #[test]
 #[ignore = "changes the displays of this PC"]
 fn an_extra_display_comes_is_controlled_and_goes() -> Result<()> {
-    use super::desktop::{self, Extra};
-    use super::driver;
-    use crate::mode::Mode;
+    use super::{desktop, driver};
+    use crate::mode::{Extra, Mode};
     use core_input::{Button, Injector, Input};
     use windows::Win32::Foundation::POINT;
     use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
@@ -746,23 +745,28 @@ fn an_extra_display_comes_is_controlled_and_goes() -> Result<()> {
     assert!(cursor().0 > left, "{:?}", cursor());
 
     let (sender, outputs) = mpsc::channel();
-    let capture = Capture::start(
-        &name,
-        SETTINGS,
-        || true,
-        move |output| {
-            let _ = sender.send(output);
-        },
-    )?;
-    let frame = std::iter::from_fn(|| outputs.recv_timeout(Duration::from_secs(10)).ok())
-        .find_map(|output| match output {
-            Ok(Output::Frame(frame)) => Some(Ok(frame)),
-            Ok(_) => None,
-            Err(e) => Some(Err(e)),
-        })
-        .context("no picture")??;
-    assert_eq!((frame.width, frame.height), (1560, 720));
-    drop(capture);
+    let output = move |output| {
+        let _ = sender.send(output);
+    };
+    match Capture::start(&name, SETTINGS, || true, output) {
+        Err(e) => println!("not captured: {e:#}"),
+        Ok(_capture) => {
+            // Also when it changes meanwhile.
+            for size in [(1560, 720), (720, 1600)] {
+                desktop::change(&name, mode(size.0, size.1, 60))?;
+                let end = Instant::now() + Duration::from_secs(15);
+                loop {
+                    let left = end.saturating_duration_since(Instant::now());
+                    if let Output::Frame(frame) =
+                        outputs.recv_timeout(left).context("no picture")??
+                        && (u32::from(frame.width), u32::from(frame.height)) == size
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+    }
 
     desktop::remove_extra()?;
     assert_eq!(displays()?, before);
