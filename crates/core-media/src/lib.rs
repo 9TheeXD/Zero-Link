@@ -6,8 +6,26 @@ pub mod stream;
 mod android;
 #[cfg(target_os = "android")]
 pub use android::Decoder;
+// On a Mac only for its tests.
+#[cfg(target_vendor = "apple")]
+mod ios;
+#[cfg(target_vendor = "apple")]
+pub use ios::Decoder;
 #[cfg(target_os = "linux")]
 pub mod linux;
+#[cfg(target_os = "linux")]
+#[path = "linux/decode.rs"]
+mod linux_decode;
+#[cfg(any(target_os = "linux", target_os = "android"))]
+#[allow(dead_code, clippy::duplicate_mod)]
+#[path = "windows/nal.rs"]
+mod nal;
+#[cfg(target_os = "android")]
+pub use nal::access_unit;
+#[cfg(any(windows, target_os = "linux"))]
+mod texture;
+#[cfg(any(windows, target_os = "linux"))]
+pub use texture::Decoder;
 #[cfg(any(target_os = "android", test))]
 #[path = "android/sps.rs"]
 mod sps;

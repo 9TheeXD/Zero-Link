@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zl_video/zl_video.dart';
 
 import '../app_state.dart';
 import '../l10n/l10n.dart';
@@ -38,14 +42,29 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     onShow: _screen.onShow,
   );
   final _focus = FocusNode();
-  bool _direct = false, _typing = false, _stats = false;
+
+  /// On the picture, for a real keyboard, and on the button that leaves it.
+  final _keys = FocusNode(), _back = FocusNode();
+  final _onPc = const {
+    TargetPlatform.windows,
+    TargetPlatform.linux,
+  }.contains(defaultTargetPlatform);
+  late bool _direct = _onPc;
+  bool _typing = false, _stats = false;
   bool _keyboardUp = false;
+  bool _fullScreen = false;
+
+  /// Whether the keys of the system should go to the other device too, and whether they do now.
+  bool _systemKeys = false, _grabbing = false;
+  Timer? _hint;
 
   @override
   void initState() {
     super.initState();
     _screen;
     _lifecycle;
+    _screen.addListener(_onScreen);
+    _keys.addListener(_onFocus);
     WidgetsBinding.instance.addObserver(this);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _window.invokeMethod<void>('keepOn', true).ignore();
@@ -57,8 +76,13 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _window.invokeMethod<void>('keepOn', false).ignore();
     _lifecycle.dispose();
+    _hint?.cancel();
+    if (_fullScreen) PcWindow.fullScreen(false).ignore();
+    if (_grabbing) PcWindow.releaseKeys().ignore();
     _screen.dispose();
     _focus.dispose();
+    _keys.dispose();
+    _back.dispose();
     super.dispose();
   }
 
@@ -73,6 +97,73 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   void _setTyping(bool on) {
     setState(() => _typing = on);
     on ? _focus.requestFocus() : _focus.unfocus();
+  }
+
+  bool _controlled = false;
+
+  /// The keyboard goes to the picture as soon as it can do something there.
+  void _onScreen() {
+    final controlled = _screen.canControl;
+    if (controlled && !_controlled && !_typing) _keys.requestFocus();
+    _controlled = controlled;
+    _grab();
+  }
+
+  void _onFocus() {
+    if (!_keys.hasFocus) _screen.releaseHeld();
+    _grab();
+  }
+
+  Future<void> _grab() async {
+    final wanted = _systemKeys && _keys.hasFocus && _screen.canControl;
+    if (wanted == _grabbing) return;
+    _grabbing = wanted;
+    if (!wanted) return PcWindow.releaseKeys();
+    final granted = await PcWindow.grabKeys(_screen.pressKey);
+    if (!granted && mounted) setState(() => _systemKeys = false);
+  }
+
+  void _setSystemKeys(bool on) {
+    setState(() => _systemKeys = on);
+    if (on) _showHint();
+    _keys.requestFocus();
+    _grab();
+  }
+
+  void _setFullScreen(bool on) {
+    setState(() => _fullScreen = on);
+    if (on) _showHint();
+    PcWindow.fullScreen(on).ignore();
+    if (_screen.canControl) _keys.requestFocus();
+  }
+
+  void _showHint() {
+    _hint?.cancel();
+    _hint = Timer(
+      const Duration(seconds: 6),
+      () => setState(() => _hint = null),
+    );
+  }
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (!_screen.canControl) return KeyEventResult.ignored;
+    final keys = HardwareKeyboard.instance;
+    if (event is KeyDownEvent &&
+        event.physicalKey == PhysicalKeyboardKey.keyQ &&
+        keys.isControlPressed &&
+        keys.isAltPressed &&
+        keys.isShiftPressed) {
+      _leaveKeys();
+      return KeyEventResult.handled;
+    }
+    return sendKey(_screen, event);
+  }
+
+  /// The way out for whoever has only a keyboard: every other key goes to the other device.
+  void _leaveKeys() {
+    if (_fullScreen) _setFullScreen(false);
+    setState(() => _systemKeys = false);
+    _back.requestFocus();
   }
 
   @override
@@ -115,10 +206,16 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     return Stack(
       fit: StackFit.expand,
       children: [
-        TouchArea(
-          screen: _screen,
-          direct: _direct,
-          label: l10n.screenOf(widget.peer.name),
+        Focus(
+          focusNode: _keys,
+          skipTraversal: !_screen.canControl,
+          onKeyEvent: _onKey,
+          child: TouchArea(
+            screen: _screen,
+            direct: _direct,
+            label: l10n.screenOf(widget.peer.name),
+            onMouseDown: _keys.requestFocus,
+          ),
         ),
         if (_typing && _screen.canControl)
           Positioned(
@@ -134,6 +231,19 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
               child: Padding(
                 padding: const EdgeInsets.all(8),
                 child: _Note(_statsLine(l10n)),
+              ),
+            ),
+          ),
+        if (_screen.canControl && _hint != null)
+          Align(
+            alignment: Alignment.topCenter,
+            child: IgnorePointer(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Semantics(
+                  liveRegion: true,
+                  child: _Note(l10n.keysGoThere(widget.peer.name)),
+                ),
               ),
             ),
           ),
@@ -179,12 +289,28 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     final showing = _screen.phase == ViewPhase.showing;
     final buttons = [
       IconButton(
+        focusNode: _back,
         onPressed: () => Navigator.of(context).pop(),
         tooltip: l10n.back,
         color: colors.onSurface,
         icon: const Icon(Icons.arrow_back),
       ),
-      if (_screen.canControl) ...[
+      if (showing && _onPc)
+        IconButton(
+          onPressed: () => _setFullScreen(!_fullScreen),
+          tooltip: _fullScreen ? l10n.leaveFullScreen : l10n.fullScreen,
+          color: colors.onSurface,
+          icon: Icon(_fullScreen ? Icons.fullscreen_exit : Icons.fullscreen),
+        ),
+      if (_screen.canControl && _onPc)
+        IconButton(
+          onPressed: () => _setSystemKeys(!_systemKeys),
+          tooltip: _systemKeys ? l10n.keepSystemKeys : l10n.sendSystemKeys,
+          isSelected: _systemKeys,
+          color: _systemKeys ? colors.primary : colors.onSurface,
+          icon: const Icon(Icons.keyboard),
+        )
+      else if (_screen.canControl) ...[
         IconButton(
           onPressed: () => _setTyping(!_typing),
           tooltip: l10n.keyboard,
@@ -238,8 +364,11 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
               child: Text(l10n.showSpeed),
             ),
             PopupMenuItem(
-              value: () => _explain(l10n.gestures, _gestures(l10n)),
-              child: Text(l10n.gestures),
+              value: () => _explain(
+                _onPc ? l10n.mouseAndKeys : l10n.gestures,
+                _gestures(l10n),
+              ),
+              child: Text(_onPc ? l10n.mouseAndKeys : l10n.gestures),
             ),
           ],
         ),
@@ -260,11 +389,13 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   String _gestures(L10n l10n) => [
     if (!_screen.canControl)
       l10n.screenGesturesView
+    else if (_onPc)
+      l10n.screenGesturesMouse
     else if (_direct)
       l10n.screenGesturesTouch
     else
       l10n.screenGesturesTouchpad,
-    if (_screen.canControl) l10n.screenGesturesKeys,
+    if (_screen.canControl && !_onPc) l10n.screenGesturesKeys,
   ].join('\n');
 
   void _explain(String title, String body) => showDialog<void>(

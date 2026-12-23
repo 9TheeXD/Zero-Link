@@ -372,3 +372,90 @@ async fn one_device_views_at_a_time() {
     phone.allow(&pc, true, false).await;
     assert_eq!(pc.view(1, &phone).end().await, End::Unsupported);
 }
+
+/// Seven bars, with noise in the lower right corner.
+#[cfg(target_os = "linux")]
+fn capture_bars(settings: Settings, ready: Ready, sink: Sink) -> Result<Capturing> {
+    let source = "videotestsrc is-live=true ! video/x-raw,width=1280,height=720,framerate=30/1";
+    let capture = core_media::linux::Capture::of_source(source, settings, ready, sink)?;
+    Ok(Box::new(move |control| capture.control(control)))
+}
+
+/// The same from a clip, for a Mac around an iPhone simulator.
+#[cfg(not(target_os = "linux"))]
+fn capture_bars(_: Settings, ready: Ready, mut sink: Sink) -> Result<Capturing> {
+    let clip = include_bytes!("../../../../../crates/core-media/src/ios/bars.h264");
+    // Every frame is a keyframe, and starts with its parameters.
+    let starts = |i: &usize| clip[*i..].starts_with(&[0, 0, 0, 1, 0x67]);
+    let mut starts: Vec<_> = (0..clip.len()).filter(starts).collect();
+    starts.push(clip.len());
+    let (capture, stopped) = std::sync::mpsc::channel::<Control>();
+    std::thread::spawn(move || {
+        let begun = Instant::now();
+        for frame in starts.windows(2).cycle() {
+            let second = Duration::from_secs(1);
+            while stopped.recv_timeout(second / 30).is_ok() {}
+            if stopped.try_recv() == Err(std::sync::mpsc::TryRecvError::Disconnected) {
+                return;
+            }
+            if ready() {
+                sink(Ok(Output::Frame(Frame {
+                    keyframe: true,
+                    time: begun.elapsed().as_micros() as u64,
+                    width: 640,
+                    height: 360,
+                    data: clip[frame[0]..frame[1]].into(),
+                })));
+            }
+        }
+    });
+    Ok(Box::new(move |control| {
+        let _ = capture.send(control);
+    }))
+}
+
+/// What `tools/android-link-test.sh` and `tools/ios-link-test.sh` run around the phone. The other
+/// half is `integration_test/link_test.dart`.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore]
+async fn the_pc_of_the_phone_test() {
+    let fake = Arc::new(Fake::default());
+    let machine = Machine {
+        capture: Box::new(|_, settings, ready, sink| capture_bars(settings, ready, sink)),
+        ..fake.machine()
+    };
+    let dir = TempDir::new().unwrap();
+    let node = Node::open(dir.path(), "test-pc", DeviceKind::Computer).unwrap();
+    node.start_host().await.unwrap();
+    let _screen = Screen::new(node.clone(), Some(machine));
+    println!("\n{}", node.new_pairing_code(true).unwrap().uri);
+    let visit = async {
+        let phone = loop {
+            if let Some(peer) = node.peers().pop() {
+                break peer.fingerprint;
+            }
+            sleep(Duration::from_millis(50)).await;
+        };
+        let grants = Grants {
+            view: true,
+            control: true,
+            ..Grants::default()
+        };
+        node.set_grants(&phone, grants).unwrap();
+        println!("paired");
+        let click = Input::Button {
+            button: Button::Left,
+            down: true,
+        };
+        while !fake.applied().contains(&click) {
+            sleep(Duration::from_millis(50)).await;
+        }
+        node.set_grants(&phone, Grants::default()).unwrap();
+        println!("clicked");
+        eventually(|| fake.injectors.load(Relaxed) == 0).await;
+        // The phone still has to hear it.
+        sleep(Duration::from_secs(5)).await;
+    };
+    let visited = timeout(Duration::from_secs(900), visit).await;
+    visited.expect("the phone did not click");
+}

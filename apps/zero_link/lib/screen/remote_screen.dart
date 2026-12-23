@@ -54,7 +54,7 @@ class RemoteScreen extends ChangeNotifier {
   }
 
   // shortcut: every phone decodes this size, but text on larger displays is a little soft when
-  // zoomed in; ask the decoder for its limit when that bothers someone.
+  // zoomed in or on a large monitor; ask the decoder for its limit when that bothers someone.
   static const _settings = ViewSettings(
     maxSize: 1920,
     fps: 60,
@@ -85,6 +85,10 @@ class RemoteScreen extends ChangeNotifier {
   /// Modifiers that are not off. A locked one is held down on the other device.
   final sticky = <int, Sticky>{};
   List<int> _dragging = const [];
+
+  /// Held on a real mouse and keyboard.
+  final _pressed = <MouseButton>{};
+  final _heldKeys = <int>{};
 
   StreamSubscription<ViewEvent>? _events;
   Timer? _retry, _unblock;
@@ -323,6 +327,13 @@ class RemoteScreen extends ChangeNotifier {
   void scroll(ui.Offset notches) =>
       _send(ViewInput.scroll(dx: notches.dx, dy: notches.dy));
 
+  /// A button of a real mouse. Letting go of one that is not held any more says nothing.
+  void press(MouseButton button, bool down) {
+    if (down ? _pressed.add(button) : _pressed.remove(button)) {
+      _send(ViewInput.button(button: button, down: down));
+    }
+  }
+
   void click(MouseButton button) {
     final armed = _pressArmed();
     _send(ViewInput.button(button: button, down: true));
@@ -348,7 +359,15 @@ class RemoteScreen extends ChangeNotifier {
   }
 
   /// A key of a real keyboard, which tells itself when it is let go. Down again is a repeat.
-  void pressKey(int usage, bool down) => _key(usage, down);
+  void pressKey(int usage, bool down) {
+    down ? _heldKeys.add(usage) : _heldKeys.remove(usage);
+    _key(usage, down);
+  }
+
+  /// When the mouse and keyboard go elsewhere, which then hears of them being let go.
+  void releaseHeld() {
+    if (_pressed.isNotEmpty || _heldKeys.isNotEmpty) releaseAll();
+  }
 
   /// Finished text. With a modifier it is a shortcut, so it goes as keys.
   void type(String text) {
@@ -406,6 +425,8 @@ class RemoteScreen extends ChangeNotifier {
 
   void releaseAll() {
     sticky.clear();
+    _pressed.clear();
+    _heldKeys.clear();
     _send(const ViewInput.releaseAll());
   }
 }

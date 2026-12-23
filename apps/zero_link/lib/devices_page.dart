@@ -206,7 +206,7 @@ class _PeerCard extends StatelessWidget {
       selected: selected,
       onTap: onTap,
       trailing: connected
-          ? state.canView && peer.allowed.view
+          ? peer.allowed.view
                 ? FilledButton.tonal(
                     onPressed: () => ViewPage.open(context, state, peer),
                     child: Text(
@@ -300,7 +300,7 @@ class PeerDetails extends StatelessWidget {
           Failure(error),
         ],
         const SizedBox(height: 24),
-        if (connected && state.canView) ...[
+        if (connected) ...[
           _viewScreen(context),
           const SizedBox(height: 8),
         ],

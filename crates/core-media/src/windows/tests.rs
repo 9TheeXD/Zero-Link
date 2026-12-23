@@ -1,13 +1,16 @@
 use super::api::*;
-use super::decode::Codec;
+use super::decode::{Codec, Session};
 use super::encode::{Config, Encoder, Notes, candidates};
 use super::gpu::{Convert, Gpu, Scaler, ToneMap, describe};
 use super::mft::{self, MediaFoundation};
 use super::nal::References;
 use super::pipeline::{Choice, Layout, Pipeline};
+use crate::texture::{Decoder, Picture, zl_video_add, zl_video_picture, zl_video_remove};
 use crate::{Decoded, Frame, Output, Settings};
 use anyhow::{Context, Result, ensure};
-use std::sync::{Arc, Mutex, mpsc};
+use std::ffi::c_void;
+use std::sync::atomic::{AtomicI64, Ordering::Relaxed};
+use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Graphics::Direct3D11::*;
@@ -141,28 +144,49 @@ impl Sender {
     }
 }
 
+/// RGB from the shared texture, opened on another device as Flutter does.
+pub fn shared_pixels(adapter: i64, picture: &Picture) -> Vec<[u8; 3]> {
+    let gpu = Gpu::of_flutter(adapter, false).unwrap();
+    let mut texture: Option<ID3D11Texture2D> = None;
+    let handle = HANDLE(picture.data.cast_mut());
+    unsafe { gpu.device.OpenSharedResource(handle, &mut texture) }.unwrap();
+    let (data, pitch) = read(&gpu, &texture.unwrap()).unwrap();
+    let rows = data.chunks(pitch).take(picture.height as usize);
+    rows.flat_map(|row| row.chunks(4).take(picture.width as usize))
+        .map(|p| [p[2], p[1], p[0]])
+        .collect()
+}
+
 struct Viewer {
+    texture: i64,
     decoder: Decoder,
-    shown: Arc<Mutex<Option<(isize, u32, u32)>>>,
     events: mpsc::Receiver<Decoded>,
 }
 
+extern "C" fn redraw(_: *mut c_void) {}
+
+impl Drop for Viewer {
+    fn drop(&mut self) {
+        zl_video_remove(self.texture);
+    }
+}
+
 impl Viewer {
+    /// Of the default GPU.
     fn new() -> Result<Self> {
-        let shown = Arc::new(Mutex::new(None));
-        let latest = shown.clone();
+        static TEXTURES: AtomicI64 = AtomicI64::new(100);
+        let texture = TEXTURES.fetch_add(1, Relaxed);
+        zl_video_add(texture, 0, redraw, std::ptr::null_mut());
         let (sender, events) = mpsc::channel();
         let decoder = Decoder::new(
-            Box::new(move |handle, width, height| {
-                *latest.lock().unwrap() = Some((handle, width, height));
-            }),
+            texture,
             Arc::new(move |event| {
                 let _ = sender.send(event);
             }),
         )?;
         Ok(Self {
+            texture,
             decoder,
-            shown,
             events,
         })
     }
@@ -178,24 +202,21 @@ impl Viewer {
         assert!(matches!(events[..], [Decoded::Shown(_)]), "{events:?}");
     }
 
-    /// Opens the shared texture on another device, as Flutter does.
     #[track_caller]
     fn check(&self, size: (u32, u32), corners: [[u8; 3]; 4]) {
-        let (handle, width, height) = self.shown.lock().unwrap().expect("nothing shown");
-        assert_eq!((width, height), size);
-        let gpu = Gpu::default().unwrap();
-        let mut texture: Option<ID3D11Texture2D> = None;
-        unsafe {
-            gpu.device
-                .OpenSharedResource(HANDLE(handle as _), &mut texture)
-        }
-        .unwrap();
-        let (data, pitch) = read(&gpu, &texture.unwrap()).unwrap();
+        let mut picture = Picture {
+            data: std::ptr::null(),
+            width: 0,
+            height: 0,
+        };
+        let shown = unsafe { zl_video_picture(self.texture, &mut picture) };
+        assert!(shown, "nothing shown");
+        assert_eq!((picture.width, picture.height), size);
+        let pixels = shared_pixels(0, &picture);
         for (i, want) in corners.into_iter().enumerate() {
             let x = (size.0 / 4 + size.0 / 2 * (i as u32 % 2)) as usize;
             let y = (size.1 / 4 + size.1 / 2 * (i as u32 / 2)) as usize;
-            let at = y * pitch + x * 4;
-            let got = [data[at + 2], data[at + 1], data[at]];
+            let got = pixels[y * size.0 as usize + x];
             let near = got.iter().zip(want).all(|(&a, b)| a.abs_diff(b) <= 10);
             assert!(near, "corner {i} is {got:?}, not {want:?}");
         }
@@ -610,5 +631,40 @@ fn captures_the_primary_display() -> Result<()> {
     let start = Instant::now();
     drop(capture);
     assert!(start.elapsed() < Duration::from_secs(1), "stops promptly");
+    Ok(())
+}
+
+/// Both ways to decode at full size, and how long they take until Flutter can show the picture.
+#[test]
+#[ignore = "needs a GPU with video support"]
+fn full_hd_decodes_on_the_gpu_and_on_the_cpu() -> Result<()> {
+    let size = (1920, 1080);
+    let mut sender = Sender::new(Layout { size, ..SDR }, SETTINGS, None)?;
+    fill_corners(&sender.gpu, &sender.pipeline.image);
+    let frames: Vec<_> = (0..120)
+        .map(|_| sender.send(false))
+        .collect::<Result<_>>()?;
+    for choice in 0..Session::CHOICES {
+        let mut session = Session::start(choice, 0)?;
+        let mut times = Vec::new();
+        for frame in &frames {
+            let start = Instant::now();
+            let shown = session.decode(frame)?;
+            times.push(start.elapsed());
+            let shown = shown.context("held a frame back")?;
+            if times.len() == frames.len() {
+                let pixels = shared_pixels(0, &shown.picture());
+                let red = pixels[270 * 1920 + 480];
+                assert!(red[0] > 240 && red[1] < 15, "{red:?}");
+            }
+        }
+        times.sort();
+        println!(
+            "{}: median {:?}, slowest {:?}",
+            ["GPU", "CPU"][choice],
+            times[times.len() / 2],
+            times[times.len() - 1]
+        );
+    }
     Ok(())
 }

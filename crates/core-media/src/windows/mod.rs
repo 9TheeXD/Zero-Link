@@ -1,12 +1,13 @@
 //! Desktop duplication, the D3D11 video processor and Media Foundation.
 mod cursor;
-mod nal;
+pub(crate) mod nal;
 mod plan;
+mod yuv;
 
 #[cfg(windows)]
 mod capture;
 #[cfg(windows)]
-mod decode;
+pub(crate) mod decode;
 #[cfg(windows)]
 mod encode;
 #[cfg(windows)]
@@ -16,7 +17,7 @@ mod mft;
 #[cfg(windows)]
 mod pipeline;
 #[cfg(all(windows, test))]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(windows)]
 pub use api::*;

@@ -795,7 +795,6 @@ Future<AppState> pumpApp(
     isMobile: size != desktop,
     firewall: firewall,
     permissions: Permission.values.toSet(),
-    canView: size != desktop,
     now: tester.binding.clock.now,
   );
   addTearDown(state.dispose);

@@ -1,10 +1,11 @@
 //! H.264 through Microsoft's decoder, into textures that Flutter can show.
 use super::gpu::{Convert, Gpu, Scaler, describe};
 use super::mft::{self, MediaFoundation};
-use super::nal::References;
-use crate::{Decoded, DecoderEvents, Frame};
+use super::yuv::to_bgra;
+use crate::Frame;
+use crate::texture::Picture;
 use anyhow::{Context, Result, ensure};
-use std::time::Instant;
+use std::sync::Arc;
 use windows::Win32::Foundation::{HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
@@ -14,79 +15,41 @@ use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
 use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 use windows::core::{Interface, Owned};
 
-/// One on the screen, one on its way there, one being drawn.
-const SURFACES: usize = 3;
+/// One on the screen, one waiting for it, one that the GPU may still be reading, one being drawn.
+const SURFACES: usize = 4;
 
-/// Gets a DXGI shared handle of a BGRA texture, its width and its height for every new frame. The
-/// handle stays valid until two more frames came; the caller never closes it.
-pub type Target = Box<dyn FnMut(isize, u32, u32) + Send>;
-
-/// Decodes on the thread that pushes.
-pub struct Decoder {
-    session: Option<Session>,
-    references: References,
-    broken: bool,
-    target: Target,
-    events: DecoderEvents,
-    // Dropped last, after everything that uses it.
-    _media: MediaFoundation,
+/// A BGRA texture that other devices on this GPU can open.
+pub struct Shared {
+    texture: ID3D11Texture2D,
+    /// Valid as long as the texture.
+    handle: isize,
+    size: (u32, u32),
 }
 
-// Neither Direct3D with multithread protection nor these transforms belong to one thread, and
-// `&mut self` keeps two from using them at once.
-unsafe impl Send for Decoder {}
+pub type Surface = Arc<Shared>;
 
-impl Decoder {
-    pub fn new(target: Target, events: DecoderEvents) -> Result<Self> {
-        let media = MediaFoundation::start()?;
-        // Now, so that a PC that cannot decode says so before a view opens.
-        let session = Session::new()?;
-        Ok(Self {
-            session: Some(session),
-            references: References::default(),
-            // Nothing can be shown before a keyframe.
-            broken: true,
-            target,
-            events,
-            _media: media,
-        })
+// SAFETY: its device is protected for use from several threads.
+unsafe impl Send for Shared {}
+unsafe impl Sync for Shared {}
+
+impl Shared {
+    fn new(gpu: &Gpu, size: (u32, u32)) -> Result<Surface> {
+        let format = DXGI_FORMAT_B8G8R8A8_UNORM;
+        let texture = gpu.texture(size, format, D3D11_RESOURCE_MISC_SHARED)?;
+        let handle = unsafe { texture.cast::<IDXGIResource>()?.GetSharedHandle() }?;
+        Ok(Arc::new(Self {
+            texture,
+            handle: handle.0 as isize,
+            size,
+        }))
     }
 
-    /// Shows the frame, or reports that a keyframe is needed and ignores the rest until it comes.
-    /// Only an error is final.
-    pub fn push(&mut self, frame: Frame) -> Result<()> {
-        let start = Instant::now();
-        // Before the check below, since it has to see every frame.
-        let complete = self.references.follows(&frame.data);
-        if frame.keyframe {
-            self.broken = false;
-        } else if self.broken {
-            return Ok(());
-        } else if !complete {
-            self.need_keyframe();
-            return Ok(());
+    pub fn picture(&self) -> Picture {
+        Picture {
+            data: self.handle as _,
+            width: self.size.0,
+            height: self.size.1,
         }
-        if self.session.is_none() {
-            self.session = Some(Session::new()?);
-        }
-        let Some(session) = &mut self.session else {
-            return Ok(());
-        };
-        match session.decode(&frame, &mut self.target) {
-            Ok(true) => (self.events)(Decoded::Shown(start.elapsed())),
-            Ok(false) => {}
-            Err(_) => {
-                // Corrupt data or a GPU reset. Either way the next keyframe starts afresh.
-                self.session = None;
-                self.need_keyframe();
-            }
-        }
-        Ok(())
-    }
-
-    fn need_keyframe(&mut self) {
-        self.broken = true;
-        (self.events)(Decoded::NeedKeyframe);
     }
 }
 
@@ -157,84 +120,103 @@ impl Codec {
     }
 }
 
-struct Session {
+/// One way to decode, for as long as nothing goes wrong.
+pub struct Session {
     codec: Codec,
     gpu: Gpu,
     drawn: Owned<HANDLE>,
-    screen: Option<Screen>,
+    hardware: bool,
+    video: Option<Video>,
+    pixels: Vec<u8>,
+    surfaces: Vec<Surface>,
+    next: usize,
+    // Dropped last, after everything that uses it.
+    _media: MediaFoundation,
 }
 
+// SAFETY: neither Direct3D with multithread protection nor these transforms belong to one thread,
+// and `&mut self` keeps two from using them at once.
+unsafe impl Send for Session {}
+
 impl Session {
-    fn new() -> Result<Self> {
-        let gpu = Gpu::default()?;
-        let codec = Codec::new(Some(&gpu))?;
+    /// The GPU, then the CPU, which also works without a graphics driver.
+    pub const CHOICES: usize = 2;
+    pub const HELP: &str = "No H.264 decoder works on this PC";
+
+    pub fn start(choice: usize, adapter: i64) -> Result<Self> {
+        let media = MediaFoundation::start()?;
+        let hardware = choice == 0;
+        let gpu = Gpu::of_flutter(adapter, hardware)?;
+        let codec = Codec::new(hardware.then_some(&gpu))?;
         let drawn = unsafe { Owned::new(CreateEventW(None, false, false, None)?) };
         Ok(Self {
             codec,
             gpu,
             drawn,
-            screen: None,
+            hardware,
+            video: None,
+            pixels: Vec::new(),
+            surfaces: Vec::new(),
+            next: 0,
+            _media: media,
         })
     }
 
-    /// True when it showed something.
-    fn decode(&mut self, frame: &Frame, target: &mut Target) -> Result<bool> {
+    pub fn decode(&mut self, frame: &Frame) -> Result<Option<Surface>> {
         let Some(sample) = self.codec.decode(frame)? else {
-            return Ok(false);
+            return Ok(None);
         };
-        self.show(&sample, (frame.width.into(), frame.height.into()), target)?;
-        Ok(true)
+        let size = (frame.width.into(), frame.height.into());
+        self.draw(&sample, size).map(Some)
     }
 
-    fn show(&mut self, sample: &IMFSample, size: (u32, u32), target: &mut Target) -> Result<()> {
-        let buffer = unsafe { sample.GetBufferByIndex(0) }?;
-        // A texture from the GPU decoder, or plain memory from the CPU one.
-        let decoded = buffer
-            .cast::<IMFDXGIBuffer>()
-            .and_then(|buffer| unsafe {
-                let mut texture = std::ptr::null_mut();
-                buffer.GetResource(&ID3D11Texture2D::IID, &mut texture)?;
-                Ok((
-                    ID3D11Texture2D::from_raw(texture),
-                    buffer.GetSubresourceIndex()?,
-                ))
-            })
-            .ok();
-        let coded = match &decoded {
-            Some((texture, _)) => {
-                let desc = describe(texture);
-                (desc.Width, desc.Height)
-            }
-            None => self.codec.coded_size()?,
-        };
-        let size = (size.0.min(coded.0), size.1.min(coded.1));
-        if self
-            .screen
-            .as_ref()
-            .is_none_or(|s| (s.size, s.coded) != (size, coded))
-        {
-            self.screen = Some(Screen::new(&self.gpu, size, coded)?);
-        }
-        let screen = self.screen.as_mut().context("no screen")?;
+    fn draw(&mut self, sample: &IMFSample, size: (u32, u32)) -> Result<Surface> {
+        let coded = self.codec.coded_size()?;
         let context = &self.gpu.context;
-        match &decoded {
-            Some((texture, index)) => unsafe {
-                context.CopySubresourceRegion(&screen.nv12, 0, 0, 0, 0, texture, *index, None);
-            },
-            None => mft::with_bytes(sample, |data| {
-                let whole = coded.0 * coded.1 / 2 * 3;
-                ensure!(data.len() >= whole as usize, "short picture");
-                let data = data.as_ptr().cast();
-                unsafe { context.UpdateSubresource(&screen.nv12, 0, None, data, coded.0, whole) };
-                Ok(())
-            })??,
+        if self.hardware {
+            let decoded = Decoded::of(sample)?;
+            let coded = decoded.as_ref().map_or(coded, |d| d.size);
+            let size = (size.0.min(coded.0), size.1.min(coded.1));
+            let surface = surface(&self.gpu, &mut self.surfaces, &mut self.next, size)?;
+            let video = match &mut self.video {
+                Some(video) if (video.size, video.coded) == (size, coded) => video,
+                old => old.insert(Video::new(&self.gpu, size, coded)?),
+            };
+            match decoded {
+                Some(from) => unsafe {
+                    let (texture, index) = (&from.texture, from.index);
+                    context.CopySubresourceRegion(&video.nv12, 0, 0, 0, 0, texture, index, None);
+                },
+                None => mft::with_bytes(sample, |data| {
+                    let whole = coded.0 * coded.1 / 2 * 3;
+                    ensure!(data.len() >= whole as usize, "short picture");
+                    let data = data.as_ptr().cast();
+                    unsafe {
+                        context.UpdateSubresource(&video.nv12, 0, None, data, coded.0, whole);
+                    }
+                    Ok(())
+                })??,
+            }
+            let output = video.scaler.output(&surface.texture)?;
+            video.scaler.run(&video.input, &output)?;
+            self.finish()?;
+            return Ok(surface);
         }
-        let (view, handle) = &screen.surfaces[screen.next];
-        screen.next = (screen.next + 1) % SURFACES;
-        screen.scaler.run(&screen.input, view)?;
-        // Flutter reads it from another device, which does not wait for this one.
+        let size = (size.0.min(coded.0), size.1.min(coded.1));
+        let surface = surface(&self.gpu, &mut self.surfaces, &mut self.next, size)?;
+        let pixels = &mut self.pixels;
+        mft::with_bytes(sample, |data| to_bgra(data, coded, size, pixels))??;
+        let data = self.pixels.as_ptr().cast();
+        unsafe { context.UpdateSubresource(&surface.texture, 0, None, data, size.0 * 4, 0) };
+        self.finish()?;
+        Ok(surface)
+    }
+
+    /// Flutter reads the surface from another device, which does not wait for this one.
+    fn finish(&self) -> Result<()> {
         unsafe {
-            context
+            self.gpu
+                .context
                 .cast::<ID3D11DeviceContext3>()?
                 .Flush1(D3D11_CONTEXT_TYPE_ALL, Some(*self.drawn));
             ensure!(
@@ -242,44 +224,77 @@ impl Session {
                 "GPU hangs"
             );
         }
-        target(*handle, size.0, size.1);
         Ok(())
     }
 }
 
-/// The textures for one picture size.
-struct Screen {
+/// The surface that was used longest ago, and that Flutter neither shows nor will show next.
+fn surface(
+    gpu: &Gpu,
+    all: &mut Vec<Surface>,
+    next: &mut usize,
+    size: (u32, u32),
+) -> Result<Surface> {
+    if all.first().is_none_or(|s| s.size != size) {
+        *all = (0..SURFACES)
+            .map(|_| Shared::new(gpu, size))
+            .collect::<Result<_>>()?;
+    }
+    let free = (0..SURFACES)
+        .map(|i| (*next + i) % SURFACES)
+        .find(|&i| Arc::strong_count(&all[i]) == 1)
+        .context("no free surface")?;
+    *next = free + 1;
+    Ok(all[free].clone())
+}
+
+/// A picture of the GPU decoder, in one of its textures.
+struct Decoded {
+    texture: ID3D11Texture2D,
+    index: u32,
+    size: (u32, u32),
+}
+
+impl Decoded {
+    /// None when it is in plain memory, because the GPU left the decoding to the CPU.
+    fn of(sample: &IMFSample) -> Result<Option<Self>> {
+        let Ok(buffer) = unsafe { sample.GetBufferByIndex(0) }?.cast::<IMFDXGIBuffer>() else {
+            return Ok(None);
+        };
+        let mut texture = std::ptr::null_mut();
+        let texture = unsafe {
+            buffer.GetResource(&ID3D11Texture2D::IID, &mut texture)?;
+            ID3D11Texture2D::from_raw(texture)
+        };
+        let desc = describe(&texture);
+        Ok(Some(Self {
+            texture,
+            index: unsafe { buffer.GetSubresourceIndex() }?,
+            size: (desc.Width, desc.Height),
+        }))
+    }
+}
+
+/// The colour conversion on the GPU for one picture size.
+struct Video {
     size: (u32, u32),
     coded: (u32, u32),
     scaler: Scaler,
     nv12: ID3D11Texture2D,
     input: ID3D11VideoProcessorInputView,
-    /// The view keeps its texture alive, and that keeps the shared handle valid.
-    surfaces: Vec<(ID3D11VideoProcessorOutputView, isize)>,
-    next: usize,
 }
 
-impl Screen {
+impl Video {
     fn new(gpu: &Gpu, size: (u32, u32), coded: (u32, u32)) -> Result<Self> {
         let scaler = Scaler::new(gpu, Convert::YuvToRgb, size, size, 0)?;
         let nv12 = gpu.texture(coded, DXGI_FORMAT_NV12, D3D11_RESOURCE_MISC_FLAG(0))?;
         let input = scaler.input(&nv12)?;
-        let surfaces = (0..SURFACES)
-            .map(|_| {
-                let texture =
-                    gpu.texture(size, DXGI_FORMAT_B8G8R8A8_UNORM, D3D11_RESOURCE_MISC_SHARED)?;
-                let handle = unsafe { texture.cast::<IDXGIResource>()?.GetSharedHandle() }?;
-                Ok((scaler.output(&texture)?, handle.0 as isize))
-            })
-            .collect::<Result<_>>()?;
         Ok(Self {
             size,
             coded,
             scaler,
             nv12,
             input,
-            surfaces,
-            next: 0,
         })
     }
 }

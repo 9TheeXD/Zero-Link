@@ -8,10 +8,14 @@ use core_net::Node;
 use flutter_rust_bridge::frb;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
+use tokio::runtime::Handle;
 
 static SCREEN: OnceLock<Arc<Screen>> = OnceLock::new();
+/// Dart calls the functions below outside of it.
+static RUNTIME: OnceLock<Handle> = OnceLock::new();
 
 pub(super) fn start(node: &Node, data_dir: &Path) {
+    RUNTIME.get_or_init(Handle::current);
     SCREEN.get_or_init(|| Screen::new(node.clone(), Machine::this(data_dir)));
 }
 
@@ -137,10 +141,13 @@ pub fn open_view(texture_id: i64, fingerprint: String, sink: StreamSink<ViewEven
     let view = screen()?.view(
         texture_id,
         fingerprint,
-        move |events| decoder(texture_id, events),
+        move |events| {
+            let mut decoder = core_media::Decoder::new(texture_id, events)?;
+            Ok(move |frame| decoder.push(frame))
+        },
         on_event,
     );
-    flutter_rust_bridge::spawn(view);
+    RUNTIME.get().context("no runtime")?.spawn(view);
     Ok(())
 }
 
@@ -174,19 +181,6 @@ pub fn show_display(texture_id: i64, display: String, settings: ViewSettings) ->
 pub fn send_input(texture_id: i64, input: ViewInput) -> Result<()> {
     screen()?.input(texture_id, input.into());
     Ok(())
-}
-
-type Push = Box<dyn FnMut(core_media::Frame) -> Result<()> + Send>;
-
-#[cfg(target_os = "android")]
-fn decoder(texture_id: i64, events: core_media::DecoderEvents) -> Result<Push> {
-    let mut decoder = core_media::Decoder::new(texture_id, events)?;
-    Ok(Box::new(move |frame| decoder.push(frame)))
-}
-
-#[cfg(not(target_os = "android"))]
-fn decoder(_: i64, _: core_media::DecoderEvents) -> Result<Push> {
-    anyhow::bail!("This system cannot show a screen yet")
 }
 
 fn event_for_dart(event: screen::Update) -> ViewEvent {

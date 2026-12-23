@@ -39,7 +39,6 @@ void main() {
     permissions: Platform.isWindows || Platform.isLinux
         ? const {Permission.view, Permission.control}
         : const {},
-    canView: Platform.isAndroid,
   );
   runApp(ZeroLinkApp(state: state..start()));
 }

@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.14)
+project(zl_video LANGUAGES CXX)
+cmake_policy(VERSION 3.14...3.25)
+
+add_library(zl_video_plugin SHARED "zl_video_plugin.cpp")
+apply_standard_settings(zl_video_plugin)
+set_target_properties(zl_video_plugin PROPERTIES CXX_VISIBILITY_PRESET hidden)
+target_compile_definitions(zl_video_plugin PRIVATE FLUTTER_PLUGIN_IMPL)
+target_include_directories(zl_video_plugin INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(zl_video_plugin PRIVATE flutter flutter_wrapper_plugin)

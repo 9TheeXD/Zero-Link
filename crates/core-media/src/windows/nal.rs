@@ -80,12 +80,14 @@ pub struct Sps {
     /// The same parameters, plus BT.709 limited range and "frames are never reordered". Without
     /// the latter many decoders hold back several frames.
     pub nal: Vec<u8>,
+    /// Before cropping, so up to 15 pixels more than the picture.
+    pub coded: (u32, u32),
     frame_num_bits: u32,
     gaps_allowed: bool,
 }
 
 impl Sps {
-    /// `None` for anything unusual: the caller then keeps the original.
+    /// `None` when it is malformed.
     pub fn parse(nal: &[u8]) -> Option<Self> {
         let mut c = Copier {
             bits: Bits::new(nal.get(1..)?, usize::MAX),
@@ -96,12 +98,16 @@ impl Sps {
         c.ue()?;
         if [100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135].contains(&profile) {
             let chroma = c.ue()?;
+            if chroma == 3 {
+                c.u(1)?;
+            }
             c.ue()?;
             c.ue()?;
             c.u(1)?;
-            // shortcut: 4:4:4 and scaling lists are left as they are, when an encoder sends them.
-            if chroma == 3 || c.u(1)? == 1 {
-                return None;
+            if c.u(1)? == 1 {
+                for list in 0..if chroma == 3 { 12 } else { 8 } {
+                    c.scaling_list(if list < 6 { 16 } else { 64 })?;
+                }
             }
         }
         let frame_num_bits = c.ue()?.checked_add(4).filter(|&n| n <= 16)?;
@@ -121,11 +127,13 @@ impl Sps {
         }
         let references = c.ue()?;
         let gaps_allowed = c.u(1)? == 1;
-        c.ue()?;
-        c.ue()?;
-        if c.u(1)? == 0 {
+        let width = c.ue()?.checked_add(1)?.checked_mul(16)?;
+        let height = c.ue()?.checked_add(1)?.checked_mul(16)?;
+        let interlaced = c.u(1)? == 0;
+        if interlaced {
             c.u(1)?;
         }
+        let coded = (width, height.checked_mul(1 + u32::from(interlaced))?);
         c.u(1)?;
         if c.u(1)? == 1 {
             for _ in 0..4 {
@@ -137,6 +145,7 @@ impl Sps {
         c.vui(vui, references)?;
         Some(Self {
             nal: [&nal[..1], &c.finish()].concat(),
+            coded,
             frame_num_bits,
             gaps_allowed,
         })
@@ -271,6 +280,28 @@ impl Copier {
         self.put(0b11, 2);
         for value in [0, 0, 13, 13, 0, references] {
             self.put_ue(value);
+        }
+        Some(())
+    }
+
+    fn scaling_list(&mut self, entries: u32) -> Option<()> {
+        if self.u(1)? == 0 {
+            return Some(());
+        }
+        let (mut last, mut next) = (8, 8);
+        for _ in 0..entries {
+            if next != 0 {
+                let code = i64::from(self.ue()?);
+                let change = if code % 2 == 1 {
+                    (code + 1) / 2
+                } else {
+                    -code / 2
+                };
+                next = (last + change).rem_euclid(256);
+            }
+            if next != 0 {
+                last = next;
+            }
         }
         Some(())
     }
@@ -428,10 +459,20 @@ mod tests {
 
     #[test]
     fn rewriting_an_sps_is_stable_and_keeps_its_size() {
-        for original in [X264.to_vec(), plain_sps()] {
+        // High profile, where the first scaling list is there and says "use the default".
+        let mut scaled = vec![0x67, 100, 0, 31];
+        scaled.extend(payload(
+            "1 010 1 1 0 1 1 000010001 0000000 1 011 010 0 00000101000 000010111 1 1 0 0",
+        ));
+        for (original, coded) in [
+            (X264.to_vec(), (1920, 1088)),
+            (plain_sps(), (640, 368)),
+            (scaled, (640, 368)),
+        ] {
             let sps = Sps::parse(&original).unwrap();
             assert_ne!(sps.nal, original);
             assert_eq!(sps.nal[..6], original[..6], "profile, level and size stay");
+            assert_eq!(sps.coded, coded);
             assert_eq!(
                 Sps::parse(&sps.nal).unwrap().nal,
                 sps.nal,

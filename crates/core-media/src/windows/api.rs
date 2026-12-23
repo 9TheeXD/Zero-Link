@@ -12,8 +12,6 @@ use windows::Win32::Graphics::Dxgi::*;
 use windows::Win32::System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency};
 use windows::Win32::UI::HiDpi::*;
 
-pub use super::decode::Decoder;
-
 /// Every display that shows a part of the desktop.
 pub fn displays() -> Result<Vec<Display>> {
     let names = monitors();

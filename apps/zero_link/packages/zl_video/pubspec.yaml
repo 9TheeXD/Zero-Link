@@ -24,3 +24,9 @@ flutter:
       android:
         package: io.github.theexd.zl_video
         pluginClass: ZlVideoPlugin
+      ios:
+        pluginClass: ZlVideoPlugin
+      linux:
+        pluginClass: ZlVideoPlugin
+      windows:
+        pluginClass: ZlVideoPlugin

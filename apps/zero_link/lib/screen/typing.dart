@@ -8,6 +8,14 @@ import '../ssh/key_bar.dart' show BarKey;
 import '../ssh/terminal.dart' show Sticky;
 import 'remote_screen.dart';
 
+/// Keys of a real keyboard go as they are, for the other device's own layout.
+KeyEventResult sendKey(RemoteScreen screen, KeyEvent event) {
+  final usage = event.physicalKey.usbHidUsage;
+  if (usage >> 16 != 0x07) return KeyEventResult.ignored;
+  screen.pressKey(usage & 0xffff, event is! KeyUpEvent);
+  return KeyEventResult.handled;
+}
+
 /// Unseen, it takes what the on-screen keyboard writes and passes it on once it is finished.
 class TypingField extends StatefulWidget {
   const TypingField({super.key, required this.screen, required this.focus});
@@ -47,14 +55,6 @@ class _TypingFieldState extends State<TypingField> {
     if (value.text != _filler) _text.value = _empty;
   }
 
-  /// Keys of a real keyboard go as they are, for the other device's own layout.
-  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
-    final usage = event.physicalKey.usbHidUsage;
-    if (usage >> 16 != 0x07) return KeyEventResult.ignored;
-    widget.screen.pressKey(usage & 0xffff, event is! KeyUpEvent);
-    return KeyEventResult.handled;
-  }
-
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox(
@@ -64,7 +64,7 @@ class _TypingFieldState extends State<TypingField> {
         opacity: 0,
         child: Focus(
           canRequestFocus: false,
-          onKeyEvent: _onKey,
+          onKeyEvent: (_, event) => sendKey(widget.screen, event),
           child: TextField(
             controller: _text,
             focusNode: widget.focus,

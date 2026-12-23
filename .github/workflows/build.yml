@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
-      - run: sudo apt-get update && sudo apt-get install -y libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-bad
+      - run: sudo apt-get update && sudo apt-get install -y libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-bad gstreamer1.0-libav
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: sudo apt-get install -y openssh-server # core-ssh skips its tests without it
@@ -132,7 +132,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
-      - run: sudo apt-get update && sudo apt-get install -y libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-bad
+      - run: sudo apt-get update && sudo apt-get install -y libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-bad gstreamer1.0-libav
       - run: sudo chmod 666 /dev/kvm
       - run: tools/android-link-test.sh
 
@@ -157,7 +157,7 @@ jobs:
           find target/plain/$t/release -name 'core_media-*.exe' -exec cp {} media-test/core-media-tests.exe \;
           cp target/plain/$t/release/examples/screen.exe media-test/
           if grep -qi vcruntime140 media-test/*.exe; then echo "needs the Visual C++ runtime"; exit 1; fi
-          cd media-test && ./core-media-tests.exe windows:: --test-threads=1 --nocapture
+          cd media-test && ./core-media-tests.exe windows:: texture:: --test-threads=1 --nocapture
       - uses: actions/upload-artifact@v7
         if: github.ref != 'refs/heads/main' # a release takes every artifact
         with: { name: media-test, path: media-test/*.exe, if-no-files-found: error }
@@ -245,8 +245,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
+      # A Mac has the VideoToolbox of an iPhone.
+      - run: cargo test -p core-media --lib --locked ios::
       - run: flutter build ios --release --no-codesign ${{ needs.version.outputs.flags }}
         working-directory: ${{ env.APP }}
+      - name: The video plugin finds its decoder
+        run: nm -gU "$APP/build/ios/iphoneos/Runner.app/Frameworks/rust_lib_zero_link.framework/rust_lib_zero_link" | grep _zl_video_set
       - name: Unsigned .ipa
         run: |
           mkdir -p dist Payload

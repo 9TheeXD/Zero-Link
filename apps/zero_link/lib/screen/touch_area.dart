@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zl_video/zl_video.dart';
@@ -59,13 +61,14 @@ class Framing {
 
 enum _Touch { none, waiting, moving, dragging, two, zooming, scrolling, done }
 
-/// The picture with the cursor over it, and the fingers on it.
+/// The picture with the cursor over it, and the fingers or the mouse on it.
 class TouchArea extends StatefulWidget {
   const TouchArea({
     super.key,
     required this.screen,
     required this.direct,
     required this.label,
+    this.onMouseDown,
   });
 
   final RemoteScreen screen;
@@ -73,6 +76,7 @@ class TouchArea extends StatefulWidget {
   /// Fingers point at things themselves. Otherwise the area is a touchpad.
   final bool direct;
   final String label;
+  final VoidCallback? onMouseDown;
 
   @override
   State<TouchArea> createState() => _TouchAreaState();
@@ -92,6 +96,12 @@ class _TouchAreaState extends State<TouchArea> {
   Timer? _holding;
   ({Offset at, Duration time})? _lastTap;
 
+  /// Where a mouse is on the picture, in the area. The cursor goes along at once, without waiting
+  /// for the other device to say so.
+  final _mouse = ValueNotifier<Offset?>(null);
+  int _buttons = 0;
+  bool _hasShape = false;
+
   RemoteScreen get _screen => widget.screen;
 
   @override
@@ -104,12 +114,15 @@ class _TouchAreaState extends State<TouchArea> {
   void dispose() {
     _holding?.cancel();
     _screen.cursor.removeListener(_follow);
+    _mouse.dispose();
     super.dispose();
   }
 
   /// Zoomed in, a touchpad's pointer would leave the area.
   void _follow() {
     final cursor = _screen.cursor.value;
+    final hasShape = cursor?.image != null;
+    if (hasShape != _hasShape) setState(() => _hasShape = hasShape);
     if (cursor != null &&
         !widget.direct &&
         _touch != _Touch.zooming &&
@@ -125,7 +138,42 @@ class _TouchAreaState extends State<TouchArea> {
   double get _distance =>
       (_fingers.values.first - _fingers.values.elementAt(1)).distance;
 
+  static const _mouseButtons = {
+    kPrimaryButton: MouseButton.left,
+    kSecondaryButton: MouseButton.right,
+    kMiddleMouseButton: MouseButton.middle,
+    kBackMouseButton: MouseButton.back,
+    kForwardMouseButton: MouseButton.forward,
+  };
+
+  /// Logical pixels that one notch of a wheel scrolls in Flutter.
+  double get _notch => switch (defaultTargetPlatform) {
+    TargetPlatform.windows => 100 / MediaQuery.devicePixelRatioOf(context),
+    TargetPlatform.linux => 53,
+    _ => 64,
+  };
+
+  void _mouseAt(PointerEvent event) {
+    if (event.kind != PointerDeviceKind.mouse) return;
+    final at = _mouse.value = event.localPosition + _view.rect.topLeft;
+    _screen.moveTo(_view.toDisplay(at));
+    // Of several held buttons, only the first and the last make their own down and up events.
+    final changed = event.buttons ^ _buttons;
+    _buttons = event.buttons;
+    for (final MapEntry(key: bit, value: button) in _mouseButtons.entries) {
+      if (changed & bit != 0) _screen.press(button, _buttons & bit != 0);
+    }
+    _mouseGone(at);
+  }
+
+  /// While a button is held it stays, wherever it goes.
+  void _mouseGone(Offset at) {
+    if (_buttons == 0 && !_view.rect.contains(at)) _mouse.value = null;
+  }
+
   void _down(PointerDownEvent event) {
+    if (event.kind == PointerDeviceKind.mouse) return;
+    _mouse.value = null;
     _fingers[event.pointer] = event.localPosition;
     if (_fingers.length == 1) {
       _touch = _Touch.waiting;
@@ -237,6 +285,12 @@ class _TouchAreaState extends State<TouchArea> {
         image: true,
         child: Listener(
           behavior: HitTestBehavior.opaque,
+          onPointerSignal: (event) {
+            if (event is! PointerScrollEvent) return;
+            _screen.scroll(event.scrollDelta / _notch);
+          },
+          onPointerPanZoomUpdate: (event) =>
+              _screen.scroll(-event.localPanDelta / _perNotch),
           onPointerDown: _down,
           onPointerMove: _move,
           onPointerUp: _up,
@@ -248,10 +302,36 @@ class _TouchAreaState extends State<TouchArea> {
                 if (texture != null && size != null)
                   Positioned.fromRect(
                     rect: _view.rect,
-                    child: VideoView(texture: texture, size: size),
+                    child: MouseRegion(
+                      cursor: _hasShape && _screen.canControl
+                          ? SystemMouseCursors.none
+                          : MouseCursor.defer,
+                      onExit: (event) =>
+                          _mouseGone(event.localPosition + _view.rect.topLeft),
+                      child: Listener(
+                        onPointerHover: _mouseAt,
+                        onPointerDown: (event) {
+                          if (event.kind != PointerDeviceKind.mouse) return;
+                          widget.onMouseDown?.call();
+                          _mouseAt(event);
+                        },
+                        onPointerMove: _mouseAt,
+                        onPointerUp: _mouseAt,
+                        onPointerCancel: _mouseAt,
+                        child: VideoView(texture: texture, size: size),
+                      ),
+                    ),
                   ),
                 if (_screen.phase == ViewPhase.showing)
-                  CustomPaint(painter: _CursorPainter(_screen.cursor, _view)),
+                  IgnorePointer(
+                    child: CustomPaint(
+                      painter: _CursorPainter(
+                        _screen.cursor,
+                        _screen.canControl ? _mouse : null,
+                        _view,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -262,9 +342,13 @@ class _TouchAreaState extends State<TouchArea> {
 }
 
 class _CursorPainter extends CustomPainter {
-  _CursorPainter(this.cursor, this.view) : super(repaint: cursor);
+  _CursorPainter(this.cursor, this.mouse, this.view)
+    : super(repaint: Listenable.merge([cursor, mouse]));
 
   final ValueNotifier<RemoteCursor?> cursor;
+
+  /// Where a mouse of this device is, which is ahead of what the other one says.
+  final ValueNotifier<Offset?>? mouse;
   final Framing view;
 
   @override
@@ -272,7 +356,7 @@ class _CursorPainter extends CustomPainter {
     final cursor = this.cursor.value;
     final image = cursor?.image;
     if (cursor == null || image == null || !cursor.visible) return;
-    final at = view.toArea(cursor.position);
+    final at = mouse?.value ?? view.toArea(cursor.position);
     // On a phone it would shrink to a dot with the picture.
     final scale = max(view.scale, 24 / image.height);
     canvas

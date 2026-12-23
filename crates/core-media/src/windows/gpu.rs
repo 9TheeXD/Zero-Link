@@ -1,12 +1,14 @@
 //! The Direct3D 11 device and the two passes that run on it.
 use anyhow::{Context, Result, bail};
 use std::mem::ManuallyDrop;
-use windows::Win32::Foundation::{HMODULE, RECT};
+use windows::Win32::Foundation::{HMODULE, LUID, RECT};
 use windows::Win32::Graphics::Direct3D::Fxc::D3DCompile;
 use windows::Win32::Graphics::Direct3D::*;
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
-use windows::Win32::Graphics::Dxgi::{IDXGIAdapter, IDXGIDevice};
+use windows::Win32::Graphics::Dxgi::{
+    CreateDXGIFactory1, IDXGIAdapter, IDXGIDevice, IDXGIFactory4,
+};
 use windows::core::{Interface, PCSTR, s};
 
 #[derive(Clone)]
@@ -17,24 +19,46 @@ pub struct Gpu {
 
 impl Gpu {
     pub fn on(adapter: &IDXGIAdapter) -> Result<Self> {
-        Self::create(Some(adapter), D3D_DRIVER_TYPE_UNKNOWN)
+        Self::create(Some(adapter), D3D_DRIVER_TYPE_UNKNOWN, true)
     }
 
-    /// The adapter Flutter also renders with.
+    /// `adapter` is the LUID of the GPU that Flutter draws with, or 0 for the default one. A shared
+    /// texture only opens on the same GPU.
+    pub fn of_flutter(adapter: i64, video: bool) -> Result<Self> {
+        if adapter == 0 {
+            return Self::create(None, D3D_DRIVER_TYPE_HARDWARE, video);
+        }
+        let luid = LUID {
+            LowPart: adapter as u32,
+            HighPart: (adapter >> 32) as i32,
+        };
+        let adapter: IDXGIAdapter = unsafe {
+            CreateDXGIFactory1::<IDXGIFactory4>()?
+                .EnumAdapterByLuid(luid)
+                .context("the GPU is gone")?
+        };
+        Self::create(Some(&adapter), D3D_DRIVER_TYPE_UNKNOWN, video)
+    }
+
+    #[cfg(test)]
     pub fn default() -> Result<Self> {
-        Self::create(None, D3D_DRIVER_TYPE_HARDWARE)
+        Self::of_flutter(0, true)
     }
 
     /// Software rendering, for tests: it has shaders but no video device.
     #[cfg(test)]
     pub fn warp() -> Result<Self> {
-        Self::create(None, D3D_DRIVER_TYPE_WARP)
+        Self::create(None, D3D_DRIVER_TYPE_WARP, false)
     }
 
-    fn create(adapter: Option<&IDXGIAdapter>, driver: D3D_DRIVER_TYPE) -> Result<Self> {
+    fn create(
+        adapter: Option<&IDXGIAdapter>,
+        driver: D3D_DRIVER_TYPE,
+        video: bool,
+    ) -> Result<Self> {
         let (mut device, mut context) = (None, None);
         let mut flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
-        if driver != D3D_DRIVER_TYPE_WARP {
+        if video {
             flags |= D3D11_CREATE_DEVICE_VIDEO_SUPPORT;
         }
         unsafe {
@@ -50,7 +74,11 @@ impl Gpu {
                 Some(&mut context),
             )
         }
-        .context("no Direct3D 11 device with video support")?;
+        .context(if video {
+            "no Direct3D 11 device with video support"
+        } else {
+            "no Direct3D 11 device"
+        })?;
         let device: ID3D11Device = device.context("no device")?;
         let context: ID3D11DeviceContext = context.context("no device context")?;
         // The encoder and decoder use the same device from their own threads.
