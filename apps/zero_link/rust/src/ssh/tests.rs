@@ -202,6 +202,29 @@ async fn a_linked_device_gets_what_its_owner_allows() {
     assert!(phone.ssh.next_event(id).await.is_none());
 }
 
+/// The device may still answer for what is left when the permission is gone, and tell of it later.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_forward_ends_with_its_permission_while_others_stay() {
+    let (pc, phone) = (Device::new("pc").await, Device::new("phone").await);
+    let uri = pc.ssh.node.new_pairing_code(true).unwrap().uri;
+    let (before, after) = uri.split_once("h=").unwrap();
+    let (_, after) = after.split_once('&').unwrap();
+    let uri = format!("{before}h=127.0.0.1&{after}");
+    phone.ssh.node.pair(&uri).await.unwrap();
+    for _ in 0..10 {
+        pc.allow(&phone, false, true, true).await;
+        let to = core_ssh::Address {
+            host: "localhost".into(),
+            port: 1,
+        };
+        let tunnel = phone.open(None, Some(Rule::Local { port: 0, to }));
+        phone.connected(tunnel).await;
+        pc.allow(&phone, false, true, false).await;
+        assert_eq!(phone.ended(tunnel).await, REFUSED);
+        phone.ssh.close(tunnel);
+    }
+}
+
 /// The linked device of `integration_test/ssh_test.dart`. It takes what it allows from the file
 /// named by `ALLOWED`, for as long as that is there.
 #[tokio::test(flavor = "multi_thread")]

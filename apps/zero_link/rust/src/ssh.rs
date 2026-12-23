@@ -7,10 +7,14 @@ use core_ssh::messages::{CLOSED, NO_ANSWER, REFUSED};
 use core_ssh::{typed, Client, Event, Files, Keep, Pipe, Progress, Route, Rule, Sessions, Target};
 use core_ssh::{Transfer, Vault};
 use std::collections::HashMap;
+use std::future::Future;
+use std::io;
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::task::{self, Poll};
 use std::time::{Duration, Instant};
-use tokio::io::join;
+use tokio::io::{join, AsyncRead, ReadBuf};
 use tokio::runtime::Handle;
 use tokio::sync::{mpsc, Mutex as AsyncMutex};
 use tokio::time::{sleep, timeout};
@@ -45,6 +49,42 @@ enum Needs {
     Terminal,
     Files,
     Forward,
+}
+
+impl Needs {
+    fn allowed(self, node: &Node, peer: &str) -> bool {
+        let peer = node.peers().into_iter().find(|p| p.fingerprint == peer);
+        peer.is_some_and(|Peer { allowed, .. }| match self {
+            Self::Terminal => allowed.terminal,
+            Self::Files => allowed.files,
+            Self::Forward => allowed.forward,
+        })
+    }
+}
+
+/// Ends when the peer takes the permission back. It lets a stream go on that has another one, and a
+/// forward would look open although nothing gets through.
+struct WhileAllowed<R> {
+    recv: R,
+    /// None once it is.
+    taken_back: Option<Pin<Box<dyn Future<Output = ()> + Send>>>,
+}
+
+impl<R: AsyncRead + Unpin> AsyncRead for WhileAllowed<R> {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut task::Context,
+        buffer: &mut ReadBuf,
+    ) -> Poll<io::Result<()>> {
+        let Some(taken_back) = &mut self.taken_back else {
+            return Poll::Ready(Ok(()));
+        };
+        if taken_back.as_mut().poll(cx).is_ready() {
+            self.taken_back = None;
+            return Poll::Ready(Ok(()));
+        }
+        Pin::new(&mut self.recv).poll_read(cx, buffer)
+    }
 }
 
 pub struct Ssh {
@@ -117,17 +157,10 @@ impl Ssh {
         } else {
             (BULK, LAST)
         };
-        let open = move || -> std::pin::Pin<Box<dyn std::future::Future<Output = _> + Send>> {
+        let open = move || -> Pin<Box<dyn Future<Output = _> + Send>> {
             let (node, to) = (node.clone(), to.clone());
             Box::pin(async move {
-                let allowed = || {
-                    let peer = node.peers().into_iter().find(|p| p.fingerprint == to);
-                    peer.is_some_and(|Peer { allowed, .. }| match needs {
-                        Needs::Terminal => allowed.terminal,
-                        Needs::Files => allowed.files,
-                        Needs::Forward => allowed.forward,
-                    })
-                };
+                let allowed = || needs.allowed(&node, &to);
                 let link = || node.link(&to).ok_or_else(|| anyhow!(NO_ANSWER));
                 link()?;
                 // A new link says only a moment later what is allowed.
@@ -141,6 +174,15 @@ impl Ssh {
                 // Only to say why. The other side checks for itself.
                 anyhow::ensure!(told.is_ok(), REFUSED);
                 let (send, recv) = link.open_bi(kind, priority).await?;
+                let taken_back = async move {
+                    while needs.allowed(&node, &to) {
+                        sleep(Duration::from_millis(200)).await;
+                    }
+                };
+                let recv = WhileAllowed {
+                    recv,
+                    taken_back: Some(Box::pin(taken_back)),
+                };
                 Ok(Box::new(join(recv, send)) as Pipe)
             })
         };
