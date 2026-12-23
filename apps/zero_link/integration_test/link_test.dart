@@ -164,6 +164,7 @@ void main() {
     while (!binding.framesEnabled) {
       await second();
     }
+    binding.shouldPropagateDevicePointerEvents = false;
   }, skip: viewer.isEmpty);
 }
 
