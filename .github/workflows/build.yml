@@ -296,8 +296,9 @@ jobs:
       GH_REPO: ${{ github.repository }}
       ZL_VERSION: ${{ needs.version.outputs.name }}
     steps:
+      # Without the last option it unpacks the portable .zip between the other files.
       - uses: actions/download-artifact@v8
-        with: { path: dist, merge-multiple: true }
+        with: { path: dist, merge-multiple: true, skip-decompress: true }
       - run: |
           cd dist
           sha256sum -- * > SHA256SUMS.txt
