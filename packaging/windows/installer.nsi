@@ -78,6 +78,7 @@ LoadLanguageFile "${NSISDIR}\Contrib\Language files\Thai.nlf"
 !insertmacro Say FAILED_TEXT "Restart this PC, then run setup again." "รีสตาร์ทเครื่องนี้ แล้วเปิดตัวติดตั้งอีกครั้ง"
 !insertmacro Say FINISH_TITLE "Zero Link is ready" "Zero Link พร้อมใช้แล้ว"
 !insertmacro Say FINISH_TEXT "Open it on your other device too, then scan the code to link them." "เปิดบนอุปกรณ์อีกเครื่องด้วย แล้วสแกนโค้ดเพื่อเชื่อมกัน"
+!insertmacro Say UPDATED_TEXT "This is version ${VERSION} now." "ตอนนี้เป็นเวอร์ชัน ${VERSION} แล้ว"
 !insertmacro Say FINISH_OPEN "Open Zero Link now" "เปิด Zero Link เลย"
 !insertmacro Say REMOVE_TITLE "Remove Zero Link?" "ถอนการติดตั้ง Zero Link?"
 !insertmacro Say REMOVE_TEXT "This PC can no longer be reached from your other devices. Your paired devices and settings stay, in case you come back." "อุปกรณ์อื่นจะเข้าถึงเครื่องนี้ไม่ได้อีก อุปกรณ์ที่จับคู่และการตั้งค่ายังเก็บไว้ เผื่อคุณกลับมาใช้"
@@ -95,7 +96,7 @@ Var Title
 Var Text
 Var BigFont
 Var Font
-Var Field
+Var Field ; of the page on screen. 0 after Start: this replaces a version
 
 ; ---- Look: a panel with the mark, and a title and a text that every page shares
 
@@ -134,6 +135,14 @@ Var Field
 !macro Button ID TEXT
   GetDlgItem $0 $HWNDPARENT ${ID}
   SendMessage $0 ${WM_SETTEXT} 0 "STR:${TEXT}"
+!macroend
+
+!macro HideAll WINDOW
+  System::Call 'user32::GetWindow(p${WINDOW}, i5)p.r0'
+  ${While} $0 P<> 0
+    ShowWindow $0 ${SW_HIDE}
+    System::Call 'user32::GetWindow(pr0, i2)p.r0'
+  ${EndWhile}
 !macroend
 
 !macro Dress WINDOW
@@ -197,6 +206,12 @@ Function ${UN}onGUIInit
   System::Call 'dwmapi::DwmSetWindowAttribute(p$HWNDPARENT, i36, *i0xf1f4ee, i4)'
   SetCtlColors $HWNDPARENT ${INK} ${PAPER}
 
+  !insertmacro HideAll $HWNDPARENT ; the branding and the line
+  GetDlgItem $0 $HWNDPARENT 1
+  ShowWindow $0 ${SW_SHOW}
+  GetDlgItem $0 $HWNDPARENT 2
+  ShowWindow $0 ${SW_SHOW}
+
   !insertmacro Label $0 0xE 0 0 240 440
   !insertmacro Px $R0 240
   !insertmacro Px $R1 440
@@ -210,14 +225,7 @@ Function ${UN}onGUIInit
   !insertmacro Dress $Text
   SetCtlColors $Text ${SOFT_INK} ${PAPER}
 
-  ; The branding, the line and the button to go back have no place here.
-  GetDlgItem $0 $HWNDPARENT 1028
-  ShowWindow $0 ${SW_HIDE}
-  GetDlgItem $0 $HWNDPARENT 1035
-  ShowWindow $0 ${SW_HIDE}
-  GetDlgItem $0 $HWNDPARENT 1256
-  ShowWindow $0 ${SW_HIDE}
-  GetDlgItem $0 $HWNDPARENT 3
+  GetDlgItem $0 $HWNDPARENT 3 ; back
   !insertmacro Place $0 0 0 0 0
   GetDlgItem $0 $HWNDPARENT 1018
   !insertmacro Place $0 282 212 406 140
@@ -236,15 +244,11 @@ Function ${UN}ShowBar
   GetDlgItem $0 $HWNDPARENT 2
   ShowWindow $0 ${SW_HIDE}
   FindWindow $1 "#32770" "" $HWNDPARENT
-  !insertmacro Place $1 282 212 406 140
+  !insertmacro Place $1 282 156 406 140
   SetCtlColors $1 ${INK} ${PAPER}
-  GetDlgItem $0 $1 1006
-  ShowWindow $0 ${SW_HIDE}
-  GetDlgItem $0 $1 1016
-  ShowWindow $0 ${SW_HIDE}
-  GetDlgItem $0 $1 1027
-  ShowWindow $0 ${SW_HIDE}
+  !insertmacro HideAll $1
   GetDlgItem $0 $1 1004
+  ShowWindow $0 ${SW_SHOW}
   System::Call 'uxtheme::SetWindowTheme(pr0, w" ", w" ")'
   System::Call 'user32::SetWindowLong(pr0, i-20, i0)'
   System::Call 'user32::SetWindowLong(pr0, i-16, i0x50000001)' ; without a frame, and smooth
@@ -479,8 +483,13 @@ Function Finish
   ${If} $Update = 1
     Abort
   ${EndIf}
-  !insertmacro Tell "$(FINISH_TITLE)" "$(FINISH_TEXT)"
+  ${If} $Field = 0
+    !insertmacro Tell "$(FINISH_TITLE)" "$(UPDATED_TEXT)"
+  ${Else}
+    !insertmacro Tell "$(FINISH_TITLE)" "$(FINISH_TEXT)"
+  ${EndIf}
   !insertmacro OpenPage
+  !insertmacro Place $0 282 156 406 140
   ${NSD_CreateCheckBox} 0 0 0 0 "$(FINISH_OPEN)"
   Pop $Field
   !insertmacro Place $Field 0 0 406 28
