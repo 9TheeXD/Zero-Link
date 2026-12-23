@@ -18,6 +18,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - So write commit and PR titles as Conventional Commits.
 - Released files are named `ZeroLink-<version>-<System>.<ext>`. The Windows and Android apps update themselves: they look for the ending `-Windows.exe`, `-Android.apk` or `-Android-Control.apk` in the newest release and check the SHA-256 GitHub publishes for it. Don't rename those three.
 - The app's name is `Zero Link` wherever a person reads it. Only ids and the repository have a hyphen.
+- The Android app's id is `net.yumistack.zerolink`, registered with Google together with the signing key. A phone takes another id or key for another app, so never change either.
 
 ## Rules
 
