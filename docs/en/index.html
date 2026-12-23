@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zero Link: free remote desktop, SSH and SFTP app</title>
+<meta name="description" content="Control your PC from a phone, a tablet or another PC, straight over your own network. With SSH, SFTP and a terminal that reconnects by itself. Free for Windows, Linux, Android and iOS.">
+<meta name="keywords" content="remote desktop, control PC from phone, remote control PC from Android, remote control PC from iPad, screen sharing LAN, low latency remote desktop, free remote desktop, SSH client, SFTP client, mobile terminal, SSH for Android, SSH for iOS, port forwarding, jump host, tmux, Wayland remote desktop, Arch Linux, Zero Link">
+<link rel="canonical" href="https://9theexd.github.io/Zero-Link/en/">
+<link rel="alternate" hreflang="th" href="https://9theexd.github.io/Zero-Link/">
+<link rel="alternate" hreflang="en" href="https://9theexd.github.io/Zero-Link/en/">
+<link rel="alternate" hreflang="x-default" href="https://9theexd.github.io/Zero-Link/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zero Link">
+<meta property="og:url" content="https://9theexd.github.io/Zero-Link/en/">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Zero Link: free remote desktop, SSH and SFTP app">
+<meta property="og:description" content="Control your PC from a phone, a tablet or another PC, straight over your own network. With SSH, SFTP and a terminal that reconnects by itself. Free for Windows, Linux, Android and iOS.">
+<meta property="og:image" content="https://9theexd.github.io/Zero-Link/img/cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zero Link: Move it here. It moves there.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Zero Link", "url": "https://9theexd.github.io/Zero-Link/", "image": "https://9theexd.github.io/Zero-Link/img/cover.png",
+ "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows, Linux, Android, iOS",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "THB"}, "description": "Control your PC from a phone, a tablet or another PC, straight over your own network. With SSH, SFTP and a terminal that reconnects by itself. Free for Windows, Linux, Android and iOS."}
+</script>
+<meta name="theme-color" content="#f2f6f3">
+<link rel="icon" href="../icon.svg">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
+<link rel="preload" href="../fonts/anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<script src="../main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav container">
+  <a class="wordmark" href="./"><img src="../icon.svg" alt="" width="32" height="32">Zero Link</a>
+  <nav aria-label="Zero Link">
+    <a class="wide" href="#ssh">SSH</a>
+    <a class="wide" href="#sftp">SFTP</a>
+    <a href="https://github.com/9TheeXD/Zero-Link">GitHub</a>
+    <a class="button small" href="#download">Download</a>
+    <a class="language" hreflang="th" lang="th" href="../">ไทย</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="container head">
+      <h1><span>Move it here.</span> <span>It moves there.</span></h1>
+      <div class="say">
+        <p class="lead">Control your PC from a phone, a tablet or another PC, with SSH and SFTP in the same app.</p>
+        <p class="actions">
+          <a class="button" id="get" href="#download">Get the app</a>
+          <a class="button quiet" href="https://github.com/9TheeXD/Zero-Link">See the code on GitHub</a>
+        </p>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true"><canvas id="stage"></canvas></div>
+  </section>
+
+  <section class="screen container">
+    <div class="head">
+      <h2>Your whole PC, in your hand</h2>
+      <p class="lead">Tap in place of the mouse and type in any language. Ctrl, Alt, Win and F1 to F12 are all there.</p>
+    </div>
+    <img class="rise" src="../img/screen.webp" width="2388" height="1668" loading="lazy" alt="A tablet showing a PC’s screen in Zero Link, with a row of keyboard keys below">
+  </section>
+
+  <section class="pairs container">
+    <div class="head">
+      <h2>Any two of them link</h2>
+      <p class="lead">Scan a QR code or type six digits once. After that they link by themselves.</p>
+    </div>
+    <table>
+      <thead><tr><th scope="col">Your device</th><th scope="col">Sees other screens</th><th scope="col">Shares its screen</th><th scope="col">Can be controlled</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Windows</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">Linux</th><td>Yes</td><td>Yes, on Wayland</td><td>Yes</td></tr>
+        <tr><th scope="row">Android</th><td>Yes</td><td class="not">In the works</td><td class="not">In the works</td></tr>
+        <tr><th scope="row">iOS</th><td>Yes</td><td class="not">Not yet</td><td class="not">Apple does not allow it</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="lost" id="ssh">
+    <div class="container split">
+      <div class="head">
+        <h2>The line drops, the work stays</h2>
+        <p class="lead">SSH to a server anywhere. The app reconnects by itself, and with tmux on the server you get the same screen back.</p>
+      </div>
+      <div class="stack">
+        <figure><figcaption>Before the line drops</figcaption><img src="../img/link-1.webp" width="1600" height="523" loading="lazy" alt="A terminal that sets WORK=still-here"></figure>
+        <figure><figcaption>The app is reconnecting</figcaption><img src="../img/link-2.webp" width="1600" height="523" loading="lazy" alt="A bar says it reconnects, try 3, in 4 seconds; the text is still there"></figure>
+        <figure><figcaption>Back, with the same shell</figcaption><img src="../img/link-3.webp" width="1600" height="523" loading="lazy" alt="After reconnecting, echo $WORK answers still-here"></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="terminal" id="terminal" data-look="zero-link">
+    <div class="container">
+      <div class="head">
+        <h2>A terminal that looks like yours</h2>
+        <p class="lead">Pick one of 65 themes or make your own, choose every key on the bar, and get past commands after a few letters.</p>
+      </div>
+      <div class="looks" role="group" aria-label="Try a theme">
+        <button type="button" value="zero-link" aria-pressed="true">Zero Link</button>
+        <button type="button" value="dracula" aria-pressed="false">Dracula</button>
+        <button type="button" value="nord" aria-pressed="false">Nord</button>
+        <button type="button" value="gruvbox" aria-pressed="false">Gruvbox</button>
+        <button type="button" value="rose-pine" aria-pressed="false">Rosé Pine</button>
+        <button type="button" value="solarized" aria-pressed="false">Solarized</button>
+      </div>
+      <div class="look"><img src="../img/term-zero-link.webp" width="1800" height="952" loading="lazy" alt="A terminal in Zero Link: typing tmu brings up past tmux commands"></div>
+    </div>
+  </section>
+
+  <section class="files container" id="sftp">
+    <div class="head">
+      <h2>Move files with SFTP</h2>
+      <p class="lead">This device on the left, the server on the right. A stopped copy picks up where it was, and a paired PC opens the same way.</p>
+    </div>
+    <img class="rise" src="../img/files.webp" width="2560" height="1440" loading="lazy" alt="The files page of Zero Link: this device on the left, the server web-1 on the right, copies running below">
+    <dl class="tools">
+      <div><dt>Saved servers</dt><dd>Give one several addresses, at home and outside. The app tries them until one answers.</dd></div>
+      <div><dt>Port forwarding</dt><dd>Open a web page or a database behind a server from this device.</dd></div>
+      <div><dt>Jump host</dt><dd>Go through one server to a machine you cannot reach directly.</dd></div>
+      <div><dt>SSH keys</dt><dd>Make them in the app. They are stored encrypted.</dd></div>
+      <div><dt>Saved commands</dt><dd>Send one to any open terminal.</dd></div>
+      <div><dt>~/.ssh/config</dt><dd>Import the servers you already have.</dd></div>
+    </dl>
+  </section>
+
+  <section class="allow container split">
+    <div class="head">
+      <h2>You decide what each device may do</h2>
+      <p class="lead">A paired device can see and control nothing until you turn it on.</p>
+      <dl>
+        <div><dt>Nobody in between</dt><dd>No account. Pictures and files go straight between your devices.</dd></div>
+        <div><dt>Every link encrypted</dt><dd>TLS 1.3, and only devices you paired get in.</dd></div>
+        <div><dt>No guessing</dt><dd>After three wrong tries the six digits stop working.</dd></div>
+      </dl>
+    </div>
+    <img class="rise" src="../img/allow.webp" width="780" height="1280" loading="lazy" alt="What WORKSTATION may do: see the screen and use files are on, control, terminal and network are off">
+  </section>
+
+  <section class="faq container split">
+    <div class="head"><h2>Before you download</h2></div>
+    <div>
+      <details><summary>How do I control my PC from my phone?</summary><p>Open Zero Link on both in the same network, scan the QR code, then let the phone see and control on the PC.</p></details>
+      <details><summary>Does it work away from home?</summary><p>Seeing and controlling a screen needs the same network. SSH and SFTP reach a server anywhere.</p></details>
+      <details><summary>Do I install anything on my server?</summary><p>No. If it already has tmux or screen, what you run survives a dropped line.</p></details>
+      <details><summary>How do I put it on iOS?</summary><p>Sign the .ipa with your own Apple ID in SideStore, AltStore or Sideloadly. A free account holds 3 apps on a device.</p></details>
+      <details><summary>Is it really free?</summary><p>Yes. No ads, and all the code is on GitHub to read.</p></details>
+      <details><summary>Is there a Mac app?</summary><p>Not yet. There are Windows, Linux, Android and iOS.</p></details>
+    </div>
+  </section>
+
+  <section class="download" id="download">
+    <div class="container">
+      <div class="head">
+        <h2>Put it on your devices</h2>
+        <p class="lead" id="version">Free, in beta. Every file is on GitHub.</p>
+      </div>
+      <ul>
+        <li><a data-end="-Windows.exe" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Windows</b><span>Windows 10 and 11</span><code>.exe</code></a></li>
+        <li><a data-end="-Android.apk" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Android</b><span>Android 7 or newer, installed from the file</span><code>.apk</code></a></li>
+        <li><a data-end="-iOS.ipa" href="https://github.com/9TheeXD/Zero-Link/releases"><b>iOS</b><span>Through SideStore, AltStore or Sideloadly</span><code>.ipa</code></a></li>
+        <li><a data-end="-Arch.pkg.tar.zst" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Arch Linux</b><span>Install with pacman -U</span><code>.pkg.tar.zst</code></a></li>
+        <li><a data-end="-Linux.tar.gz" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Other Linux</b><span>Needs GTK 3 and GStreamer 1.22</span><code>.tar.gz</code></a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="container">
+  <p class="mast">Zero Link</p>
+  <p class="links"><a href="https://github.com/9TheeXD/Zero-Link">Code</a><a href="https://github.com/9TheeXD/Zero-Link/releases">All versions</a><a href="https://github.com/9TheeXD/Zero-Link/issues">Report a problem</a></p>
+</footer>
+</body>
+</html>

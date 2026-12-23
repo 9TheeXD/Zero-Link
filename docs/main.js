@@ -106,32 +106,14 @@ terminal.querySelector('.looks').addEventListener('click', async ({ target }) =>
   terminal.dataset.look = target.value;
   for (const b of terminal.querySelectorAll('.looks button')) b.setAttribute('aria-pressed', b === target);
   const next = look.querySelector('img').cloneNode();
-  next.loading = 'eager'; next.src = `img/term-${target.value}.webp`;
+  next.loading = 'eager'; next.src = look.querySelector('img').src.replace(/term-.*/, `term-${target.value}.webp`);
   await next.decode().catch(() => {});
   if (terminal.dataset.look !== target.value) return;
   look.append(next);
   setTimeout(() => { while (look.firstElementChild !== next && next.isConnected) look.firstElementChild.remove(); }, 650);
 });
 
-// Thai is in the page, English beside it in data-en.
-const root = document.documentElement, language = document.getElementById('language'), version = document.getElementById('version');
-const words = [...document.querySelectorAll('[data-en]')].map((e) => [e, { th: e.textContent, en: e.dataset.en }]);
-const alts = [...document.querySelectorAll('[data-en-alt]')].map((e) => [e, { th: e.alt, en: e.dataset.enAlt }]);
-const title = { th: document.title, en: 'Zero Link: see and control your PC from any device' };
-function speak(to) {
-  root.lang = to; document.title = title[to];
-  for (const [e, says] of words) e.textContent = says[to];
-  for (const [e, says] of alts) e.alt = says[to];
-  language.textContent = to === 'th' ? 'English' : 'ไทย'; language.lang = to === 'th' ? 'en' : 'th';
-}
-const say = (e, says) => { words.find(([k]) => k === e)[1] = says; e.textContent = says[root.lang]; };
-let chosen = null;
-try { chosen = localStorage.getItem('language'); } catch { /* Storage is off. */ }
-speak(['th', 'en'].includes(chosen) ? chosen : /^th/.test(navigator.language) ? 'th' : 'en');
-language.addEventListener('click', () => {
-  speak(root.lang === 'th' ? 'en' : 'th');
-  try { localStorage.setItem('language', root.lang); } catch { /* Storage is off. */ }
-});
+const version = document.getElementById('version'), say = (e, says) => { e.textContent = says[document.documentElement.lang]; };
 
 // The files of the newest release. Without one, the links go to GitHub's list.
 const agent = navigator.userAgent;
