@@ -740,6 +740,7 @@ async fn the_viewer_of_the_phone_test() {
         // The first Back may only close the keyboard. After it the phone turns to landscape, where
         // Flutter paints nothing on some emulators, so only the shape counts.
         while with_picture(|_, width, height| width > height) != Some(true) {
+            assert!(!view.events.is_closed(), "{:?}", view.end().await);
             key(0x29);
             sleep(Duration::from_secs(3)).await;
         }
