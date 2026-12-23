@@ -5,7 +5,6 @@ import '../l10n/l10n.dart';
 import '../palette.dart';
 import '../theme.dart';
 import '../widgets.dart';
-import 'dialog_keys.dart';
 import 'ssh.dart';
 import 'terminal.dart';
 
@@ -169,9 +168,8 @@ class _EditorState extends State<_Editor> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    return DialogKeys(
-      autofocus: _was != null,
-      onEnter: _saving ? null : _save,
+    return FormKeys(
+      onSubmit: _saving ? null : _save,
       child: AlertDialog(
         title: Text(_was == null ? l10n.newSnippet : l10n.editSnippet),
         scrollable: true,

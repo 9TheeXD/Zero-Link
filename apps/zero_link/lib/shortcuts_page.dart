@@ -50,53 +50,63 @@ class ShortcutsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.shortcuts),
-        actions: [
-          TextButton(onPressed: () => _reset(context), child: Text(l10n.reset)),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListenableBuilder(
-              listenable: terminalPrefs,
-              builder: (context, _) {
-                final all = terminalPrefs.shortcuts;
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                  children: [
-                    Text(l10n.shortcutsHow, style: theme.textTheme.bodyLarge),
-                    const SizedBox(height: 10),
-                    for (final MapEntry(key: action, value: combo)
-                        in all.entries)
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                        ),
-                        title: Text(appKeyName(l10n, action)),
-                        subtitle: switch (_problem(l10n, all, action, combo)) {
-                          null => null,
-                          final problem => Text(
-                            problem,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.error,
-                            ),
+    return FormKeys(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.shortcuts),
+          actions: [
+            TextButton(
+              onPressed: () => _reset(context),
+              child: Text(l10n.reset),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: ListenableBuilder(
+                listenable: terminalPrefs,
+                builder: (context, _) {
+                  final all = terminalPrefs.shortcuts;
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    children: [
+                      Text(l10n.shortcutsHow, style: theme.textTheme.bodyLarge),
+                      const SizedBox(height: 10),
+                      for (final MapEntry(key: action, value: combo)
+                          in all.entries)
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 4,
                           ),
-                        },
-                        trailing: Text(
-                          combo?.label ?? l10n.noShortcut,
-                          style: theme.textTheme.titleSmall,
+                          title: Text(appKeyName(l10n, action)),
+                          subtitle: switch (_problem(
+                            l10n,
+                            all,
+                            action,
+                            combo,
+                          )) {
+                            null => null,
+                            final problem => Text(
+                              problem,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.error,
+                              ),
+                            ),
+                          },
+                          trailing: Text(
+                            combo?.label ?? l10n.noShortcut,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          onTap: () => _change(context, action),
                         ),
-                        onTap: () => _change(context, action),
-                      ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),

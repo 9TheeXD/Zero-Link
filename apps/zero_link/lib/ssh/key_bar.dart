@@ -5,6 +5,7 @@ import 'package:xterm2/xterm.dart' show TerminalKey;
 
 import '../cards.dart' show SlantBorder;
 import '../l10n/l10n.dart';
+import '../widgets.dart';
 import 'deck.dart';
 import 'key_pages.dart';
 import 'key_panel.dart';
@@ -172,9 +173,11 @@ class _KeyBarState extends State<KeyBar> with WidgetsBindingObserver {
   void _edit() => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => _deck.commands
-          ? Scaffold(
-              appBar: AppBar(title: Text(L10n.of(context).snippets)),
-              body: SafeArea(child: SnippetsPage(ssh: widget.ssh)),
+          ? FormKeys(
+              child: Scaffold(
+                appBar: AppBar(title: Text(L10n.of(context).snippets)),
+                body: SafeArea(child: SnippetsPage(ssh: widget.ssh)),
+              ),
             )
           : KeysPage(ssh: widget.ssh),
     ),

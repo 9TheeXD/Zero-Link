@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../palette.dart';
 import '../widgets.dart';
-import 'dialog_keys.dart';
 import 'key_bar.dart';
 import 'key_pages.dart';
 import 'ssh.dart';
@@ -73,69 +72,71 @@ class KeysPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.editKeys)),
-      body: _Narrow(
-        child: ListenableBuilder(
-          listenable: terminalPrefs,
-          builder: (context, _) {
-            final pages = keyPages(l10n);
-            return ReorderableListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              buildDefaultDragHandles: false,
-              onReorderItem: (from, to) => terminalPrefs.setPages(
-                [...pages]
-                  ..removeAt(from)
-                  ..insert(to, pages[from]),
-              ),
-              header: Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.editKeysHow,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        FilledButton.tonalIcon(
-                          onPressed: () => _add(context),
-                          icon: const Icon(Icons.add),
-                          label: Text(l10n.addPage),
-                        ),
-                        if (terminalPrefs.pages != null)
-                          TextButton(
-                            onPressed: () => _reset(context),
-                            child: Text(l10n.reset),
-                          ),
-                      ],
-                    ),
-                  ],
+    return FormKeys(
+      child: Scaffold(
+        appBar: AppBar(title: Text(l10n.editKeys)),
+        body: _Narrow(
+          child: ListenableBuilder(
+            listenable: terminalPrefs,
+            builder: (context, _) {
+              final pages = keyPages(l10n);
+              return ReorderableListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                buildDefaultDragHandles: false,
+                onReorderItem: (from, to) => terminalPrefs.setPages(
+                  [...pages]
+                    ..removeAt(from)
+                    ..insert(to, pages[from]),
                 ),
-              ),
-              children: [
-                for (final (i, page) in pages.indexed)
-                  _Row(
-                    key: ValueKey(i),
-                    at: i,
-                    leading: Icon(
-                      page.grid ? Icons.grid_view : Icons.linear_scale,
-                    ),
-                    title: page.name.isEmpty
-                        ? l10n.pageNumber(i + 1)
-                        : page.name,
-                    line:
-                        '${_whereName(l10n, _whereOf(page))} · '
-                        '${l10n.keyCount(page.keys.length)}',
-                    onTap: () => _open(context, i),
+                header: Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.editKeysHow,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          FilledButton.tonalIcon(
+                            onPressed: () => _add(context),
+                            icon: const Icon(Icons.add),
+                            label: Text(l10n.addPage),
+                          ),
+                          if (terminalPrefs.pages != null)
+                            TextButton(
+                              onPressed: () => _reset(context),
+                              child: Text(l10n.reset),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
-              ],
-            );
-          },
+                ),
+                children: [
+                  for (final (i, page) in pages.indexed)
+                    _Row(
+                      key: ValueKey(i),
+                      at: i,
+                      leading: Icon(
+                        page.grid ? Icons.grid_view : Icons.linear_scale,
+                      ),
+                      title: page.name.isEmpty
+                          ? l10n.pageNumber(i + 1)
+                          : page.name,
+                      line:
+                          '${_whereName(l10n, _whereOf(page))} · '
+                          '${l10n.keyCount(page.keys.length)}',
+                      onTap: () => _open(context, i),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -299,60 +300,63 @@ class _PageEditorState extends State<_PageEditor> {
         if (widget.at >= pages.length) return const SizedBox.shrink();
         final page = pages[widget.at];
         _name ??= TextEditingController(text: page.name);
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(page.name),
-            actions: [
-              if (pages.length > 1)
-                IconButton(
-                  onPressed: _delete,
-                  tooltip: l10n.deletePage,
-                  icon: const Icon(Icons.delete_outline),
-                ),
-              const SizedBox(width: 8),
-            ],
-          ),
-          body: _Narrow(
-            child: ReorderableListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              buildDefaultDragHandles: false,
-              onReorderItem: (from, to) => _change(
-                page.copy(
-                  keys: [...page.keys]
-                    ..removeAt(from)
-                    ..insert(to, page.keys[from]),
-                ),
-              ),
-              header: _header(l10n, page),
-              children: [
-                for (final (i, key) in page.keys.indexed)
-                  () {
-                    final (label, icon) = padFace(l10n, widget.ssh, key);
-                    return _Row(
-                      key: ValueKey(i),
-                      at: i,
-                      leading: SizedBox(
-                        width: 56,
-                        child: icon == null
-                            ? Text(
-                                label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleSmall,
-                              )
-                            : Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: Icon(icon),
-                              ),
-                      ),
-                      title: label,
-                      line: _does(l10n, key),
-                      onTap: () => _edit(page, i),
-                      onDelete: () =>
-                          _change(page.copy(keys: [...page.keys]..removeAt(i))),
-                    );
-                  }(),
+        return FormKeys(
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(page.name),
+              actions: [
+                if (pages.length > 1)
+                  IconButton(
+                    onPressed: _delete,
+                    tooltip: l10n.deletePage,
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                const SizedBox(width: 8),
               ],
+            ),
+            body: _Narrow(
+              child: ReorderableListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                buildDefaultDragHandles: false,
+                onReorderItem: (from, to) => _change(
+                  page.copy(
+                    keys: [...page.keys]
+                      ..removeAt(from)
+                      ..insert(to, page.keys[from]),
+                  ),
+                ),
+                header: _header(l10n, page),
+                children: [
+                  for (final (i, key) in page.keys.indexed)
+                    () {
+                      final (label, icon) = padFace(l10n, widget.ssh, key);
+                      return _Row(
+                        key: ValueKey(i),
+                        at: i,
+                        leading: SizedBox(
+                          width: 56,
+                          child: icon == null
+                              ? Text(
+                                  label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                )
+                              : Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Icon(icon),
+                                ),
+                        ),
+                        title: label,
+                        line: _does(l10n, key),
+                        onTap: () => _edit(page, i),
+                        onDelete: () => _change(
+                          page.copy(keys: [...page.keys]..removeAt(i)),
+                        ),
+                      );
+                    }(),
+                ],
+              ),
             ),
           ),
         );
@@ -531,8 +535,8 @@ class _KeyDialogState extends State<_KeyDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    return DialogKeys(
-      onEnter: _done,
+    return FormKeys(
+      onSubmit: _done,
       child: AlertDialog(
         title: Text(widget.was == null ? l10n.addKey : l10n.editKey),
         scrollable: true,

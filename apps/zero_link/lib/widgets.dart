@@ -484,7 +484,8 @@ class FormKeys extends StatefulWidget {
   /// Without it Esc goes back, asking first where Back would.
   final VoidCallback? onEscape;
 
-  /// For Ctrl or Cmd+Enter, as Enter makes a new line in some fields.
+  /// For Enter while no field or button has the focus, and for Ctrl or Cmd+Enter anywhere, as Enter
+  /// makes a new line in some fields.
   final VoidCallback? onSubmit;
   final Widget child;
 
@@ -527,7 +528,22 @@ class _FormKeysState extends State<FormKeys> {
             SingleActivator(enter, meta: true, includeRepeats: false): submit,
           },
       },
-      child: FocusScope(node: _scope, child: widget.child),
+      child: FocusScope(
+        node: _scope,
+        onKeyEvent: (node, event) {
+          final enter =
+              event is KeyDownEvent &&
+              (event.logicalKey == LogicalKeyboardKey.enter ||
+                  event.logicalKey == LogicalKeyboardKey.numpadEnter);
+          final submit = widget.onSubmit;
+          if (!enter || submit == null || !node.hasPrimaryFocus) {
+            return KeyEventResult.ignored;
+          }
+          submit();
+          return KeyEventResult.handled;
+        },
+        child: widget.child,
+      ),
     ),
   );
 }
