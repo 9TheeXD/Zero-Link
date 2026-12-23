@@ -380,6 +380,13 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           color: colors.onSurface,
           icon: const Icon(Icons.lock_outline),
         ),
+      if (showing)
+        IconButton(
+          onPressed: _screen.toggleSound,
+          tooltip: _screen.state.sound ? l10n.turnSoundOff : l10n.turnSoundOn,
+          color: colors.onSurface,
+          icon: Icon(_screen.state.sound ? Icons.volume_up : Icons.volume_off),
+        ),
       if (showing && _screen.displays.length > 1)
         PopupMenuButton(
           tooltip: l10n.chooseDisplay,

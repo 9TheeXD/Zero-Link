@@ -255,10 +255,10 @@
   "permissionsHow": "Turn on only what you need. Turning one off stops it at once.",
   "permissionNotSaved": "This works now, but couldn't be saved. It will be back as it was after a restart.",
   "viewTitle": "See this screen",
-  "viewWhat": "Everything on it, including messages and passwords that appear.",
+  "viewWhat": "Everything on it, even messages and passwords, and its sound.",
   "controlTitle": "Control this device",
   "controlWhat": "Move the mouse and type, as if sitting in front of it.",
-  "viewWhatPhone": "Everything on it, including messages and passwords that appear. Android asks you when someone starts to look, and only while Zero Link is open here.",
+  "viewWhatPhone": "Everything on it, including messages and passwords that appear, and what apps play (Android 10 and later). Android asks you when someone starts to look, and only while Zero Link is open here. It also asks to record audio: that is for this sound, the microphone stays off.",
   "controlWhatPhone": "Tap, swipe and type, as if holding it.",
   "controlSetupTitle": "One more step: Android has to allow it",
   "controlSetupWhat": "Android calls this an accessibility service. It is a broad permission: an app that has it can read the screen, tap and type anywhere. Zero Link uses it only for the taps, swipes and text of devices you allow to control this one, and reads only the text field it types into. Without it, they can still see the screen but not touch it.\n\nIn the settings, choose Zero Link (it may be under “Downloaded apps”) and turn it on.",
@@ -746,6 +746,8 @@
       }
     }
   },
+  "turnSoundOff": "Turn sound off",
+  "turnSoundOn": "Turn sound on",
   "chooseDisplay": "Choose a display",
   "showSpeed": "Show speed",
   "statsLine": "{fps} pictures/s · {megabits} Mbit/s · network {network} ms · decoding {decoding} ms",

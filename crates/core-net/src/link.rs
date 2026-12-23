@@ -1,5 +1,8 @@
 use crate::frame::CONTROL_PRIORITY;
-use quinn::{Connection, ConnectionError, ConnectionStats, RecvStream, SendStream, WriteError};
+use quinn::{
+    Connection, ConnectionError, ConnectionStats, RecvStream, SendDatagramError, SendStream,
+    WriteError,
+};
 
 /// One connection to an authorized peer. If the peer reconnects, this one closes and
 /// `Node::link` gives the new one.
@@ -25,6 +28,13 @@ impl Link {
     ) -> Result<(SendStream, RecvStream), WriteError> {
         let (send, recv) = self.connection.open_bi().await?;
         Ok((start(send, kind, priority).await?, recv))
+    }
+
+    /// Sends at most 1 KiB that may get lost or overtaken, ahead of what all streams have waiting.
+    /// While the link is full, new packets push out the oldest unsent ones.
+    pub fn send_packet(&self, kind: u8, data: &[u8]) -> Result<(), SendDatagramError> {
+        let packet = [&[kind], data].concat();
+        self.connection.send_datagram(packet.into())
     }
 
     /// Round trip, congestion window, losses and more.

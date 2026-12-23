@@ -117,10 +117,10 @@ const version = document.getElementById('version'), say = (e, says) => { e.textC
 
 // The files of the newest release. Without one, the links go to GitHub's list.
 const agent = navigator.userAgent;
-fetch('https://api.github.com/repos/9TheeXD/Zero-Link/releases/latest').then(async (reply) => {
-  if (reply.status === 404) { say(version, { th: 'รุ่นแรกกำลังเตรียม ตอนนี้ลิงก์จะพาไป GitHub ก่อน', en: 'The first release is on its way. Until then these links open GitHub.' }); return; }
+fetch('https://api.github.com/repos/9TheeXD/Zero-Link/releases?per_page=1').then(async (reply) => {
   if (!reply.ok) return;
-  const release = await reply.json();
+  const [release] = await reply.json(); // `latest` leaves betas out
+  if (!release) { say(version, { th: 'รุ่นแรกกำลังเตรียม ตอนนี้ลิงก์จะพาไป GitHub ก่อน', en: 'The first release is on its way. Until then these links open GitHub.' }); return; }
   say(version, { th: `ฟรี รุ่นทดลอง (Beta) ${release.tag_name}`, en: `Free, in beta, ${release.tag_name}` });
   for (const a of document.querySelectorAll('[data-end]')) {
     const file = release.assets.find((f) => f.name.endsWith(a.dataset.end));

@@ -1,8 +1,9 @@
-//! Android gives screen capture, input and the shared Downloads to Java only. `ScreenShare.kt`,
-//! `Control.kt` and `Downloads.kt` in the app do that work, and this file steers them.
+//! Android gives screen capture, sound, input and the shared Downloads to Java only. `ScreenShare.kt`,
+//! `Sound.kt`, `Control.kt` and `Downloads.kt` in the app do that work, and this file steers them.
 use crate::screen::{Capturing, Machine};
 use anyhow::{ensure, Context, Result};
 use core_input::Input;
+use core_media::sound::{Fill, Heard};
 use core_media::stream::{Control, End, Ready, Sink};
 use core_media::{Display, Frame, Output, Settings};
 use jni::objects::{GlobalRef, JByteBuffer, JObject, JString, JValue, JValueOwned};
@@ -20,6 +21,7 @@ struct Java(JavaVM, GlobalRef);
 static SHARE: OnceLock<Java> = OnceLock::new();
 static CONTROL: OnceLock<Java> = OnceLock::new();
 static DOWNLOADS: OnceLock<Java> = OnceLock::new();
+static SOUND: OnceLock<Java> = OnceLock::new();
 
 fn register(env: &JNIEnv, object: &JObject, java: &OnceLock<Java>) {
     if let (Ok(vm), Ok(object)) = (env.get_java_vm(), env.new_global_ref(object)) {
@@ -40,6 +42,11 @@ extern "system" fn Java_io_github_theexd_zerolink_Control_register(env: JNIEnv, 
 #[no_mangle]
 extern "system" fn Java_io_github_theexd_zerolink_Downloads_register(env: JNIEnv, this: JObject) {
     register(&env, &this, &DOWNLOADS);
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_Sound_register(env: JNIEnv, this: JObject) {
+    register(&env, &this, &SOUND);
 }
 
 /// Swiped away, the app may live on for its accessibility service, but not for its peers.
@@ -163,11 +170,12 @@ extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_ended(
     with(id, |running| (running.output)(Err(anyhow::Error::msg(end))));
 }
 
+static IDS: AtomicI64 = AtomicI64::new(1);
+
 struct Capture(i64);
 
 impl Capture {
     fn start(settings: Settings, ready: Ready, output: Sink) -> Result<Self> {
-        static IDS: AtomicI64 = AtomicI64::new(1);
         let id = IDS.fetch_add(1, Relaxed);
         *running() = Some(Running {
             id,
@@ -205,6 +213,110 @@ impl Drop for Capture {
     fn drop(&mut self) {
         running().take_if(|running| running.id == self.0);
         let _ = call(&SHARE, "stop", "(J)V", &[JValue::Long(self.0)]);
+    }
+}
+
+/// The newest listener or speaker. Kotlin's thread for one before it ends when it asks.
+type Current<T> = Mutex<Option<(i64, T)>>;
+
+static LISTENER: Current<Heard> = Mutex::new(None);
+static SPEAKER: Current<Fill> = Mutex::new(None);
+
+fn replace<T>(current: &Current<T>, new: T) -> i64 {
+    let id = IDS.fetch_add(1, Relaxed);
+    *current.lock().unwrap_or_else(PoisonError::into_inner) = Some((id, new));
+    id
+}
+
+fn remove<T>(current: &Current<T>, id: i64) {
+    let mut current = current.lock().unwrap_or_else(PoisonError::into_inner);
+    current.take_if(|(current, _)| *current == id);
+}
+
+/// False when `id` is over.
+fn with_current<T>(current: &Current<T>, id: i64, work: impl FnOnce(&mut T)) -> jboolean {
+    let mut current = current.lock().unwrap_or_else(PoisonError::into_inner);
+    let current = current.as_mut().filter(|(current, _)| *current == id);
+    current.map(|(_, current)| work(current)).is_some().into()
+}
+
+/// The samples of a direct buffer, which must have the type `T`.
+fn samples<'a, T>(env: &JNIEnv, buffer: JByteBuffer<'a>, bytes: usize) -> Option<&'a mut [T]> {
+    let start = env.get_direct_buffer_address(&buffer).ok()?.cast::<T>();
+    let capacity = env.get_direct_buffer_capacity(&buffer).ok()?;
+    let size = bytes.min(capacity) / size_of::<T>();
+    // SAFETY: Kotlin keeps the buffer and does not touch it until this returns.
+    start
+        .is_aligned()
+        .then(|| unsafe { std::slice::from_raw_parts_mut(start, size) })
+}
+
+/// `bytes` is not above 0 when `AudioRecord` failed, which ends it.
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_Sound_heard(
+    env: JNIEnv,
+    _: JObject,
+    id: jlong,
+    buffer: JByteBuffer,
+    bytes: jint,
+) -> jboolean {
+    with_current(&LISTENER, id, |heard| {
+        let bytes = usize::try_from(bytes).ok().filter(|bytes| *bytes > 0);
+        match bytes.and_then(|bytes| samples::<i16>(&env, buffer, bytes)) {
+            Some(samples) => {
+                let samples: Vec<_> = samples.iter().map(|s| f32::from(*s) / 32768.0).collect();
+                heard(Ok(&samples));
+            }
+            None => heard(Err(anyhow::anyhow!("no more sound"))),
+        }
+    })
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_Sound_fill(
+    env: JNIEnv,
+    _: JObject,
+    id: jlong,
+    buffer: JByteBuffer,
+) -> jboolean {
+    with_current(&SPEAKER, id, |fill| {
+        if let Some(samples) = samples::<f32>(&env, buffer, usize::MAX) {
+            fill(samples);
+        }
+    })
+}
+
+/// Hears what plays here until dropped, once the owner allows it.
+struct Listener(i64);
+
+impl Listener {
+    fn start(heard: Heard) -> Result<Self> {
+        let listener = Self(replace(&LISTENER, heard));
+        call(&SHARE, "listen", "(J)V", &[JValue::Long(listener.0)])?;
+        Ok(listener)
+    }
+}
+
+impl Drop for Listener {
+    fn drop(&mut self) {
+        remove(&LISTENER, self.0);
+    }
+}
+
+/// Plays until dropped. After a failure it asks for no more.
+pub struct Speaker(i64);
+
+impl Speaker {
+    pub fn start(fill: Fill) -> Result<Self> {
+        let speaker = Self(replace(&SPEAKER, fill));
+        call(&SOUND, "play", "(J)V", &[JValue::Long(speaker.0)])?;
+        Ok(speaker)
+    }
+}
+
+impl Drop for Speaker {
+    fn drop(&mut self) {
+        remove(&SPEAKER, self.0);
     }
 }
 
@@ -332,5 +444,6 @@ pub fn machine() -> Machine {
                 apply(&input).unwrap_or(false)
             }))
         }),
+        sound: Box::new(|heard| Ok(Box::new(Listener::start(heard)?))),
     }
 }

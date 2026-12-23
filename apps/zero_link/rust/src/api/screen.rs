@@ -1,9 +1,13 @@
 //! Seeing and controlling the screen of a linked device. Logic lives in `crate::screen`.
+#[cfg(target_os = "android")]
+use crate::android::Speaker;
 use crate::frb_generated::StreamSink;
 use crate::screen::{self, Machine, Screen};
 use anyhow::{Context, Result};
 use core_input::Input;
 use core_media::stream::{End, Event};
+#[cfg(not(target_os = "android"))]
+use core_media::Speaker;
 use core_net::Node;
 use flutter_rust_bridge::frb;
 use std::path::Path;
@@ -147,6 +151,7 @@ pub fn open_view(texture_id: i64, fingerprint: String, sink: StreamSink<ViewEven
             let mut decoder = core_media::Decoder::new(texture_id, events)?;
             Ok(move |frame| decoder.push(frame))
         },
+        Speaker::start,
         on_event,
     );
     RUNTIME.get().context("no runtime")?.spawn(view);
@@ -187,6 +192,13 @@ pub fn show_display(texture_id: i64, display: String, settings: ViewSettings) ->
         bits_per_second: settings.bits_per_second,
     };
     screen()?.show(texture_id, display, settings);
+    Ok(())
+}
+
+/// Whether to play the sound of the other device. Off at first; turn it on once there is a picture.
+#[frb(sync)]
+pub fn set_sound(texture_id: i64, wanted: bool) -> Result<()> {
+    screen()?.set_sound(texture_id, wanted);
     Ok(())
 }
 

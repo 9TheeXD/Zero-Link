@@ -978,6 +978,27 @@ async fn linked_devices_open_streams_both_ways_until_the_link_closes() {
 }
 
 #[tokio::test]
+async fn packets_overtake_a_full_stream() {
+    let (host, phone) = paired().await;
+    let (mut streams, (sender, mut packets)) = (streams_of(&host), unbounded_channel());
+    let handler =
+        move |peer: &str, kind, data: &[u8]| drop(sender.send((peer.into(), kind, data.to_vec())));
+    host.node.on_packet(handler);
+    let link = phone.node.link(&host.fingerprint()).unwrap();
+    let mut stream = link.open(1, 0).await.unwrap();
+    tokio::spawn(async move { while stream.write_all(&[0; 65536]).await.is_ok() {} });
+    let _full = streams.recv().await.unwrap();
+    link.send_packet(5, &[]).unwrap();
+    link.send_packet(6, &[1; 1024]).unwrap();
+    for expected in [(5, vec![]), (6, vec![1; 1024])] {
+        let packet = timeout(Duration::from_secs(1), packets.recv()).await;
+        let (peer, kind, data): (String, _, _) = packet.unwrap().unwrap();
+        assert_eq!((peer, (kind, data)), (phone.fingerprint(), expected));
+    }
+    assert!(link.send_packet(5, &[0; 5000]).is_err());
+}
+
+#[tokio::test]
 async fn a_large_stream_does_not_delay_pings() {
     let (host, mut phone) = paired().await;
     let mut at_host = streams_of(&host);

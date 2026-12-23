@@ -551,7 +551,7 @@ class L10nEn extends L10n {
 
   @override
   String get viewWhat =>
-      'Everything on it, including messages and passwords that appear.';
+      'Everything on it, even messages and passwords, and its sound.';
 
   @override
   String get controlTitle => 'Control this device';
@@ -562,7 +562,7 @@ class L10nEn extends L10n {
 
   @override
   String get viewWhatPhone =>
-      'Everything on it, including messages and passwords that appear. Android asks you when someone starts to look, and only while Zero Link is open here.';
+      'Everything on it, including messages and passwords that appear, and what apps play (Android 10 and later). Android asks you when someone starts to look, and only while Zero Link is open here. It also asks to record audio: that is for this sound, the microphone stays off.';
 
   @override
   String get controlWhatPhone => 'Tap, swipe and type, as if holding it.';
@@ -1207,6 +1207,12 @@ class L10nEn extends L10n {
   String keysGoThere(String name) {
     return 'Keys go to $name. Ctrl+Alt+Shift+Q brings them back.';
   }
+
+  @override
+  String get turnSoundOff => 'Turn sound off';
+
+  @override
+  String get turnSoundOn => 'Turn sound on';
 
   @override
   String get chooseDisplay => 'Choose a display';

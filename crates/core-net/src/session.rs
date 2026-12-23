@@ -340,11 +340,20 @@ impl Node {
                 tokio::spawn(self.clone().hand_over_bi(peer.clone(), send, recv));
             }
         };
+        let packets = async {
+            while let Ok(packet) = connection.read_datagram().await {
+                let handler = self.state().on_packet.clone();
+                if let (Some(handler), Some((kind, data))) = (handler, packet.split_first()) {
+                    handler(&peer, *kind, data);
+                }
+            }
+        };
         tokio::select! {
             _ = pings => {}
             _ = replies => {}
             () = streams => {}
             () = bi_streams => {}
+            () = packets => {}
         }
         let gone = connection.close_reason();
         let lost = matches!(

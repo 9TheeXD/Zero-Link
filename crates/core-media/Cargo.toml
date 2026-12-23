@@ -7,6 +7,7 @@ publish.workspace = true
 [dependencies]
 anyhow = "1"
 bytes = { version = "1", features = ["serde"] }
+opus = "0.4"
 postcard = { version = "1.1", default-features = false, features = ["alloc"] }
 quinn = { version = "0.11", default-features = false }
 serde = { version = "1", features = ["derive"] }
@@ -37,10 +38,17 @@ gstreamer-app = "0.25"
 gstreamer-video = "0.25"
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
+objc2-audio-toolbox = { version = "0.3", default-features = false, features = ["AUComponent", "AudioComponent", "AudioOutputUnit", "AudioUnitProperties", "objc2-core-audio-types"] }
+objc2-core-audio-types = { version = "0.3", default-features = false, features = ["CoreAudioBaseTypes"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["CFDictionary", "CFNumber", "CFString"] }
 objc2-core-media = { version = "0.3", default-features = false, features = ["CMBlockBuffer", "CMFormatDescription", "CMSampleBuffer", "CMTime"] }
 objc2-core-video = { version = "0.3", default-features = false, features = ["bitflags", "CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVReturn"] }
 objc2-video-toolbox = { version = "0.3", default-features = false, features = ["VTDecompressionSession", "VTErrors", "objc2-core-media", "objc2-core-video"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+objc2-avf-audio = { version = "0.3", default-features = false, features = ["AVAudioSession", "AVAudioSessionTypes"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSError", "NSString"] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.101", features = [
@@ -49,6 +57,7 @@ windows = { version = "0.101", features = [
     "Win32_Graphics_Direct3D11",
     "Win32_Graphics_Dxgi_Common",
     "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
     "Win32_Media_MediaFoundation",
     "Win32_Security",
     "Win32_System_Com_StructuredStorage",

@@ -16,6 +16,8 @@ mod gpu;
 mod mft;
 #[cfg(windows)]
 mod pipeline;
+#[cfg(windows)]
+pub mod sound;
 #[cfg(all(windows, test))]
 pub(crate) mod tests;
 

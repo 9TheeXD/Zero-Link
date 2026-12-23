@@ -72,6 +72,7 @@ flutter:
     - assets/icon/icon.png
     - assets/fonts/OFL.txt
     - assets/fonts/OFL-mono.txt
+    - assets/licences/opus.txt
   fonts:
     - family: IBM Plex Sans Thai
       fonts:

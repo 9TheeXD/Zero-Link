@@ -372,6 +372,28 @@ void main() {
     expect(rust.calls.last, 'closeView');
   });
 
+  testWidgets('the sound can be turned off, and stays off', (tester) async {
+    await openScreen(tester, allowed: mayView);
+    expect(rust.calls.last, 'setSound true');
+    await tester.tap(find.byTooltip('Turn sound off'));
+    await tester.pump();
+    expect(rust.calls.last, 'setSound false');
+    await leave(tester);
+    await tester.pumpWidget(const SizedBox());
+
+    rust.reset();
+    await openScreen(tester, allowed: mayView);
+    expect(rust.calls, contains('setSound false'));
+    expect(rust.calls, isNot(contains('setSound true')));
+    await tester.tap(find.byTooltip('Turn sound on'));
+    await tester.pump();
+    expect(rust.calls.last, 'setSound true');
+    expect(find.byTooltip('Turn sound off'), findsOneWidget);
+    await end(tester, ViewEnd.stopped);
+    expect(find.byTooltip('Turn sound off'), findsNothing);
+    await leave(tester);
+  });
+
   testWidgets('only finished text is typed', (tester) async {
     await openScreen(tester);
     await tester.tap(find.byTooltip('Keyboard'));
@@ -465,7 +487,7 @@ void main() {
 
   testWidgets('displays, speed and blocked input', (tester) async {
     await openScreen(tester, displays: [one, two]);
-    expect(rust.calls.last, 'showDisplay one');
+    expect(rust.calls, contains('showDisplay one'));
     await tester.tap(find.byTooltip('Choose a display'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('LG'), warnIfMissed: false);

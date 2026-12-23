@@ -5,7 +5,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 ## Layout
 
 - `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. Add a crate only when there is code for it.
-- `apps/zero_link`: Flutter app. `rust/src/api/` is the only Rust surface Dart sees: `link.rs` forwards to `core-net`, `screen.rs` to `src/screen.rs`.
+- `apps/zero_link`: Flutter app. `rust/src/api/` is the only Rust surface Dart sees: `link.rs` forwards to `core-net`, `screen.rs` to `src/screen.rs`, `share.rs` to `src/share.rs`.
 - `docs/`: the website (GitHub Pages from `main`, plain HTML). `index.html` is Thai with the English in `data-en`; run `tools/site-en.py` after changing it. `docs/pair/` opens the app from a QR code. Its table of what each system can do must stay true.
 - Video frames never cross the FFI bridge. They go out as GPU texture handles.
 - After changing `rust/src/api`, run `flutter_rust_bridge_codegen generate` (2.13.0) in `apps/zero_link` and commit the output.
@@ -39,7 +39,14 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - H.264 everywhere, through the OS encoder and decoder (Media Foundation, GStreamer, MediaCodec, VideoToolbox), so one path covers every GPU vendor.
 - Each frame is one QUIC unidirectional stream. The sender skips frames before encoding while earlier ones are still in flight; a lost reference asks for a keyframe.
 - Input goes on its own reliable stream with a higher priority than video. Anything held is released when the link ends.
+- Sound is part of viewing: Opus in QUIC datagrams, 10 ms each, never sent again. It flows only while the viewer keeps a stream open that asks for it, so older versions still work. Never wait for it, and never let it wait in a queue.
 - Being paired is not permission. Viewing this screen and controlling this device are allowed per paired device, off until its owner turns them on.
+
+## Files and clipboard contract
+
+- Two-way stream kinds: 1 and 2 are SSH, 3 sends files, 4 a clipboard text. A new kind raises `PROTOCOL_MINOR`, not the version, so older peers still link.
+- The owner accepts every file offer on the receiving device. A lost link goes on where it stopped, and nothing there is ever replaced.
+- Clipboard text flows only while both devices allow it, and never what a password manager marks as secret. Phones send it only when tapped.
 
 ## SSH contract
 

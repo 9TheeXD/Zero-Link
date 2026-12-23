@@ -44,6 +44,13 @@ void showDisplay({
   settings: settings,
 );
 
+/// Whether to play the sound of the other device. Off at first; turn it on once there is a picture.
+void setSound({required PlatformInt64 textureId, required bool wanted}) =>
+    RustLib.instance.api.crateApiScreenSetSound(
+      textureId: textureId,
+      wanted: wanted,
+    );
+
 /// Ignored while the other device does not allow control.
 void sendInput({required PlatformInt64 textureId, required ViewInput input}) =>
     RustLib.instance.api.crateApiScreenSendInput(

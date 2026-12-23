@@ -991,7 +991,7 @@ abstract class L10n {
   /// No description provided for @viewWhat.
   ///
   /// In en, this message translates to:
-  /// **'Everything on it, including messages and passwords that appear.'**
+  /// **'Everything on it, even messages and passwords, and its sound.'**
   String get viewWhat;
 
   /// No description provided for @controlTitle.
@@ -1009,7 +1009,7 @@ abstract class L10n {
   /// No description provided for @viewWhatPhone.
   ///
   /// In en, this message translates to:
-  /// **'Everything on it, including messages and passwords that appear. Android asks you when someone starts to look, and only while Zero Link is open here.'**
+  /// **'Everything on it, including messages and passwords that appear, and what apps play (Android 10 and later). Android asks you when someone starts to look, and only while Zero Link is open here. It also asks to record audio: that is for this sound, the microphone stays off.'**
   String get viewWhatPhone;
 
   /// No description provided for @controlWhatPhone.
@@ -2067,6 +2067,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Keys go to {name}. Ctrl+Alt+Shift+Q brings them back.'**
   String keysGoThere(String name);
+
+  /// No description provided for @turnSoundOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sound off'**
+  String get turnSoundOff;
+
+  /// No description provided for @turnSoundOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sound on'**
+  String get turnSoundOn;
 
   /// No description provided for @chooseDisplay.
   ///

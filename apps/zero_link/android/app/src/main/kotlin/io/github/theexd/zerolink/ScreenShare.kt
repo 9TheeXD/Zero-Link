@@ -1,8 +1,10 @@
 package io.github.theexd.zerolink
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionConfig
@@ -53,6 +55,9 @@ object ScreenShare {
     private var consent: Intent? = null
     private var projection: MediaProjection? = null
     private var recorder: Recorder? = null
+
+    /** Who waits for the sound until Android allows it, or 0. */
+    private var listener = 0L
     private val idle = Runnable { finish() }
 
     private external fun register()
@@ -73,6 +78,7 @@ object ScreenShare {
         register()
         Control.attach()
         Downloads.attach(this.context)
+        Sound.register()
     }
 
     fun onStart(activity: Activity) {
@@ -102,6 +108,26 @@ object ScreenShare {
             it.bits = bits
             recorder?.bitrate(bits)
         }
+    }
+
+    /** Sends the sound to the listener with this id. It hears nothing before Android 10 or without permission. */
+    fun listen(id: Long) = onMain {
+        listener = id
+        if (Build.VERSION.SDK_INT >= 29 && !mayRecord()) {
+            visible?.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 0)
+        } else {
+            onPermission()
+        }
+    }
+
+    private fun mayRecord() =
+        context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    fun onPermission() {
+        val projection = projection ?: return
+        if (Build.VERSION.SDK_INT < 29 || listener == 0L || !mayRecord()) return
+        Sound.record(projection, listener)
+        listener = 0
     }
 
     fun stop(id: Long) = onMain {

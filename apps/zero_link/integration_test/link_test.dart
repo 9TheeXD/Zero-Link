@@ -150,6 +150,9 @@ void main() {
     for (var done = 0; done < 6; done++) {
       await waitFor(tester, 'step ${done + 1}', () => step() > done, 1200);
     }
+    // On a slow phone the first Back comes before the keyboard, which then covers the place of the last tap.
+    debugPrint('Keyboard at the turn: ${tester.view.viewInsets.bottom}');
+    FocusManager.instance.primaryFocus?.unfocus();
     await SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeLeft,
     ]);
@@ -164,6 +167,7 @@ void main() {
     while (!binding.framesEnabled) {
       await second();
     }
+    binding.shouldPropagateDevicePointerEvents = false;
   }, skip: viewer.isEmpty);
 }
 
@@ -176,7 +180,14 @@ Future<void> waitFor(
   int tenths = 300,
 ]) async {
   for (var i = 0; !done(); i++) {
-    expect(i, lessThan(tenths), reason: 'waited in vain for $what');
+    final view = tester.view;
+    expect(
+      i,
+      lessThan(tenths),
+      reason:
+          'waited in vain for $what on ${view.physicalSize} '
+          'with a keyboard of ${view.viewInsets.bottom}',
+    );
     await tester.pump(const Duration(milliseconds: 100));
   }
 }

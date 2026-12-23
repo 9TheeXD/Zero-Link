@@ -251,6 +251,10 @@ class FakeRust extends RustLibApi {
       calls.add('closeView');
 
   @override
+  void crateApiScreenSetSound({required int textureId, required bool wanted}) =>
+      calls.add('setSound $wanted');
+
+  @override
   void crateApiScreenListDisplays({required int textureId}) =>
       calls.add('listDisplays');
 

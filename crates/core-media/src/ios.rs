@@ -3,6 +3,7 @@
 #[allow(dead_code, clippy::duplicate_mod)]
 #[path = "windows/nal.rs"]
 mod nal;
+pub(crate) mod sound;
 #[cfg(test)]
 mod tests;
 

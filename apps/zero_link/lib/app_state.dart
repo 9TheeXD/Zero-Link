@@ -191,6 +191,9 @@ class AppState extends ChangeNotifier {
 
   bool stayConnected = true;
 
+  /// Whether a viewed screen is heard, too.
+  bool sound = true;
+
   UpdateStatus updateStatus = UpdateStatus.idle;
   Release? update;
 
@@ -274,6 +277,7 @@ class AppState extends ChangeNotifier {
         if (saved['language'] case 'th' || 'en') language = saved['language'];
         if (saved['theme'] case 'light' || 'dark') theme = saved['theme'];
         stayConnected = saved['background'] != 'off';
+        sound = saved['sound'] != 'off';
         notifyListeners();
         deviceName = _clean('${saved['name'] ?? ''}');
         if (deviceName.isEmpty) deviceName = await _readDeviceName();
@@ -784,6 +788,12 @@ class AppState extends ChangeNotifier {
   void setStayConnected(bool value) {
     stayConnected = value;
     _writeFile(_settings, 'background', value ? null : 'off');
+    notifyListeners();
+  }
+
+  void setSound(bool value) {
+    sound = value;
+    _writeFile(_settings, 'sound', value ? null : 'off');
     notifyListeners();
   }
 
