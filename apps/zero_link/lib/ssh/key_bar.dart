@@ -1,11 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xterm2/xterm.dart' show TerminalKey;
 
+import '../cards.dart' show SlantBorder;
 import '../l10n/l10n.dart';
+import 'deck.dart';
 import 'key_pages.dart';
+import 'key_panel.dart';
 import 'keys_page.dart';
 import 'snippets_page.dart';
 import 'ssh.dart';
@@ -14,6 +16,7 @@ import 'terminal_prefs.dart';
 
 String readyPageName(L10n l10n, ReadyPage page) => switch (page) {
   ReadyPage.basic => l10n.pageBasic,
+  ReadyPage.control => l10n.pageControl,
   ReadyPage.symbols => l10n.pageSymbols,
   ReadyPage.functionKeys => l10n.pageFunctionKeys,
   ReadyPage.tmux => 'tmux',
@@ -28,6 +31,7 @@ List<KeyPage> keyPages(L10n l10n) =>
     [
       for (final page in [
         ReadyPage.basic,
+        ReadyPage.control,
         ReadyPage.symbols,
         ReadyPage.functionKeys,
       ])
@@ -82,12 +86,14 @@ const _actionIcons = {
   };
 }
 
-/// The user's pages of keys, below the terminal: one at a time, swiped or chosen.
+/// The user's keys below a terminal: a bar that is swiped, and the panel that takes turns with the
+/// keyboard under it.
 class KeyBar extends StatefulWidget {
-  const KeyBar(this.live, {super.key, required this.ssh});
+  const KeyBar(this.live, {super.key, required this.ssh, required this.deck});
 
   final LiveTerminal live;
   final SshBackend ssh;
+  final Deck deck;
 
   @override
   State<KeyBar> createState() => _KeyBarState();
@@ -98,9 +104,9 @@ class _KeyBarState extends State<KeyBar> with WidgetsBindingObserver {
 
   /// How far a finger went past the end of a page.
   double _pulled = 0;
-  bool _keyboard = false;
 
   LiveTerminal get _live => widget.live;
+  Deck get _deck => widget.deck;
 
   @override
   void initState() {
@@ -109,33 +115,22 @@ class _KeyBarState extends State<KeyBar> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _deck.covered = !(ModalRoute.isCurrentOf(context) ?? true);
+  }
+
+  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  /// The keyboard came back, so a page in its place gives way.
+  /// The keyboard takes more or less of the place on its way.
   @override
-  void didChangeMetrics() {
-    final shown = View.of(context).viewInsets.bottom > 0;
-    if (shown == _keyboard) return;
-    _keyboard = shown;
-    final pages = keyPages(L10n.of(context));
-    if (shown && _at < pages.length && pages[_at].grid) {
-      final bar = pages.indexWhere((page) => !page.grid);
-      if (bar >= 0) setState(() => _at = bar);
-    }
-  }
+  void didChangeMetrics() => setState(() {});
 
-  void _open(int at, List<KeyPage> pages) {
-    setState(() => _at = at % pages.length);
-    if (pages[_at].grid) _hideKeyboard();
-  }
-
-  void _hideKeyboard() =>
-      SystemChannels.textInput.invokeMethod('TextInput.hide');
-
-  void _press(PadKey key, List<KeyPage> pages) {
+  void _press(PadKey key) {
     switch (key.kind) {
       case PadDo.keys:
         parseStrokes(key.value)!.forEach(_live.stroke);
@@ -157,101 +152,160 @@ class _KeyBarState extends State<KeyBar> with WidgetsBindingObserver {
           case PadAction.selectText:
             _live.change(() => _live.selecting = !_live.selecting);
           case PadAction.keyboard:
-            if (_keyboard) {
-              _hideKeyboard();
-            } else {
-              _live.focus.requestFocus();
-              SystemChannels.textInput.invokeMethod('TextInput.show');
-            }
+            _deck.below == Below.keyboard && _deck.height > 0
+                ? _deck.hide()
+                : _deck.showKeyboard(_live);
           case PadAction.nextPage:
-            _open(_at + 1, pages);
+            setState(() => _at++);
           case PadAction.previousPage:
-            _open(_at - 1, pages);
+            setState(() => _at--);
           case PadAction.larger:
             _live.zoom(_live.fontSize + 1);
           case PadAction.smaller:
             _live.zoom(_live.fontSize - 1);
           case PadAction.savedCommands:
-            pickSnippet(context, widget.ssh, _live.session);
+            _deck.showKeys(commands: true);
         }
     }
   }
 
-  bool _onScroll(ScrollNotification scroll, List<KeyPage> pages) {
+  void _edit() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => _deck.commands
+          ? Scaffold(
+              appBar: AppBar(title: Text(L10n.of(context).snippets)),
+              body: SafeArea(child: SnippetsPage(ssh: widget.ssh)),
+            )
+          : KeysPage(ssh: widget.ssh),
+    ),
+  );
+
+  bool _onScroll(ScrollNotification scroll) {
     switch (scroll) {
       case ScrollStartNotification():
         _pulled = 0;
       case OverscrollNotification(:final overscroll, dragDetails: _?):
         _pulled += overscroll;
-      case ScrollEndNotification() when _pulled.abs() > 40 && pages.length > 1:
+      case ScrollEndNotification() when _pulled.abs() > 40:
         final step = _pulled > 0 ? 1 : -1;
         _pulled = 0;
-        _open(_at + step, pages);
+        setState(() => _at += step);
     }
     return true;
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_live, terminalPrefs, widget.ssh]),
+    listenable: Listenable.merge([_live, terminalPrefs, widget.ssh, _deck]),
     builder: (context, _) {
       // Nothing takes keys before there is a screen.
       if (!_live.hasOutput) return const SizedBox(height: 0);
       final pages = keyPages(L10n.of(context));
-      final page = pages[_at = _at.clamp(0, pages.length - 1)];
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: NotificationListener<ScrollNotification>(
-              onNotification: (scroll) => _onScroll(scroll, pages),
-              child: page.grid ? _grid(page, pages) : _bar(page, pages),
-            ),
+      final bars = [
+        for (final page in pages)
+          if (!page.grid) page,
+      ];
+      _at = bars.isEmpty ? 0 : _at % bars.length;
+      final keys = _deck.below == Below.keys;
+      return PopScope(
+        canPop: !keys,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped && keys) _deck.hide();
+        },
+        // Focus stays in the terminal, or the keyboard would close.
+        child: ExcludeFocus(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                // The same for both, so nothing above moves.
+                height: bars.isEmpty ? KeyPage.minHeight : bars[_at].height,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: keys
+                          ? PanelTabs(_deck, onEdit: _edit)
+                          : bars.isEmpty
+                          ? const SizedBox.shrink()
+                          : NotificationListener(
+                              onNotification: _onScroll,
+                              child: _bar(bars[_at]),
+                            ),
+                    ),
+                    ..._switches(context),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: _deck.free,
+                // Laid out in full from the start, while the keyboard still slides away.
+                child: keys
+                    ? ClipRect(
+                        child: OverflowBox(
+                          alignment: Alignment.topCenter,
+                          minHeight: _deck.height - _systemBar,
+                          maxHeight: _deck.height - _systemBar,
+                          child: KeyPanel(
+                            ssh: widget.ssh,
+                            commands: _deck.commands,
+                            pages: pages,
+                            keyFor: (key) => _key(key, tight: true),
+                            onSend: (snippet) =>
+                                sendSnippet(context, _live, snippet),
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+            ],
           ),
-          _menu(context, pages),
-        ],
+        ),
       );
     },
   );
 
-  Widget _bar(KeyPage page, List<KeyPage> pages) => SizedBox(
-    height: page.height,
-    child: ListView(
-      key: ValueKey(_at),
-      scrollDirection: Axis.horizontal,
-      // It tells of a pull past the end also when all keys fit.
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: ClampingScrollPhysics(),
-      ),
-      padding: const EdgeInsets.only(left: 4),
-      children: [for (final key in page.keys) _key(key, pages)],
-    ),
-  );
+  double get _systemBar {
+    final view = View.of(context);
+    return view.viewPadding.bottom / view.devicePixelRatio;
+  }
 
-  Widget _grid(KeyPage page, List<KeyPage> pages) => GestureDetector(
-    onHorizontalDragEnd: (drag) {
-      final speed = drag.primaryVelocity ?? 0;
-      if (speed.abs() > 200) _open(_at + (speed < 0 ? 1 : -1), pages);
-    },
-    child: ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.45,
-      ),
-      child: GridView(
-        key: ValueKey(_at),
-        shrinkWrap: true,
-        primary: false,
-        padding: const EdgeInsets.fromLTRB(4, 2, 0, 2),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: page.columns,
-          mainAxisExtent: page.height,
+  List<Widget> _switches(BuildContext context) {
+    final l10n = L10n.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final keyboard = _deck.below == Below.keyboard;
+    return [
+      IconButton(
+        style: IconButton.styleFrom(
+          backgroundColor: colors.surfaceContainerHighest,
+          shape: const SlantBorder(),
         ),
-        children: [for (final key in page.keys) _key(key, pages)],
+        onPressed: () =>
+            keyboard ? _deck.showKeys() : _deck.showKeyboard(_live),
+        tooltip: keyboard ? l10n.showKeys : l10n.showKeyboard,
+        icon: Icon(keyboard ? Icons.apps : Icons.keyboard_outlined),
       ),
+      if (_deck.below != Below.nothing && _deck.height > 0)
+        IconButton(
+          onPressed: _deck.hide,
+          tooltip: l10n.hideKeyboard,
+          icon: const Icon(Icons.keyboard_arrow_down),
+        ),
+    ];
+  }
+
+  Widget _bar(KeyPage page) => ListView(
+    key: ValueKey(_at),
+    scrollDirection: Axis.horizontal,
+    // It tells of a pull past the end also when all keys fit.
+    physics: const AlwaysScrollableScrollPhysics(
+      parent: ClampingScrollPhysics(),
     ),
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    children: [for (final key in page.keys) _key(key)],
   );
 
-  Widget _key(PadKey key, List<KeyPage> pages) {
+  Widget _key(PadKey key, {bool tight = false}) {
     final (label, icon) = padFace(L10n.of(context), widget.ssh, key);
     final held = key.kind != PadDo.keys
         ? null
@@ -261,44 +315,17 @@ class _KeyBarState extends State<KeyBar> with WidgetsBindingObserver {
             'shift' => _live.shift,
             _ => null,
           };
-    void press() => _press(key, pages);
+    void press() => _press(key);
     final face = BarKey(
       label: label,
       icon: icon,
       held: held ?? Sticky.off,
+      tight: tight,
       onTap: press,
     );
     return key.kind == PadDo.keys && held == null && !key.value.contains(' ')
         ? Repeating(press: press, child: face)
         : face;
-  }
-
-  Widget _menu(BuildContext context, List<KeyPage> pages) {
-    final l10n = L10n.of(context);
-    return PopupMenuButton<VoidCallback>(
-      tooltip: l10n.keyPages,
-      icon: const Icon(Icons.apps),
-      onSelected: (run) => run(),
-      itemBuilder: (context) => [
-        for (final (i, page) in pages.indexed)
-          CheckedPopupMenuItem(
-            checked: i == _at,
-            value: () => _open(i, pages),
-            child: Text(page.name.isEmpty ? l10n.pageNumber(i + 1) : page.name),
-          ),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: () => _press(const PadKey(PadDo.app, 'keyboard'), pages),
-          child: Text(l10n.keyboardShowHide),
-        ),
-        PopupMenuItem(
-          value: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => KeysPage(ssh: widget.ssh)),
-          ),
-          child: Text(l10n.editKeys),
-        ),
-      ],
-    );
   }
 }
 
@@ -347,11 +374,15 @@ class BarKey extends StatelessWidget {
     required this.onTap,
     this.icon,
     this.held = Sticky.off,
+    this.tight = false,
   });
 
   final String label;
   final IconData? icon;
   final Sticky held;
+
+  /// Its width is given, so the label may need all of it.
+  final bool tight;
   final VoidCallback onTap;
 
   @override
@@ -368,14 +399,12 @@ class BarKey extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: InkWell(
-        // Focus stays in the terminal, or the keyboard would close.
-        canRequestFocus: false,
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Container(
           constraints: const BoxConstraints(minWidth: 48),
           margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: EdgeInsets.symmetric(horizontal: tight ? 2 : 10),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: switch (held) {

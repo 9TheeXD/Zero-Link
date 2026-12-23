@@ -9,10 +9,13 @@ import 'package:xterm2/xterm.dart';
 import '../l10n/l10n.dart';
 import '../shortcuts.dart';
 import '../widgets.dart';
+import 'deck.dart';
 import 'key_bar.dart' show latinKey;
 import 'key_pages.dart';
 import 'look_page.dart';
+import 'select_keys.dart';
 import 'session_state.dart';
+import 'soft_keyboard.dart';
 import 'ssh.dart';
 import 'suggestion_strip.dart';
 import 'terminal_prefs.dart';
@@ -142,6 +145,16 @@ class LiveTerminal extends ChangeNotifier {
 
   void key(TerminalKey key) => _press(key);
 
+  /// What an on-screen keyboard wrote. Programs can ask to hear of each letter as a key.
+  void write(String text) {
+    final at = text.toLowerCase().codeUnitAt(0) - 0x61;
+    final key = text.length == 1 && at >= 0 && at < 26
+        ? TerminalKey.values[TerminalKey.keyA.index + at]
+        : TerminalKey.none;
+    final taken = text.runes.length == 1 && terminal.keyInput(key, text: text);
+    if (!taken) terminal.textInput(text);
+  }
+
   bool _press(
     TerminalKey key, {
     bool ctrl = false,
@@ -211,8 +224,28 @@ class LiveTerminal extends ChangeNotifier {
 
   String? get selected {
     final selection = controller.selection;
-    return selection == null ? null : terminal.buffer.getText(selection);
+    return selection == null ? null : terminal.buffer.getText(selection, true);
   }
+
+  /// Nothing is left selected when both are the same place.
+  void select(CellOffset from, CellOffset to) {
+    if (from.isEqual(to)) return controller.clearSelection();
+    controller.setSelection(
+      terminal.buffer.createAnchorFromOffset(from),
+      terminal.buffer.createAnchorFromOffset(to),
+      mode: SelectionMode.line,
+    );
+  }
+
+  Future<void> selectAll() async => select(
+    const CellOffset(0, 0),
+    moveSelection(
+      terminal.buffer,
+      const CellOffset(0, 0),
+      LogicalKeyboardKey.end,
+      far: true,
+    )!,
+  );
 
   Future<void> copy() async {
     final text = selected;
@@ -329,7 +362,7 @@ class TerminalPane extends StatefulWidget {
     required this.ssh,
     required this.session,
     required this.onClose,
-    this.touch = false,
+    this.deck,
     this.autofocus = true,
   });
 
@@ -337,8 +370,9 @@ class TerminalPane extends StatefulWidget {
   final SshSession session;
   final VoidCallback onClose;
 
-  /// Finger gestures and the system keyboard, on phones and tablets.
-  final bool touch;
+  /// The place of the on-screen keyboard. Only phones and tablets have one, and finger gestures.
+  final Deck? deck;
+  bool get touch => deck != null;
   final bool autofocus;
 
   @override
@@ -348,6 +382,11 @@ class TerminalPane extends StatefulWidget {
 class _TerminalPaneState extends State<TerminalPane> {
   final _view = GlobalKey<TerminalViewState>();
   late final LiveTerminal _live = LiveTerminal.of(widget.session);
+  late final _keyboard = SoftKeyboard(
+    _live,
+    onInput: _toBottom,
+    onPaste: (text) => _pasteText(context, _live, text),
+  );
 
   final _fingers = <int, Offset>{};
 
@@ -365,6 +404,7 @@ class _TerminalPaneState extends State<TerminalPane> {
   void initState() {
     super.initState();
     widget.session.addListener(_onSession);
+    if (widget.touch) _live.focus.addListener(_onFocus);
     _live
       ..onCommand = ((text) => widget.ssh.addHistory((
         text: text,
@@ -378,6 +418,11 @@ class _TerminalPaneState extends State<TerminalPane> {
   @override
   void dispose() {
     widget.session.removeListener(_onSession);
+    if (widget.touch) {
+      _live.focus.removeListener(_onFocus);
+      _letGo();
+    }
+    _clicked?.dispose();
     _live
       ..removeListener(_suggest)
       ..terminal.removeListener(_suggest)
@@ -433,16 +478,18 @@ class _TerminalPaneState extends State<TerminalPane> {
   /// The app's own keys never reach the shell. Those of the window are the shell widget's to act on.
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
     final action = terminalPrefs.actionFor(event);
-    if (action == null) return KeyEventResult.ignored;
+    if (action == null) return _onSelectKey(event);
     final suggesting =
         action == AppKey.acceptSuggestion || action == AppKey.nextSuggestion;
-    if (suggesting && _suggested.isEmpty) return KeyEventResult.ignored;
+    if (suggesting && _suggested.isEmpty) return _onSelectKey(event);
     if (event is KeyUpEvent) return KeyEventResult.handled;
     switch (action) {
       case AppKey.copy:
         _live.copy();
       case AppKey.paste:
         _paste();
+      case AppKey.selectAll:
+        _live.selectAll();
       case AppKey.larger:
         _live.zoom(_live.fontSize + 1);
       case AppKey.smaller:
@@ -456,6 +503,130 @@ class _TerminalPaneState extends State<TerminalPane> {
     return KeyEventResult.handled;
   }
 
+  /// Went to the selection, so the program is not told that it is let go either.
+  LogicalKeyboardKey? _selectKey;
+
+  /// Keys select as in an editor. Ctrl+A belongs to programs until something is selected.
+  KeyEventResult _onSelectKey(KeyEvent event) {
+    final key = event.logicalKey;
+    if (event is KeyUpEvent) {
+      if (key != _selectKey) return KeyEventResult.ignored;
+      _selectKey = null;
+      return KeyEventResult.handled;
+    }
+    final pressed = KeyCombo.of(event);
+    final selected = _live.controller.selection != null;
+    if (selected && pressed == const KeyCombo(LogicalKeyboardKey.escape)) {
+      _live.controller.clearSelection();
+      _live.change(() => _live.selecting = false);
+    } else if (selected &&
+        pressed == const KeyCombo(LogicalKeyboardKey.keyA, control: true)) {
+      _live.selectAll();
+    } else if (!pressed.shift || !_extend(pressed)) {
+      // Copying comes with Ctrl or Command, so those leave it.
+      final writes =
+          !pressed.control && !pressed.meta && !modifierKeys.contains(key);
+      if (selected && writes) _live.controller.clearSelection();
+      return KeyEventResult.ignored;
+    }
+    _selectKey = key;
+    return KeyEventResult.handled;
+  }
+
+  bool _extend(KeyCombo pressed) {
+    var key = pressed.key;
+    var far = isApple ? pressed.alt : pressed.control;
+    if (isApple && pressed.meta) {
+      switch (key) {
+        case LogicalKeyboardKey.arrowLeft:
+          key = LogicalKeyboardKey.home;
+        case LogicalKeyboardKey.arrowRight:
+          key = LogicalKeyboardKey.end;
+        case LogicalKeyboardKey.arrowUp:
+          (key, far) = (LogicalKeyboardKey.home, true);
+        case LogicalKeyboardKey.arrowDown:
+          (key, far) = (LogicalKeyboardKey.end, true);
+        default:
+          return false;
+      }
+    } else if (pressed.meta || (isApple ? pressed.control : pressed.alt)) {
+      return false;
+    }
+    final buffer = _live.terminal.buffer;
+    final now = _live.controller.selection;
+    // Without a selection, editors get these keys, and the page keys scroll.
+    if (now == null &&
+        (_live.terminal.isUsingAltBuffer ||
+            key == LogicalKeyboardKey.pageUp ||
+            key == LogicalKeyboardKey.pageDown)) {
+      return false;
+    }
+    final cursor = CellOffset(buffer.cursorX, buffer.absoluteCursorY);
+    final to = moveSelection(buffer, now?.end ?? cursor, key, far: far);
+    if (to == null) return false;
+    _live.select(now?.begin ?? cursor, to);
+    _reveal(to.y);
+    return true;
+  }
+
+  void _reveal(int line) {
+    final view = _view.currentState;
+    final scroll = view?.scrollableState?.position;
+    if (view == null || scroll == null) return;
+    final height = view.renderTerminal.lineHeight;
+    final top = line * height;
+    final to = scroll.pixels.clamp(
+      top + height - scroll.viewportDimension,
+      top,
+    );
+    if (to != scroll.pixels) {
+      scroll.jumpTo(to.clamp(scroll.minScrollExtent, scroll.maxScrollExtent));
+    }
+  }
+
+  /// Where a mouse last clicked, for the next click with Shift.
+  CellAnchor? _clicked;
+
+  /// Where a click with Shift began, and what was selected then.
+  (Offset, CellOffset, CellOffset)? _shiftClick;
+
+  void _onMouseDown(PointerDownEvent event) {
+    _shiftClick = null;
+    if (event.buttons != kPrimaryButton) return;
+    final buffer = _live.terminal.buffer;
+    if (!HardwareKeyboard.instance.isShiftPressed) {
+      final at = _view.currentState!.renderTerminal.getCellOffset(
+        _local(event.position),
+      );
+      _clicked?.dispose();
+      _clicked = buffer.createAnchorFromOffset(at);
+      return;
+    }
+    final now = _live.controller.selectionFor(buffer)?.normalized;
+    final clicked = _clicked;
+    final from = clicked != null && buffer.ownsAnchor(clicked)
+        ? clicked.offset
+        : CellOffset(buffer.cursorX, buffer.absoluteCursorY);
+    _shiftClick = (event.position, now?.begin ?? from, now?.end ?? from);
+  }
+
+  void _onMouseUp(PointerUpEvent event) {
+    final click = _shiftClick;
+    _shiftClick = null;
+    if (click == null) return;
+    final (down, begin, end) = click;
+    if ((event.position - down).distance > kPrecisePointerPanSlop) return;
+    // The view clears the selection on this click, first.
+    scheduleMicrotask(() {
+      final view = _view.currentState;
+      if (view == null) return;
+      final at = view.renderTerminal.getCellOffset(_local(event.position));
+      if (at.isBefore(begin)) return _live.select(end, at);
+      final wide = _live.terminal.buffer.lines[at.y].getWidth(at.x) == 2;
+      _live.select(begin, CellOffset(at.x + (wide ? 2 : 1), at.y));
+    });
+  }
+
   bool get _asks => switch (widget.session.state) {
     SshAskTrust() || SshAskLogin() => true,
     _ => false,
@@ -464,6 +635,28 @@ class _TerminalPaneState extends State<TerminalPane> {
   /// Lets go of the keyboard, or the question could not take it.
   void _onSession() {
     if (_asks && _live.focus.hasFocus) _live.focus.unfocus();
+  }
+
+  void _toBottom() {
+    final scroll = _view.currentState?.scrollableState?.position;
+    scroll?.jumpTo(scroll.maxScrollExtent);
+  }
+
+  late final _hands = (
+    open: () => _keyboard.open(context),
+    close: _keyboard.close,
+  );
+
+  void _onFocus() {
+    final deck = widget.deck!;
+    if (!_live.focus.hasFocus) return _letGo();
+    deck.keyboard = _hands;
+    if (deck.below == Below.keyboard) deck.showKeyboard(_live);
+  }
+
+  void _letGo() {
+    _keyboard.close();
+    if (widget.deck!.keyboard == _hands) widget.deck!.keyboard = null;
   }
 
   @override
@@ -483,7 +676,8 @@ class _TerminalPaneState extends State<TerminalPane> {
       _view.currentState!.renderTerminal.globalToLocal(global);
 
   void _onDown(PointerDownEvent event) {
-    if (event.kind != PointerDeviceKind.touch) return;
+    if (event.kind == PointerDeviceKind.mouse) return _onMouseDown(event);
+    if (!widget.touch || event.kind != PointerDeviceKind.touch) return;
     _fingers[event.pointer] = event.position;
     _down = event.position;
     if (_fingers.length == 2) {
@@ -535,6 +729,9 @@ class _TerminalPaneState extends State<TerminalPane> {
   }
 
   void _onUp(PointerEvent event) {
+    if (event is PointerUpEvent && event.kind == PointerDeviceKind.mouse) {
+      return _onMouseUp(event);
+    }
     if (_fingers.remove(event.pointer) == null) return;
     if (_fingers.isNotEmpty) return;
     final held = _hold;
@@ -553,7 +750,15 @@ class _TerminalPaneState extends State<TerminalPane> {
     _moved = false;
   }
 
+  /// The panel stays open: its own button changes to the keyboard.
+  void _raise() {
+    if (widget.deck case final deck? when deck.below != Below.keys) {
+      deck.showKeyboard(_live);
+    }
+  }
+
   void _tap(PointerEvent event) {
+    if (_live.controller.selection == null) _raise();
     final last = _lastTap;
     if (last != null &&
         event.timeStamp - last.$1 < kDoubleTapTimeout &&
@@ -573,6 +778,8 @@ class _TerminalPaneState extends State<TerminalPane> {
     final area = Overlay.of(context).context.size!;
     final chosen = await showMenu(
       context: context,
+      // Or the on-screen keyboard would close and come back.
+      requestFocus: !widget.touch,
       position: RelativeRect.fromLTRB(
         at.dx,
         at.dy,
@@ -586,6 +793,7 @@ class _TerminalPaneState extends State<TerminalPane> {
           child: Text(l10n.copy),
         ),
         PopupMenuItem(value: _paste, child: Text(l10n.paste)),
+        PopupMenuItem(value: _live.selectAll, child: Text(l10n.selectAllText)),
         if (widget.touch)
           PopupMenuItem(
             value: () async => _live.change(() => _live.selecting = true),
@@ -611,7 +819,12 @@ class _TerminalPaneState extends State<TerminalPane> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([widget.session, _live, terminalPrefs]),
+    listenable: Listenable.merge([
+      widget.session,
+      _live,
+      terminalPrefs,
+      widget.deck,
+    ]),
     builder: (context, _) {
       final session = widget.session;
       final state = session.state;
@@ -626,14 +839,12 @@ class _TerminalPaneState extends State<TerminalPane> {
             : colors.background,
         child: _asks || before
             ? SessionQuestion(session: session, onClose: widget.onClose)
-            : LayoutBuilder(
-                builder: (context, _) {
+            : Builder(
+                builder: (context) {
                   // The terminal changes its size with the keyboard anyway, so a row that comes
                   // and goes with it, and not with the suggestions, makes nothing jump.
                   final row =
-                      widget.touch &&
-                      terminalPrefs.suggests &&
-                      View.of(context).viewInsets.bottom > 0;
+                      terminalPrefs.suggests && (widget.deck?.height ?? 0) > 0;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -731,14 +942,18 @@ class _TerminalPaneState extends State<TerminalPane> {
       shortcuts: _viewKeys,
       textScaler: MediaQuery.textScalerOf(context),
       keyboardAppearance: Theme.of(context).brightness,
-      deleteDetection: widget.touch,
+      // Phones and tablets write through [SoftKeyboard].
       // Text from the system's input method can arrive after an Enter typed later, or twice, when
       // the app is busy: `rm x y` could run as `rm x`.
       // shortcut: no Chinese, Japanese or Korean input in a desktop terminal, until that is fixed.
-      hardwareKeyboardOnly: !widget.touch,
-      readOnly: widget.session.state is! SshConnected,
+      hardwareKeyboardOnly: true,
+      // Read-only, it would let go of the on-screen keyboard at each short drop.
+      readOnly: !widget.touch && widget.session.state is! SshConnected,
       onPaste: _paste,
       onKeyEvent: _onKey,
+      onTapUp: (details, _) {
+        if (details.kind != PointerDeviceKind.touch) _raise();
+      },
       onSecondaryTapUp: (details, _) => _menu(details.globalPosition),
       onLongPressStart: (details, _) {
         if (_live.selecting || _fingers.length != 1) return;
@@ -747,7 +962,6 @@ class _TerminalPaneState extends State<TerminalPane> {
         _down = null;
       },
     );
-    if (!widget.touch) return view;
     return Listener(
       onPointerDown: _onDown,
       onPointerMove: _onMove,
@@ -763,7 +977,8 @@ final _viewKeys = {
   for (final MapEntry(:key, :value) in defaultTerminalShortcuts.entries)
     if (key is! SingleActivator ||
         key.trigger != LogicalKeyboardKey.keyC &&
-            key.trigger != LogicalKeyboardKey.keyV)
+            key.trigger != LogicalKeyboardKey.keyV &&
+            key.trigger != LogicalKeyboardKey.keyA)
       key: value,
 };
 

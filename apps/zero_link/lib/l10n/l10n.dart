@@ -1768,6 +1768,12 @@ abstract class L10n {
   /// **'It has hidden control characters, marked below. They will be left out.'**
   String get pasteHidden;
 
+  /// No description provided for @selectAllText.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAllText;
+
   /// No description provided for @selectText.
   ///
   /// In en, this message translates to:
@@ -3420,14 +3426,8 @@ abstract class L10n {
   /// No description provided for @editKeysHow.
   ///
   /// In en, this message translates to:
-  /// **'These pages sit below a terminal on phones and tablets. Swipe between them there.'**
+  /// **'Bars sit above the keyboard of a terminal: swipe between them. The button at their right opens the key panel, which shows a group for each page in the keyboard\'s place.'**
   String get editKeysHow;
-
-  /// No description provided for @keyPages.
-  ///
-  /// In en, this message translates to:
-  /// **'Pages of keys'**
-  String get keyPages;
 
   /// No description provided for @addPage.
   ///
@@ -3474,7 +3474,7 @@ abstract class L10n {
   /// No description provided for @pageGrid.
   ///
   /// In en, this message translates to:
-  /// **'Full page'**
+  /// **'Key panel'**
   String get pageGrid;
 
   /// No description provided for @pageBasic.
@@ -3825,6 +3825,60 @@ abstract class L10n {
   /// **'Next suggestion'**
   String get nextSuggestion;
 
+  /// No description provided for @pageControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl keys'**
+  String get pageControl;
+
+  /// No description provided for @pageBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get pageBoth;
+
+  /// No description provided for @pageBothHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sits above the keyboard, and in the key panel.'**
+  String get pageBothHow;
+
+  /// No description provided for @showKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the keys'**
+  String get showKeys;
+
+  /// No description provided for @showKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the keyboard'**
+  String get showKeyboard;
+
+  /// No description provided for @hideKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get hideKeyboard;
+
+  /// No description provided for @panelKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys'**
+  String get panelKeys;
+
+  /// No description provided for @panelCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands'**
+  String get panelCommands;
+
+  /// No description provided for @editCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit saved commands'**
+  String get editCommands;
+
   /// No description provided for @pageBarHow.
   ///
   /// In en, this message translates to:
@@ -3834,7 +3888,7 @@ abstract class L10n {
   /// No description provided for @pageGridHow.
   ///
   /// In en, this message translates to:
-  /// **'Takes the place of the keyboard.'**
+  /// **'A group in the panel that takes the keyboard\'s place.'**
   String get pageGridHow;
 
   /// No description provided for @sshNoUser.

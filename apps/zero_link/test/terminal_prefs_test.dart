@@ -9,6 +9,7 @@ import 'package:zero_link/l10n/l10n.dart';
 import 'package:zero_link/shortcuts.dart';
 import 'package:zero_link/ssh/key_bar.dart';
 import 'package:zero_link/ssh/key_pages.dart';
+import 'package:zero_link/ssh/key_panel.dart';
 import 'package:zero_link/ssh/keys_page.dart';
 import 'package:zero_link/ssh/look_page.dart';
 import 'package:zero_link/ssh/ssh.dart';
@@ -171,48 +172,55 @@ void main() {
       expect(sends(expected), expected);
     });
 
-    testWidgets(
-      'pages are swiped, and a full page takes the keyboard\'s place',
-      (tester) async {
-        ssh.snippets.add(
-          const SshSnippet(id: 's1', name: 'Disk', text: 'df -h', run: true),
-        );
-        terminalPrefs.setPages([
-          KeyPage(name: 'One', keys: const [PadKey(PadDo.keys, 'esc')]),
-          KeyPage(
-            name: 'Two',
-            grid: true,
-            columns: 3,
-            keys: const [
-              PadKey(PadDo.run, 'git status', label: 'status'),
-              PadKey(PadDo.text, 'git add '),
-              PadKey(PadDo.saved, 's1'),
-              PadKey(PadDo.saved, 'gone'),
-              PadKey(PadDo.app, 'larger'),
-            ],
-          ),
-        ]);
-        final session = await openSession(tester, phone);
-        expect(find.text('Esc'), findsOneWidget);
-        await tester.drag(find.text('Esc'), const Offset(-150, 0));
-        await tester.pumpAndSettle();
-        expect(find.text('Esc'), findsNothing);
-        session.said.clear();
-        await tester.tap(find.text('status'));
-        await tester.tap(find.text('git add'));
-        expect(session.typed, 'git status\rgit add ');
-        session.said.clear();
-        await tester.tap(find.text('Disk'));
-        await tester.pump();
-        expect(session.typed, contains('df -h'));
-        await tester.tap(find.text('Deleted command'));
-        await tester.tap(find.byIcon(Icons.text_increase));
-        expect(LiveTerminal.of(session).fontSize, 15);
-        await tester.fling(find.text('status'), const Offset(200, 0), 900);
-        await tester.pumpAndSettle();
-        expect(find.text('Esc'), findsOneWidget);
-      },
-    );
+    testWidgets('pages are swiped, and the panel has all of them in groups', (
+      tester,
+    ) async {
+      ssh.snippets.add(
+        const SshSnippet(id: 's1', name: 'Disk', text: 'df -h', run: true),
+      );
+      terminalPrefs.setPages([
+        KeyPage(name: 'One', keys: const [PadKey(PadDo.keys, 'esc')]),
+        KeyPage(
+          name: 'Bar',
+          inPanel: false,
+          keys: const [PadKey(PadDo.keys, '|')],
+        ),
+        KeyPage(
+          name: 'Two',
+          grid: true,
+          columns: 3,
+          keys: const [
+            PadKey(PadDo.run, 'git status', label: 'status'),
+            PadKey(PadDo.text, 'git add '),
+            PadKey(PadDo.saved, 's1'),
+            PadKey(PadDo.saved, 'gone'),
+            PadKey(PadDo.app, 'larger'),
+          ],
+        ),
+      ]);
+      final session = await openSession(tester, phone);
+      expect(find.text('status'), findsNothing);
+      await tester.drag(find.text('Esc'), const Offset(-150, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Esc'), findsNothing);
+      expect(find.text('|'), findsOneWidget);
+      await tester.tap(find.byTooltip('Show the keys'));
+      await tester.pumpAndSettle();
+      expect(find.text('One'), findsOneWidget);
+      expect(find.text('Esc'), findsOneWidget);
+      expect(find.text('|'), findsNothing, reason: 'only in the bar');
+      session.said.clear();
+      await tester.tap(find.text('status'));
+      await tester.tap(find.text('git add'));
+      expect(session.typed, 'git status\rgit add ');
+      session.said.clear();
+      await tester.tap(find.text('Disk'));
+      await tester.pump();
+      expect(session.typed, contains('df -h'));
+      await tester.tap(find.text('Deleted command'));
+      await tester.tap(find.byIcon(Icons.text_increase));
+      expect(LiveTerminal.of(session).fontSize, 15);
+    });
 
     testWidgets('are made, moved and taken away one by one', (tester) async {
       tester.view.physicalSize = phone;
@@ -276,6 +284,161 @@ void main() {
     });
   });
 
+  group('the keyboard and the panel', () {
+    setUp(
+      () => ssh.snippets.addAll(const [
+        SshSnippet(id: 's1', name: 'Disk', text: 'df -h', run: true),
+        SshSnippet(id: 's2', name: 'Go', text: 'cd /srv', run: false),
+      ]),
+    );
+
+    /// Every size the terminal gets from now on.
+    List<int> sizes(FakeSession session) {
+      final seen = <int>[];
+      final terminal = LiveTerminal.of(session).terminal;
+      final tell = terminal.onResize;
+      terminal.onResize = (columns, rows, w, h) {
+        seen.add(rows);
+        tell?.call(columns, rows, w, h);
+      };
+      return seen;
+    }
+
+    /// Slides as Android does it, a bit in each frame.
+    Future<void> slide(WidgetTester tester, double from, double to) async {
+      for (var i = 1; i <= 6; i++) {
+        tester.view.viewInsets = FakeViewPadding(
+          bottom: from + (to - from) * i / 6,
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    }
+
+    for (final (name, size) in [
+      ('phone', phone),
+      ('tablet', const Size(1180, 820)),
+    ]) {
+      testWidgets('take turns on a $name without a new size', (tester) async {
+        terminalPrefs.setKeyboardHeight(300, wide: size.width > size.height);
+        final session = await openSession(tester, size);
+        final rows = sizes(session);
+        final view = find.byType(TerminalView);
+        await slide(tester, 0, 300);
+        expect(rows, hasLength(1), reason: 'once, not in each frame');
+        final open = tester.getRect(view);
+
+        await tester.tap(find.byTooltip('Show the keys'));
+        await slide(tester, 300, 0);
+        expect(find.byType(KeyPanel), findsOneWidget);
+        expect(tester.getRect(view), open);
+        expect(tester.testTextInput.isVisible, isFalse);
+        await tester.tapAt(open.center);
+        await tester.pumpAndSettle(const Duration(milliseconds: 500));
+        expect(find.byType(KeyPanel), findsOneWidget);
+        session.said.clear();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(KeyPanel),
+            matching: find.text('Ctrl+C'),
+          ),
+        );
+        expect(session.typed, '\x03');
+        expect(LiveTerminal.of(session).focus.hasFocus, isTrue);
+
+        await tester.tap(find.byTooltip('Show the keyboard'));
+        await tester.pump();
+        expect(tester.testTextInput.isVisible, isTrue);
+        await slide(tester, 0, 300);
+        expect(find.byType(KeyPanel), findsNothing);
+        expect(tester.getRect(view), open);
+        expect(rows, hasLength(1));
+
+        await tester.tap(find.byTooltip('Hide'));
+        await slide(tester, 300, 0);
+        expect(tester.getRect(view).height, greaterThan(open.height + 250));
+        expect(rows, hasLength(2));
+        expect(find.byTooltip('Hide'), findsNothing);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    }
+
+    testWidgets('the first keyboard is measured and remembered', (
+      tester,
+    ) async {
+      await openSession(tester, phone);
+      await slide(tester, 0, 260);
+      expect(terminalPrefs.keyboardHeight(wide: false), 260);
+      await tester.tap(find.byTooltip('Show the keys'));
+      await slide(tester, 260, 0);
+      final panel = tester.getRect(find.byType(KeyPanel));
+      expect(panel.height, 260);
+      expect(panel.bottom, phone.height);
+    });
+
+    testWidgets('a keyboard of its own leaves no empty place', (tester) async {
+      await openSession(tester, phone);
+      final view = find.byType(TerminalView);
+      final tall = tester.getRect(view);
+      await tester.tap(find.byTooltip('Show the keys'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Show the keyboard'));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(tester.getRect(view), tall);
+      expect(find.byTooltip('Show the keys'), findsOneWidget);
+    });
+
+    testWidgets('a dialog does not move the terminal', (tester) async {
+      final session = await openSession(tester, phone);
+      await slide(tester, 0, 300);
+      final rows = sizes(session);
+      showDialog<void>(
+        context: tester.element(find.byType(TerminalPane)),
+        builder: (_) => const AlertDialog(content: TextField(autofocus: true)),
+      );
+      await tester.pump();
+      await slide(tester, 300, 0);
+      Navigator.of(tester.element(find.byType(AlertDialog))).pop();
+      await tester.pump();
+      await slide(tester, 0, 300);
+      expect(rows, isEmpty);
+      expect(LiveTerminal.of(session).focus.hasFocus, isTrue);
+    });
+
+    testWidgets('back closes the panel first', (tester) async {
+      await openSession(tester, phone);
+      await tester.tap(find.byTooltip('Show the keys'));
+      await tester.pumpAndSettle();
+      expect(find.byType(KeyPanel), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(KeyPanel), findsNothing);
+      expect(find.byType(TerminalPane), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(TerminalPane), findsNothing);
+    });
+
+    testWidgets('a saved command is sent with one tap', (tester) async {
+      final session = await openSession(tester, phone);
+      await tester.tap(find.byTooltip('Show the keys'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Commands'));
+      await tester.pumpAndSettle();
+      session.said.clear();
+      await tester.tap(find.text('Go'));
+      await tester.pumpAndSettle();
+      expect(session.typed, contains('cd /srv'));
+      expect(session.typed, isNot(contains('\r')));
+      await tester.tap(find.text('Disk'));
+      await tester.pumpAndSettle();
+      expect(session.typed, endsWith('\r'));
+      await tester.tap(find.byTooltip('Edit saved commands'));
+      await tester.pumpAndSettle();
+      expect(find.text('New command'), findsOneWidget);
+    });
+  });
+
   group('suggestions', () {
     testWidgets('fill in what was run before, without running it', (
       tester,
@@ -320,7 +483,7 @@ void main() {
       final view = find.byType(TerminalView);
       final tall = tester.getRect(view);
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      await tester.pumpAndSettle();
+      await tester.pumpAndSettle(const Duration(milliseconds: 300));
       final before = tester.getRect(view);
       expect(before.height, lessThan(tall.height - 300));
       await echo(tester, session, 'mak');
@@ -518,6 +681,11 @@ void main() {
 
   test('a key bar is there from the start', () {
     final l10n = lookupL10n(const Locale('en'));
-    expect(keyPages(l10n).map((p) => p.name), ['Basic', 'Symbols', 'F keys']);
+    expect(keyPages(l10n).map((p) => p.name), [
+      'Basic',
+      'Ctrl keys',
+      'Symbols',
+      'F keys',
+    ]);
   });
 }

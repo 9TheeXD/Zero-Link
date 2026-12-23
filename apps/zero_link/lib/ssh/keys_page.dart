@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../palette.dart';
 import '../widgets.dart';
+import 'dialog_keys.dart';
 import 'key_bar.dart';
 import 'key_pages.dart';
 import 'ssh.dart';
@@ -128,7 +129,7 @@ class KeysPage extends StatelessWidget {
                         ? l10n.pageNumber(i + 1)
                         : page.name,
                     line:
-                        '${page.grid ? l10n.pageGrid : l10n.pageBar} · '
+                        '${_whereName(l10n, _whereOf(page))} · '
                         '${l10n.keyCount(page.keys.length)}',
                     onTap: () => _open(context, i),
                   ),
@@ -140,6 +141,20 @@ class KeysPage extends StatelessWidget {
     );
   }
 }
+
+enum _Where { bar, both, panel }
+
+_Where _whereOf(KeyPage page) => page.grid
+    ? _Where.panel
+    : page.inPanel
+    ? _Where.both
+    : _Where.bar;
+
+String _whereName(L10n l10n, _Where where) => switch (where) {
+  _Where.bar => l10n.pageBar,
+  _Where.both => l10n.pageBoth,
+  _Where.panel => l10n.pageGrid,
+};
 
 class _Narrow extends StatelessWidget {
   const _Narrow({required this.child});
@@ -358,19 +373,25 @@ class _PageEditorState extends State<_PageEditor> {
       SegmentedButton(
         showSelectedIcon: false,
         segments: [
-          ButtonSegment(value: false, label: Text(l10n.pageBar)),
-          ButtonSegment(value: true, label: Text(l10n.pageGrid)),
+          for (final where in _Where.values)
+            ButtonSegment(value: where, label: Text(_whereName(l10n, where))),
         ],
-        selected: {page.grid},
-        onSelectionChanged: (grid) => _change(page.copy(grid: grid.single)),
+        selected: {_whereOf(page)},
+        onSelectionChanged: (where) => _change(
+          page.copy(
+            grid: where.single == _Where.panel,
+            inPanel: where.single != _Where.bar,
+          ),
+        ),
       ),
       const SizedBox(height: 8),
-      Text(
-        page.grid ? l10n.pageGridHow : l10n.pageBarHow,
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
+      Text(switch (_whereOf(page)) {
+        _Where.bar => l10n.pageBarHow,
+        _Where.both => l10n.pageBothHow,
+        _Where.panel => l10n.pageGridHow,
+      }, style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 10),
-      if (page.grid)
+      if (page.grid || page.inPanel)
         SettingSlider(
           label: l10n.keysPerRow,
           value: page.columns.toDouble(),
@@ -430,9 +451,11 @@ class _KeyDialogState extends State<_KeyDialog> {
       ? PadAction.values.byName(widget.was!.value)
       : PadAction.paste;
   final _held = <String>{};
+  final _save = FocusNode();
 
   @override
   void dispose() {
+    _save.dispose();
     _label.dispose();
     _text.dispose();
     super.dispose();
@@ -489,10 +512,15 @@ class _KeyDialogState extends State<_KeyDialog> {
         ];
         _held.clear();
       });
+      // The next Enter saves, instead of asking for one more key.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _save.requestFocus();
+      });
     }
   }
 
   void _done() {
+    if (_value.isEmpty) return;
     final label = _label.text.trim();
     Navigator.pop(
       context,
@@ -503,60 +531,65 @@ class _KeyDialogState extends State<_KeyDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    return AlertDialog(
-      title: Text(widget.was == null ? l10n.addKey : l10n.editKey),
-      scrollable: true,
-      content: SizedBox(
-        width: 440,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 8),
-            DropdownButtonFormField(
-              isExpanded: true,
-              initialValue: _kind,
-              decoration: InputDecoration(labelText: l10n.keyDoes),
-              items: [
-                for (final kind in PadDo.values)
-                  if (kind != PadDo.saved ||
-                      _kind == PadDo.saved ||
-                      widget.ssh.snippets.isNotEmpty)
-                    DropdownMenuItem(
-                      value: kind,
-                      child: Text(switch (kind) {
-                        PadDo.keys => l10n.doKeys,
-                        PadDo.text => l10n.doText,
-                        PadDo.run => l10n.doRun,
-                        PadDo.saved => l10n.doSaved,
-                        PadDo.app => l10n.doApp,
-                      }),
-                    ),
-              ],
-              onChanged: (kind) => setState(() => _kind = kind!),
-            ),
-            const SizedBox(height: 14),
-            ..._fields(l10n),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _label,
-              decoration: InputDecoration(labelText: l10n.keyLabel),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
-        ),
-        ListenableBuilder(
-          listenable: _text,
-          builder: (context, _) => FilledButton(
-            onPressed: _value.isEmpty ? null : _done,
-            child: Text(l10n.save),
+    return DialogKeys(
+      onEnter: _done,
+      child: AlertDialog(
+        title: Text(widget.was == null ? l10n.addKey : l10n.editKey),
+        scrollable: true,
+        content: SizedBox(
+          width: 440,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 8),
+              DropdownButtonFormField(
+                isExpanded: true,
+                initialValue: _kind,
+                decoration: InputDecoration(labelText: l10n.keyDoes),
+                items: [
+                  for (final kind in PadDo.values)
+                    if (kind != PadDo.saved ||
+                        _kind == PadDo.saved ||
+                        widget.ssh.snippets.isNotEmpty)
+                      DropdownMenuItem(
+                        value: kind,
+                        child: Text(switch (kind) {
+                          PadDo.keys => l10n.doKeys,
+                          PadDo.text => l10n.doText,
+                          PadDo.run => l10n.doRun,
+                          PadDo.saved => l10n.doSaved,
+                          PadDo.app => l10n.doApp,
+                        }),
+                      ),
+                ],
+                onChanged: (kind) => setState(() => _kind = kind!),
+              ),
+              const SizedBox(height: 14),
+              ..._fields(l10n),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _label,
+                onSubmitted: (_) => _done(),
+                decoration: InputDecoration(labelText: l10n.keyLabel),
+              ),
+            ],
           ),
         ),
-      ],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.cancel),
+          ),
+          ListenableBuilder(
+            listenable: _text,
+            builder: (context, _) => FilledButton(
+              focusNode: _save,
+              onPressed: _value.isEmpty ? null : _done,
+              child: Text(l10n.save),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -609,6 +642,7 @@ class _KeyDialogState extends State<_KeyDialog> {
         return [
           TextField(
             controller: _text,
+            textInputAction: TextInputAction.next,
             autocorrect: false,
             enableSuggestions: false,
             style: text.bodyMedium?.copyWith(fontFamily: terminalFonts.first),

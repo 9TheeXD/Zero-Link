@@ -13,6 +13,7 @@ import 'settings_page.dart';
 import 'shortcuts.dart';
 import 'shortcuts_page.dart';
 import 'src/rust/api/link.dart' as link show Grants;
+import 'ssh/deck.dart';
 import 'ssh/files_page.dart';
 import 'ssh/forwards_page.dart';
 import 'ssh/hosts_page.dart';
@@ -849,11 +850,33 @@ class _NavItem extends StatelessWidget {
 }
 
 /// Up to four terminals side by side, each named once there is more than one.
-class _Panes extends StatelessWidget {
+class _Panes extends StatefulWidget {
   const _Panes({required this.ssh, required this.sessions});
 
   final SshBackend ssh;
   final List<SshSession> sessions;
+
+  @override
+  State<_Panes> createState() => _PanesState();
+}
+
+class _PanesState extends State<_Panes> {
+  final _deck =
+      const {
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }.contains(defaultTargetPlatform)
+      ? Deck()
+      : null;
+
+  SshBackend get ssh => widget.ssh;
+  List<SshSession> get sessions => widget.sessions;
+
+  @override
+  void dispose() {
+    _deck?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -875,7 +898,7 @@ class _Panes extends StatelessWidget {
               ],
             ),
           ),
-        if (_touch)
+        if (_deck case final deck?)
           ListenableBuilder(
             listenable: Listenable.merge([
               for (final session in sessions) LiveTerminal.of(session).focus,
@@ -886,6 +909,7 @@ class _Panes extends StatelessWidget {
                 all.where((live) => live.focus.hasFocus).firstOrNull ??
                     all.first,
                 ssh: ssh,
+                deck: deck,
               );
             },
           ),
@@ -893,18 +917,13 @@ class _Panes extends StatelessWidget {
     );
   }
 
-  static bool get _touch => const {
-    TargetPlatform.android,
-    TargetPlatform.iOS,
-  }.contains(defaultTargetPlatform);
-
   Widget _pane(BuildContext context, SshSession session) {
     void close() => closeSessions(context, ssh, [session]);
     final pane = TerminalPane(
       ssh: ssh,
       session: session,
       onClose: close,
-      touch: _touch,
+      deck: _deck,
     );
     if (sessions.length == 1) return pane;
     final theme = Theme.of(context);

@@ -13,6 +13,7 @@ enum AppKey {
   savedCommands,
   copy,
   paste,
+  selectAll,
   larger,
   smaller,
   acceptSuggestion,
@@ -24,6 +25,20 @@ enum AppKey {
 bool get isApple =>
     defaultTargetPlatform == TargetPlatform.macOS ||
     defaultTargetPlatform == TargetPlatform.iOS;
+
+/// They do nothing alone.
+final modifierKeys = {
+  LogicalKeyboardKey.controlLeft,
+  LogicalKeyboardKey.controlRight,
+  LogicalKeyboardKey.shiftLeft,
+  LogicalKeyboardKey.shiftRight,
+  LogicalKeyboardKey.altLeft,
+  LogicalKeyboardKey.altRight,
+  LogicalKeyboardKey.metaLeft,
+  LogicalKeyboardKey.metaRight,
+  LogicalKeyboardKey.capsLock,
+  LogicalKeyboardKey.fn,
+};
 
 /// A key with what is held.
 @immutable
@@ -124,6 +139,8 @@ Map<AppKey, KeyCombo> get defaultShortcuts {
     AppKey.savedCommands: app(LogicalKeyboardKey.keyS),
     AppKey.copy: app(LogicalKeyboardKey.keyC),
     AppKey.paste: app(LogicalKeyboardKey.keyV),
+    // Not Ctrl+A alone: shells go to the start of the line with it, and screen waits for it.
+    AppKey.selectAll: app(LogicalKeyboardKey.keyA),
     AppKey.larger: app(LogicalKeyboardKey.pageUp),
     AppKey.smaller: app(LogicalKeyboardKey.pageDown),
     AppKey.acceptSuggestion: app(LogicalKeyboardKey.space),
