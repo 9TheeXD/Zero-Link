@@ -131,7 +131,11 @@ void main() {
       await until('both sides', () => paths.evaluate().length == 2);
       await until(
         'both folders',
-        () => find.byType(Checkbox).evaluate().isNotEmpty,
+        () => tester
+            .widgetList<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.edit_location_alt_outlined),
+            )
+            .every((button) => button.onPressed != null),
       );
       await tester.pump(const Duration(seconds: 1));
       await goTo(paths.first, here.path);
