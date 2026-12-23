@@ -1,0 +1,15 @@
+<!-- The mark of assets/icon/icon.svg. Android shows only its shape, in a colour of its own. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M18.44,6.17 A7.06,7.06 0 0 1 19.06,9.06 L19.06,14.94 A7.06,7.06 0 0 1 9.38,21.49 L10.84,19.02 A4.23,4.23 0 0 0 16.23,14.94 L16.23,9.9 Z M5.56,17.83 A7.06,7.06 0 0 1 4.94,14.94 L4.94,9.06 A7.06,7.06 0 0 1 14.62,2.51 L13.16,4.98 A4.23,4.23 0 0 0 7.77,9.06 L7.77,14.1 Z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.45"
+        android:strokeLineCap="round"
+        android:pathData="M7.71,19.24 L16.29,4.76" />
+</vector>
