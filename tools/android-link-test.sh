@@ -25,10 +25,10 @@ booted || { cat emulator.log; exit 1; }
 (cd apps/zero_link && flutter build apk --debug --target-platform android-x64 -t integration_test/link_test.dart)
 "${pc[@]}" -- --ignored --nocapture the_pc_of_the_phone_test > host.log 2>&1 &
 host=$!
-until grep -q zerolink:// host.log; do sleep 1; done
+until grep -q /pair/ host.log; do sleep 1; done
 
 # The emulator reaches this machine at 10.0.2.2.
-uri=$(grep -om1 'zerolink://[^ ]*' host.log | sed -E 's/h=[^&]*/h=10.0.2.2/')
+uri=$(grep -om1 'https://[^ ]*/pair/[^ ]*' host.log | sed -E 's/#h=[^&]*/#h=10.0.2.2/')
 (cd apps/zero_link && ../../tools/emulator-flutter-test.sh integration_test/link_test.dart \
   --dart-define=PAIRING_URI_HEX="$(printf %s "$uri" | xxd -p | tr -d '\n')") || { cat host.log; tail -20 emulator.log; "$adb" devices; "$adb" logcat -d -s flutter -t 200; exit 1; }
 wait $host || { cat host.log; exit 1; }

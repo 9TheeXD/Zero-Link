@@ -399,7 +399,11 @@ fn pairing_uri_survives_a_round_trip() {
         name: "ห้อง & นอน=100%".into(),
     };
     let text = uri.build();
-    assert!(text.starts_with("zerolink://pair?h=192.168.1.5,fd00::1&p=50123&f=abab"));
+    let (page, code) = text.split_once('#').unwrap();
+    assert!(page.starts_with("https://"));
+    assert!(code.starts_with("h=192.168.1.5,fd00::1&p=50123&f=abab"));
+    let opened = format!("zerolink://pair?{code}");
+    assert_eq!(PairingUri::parse(&opened).unwrap(), uri);
     assert!(text.is_ascii());
     assert_eq!(PairingUri::parse(&text).unwrap(), uri);
 }

@@ -63,6 +63,15 @@ class L10nEn extends L10n {
   String get pair => 'Pair';
 
   @override
+  String pairLink(String name) {
+    return 'Pair with $name?';
+  }
+
+  @override
+  String get pairLinkOnly =>
+      'Only go on if you just scanned the code on that device yourself.';
+
+  @override
   String get showCode => 'Show code';
 
   @override

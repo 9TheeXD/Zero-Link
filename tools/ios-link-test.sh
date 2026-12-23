@@ -12,9 +12,9 @@ xcrun simctl bootstatus "$phone" -b
 (cd apps/zero_link && flutter build ios --simulator --debug -t integration_test/link_test.dart)
 "${pc[@]}" -- --ignored --nocapture the_pc_of_the_phone_test > host.log 2>&1 &
 host=$!
-until grep -q zerolink:// host.log; do sleep 1; done
+until grep -q /pair/ host.log; do sleep 1; done
 
-uri=$(grep -o 'zerolink://[^ ]*' host.log | sed -E 's/h=[^&]*/h=127.0.0.1/')
+uri=$(grep -o 'https://[^ ]*/pair/[^ ]*' host.log | sed -E 's/#h=[^&]*/#h=127.0.0.1/')
 (cd apps/zero_link && flutter test integration_test/link_test.dart -d "$phone" \
   --dart-define=PAIRING_URI_HEX="$(printf %s "$uri" | xxd -p | tr -d '\n')") || { cat host.log; exit 1; }
 wait $host || { cat host.log; exit 1; }

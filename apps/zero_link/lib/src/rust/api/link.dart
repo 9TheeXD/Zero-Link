@@ -190,7 +190,7 @@ sealed class LinkEvent with _$LinkEvent {
 }
 
 class PairingCode {
-  /// `zerolink://pair?...` for the QR code. Valid once, for 5 minutes.
+  /// The link in the QR code. Valid once, for 5 minutes.
   final String uri;
 
   /// Six digits to type on the other device, valid as long as `uri`. None after too many wrong

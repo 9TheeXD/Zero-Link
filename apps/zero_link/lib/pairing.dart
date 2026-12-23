@@ -547,3 +547,69 @@ class _EnterCodePageState extends State<EnterCodePage> {
     ),
   );
 }
+
+/// Asks before it pairs: any web page can open a link.
+class PairLinkDialog extends StatefulWidget {
+  const PairLinkDialog({super.key, required this.state, required this.link});
+
+  final AppState state;
+  final String link;
+
+  @override
+  State<PairLinkDialog> createState() => _PairLinkDialogState();
+}
+
+class _PairLinkDialogState extends State<PairLinkDialog> {
+  bool _pairing = false;
+  String? _error;
+
+  Future<void> _pair() async {
+    setState(() {
+      _pairing = true;
+      _error = null;
+    });
+    try {
+      await widget.state.pair(widget.link);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _pairing = false;
+        _error = errorText(e);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return AlertDialog(
+      title: Text(l10n.pairLink(pairingLinkName(widget.link))),
+      scrollable: true,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.pairLinkOnly),
+          if (_error case final error?) ...[
+            const SizedBox(height: 16),
+            Failure(error),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        // The link can arrive before the app has started.
+        ListenableBuilder(
+          listenable: widget.state,
+          builder: (context, _) => FilledButton(
+            onPressed: _pairing || !widget.state.ready ? null : _pair,
+            child: Text(_pairing ? l10n.pairing : l10n.pair),
+          ),
+        ),
+      ],
+    );
+  }
+}

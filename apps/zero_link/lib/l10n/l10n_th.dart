@@ -62,6 +62,14 @@ class L10nTh extends L10n {
   String get pair => 'จับคู่';
 
   @override
+  String pairLink(String name) {
+    return 'จับคู่กับ $name ไหม';
+  }
+
+  @override
+  String get pairLinkOnly => 'ทำต่อเฉพาะเมื่อคุณเพิ่งสแกนรหัสบนเครื่องนั้นเอง';
+
+  @override
   String get showCode => 'แสดงรหัส';
 
   @override

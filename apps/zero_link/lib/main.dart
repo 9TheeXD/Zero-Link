@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_state.dart';
 import 'firewall.dart';
 import 'l10n/l10n.dart';
+import 'pairing.dart';
 import 'shell.dart';
 import 'ssh/ssh.dart';
 import 'ssh/terminal_prefs.dart';
@@ -53,7 +54,8 @@ class ZeroLinkApp extends StatefulWidget {
   State<ZeroLinkApp> createState() => _ZeroLinkAppState();
 }
 
-class _ZeroLinkAppState extends State<ZeroLinkApp> {
+class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
+  final _navigator = GlobalKey<NavigatorState>();
   AppLifecycleListener? _lifecycle;
   late var _look = _currentLook;
 
@@ -63,6 +65,10 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> {
   @override
   void initState() {
     super.initState();
+    // Before the one of MaterialApp, which takes every link for one of its pages.
+    WidgetsBinding.instance.addObserver(this);
+    final first = PlatformDispatcher.instance.defaultRouteName;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open(first));
     final state = widget.state..addListener(_onState);
     if (state.isMobile) {
       _lifecycle = AppLifecycleListener(
@@ -75,12 +81,28 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> {
     }
   }
 
+  /// A scanner, or the page behind the QR code, opened this app.
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation route) async =>
+      _open('${route.uri}');
+
+  bool _open(String link) {
+    final context = _navigator.currentContext;
+    if (!isPairingLink(link) || context == null) return false;
+    showDialog<void>(
+      context: context,
+      builder: (_) => PairLinkDialog(state: widget.state, link: link),
+    );
+    return true;
+  }
+
   void _onState() {
     if (_look != _currentLook) setState(() => _look = _currentLook);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.state.removeListener(_onState);
     _lifecycle?.dispose();
     super.dispose();
@@ -89,6 +111,7 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Zero Link',
+    navigatorKey: _navigator,
     debugShowCheckedModeBanner: false,
     theme: lightTheme,
     darkTheme: darkTheme,

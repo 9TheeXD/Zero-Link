@@ -118,7 +118,8 @@ class FakeRust extends RustLibApi {
     codes++;
     return PairingCode(
       uri:
-          'zerolink://pair?h=192.168.1.20,10.8.0.2&p=$port&f=$fpOwn'
+          'https://9theexd.github.io/Zero-Link/pair/?openExternalBrowser=1'
+          '#h=192.168.1.20,10.8.0.2&p=$port&f=$fpOwn'
           '&t=token-$codes-Zk3vQ9mXw2Lr8TbN5cYh&n=desk',
       digits: locked ? null : '${codes}23456',
     );

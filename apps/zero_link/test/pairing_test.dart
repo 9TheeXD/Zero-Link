@@ -16,6 +16,42 @@ void main() {
   final address = find.widgetWithText(TextField, 'Address (IP:port)');
   final digits = find.widgetWithText(TextField, 'Six digits');
 
+  testWidgets('a link from outside pairs only after a question', (
+    tester,
+  ) async {
+    await pumpApp(tester, phone);
+    Future<void> open(String link) async {
+      await tester.binding.handlePushRoute(link);
+      await tester.pumpAndSettle();
+    }
+
+    await open(uri);
+    expect(find.text('Pair with desk?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(rust.calls, isEmpty);
+
+    rust.pairError = 'This code expired.';
+    await open(uri);
+    await tester.tap(find.widgetWithText(FilledButton, 'Pair'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('This code expired.'), findsOneWidget);
+    rust.pairError = null;
+    await tester.tap(find.widgetWithText(FilledButton, 'Pair'));
+    await tester.pumpAndSettle();
+    expect(rust.calls, ['pair $uri', 'pair $uri']);
+    expect(find.text('Pair with desk?'), findsNothing);
+  });
+
+  test('pairing links are told from others', () {
+    const page = 'https://9theexd.github.io/Zero-Link/pair/';
+    expect(isPairingLink('$page?openExternalBrowser=1#h=1&n=a%20b'), isTrue);
+    expect(pairingLinkName('$page?openExternalBrowser=1#h=1&n=a%20b'), 'a b');
+    expect(pairingLinkName('zerolink://pair?n=%E0'), '');
+    expect(isPairingLink(page), isFalse);
+    expect(isPairingLink('https://example.com/Zero-Link/pair/#h=1'), isFalse);
+  });
+
   group('showing the code', () {
     testWidgets('it is replaced when it expires or is used, not on a connect', (
       tester,

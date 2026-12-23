@@ -4,7 +4,11 @@ use anyhow::{Context, Result, ensure};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
 use std::net::IpAddr;
 
-const PREFIX: &str = "zerolink://pair?";
+/// A page that opens the app, `docs/pair/index.html`, since many scanners open nothing but web links.
+/// Browsers keep what follows the `#` to themselves. LINE shows the page in a real browser when asked.
+const PAGE: &str = "https://9theexd.github.io/Zero-Link/pair/?openExternalBrowser=1#";
+/// What the page opens.
+const APP: &str = "zerolink://pair?";
 const MAX_LEN: usize = 2048;
 const KEYS: [&str; 5] = ["h", "p", "f", "t", "n"];
 /// Everything a query value may not hold as is. `:` may, which keeps IPv6 short in the QR code.
@@ -29,7 +33,7 @@ impl PairingUri {
     pub fn build(&self) -> String {
         let hosts: Vec<_> = self.hosts.iter().map(IpAddr::to_string).collect();
         format!(
-            "{PREFIX}h={}&p={}&f={}&t={}&n={}",
+            "{PAGE}h={}&p={}&f={}&t={}&n={}",
             hosts.join(","),
             self.port,
             self.fingerprint,
@@ -44,7 +48,8 @@ impl PairingUri {
 
     fn parse_strict(uri: &str) -> Result<Self> {
         ensure!(uri.len() <= MAX_LEN, "too long");
-        let query = uri.strip_prefix(PREFIX).context("wrong scheme")?;
+        let query = uri.strip_prefix(PAGE).or(uri.strip_prefix(APP));
+        let query = query.context("wrong scheme")?;
         let mut values = KEYS.map(|_| None);
         for pair in query.split('&') {
             let (key, value) = pair.split_once('=').context("parameter without a value")?;

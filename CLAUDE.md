@@ -29,7 +29,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 - mDNS service `_zerolink._udp`, TXT `fp` = lowercase hex SHA-256 of the host certificate, `name` = device name. It is a hint only: `fp` must match a paired peer, and TLS proves it.
 - No fixed port. The OS assigns one, free on both IPv4 and IPv6, and the device tries it again next time. QR, mDNS and the address on screen carry it. Never depend on a port being free or ask the user to close another app.
-- Pairing URI: `zerolink://pair?h=<ip,ip>&p=<port>&f=<fp>&t=<one-time token>&n=<name>`.
+- Pairing URI: `zerolink://pair?h=<ip,ip>&p=<port>&f=<fp>&t=<one-time token>&n=<name>`. The QR code has the same after the `#` of a web page (`docs/pair/`, GitHub Pages) that opens it, so any scanner works. Links from outside the app pair only after the user agrees.
 - Six digits (SPAKE2, bound to both certificate fingerprints, both sides confirm) pair devices without a camera. Three wrong tries lock the digits until the user asks for new ones. The QR token is separate.
 - Every device is equal: each one hosts, dials, advertises and browses, so any pair links (PC, phone, tablet, any OS). Desktop does mDNS with `mdns-sd` in Rust. Mobile does it with the OS service (`bonsoir` in Dart), because raw multicast on iOS needs an Apple entitlement and on Android a multicast lock.
 

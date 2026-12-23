@@ -190,6 +190,18 @@ abstract class L10n {
   /// **'Pair'**
   String get pair;
 
+  /// No description provided for @pairLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair with {name}?'**
+  String pairLink(String name);
+
+  /// No description provided for @pairLinkOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only go on if you just scanned the code on that device yourself.'**
+  String get pairLinkOnly;
+
   /// No description provided for @showCode.
   ///
   /// In en, this message translates to:

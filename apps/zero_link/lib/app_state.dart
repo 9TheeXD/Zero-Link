@@ -87,9 +87,27 @@ const forgottenThere = 'The other device no longer knows this one';
 String errorText(Object error) =>
     error is AnyhowException ? error.message : '$error';
 
+/// The one in the QR code, or what its page opens this app with.
 bool isPairingLink(String text) {
   final uri = Uri.tryParse(text);
-  return uri != null && uri.scheme == 'zerolink' && uri.host == 'pair';
+  return uri != null &&
+      (uri.scheme == 'zerolink' && uri.host == 'pair' ||
+          uri.host == '9theexd.github.io' &&
+              uri.path == '/Zero-Link/pair/' &&
+              uri.hasFragment);
+}
+
+/// The name of the device that a pairing link claims to be from.
+String pairingLinkName(String link) {
+  final uri = Uri.parse(link);
+  try {
+    final values = Uri.splitQueryString(
+      uri.hasFragment ? uri.fragment : uri.query,
+    );
+    return _clean(values['n'] ?? '');
+  } catch (_) {
+    return '';
+  }
 }
 
 /// An IP address with a port, which differs from device to device.

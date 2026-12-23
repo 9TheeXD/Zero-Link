@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Zero Link</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 18px/1.6 system-ui, sans-serif; max-width: 26rem; margin: 15vh auto; padding: 0 1.25rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+  #open { display: block; margin: 1.5rem 0; padding: .9rem; border-radius: .6rem; text-align: center;
+    font-weight: 600; text-decoration: none; background: #0b6b57; color: #fff; }
+  [hidden] { display: none !important; }
+</style>
+<h1>Zero Link</h1>
+<p id="how">แตะปุ่มเพื่อจับคู่ในแอป<br><span lang="en">Tap the button to pair in the app.</span></p>
+<p id="none" hidden>ลิงก์นี้ไม่มีรหัส ให้สแกนคิวอาร์ใหม่<br><span lang="en">This link has no code. Scan the QR code again.</span></p>
+<a id="open">เปิด Zero Link <span lang="en">(Open)</span></a>
+<p>ยังไม่มีแอป? <a href="https://github.com/9TheeXD/Zero-Link/releases/latest">โหลดที่นี่ <span lang="en">(Get the app)</span></a></p>
+<script>
+  // The code stays in the browser: what follows the # is never sent to a server.
+  const code = location.hash.slice(1), button = document.getElementById('open');
+  if (/^h=[\w.,:%~&=-]+$/.test(code)) {
+    button.href = /Android/.test(navigator.userAgent)
+      ? `intent://pair?${code}#Intent;scheme=zerolink;package=io.github.theexd.zerolink;end`
+      : `zerolink://pair?${code}`;
+    addEventListener('load', () => { location.href = button.href; });
+  } else {
+    button.hidden = document.getElementById('how').hidden = true;
+    document.getElementById('none').hidden = false;
+  }
+</script>
