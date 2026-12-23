@@ -589,6 +589,7 @@ async fn the_viewer_of_the_phone_test() {
             key(0x29);
             sleep(Duration::from_secs(3)).await;
         }
+        println!("turned");
         point(0.5, 0.42);
         while !view.events.is_closed() {
             tap().await;
