@@ -536,6 +536,7 @@ Function un.Progress
 FunctionEnd
 
 Section Uninstall
+  SetAutoClose true ; AutoCloseWindow is only for setup
   ${DisableX64FSRedirection}
   SetRegView 64
   Call un.CloseApp
