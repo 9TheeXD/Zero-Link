@@ -3969,6 +3969,78 @@ abstract class L10n {
   /// **'share its clipboard'**
   String get mayClipboard;
 
+  /// No description provided for @mediaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Music and volume'**
+  String get mediaTitle;
+
+  /// No description provided for @mediaWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'See and control what plays here, and set the volume of each program.'**
+  String get mediaWhat;
+
+  /// No description provided for @mayMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'control music and volume'**
+  String get mayMedia;
+
+  /// No description provided for @systemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get systemTitle;
+
+  /// No description provided for @systemWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'See how busy this device is, and lock it, put it to sleep, restart it or shut it down.'**
+  String get systemWhat;
+
+  /// No description provided for @maySystem.
+  ///
+  /// In en, this message translates to:
+  /// **'see how it runs, lock it and turn it off'**
+  String get maySystem;
+
+  /// No description provided for @noticesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get noticesTitle;
+
+  /// No description provided for @noticesWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the notifications of this device, and answer messages in them.'**
+  String get noticesWhat;
+
+  /// No description provided for @mayNotices.
+  ///
+  /// In en, this message translates to:
+  /// **'read its notifications'**
+  String get mayNotices;
+
+  /// No description provided for @cameraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera and microphone'**
+  String get cameraTitle;
+
+  /// No description provided for @cameraWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Be the camera and microphone of this device, as if plugged in.'**
+  String get cameraWhat;
+
+  /// No description provided for @mayCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'be its camera and microphone'**
+  String get mayCamera;
+
   /// No description provided for @sendClipboard.
   ///
   /// In en, this message translates to:

@@ -44,6 +44,8 @@ pub struct Peer {
     pub allowed: Grants,
     /// Its version of the app takes files and text. Only known while linked.
     pub shares: bool,
+    /// Its `PROTOCOL_MINOR`, or 0 while not linked.
+    pub minor: u32,
 }
 
 pub struct HostInfo {
@@ -471,6 +473,7 @@ impl State {
             granted: stored.grants,
             allowed: link.map(|l| l.allowed).unwrap_or_default(),
             shares: link.is_some_and(|l| l.minor >= 1),
+            minor: link.map_or(0, |l| l.minor),
         })
     }
 

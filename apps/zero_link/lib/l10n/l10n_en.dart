@@ -2370,6 +2370,46 @@ class L10nEn extends L10n {
   String get mayClipboard => 'share its clipboard';
 
   @override
+  String get mediaTitle => 'Music and volume';
+
+  @override
+  String get mediaWhat =>
+      'See and control what plays here, and set the volume of each program.';
+
+  @override
+  String get mayMedia => 'control music and volume';
+
+  @override
+  String get systemTitle => 'System';
+
+  @override
+  String get systemWhat =>
+      'See how busy this device is, and lock it, put it to sleep, restart it or shut it down.';
+
+  @override
+  String get maySystem => 'see how it runs, lock it and turn it off';
+
+  @override
+  String get noticesTitle => 'Notifications';
+
+  @override
+  String get noticesWhat =>
+      'Read the notifications of this device, and answer messages in them.';
+
+  @override
+  String get mayNotices => 'read its notifications';
+
+  @override
+  String get cameraTitle => 'Camera and microphone';
+
+  @override
+  String get cameraWhat =>
+      'Be the camera and microphone of this device, as if plugged in.';
+
+  @override
+  String get mayCamera => 'be its camera and microphone';
+
+  @override
   String get sendClipboard => 'Send clipboard';
 
   @override

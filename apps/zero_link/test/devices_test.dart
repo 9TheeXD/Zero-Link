@@ -246,7 +246,7 @@ void main() {
     await pumpApp(tester, const Size(1280, 1100));
     await openDesk(tester);
     final switches = find.byType(Switch);
-    expect(switches, findsNWidgets(6));
+    expect(switches, findsNWidgets(Permission.values.length));
     expect(tester.widgetList<Switch>(switches).every((s) => !s.value), isTrue);
     expect(find.textContaining('has not turned on anything'), findsOneWidget);
 
@@ -271,6 +271,7 @@ void main() {
     expect(tester.widgetList<Switch>(switches).any((s) => s.value), isFalse);
 
     rust.failSave = true;
+    await tester.ensureVisible(find.text('Open a terminal'));
     await tester.tap(find.text('Open a terminal'));
     await settle(tester);
     expect(find.textContaining("couldn't be saved"), findsOneWidget);

@@ -2689,8 +2689,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Grants dco_decode_grants(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return Grants(
       view: dco_decode_bool(arr[0]),
       control: dco_decode_bool(arr[1]),
@@ -2698,6 +2698,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       files: dco_decode_bool(arr[3]),
       forward: dco_decode_bool(arr[4]),
       clipboard: dco_decode_bool(arr[5]),
+      media: dco_decode_bool(arr[6]),
+      system: dco_decode_bool(arr[7]),
+      notices: dco_decode_bool(arr[8]),
+      camera: dco_decode_bool(arr[9]),
     );
   }
 
@@ -3094,8 +3098,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PeerInfo dco_decode_peer_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
     return PeerInfo(
       fingerprint: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -3107,6 +3111,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       granted: dco_decode_grants(arr[7]),
       allowed: dco_decode_grants(arr[8]),
       shares: dco_decode_bool(arr[9]),
+      minor: dco_decode_u_32(arr[10]),
     );
   }
 
@@ -3954,6 +3959,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_files = sse_decode_bool(deserializer);
     var var_forward = sse_decode_bool(deserializer);
     var var_clipboard = sse_decode_bool(deserializer);
+    var var_media = sse_decode_bool(deserializer);
+    var var_system = sse_decode_bool(deserializer);
+    var var_notices = sse_decode_bool(deserializer);
+    var var_camera = sse_decode_bool(deserializer);
     return Grants(
       view: var_view,
       control: var_control,
@@ -3961,6 +3970,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       files: var_files,
       forward: var_forward,
       clipboard: var_clipboard,
+      media: var_media,
+      system: var_system,
+      notices: var_notices,
+      camera: var_camera,
     );
   }
 
@@ -4571,6 +4584,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_granted = sse_decode_grants(deserializer);
     var var_allowed = sse_decode_grants(deserializer);
     var var_shares = sse_decode_bool(deserializer);
+    var var_minor = sse_decode_u_32(deserializer);
     return PeerInfo(
       fingerprint: var_fingerprint,
       name: var_name,
@@ -4582,6 +4596,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       granted: var_granted,
       allowed: var_allowed,
       shares: var_shares,
+      minor: var_minor,
     );
   }
 
@@ -5490,6 +5505,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.files, serializer);
     sse_encode_bool(self.forward, serializer);
     sse_encode_bool(self.clipboard, serializer);
+    sse_encode_bool(self.media, serializer);
+    sse_encode_bool(self.system, serializer);
+    sse_encode_bool(self.notices, serializer);
+    sse_encode_bool(self.camera, serializer);
   }
 
   @protected
@@ -6024,6 +6043,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_grants(self.granted, serializer);
     sse_encode_grants(self.allowed, serializer);
     sse_encode_bool(self.shares, serializer);
+    sse_encode_u_32(self.minor, serializer);
   }
 
   @protected

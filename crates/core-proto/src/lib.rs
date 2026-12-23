@@ -5,8 +5,9 @@ use serde::{Deserialize, Serialize};
 pub const PROTOCOL_VERSION: u32 = 3;
 
 /// Counts what older peers do without. 0 is before it was sent, 1 brought `FileOffer` and
-/// sharing the clipboard, 2 brought `DisplayAsk` and choosing the quality of the sound.
-pub const PROTOCOL_MINOR: u32 = 2;
+/// sharing the clipboard, 2 brought `DisplayAsk` and choosing the quality of the sound, 3 brought
+/// everything of 0.3: the grants from `media` on, and two-way streams from kind 6 on.
+pub const PROTOCOL_MINOR: u32 = 3;
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Envelope {
@@ -62,6 +63,18 @@ pub struct Grants {
     /// Text goes from one clipboard to the other while both sides have this on.
     #[prost(bool, tag = "6")]
     pub clipboard: bool,
+    /// See and control what plays, and the volume of each program.
+    #[prost(bool, tag = "7")]
+    pub media: bool,
+    /// See how busy the device is. Lock, sleep, restart and shut it down.
+    #[prost(bool, tag = "8")]
+    pub system: bool,
+    /// Read its notifications, and answer them.
+    #[prost(bool, tag = "9")]
+    pub notices: bool,
+    /// Be its camera and microphone.
+    #[prost(bool, tag = "10")]
+    pub camera: bool,
 }
 
 /// First message of a stream that sends files. The same one again goes on where it stopped.

@@ -102,6 +102,18 @@ class Grants {
   /// Have the text that is copied here, and copy text to here. Both sides must have it on.
   final bool clipboard;
 
+  /// See and control what plays, and the volume of each program.
+  final bool media;
+
+  /// See how busy the device is. Lock, sleep, restart and shut it down.
+  final bool system;
+
+  /// Read its notifications, and answer them.
+  final bool notices;
+
+  /// Be its camera and microphone.
+  final bool camera;
+
   const Grants({
     required this.view,
     required this.control,
@@ -109,6 +121,10 @@ class Grants {
     required this.files,
     required this.forward,
     required this.clipboard,
+    required this.media,
+    required this.system,
+    required this.notices,
+    required this.camera,
   });
 
   @override
@@ -118,7 +134,11 @@ class Grants {
       terminal.hashCode ^
       files.hashCode ^
       forward.hashCode ^
-      clipboard.hashCode;
+      clipboard.hashCode ^
+      media.hashCode ^
+      system.hashCode ^
+      notices.hashCode ^
+      camera.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -130,7 +150,11 @@ class Grants {
           terminal == other.terminal &&
           files == other.files &&
           forward == other.forward &&
-          clipboard == other.clipboard;
+          clipboard == other.clipboard &&
+          media == other.media &&
+          system == other.system &&
+          notices == other.notices &&
+          camera == other.camera;
 }
 
 class HostInfo {
@@ -248,6 +272,9 @@ class PeerInfo {
   /// It can take files and text. False while linked means that it needs an update.
   final bool shares;
 
+  /// Which features it knows, as `PROTOCOL_MINOR`. 0 while not linked.
+  final int minor;
+
   const PeerInfo({
     required this.fingerprint,
     required this.name,
@@ -259,6 +286,7 @@ class PeerInfo {
     required this.granted,
     required this.allowed,
     required this.shares,
+    required this.minor,
   });
 
   @override
@@ -272,7 +300,8 @@ class PeerInfo {
       dialedByUs.hashCode ^
       granted.hashCode ^
       allowed.hashCode ^
-      shares.hashCode;
+      shares.hashCode ^
+      minor.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -288,5 +317,6 @@ class PeerInfo {
           dialedByUs == other.dialedByUs &&
           granted == other.granted &&
           allowed == other.allowed &&
-          shares == other.shares;
+          shares == other.shares &&
+          minor == other.minor;
 }

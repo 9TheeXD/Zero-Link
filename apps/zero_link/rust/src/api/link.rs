@@ -32,6 +32,8 @@ pub struct PeerInfo {
     pub allowed: Grants,
     /// It can take files and text. False while linked means that it needs an update.
     pub shares: bool,
+    /// Which features it knows, as `PROTOCOL_MINOR`. 0 while not linked.
+    pub minor: u32,
 }
 
 pub enum DeviceOs {
@@ -61,6 +63,14 @@ pub struct Grants {
     pub forward: bool,
     /// Have the text that is copied here, and copy text to here. Both sides must have it on.
     pub clipboard: bool,
+    /// See and control what plays, and the volume of each program.
+    pub media: bool,
+    /// See how busy the device is. Lock, sleep, restart and shut it down.
+    pub system: bool,
+    /// Read its notifications, and answer them.
+    pub notices: bool,
+    /// Be its camera and microphone.
+    pub camera: bool,
 }
 
 pub struct PairingCode {
@@ -223,6 +233,7 @@ impl From<Peer> for PeerInfo {
             granted: peer.granted.into(),
             allowed: peer.allowed.into(),
             shares: peer.shares,
+            minor: peer.minor,
         }
     }
 }
@@ -236,6 +247,10 @@ impl From<core_net::Grants> for Grants {
             files: grants.files,
             forward: grants.forward,
             clipboard: grants.clipboard,
+            media: grants.media,
+            system: grants.system,
+            notices: grants.notices,
+            camera: grants.camera,
         }
     }
 }
@@ -249,6 +264,10 @@ impl From<Grants> for core_net::Grants {
             files: grants.files,
             forward: grants.forward,
             clipboard: grants.clipboard,
+            media: grants.media,
+            system: grants.system,
+            notices: grants.notices,
+            camera: grants.camera,
         }
     }
 }

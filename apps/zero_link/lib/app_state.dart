@@ -55,9 +55,24 @@ const noGrants = link.Grants(
   files: false,
   forward: false,
   clipboard: false,
+  media: false,
+  system: false,
+  notices: false,
+  camera: false,
 );
 
-enum Permission { view, control, terminal, files, forward, clipboard }
+enum Permission {
+  view,
+  control,
+  terminal,
+  files,
+  forward,
+  clipboard,
+  media,
+  system,
+  notices,
+  camera,
+}
 
 extension GrantsByPermission on link.Grants {
   bool has(Permission permission) => switch (permission) {
@@ -67,6 +82,10 @@ extension GrantsByPermission on link.Grants {
     Permission.files => files,
     Permission.forward => forward,
     Permission.clipboard => clipboard,
+    Permission.media => media,
+    Permission.system => system,
+    Permission.notices => notices,
+    Permission.camera => camera,
   };
 
   link.Grants set(Permission permission, bool on) => link.Grants(
@@ -76,6 +95,10 @@ extension GrantsByPermission on link.Grants {
     files: permission == Permission.files ? on : files,
     forward: permission == Permission.forward ? on : forward,
     clipboard: permission == Permission.clipboard ? on : clipboard,
+    media: permission == Permission.media ? on : media,
+    system: permission == Permission.system ? on : system,
+    notices: permission == Permission.notices ? on : notices,
+    camera: permission == Permission.camera ? on : camera,
   );
 }
 

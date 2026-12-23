@@ -71,6 +71,7 @@ impl Device {
             granted: Grants::default(),
             allowed: Grants::default(),
             shares: true,
+            minor: core_proto::PROTOCOL_MINOR,
         }
     }
 
@@ -175,6 +176,7 @@ async fn pairs_then_reconnects_after_restart_without_a_token() {
         connected: false,
         dialed_by_us: false,
         shares: false,
+        minor: 0,
         ..host.peer(true)
     };
     assert_eq!(phone.node.peers(), [offline]);
@@ -1116,6 +1118,10 @@ const TERMINAL: Grants = Grants {
     files: false,
     forward: false,
     clipboard: false,
+    media: false,
+    system: false,
+    notices: false,
+    camera: false,
 };
 
 #[tokio::test]

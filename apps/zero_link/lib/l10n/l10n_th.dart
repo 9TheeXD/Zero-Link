@@ -2335,6 +2335,45 @@ class L10nTh extends L10n {
   String get mayClipboard => 'แชร์คลิปบอร์ด';
 
   @override
+  String get mediaTitle => 'เพลงและเสียง';
+
+  @override
+  String get mediaWhat =>
+      'ดูและคุมสิ่งที่กำลังเล่นบนเครื่องนี้ และปรับเสียงแยกแต่ละโปรแกรม';
+
+  @override
+  String get mayMedia => 'คุมเพลงและเสียง';
+
+  @override
+  String get systemTitle => 'ระบบ';
+
+  @override
+  String get systemWhat =>
+      'ดูว่าเครื่องนี้ทำงานหนักแค่ไหน และสั่งล็อก พักเครื่อง รีสตาร์ต หรือปิดเครื่องได้';
+
+  @override
+  String get maySystem => 'ดูการทำงาน ล็อก และปิดเครื่อง';
+
+  @override
+  String get noticesTitle => 'การแจ้งเตือน';
+
+  @override
+  String get noticesWhat =>
+      'อ่านการแจ้งเตือนของเครื่องนี้ และตอบข้อความจากตรงนั้นได้';
+
+  @override
+  String get mayNotices => 'อ่านการแจ้งเตือน';
+
+  @override
+  String get cameraTitle => 'กล้องและไมค์';
+
+  @override
+  String get cameraWhat => 'เป็นกล้องและไมค์ให้เครื่องนี้ เหมือนเสียบต่ออยู่';
+
+  @override
+  String get mayCamera => 'เป็นกล้องและไมค์';
+
+  @override
   String get sendClipboard => 'ส่งคลิปบอร์ด';
 
   @override

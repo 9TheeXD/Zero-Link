@@ -53,7 +53,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 ## Files and clipboard contract
 
-- Two-way stream kinds: 1 and 2 are SSH, 3 sends files, 4 a clipboard text, 5 asks to change a display. A new kind raises `PROTOCOL_MINOR`, not the version, so older peers still link.
+- Two-way stream kinds: 1 and 2 are SSH, 3 sends files, 4 a clipboard text, 5 asks to change a display, 6 is media, 7 the system, 8 notifications, 9 the camera, 10 the deck, 11 a clipboard picture. A new kind raises `PROTOCOL_MINOR`, not the version, so older peers still link.
 - The owner accepts every file offer on the receiving device. A lost link goes on where it stopped, and nothing there is ever replaced.
 - Clipboard text flows only while both devices allow it, and never what a password manager marks as secret. Phones send it only when tapped.
 

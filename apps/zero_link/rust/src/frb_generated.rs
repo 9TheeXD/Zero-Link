@@ -2945,6 +2945,10 @@ impl SseDecode for crate::api::link::Grants {
         let mut var_files = <bool>::sse_decode(deserializer);
         let mut var_forward = <bool>::sse_decode(deserializer);
         let mut var_clipboard = <bool>::sse_decode(deserializer);
+        let mut var_media = <bool>::sse_decode(deserializer);
+        let mut var_system = <bool>::sse_decode(deserializer);
+        let mut var_notices = <bool>::sse_decode(deserializer);
+        let mut var_camera = <bool>::sse_decode(deserializer);
         return crate::api::link::Grants {
             view: var_view,
             control: var_control,
@@ -2952,6 +2956,10 @@ impl SseDecode for crate::api::link::Grants {
             files: var_files,
             forward: var_forward,
             clipboard: var_clipboard,
+            media: var_media,
+            system: var_system,
+            notices: var_notices,
+            camera: var_camera,
         };
     }
 }
@@ -3610,6 +3618,7 @@ impl SseDecode for crate::api::link::PeerInfo {
         let mut var_granted = <crate::api::link::Grants>::sse_decode(deserializer);
         let mut var_allowed = <crate::api::link::Grants>::sse_decode(deserializer);
         let mut var_shares = <bool>::sse_decode(deserializer);
+        let mut var_minor = <u32>::sse_decode(deserializer);
         return crate::api::link::PeerInfo {
             fingerprint: var_fingerprint,
             name: var_name,
@@ -3621,6 +3630,7 @@ impl SseDecode for crate::api::link::PeerInfo {
             granted: var_granted,
             allowed: var_allowed,
             shares: var_shares,
+            minor: var_minor,
         };
     }
 }
@@ -4608,6 +4618,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::link::Grants {
             self.files.into_into_dart().into_dart(),
             self.forward.into_into_dart().into_dart(),
             self.clipboard.into_into_dart().into_dart(),
+            self.media.into_into_dart().into_dart(),
+            self.system.into_into_dart().into_dart(),
+            self.notices.into_into_dart().into_dart(),
+            self.camera.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4954,6 +4968,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::link::PeerInfo {
             self.granted.into_into_dart().into_dart(),
             self.allowed.into_into_dart().into_dart(),
             self.shares.into_into_dart().into_dart(),
+            self.minor.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5829,6 +5844,10 @@ impl SseEncode for crate::api::link::Grants {
         <bool>::sse_encode(self.files, serializer);
         <bool>::sse_encode(self.forward, serializer);
         <bool>::sse_encode(self.clipboard, serializer);
+        <bool>::sse_encode(self.media, serializer);
+        <bool>::sse_encode(self.system, serializer);
+        <bool>::sse_encode(self.notices, serializer);
+        <bool>::sse_encode(self.camera, serializer);
     }
 }
 
@@ -6405,6 +6424,7 @@ impl SseEncode for crate::api::link::PeerInfo {
         <crate::api::link::Grants>::sse_encode(self.granted, serializer);
         <crate::api::link::Grants>::sse_encode(self.allowed, serializer);
         <bool>::sse_encode(self.shares, serializer);
+        <u32>::sse_encode(self.minor, serializer);
     }
 }
 

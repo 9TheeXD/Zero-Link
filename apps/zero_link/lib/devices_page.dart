@@ -437,6 +437,10 @@ class PeerDetails extends StatelessWidget {
         ].join(' '),
       ),
       Permission.clipboard => (l10n.clipboardTitle, l10n.clipboardWhat),
+      Permission.media => (l10n.mediaTitle, l10n.mediaWhat),
+      Permission.system => (l10n.systemTitle, l10n.systemWhat),
+      Permission.notices => (l10n.noticesTitle, l10n.noticesWhat),
+      Permission.camera => (l10n.cameraTitle, l10n.cameraWhat),
     };
     final text = Theme.of(context).textTheme;
     return SwitchListTile(
@@ -465,6 +469,10 @@ class PeerDetails extends StatelessWidget {
     Permission.files => l10n.mayFiles,
     Permission.forward => l10n.mayForward,
     Permission.clipboard => l10n.mayClipboard,
+    Permission.media => l10n.mayMedia,
+    Permission.system => l10n.maySystem,
+    Permission.notices => l10n.mayNotices,
+    Permission.camera => l10n.mayCamera,
   };
 
   Future<void> _confirmForget(BuildContext context) async {

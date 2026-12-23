@@ -48,6 +48,7 @@ PeerInfo peer(
   granted: granted,
   allowed: allowed,
   shares: shares ?? connected,
+  minor: connected ? 3 : 0,
 );
 
 class FakeRust extends RustLibApi {
