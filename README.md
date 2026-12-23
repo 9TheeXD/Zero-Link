@@ -2,7 +2,7 @@
 
 เชื่อมเครื่องไหนกับเครื่องไหนก็ได้ (Windows, Arch Linux, Android, iOS) ผ่าน LAN โดยตรง เข้ารหัสทั้งเส้นทาง ไม่ต้องมีบัญชี ไม่ผ่านเซิร์ฟเวอร์กลาง
 
-เว็บ: https://9theexd.github.io/Zero-Link/
+เว็บ: https://zerolink.yumistack.net/
 
 สถานะ: **Beta** ทุกเครื่องจับคู่กัน ดูและคุมจอเครื่องอื่น ใช้ SSH และ SFTP ได้ Windows, Linux (Wayland) และ Android ให้เครื่องอื่นดูและคุมได้ iOS ยังแชร์จอไม่ได้
 

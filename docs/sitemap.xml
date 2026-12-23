@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url><loc>https://9theexd.github.io/Zero-Link/</loc>
-    <xhtml:link rel="alternate" hreflang="th" href="https://9theexd.github.io/Zero-Link/"/><xhtml:link rel="alternate" hreflang="en" href="https://9theexd.github.io/Zero-Link/en/"/></url>
-  <url><loc>https://9theexd.github.io/Zero-Link/en/</loc>
-    <xhtml:link rel="alternate" hreflang="th" href="https://9theexd.github.io/Zero-Link/"/><xhtml:link rel="alternate" hreflang="en" href="https://9theexd.github.io/Zero-Link/en/"/></url>
+  <url><loc>https://zerolink.yumistack.net/</loc>
+    <xhtml:link rel="alternate" hreflang="th" href="https://zerolink.yumistack.net/"/><xhtml:link rel="alternate" hreflang="en" href="https://zerolink.yumistack.net/en/"/></url>
+  <url><loc>https://zerolink.yumistack.net/en/</loc>
+    <xhtml:link rel="alternate" hreflang="th" href="https://zerolink.yumistack.net/"/><xhtml:link rel="alternate" hreflang="en" href="https://zerolink.yumistack.net/en/"/></url>
 </urlset>
