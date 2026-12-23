@@ -34,6 +34,8 @@ UninstallIcon art\uninstall.ico
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
 AutoCloseWindow true
+; What NSIS calls Cancel after a failure. The first pages set their own.
+MiscButtonText "" "" "$(CLOSE)"
 ; A file that cannot be written ends setup. Skipped, it would leave a mix of two versions.
 AllowSkipFiles off
 VIProductVersion "${VERSION}.0"
@@ -43,10 +45,10 @@ VIAddVersionKey FileVersion "${VERSION}"
 VIAddVersionKey LegalCopyright "9TheeXD"
 
 Page custom Start StartLeave
-Page instfiles "" Progress
+Page instfiles "" Progress Ended
 Page custom Finish FinishLeave
 UninstPage custom un.Start un.StartLeave
-UninstPage instfiles "" un.Progress
+UninstPage instfiles "" un.Progress un.Ended
 UninstPage custom un.Finish
 
 LoadLanguageFile "${NSISDIR}\Contrib\Language files\English.nlf"
@@ -257,9 +259,11 @@ Function ${UN}ShowBar
   !insertmacro Place $0 0 0 406 8
 FunctionEnd
 
+; The page stays open after a failure.
 Function ${UN}ShowFailure
+  FindWindow $0 "#32770" "" $HWNDPARENT
+  ShowWindow $0 ${SW_HIDE}
   GetDlgItem $0 $HWNDPARENT 2
-  SendMessage $0 ${WM_SETTEXT} 0 "STR:$(CLOSE)"
   !insertmacro Place $0 562 376 126 36
   ShowWindow $0 ${SW_SHOW}
   EnableWindow $0 1
@@ -472,8 +476,8 @@ Section
   ${EndIf}
 SectionEnd
 
-Function .onInstFailed
-  ${IfNot} ${Silent}
+Function Ended
+  ${If} ${Abort}
     !insertmacro Tell "$(FAILED_TITLE)" "$(FAILED_TEXT)"
     Call .ShowFailure
   ${EndIf}
@@ -545,8 +549,8 @@ Section Uninstall
   DeleteRegKey HKLM "${KEY}"
 SectionEnd
 
-Function un.onUninstFailed
-  ${IfNot} ${Silent}
+Function un.Ended
+  ${If} ${Abort}
     !insertmacro Tell "$(REMOVE_FAILED_TITLE)" "$(REMOVE_FAILED_TEXT)"
     Call un.ShowFailure
   ${EndIf}
