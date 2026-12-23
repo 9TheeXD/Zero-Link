@@ -151,6 +151,8 @@ class AndroidEnvironment {
         Platform.environment['CARGOKIT_TOOL_TEMP_DIR'] ?? targetTempDir;
 
     return {
+      // For the CMake build of opusic-sys.
+      'ANDROID_NDK_HOME': ndkPath,
       arKey: arValue,
       ccKey: ccValue,
       cfFlagsKey: cFlagsValue,

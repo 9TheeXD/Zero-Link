@@ -31,6 +31,13 @@ struct Fake {
     /// As while the system asks the owner.
     asking: AtomicBool,
     applied: Mutex<Vec<Input>>,
+    listeners: AtomicU32,
+    speakers: AtomicU32,
+    /// As when headphones are pulled out.
+    speaker_stops: AtomicBool,
+    speakers_opened: AtomicU32,
+    /// The loudest sample that the speaker got last.
+    loudness: Mutex<f32>,
 }
 
 struct Counted(Arc<Fake>, fn(&Fake) -> &AtomicU32);
@@ -92,7 +99,45 @@ impl Fake {
                     !kept
                 }))
             }),
+            sound: {
+                let fake = self.clone();
+                Box::new(move |heard| fake.play(heard))
+            },
         }
+    }
+
+    /// Something loud plays here.
+    fn play(self: &Arc<Self>, mut heard: Heard) -> Result<Sounding> {
+        let running = Arc::new(Counted::new(self, |f| &f.listeners));
+        let listener = Arc::downgrade(&running);
+        std::thread::spawn(move || {
+            let tone: Vec<_> = (0..960).map(|i| (i as f32 * 0.1).sin()).collect();
+            while listener.strong_count() > 0 {
+                heard(Ok(&tone));
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        });
+        Ok(Box::new(running))
+    }
+
+    fn speaker(self: &Arc<Self>, mut fill: Fill) -> Result<Sounding> {
+        self.speakers_opened.fetch_add(1, Relaxed);
+        let running = Arc::new(Counted::new(self, |f| &f.speakers));
+        let (speaker, fake) = (Arc::downgrade(&running), self.clone());
+        std::thread::spawn(move || {
+            while speaker.strong_count() > 0 && !fake.speaker_stops.load(Relaxed) {
+                let mut samples = [0f32; 960];
+                fill(&mut samples);
+                *lock(&fake.loudness) = samples.iter().fold(0.0, |a, b| a.max(b.abs()));
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            *lock(&fake.loudness) = 0.0;
+        });
+        Ok(Box::new(running))
+    }
+
+    fn is_loud(&self) -> bool {
+        *lock(&self.loudness) > 0.5
     }
 
     fn applied(&self) -> Vec<Input> {
@@ -159,7 +204,9 @@ impl Device {
         };
         let peer = host.fingerprint.clone();
         let on_event = move |event| sender.send(event).is_ok();
-        tokio::spawn(self.screen.view(id, peer, decoder, on_event));
+        let fake = self.fake.clone();
+        let speaker = move |fill| fake.speaker(fill);
+        tokio::spawn(self.screen.view(id, peer, decoder, speaker, on_event));
         Watching { events, frames }
     }
 
@@ -369,6 +416,112 @@ async fn no_input_before_the_first_picture() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn sound_lasts_as_long_as_it_is_wanted_and_allowed() {
+    let (pc, phone) = pc_and_phone().await;
+    pc.allow(&phone, true, false).await;
+    let sounds = || {
+        (
+            pc.fake.listeners.load(Relaxed),
+            phone.fake.speakers.load(Relaxed),
+        )
+    };
+    let view = phone.watch(1, &pc).await;
+    // An older viewer never asks.
+    sleep(Duration::from_millis(100)).await;
+    assert_eq!(sounds(), (0, 0));
+
+    phone.screen.set_sound(1, true);
+    eventually(|| phone.fake.is_loud()).await;
+    assert_eq!(sounds(), (1, 1));
+    view.more_frames().await;
+    phone.screen.set_sound(1, false);
+    eventually(|| sounds() == (0, 0)).await;
+    view.more_frames().await;
+
+    phone.screen.set_sound(1, true);
+    eventually(|| phone.fake.is_loud()).await;
+    pc.allow(&phone, false, true).await;
+    eventually(|| sounds() == (0, 0)).await;
+
+    pc.allow(&phone, true, false).await;
+    let _view = phone.watch(1, &pc).await;
+    phone.screen.set_sound(1, true);
+    eventually(|| phone.fake.is_loud()).await;
+    phone.screen.close(1);
+    eventually(|| sounds() == (0, 0)).await;
+
+    let _view = phone.watch(1, &pc).await;
+    phone.screen.set_sound(1, true);
+    eventually(|| phone.fake.is_loud()).await;
+    phone.screen.node.disconnect(&pc.fingerprint);
+    eventually(|| sounds() == (0, 0)).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sound_needs_a_running_view() {
+    let (pc, phone) = pc_and_phone().await;
+    let link = phone.screen.node.link(&pc.fingerprint).unwrap();
+    let ask = async |view: u64| {
+        let mut stream = link.open(LISTEN, 0).await.unwrap();
+        let _ = stream.write_u64(view).await;
+        stream
+    };
+    refused(&mut ask(0).await).await;
+    pc.allow(&phone, true, false).await;
+    pc.fake.asking.store(true, Relaxed);
+    let mut view = phone.view(1, &pc);
+    assert!(matches!(view.next().await, Event::Displays(_)));
+    phone.screen.show(1, "one".into(), SETTINGS);
+    eventually(|| pc.fake.captures.load(Relaxed) == 1).await;
+    refused(&mut ask(pc.shared_view()).await).await;
+    // Too early, so it asks once more.
+    phone.screen.set_sound(1, true);
+    sleep(Duration::from_millis(100)).await;
+    pc.fake.asking.store(false, Relaxed);
+    view.more_frames().await;
+    refused(&mut ask(pc.shared_view() + 1).await).await;
+    assert_eq!(pc.fake.listeners.load(Relaxed), 0);
+    eventually(|| phone.fake.is_loud()).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_speaker_that_stops_is_opened_again() {
+    let (pc, phone) = pc_and_phone().await;
+    pc.allow(&phone, true, false).await;
+    let _view = phone.watch(1, &pc).await;
+    phone.screen.set_sound(1, true);
+    eventually(|| phone.fake.is_loud()).await;
+    phone.fake.speaker_stops.store(true, Relaxed);
+    eventually(|| !phone.fake.is_loud()).await;
+    phone.fake.speaker_stops.store(false, Relaxed);
+    eventually(|| phone.fake.is_loud()).await;
+    assert_eq!(phone.fake.speakers_opened.load(Relaxed), 2);
+    assert_eq!(phone.fake.speakers.load(Relaxed), 1);
+}
+
+/// Or each would send the other its own sound back, for ever.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_that_view_each_other_send_no_sound() {
+    let (pc, other) = (
+        Device::new("PC", true).await,
+        Device::new("Other", true).await,
+    );
+    other.pair_with(&pc).await;
+    pc.allow(&other, true, false).await;
+    other.allow(&pc, true, false).await;
+    let (_a, _b) = (other.watch(1, &pc).await, pc.watch(1, &other).await);
+    other.screen.set_sound(1, true);
+    eventually(|| other.fake.is_loud()).await;
+    pc.screen.set_sound(1, true);
+    eventually(|| !other.fake.is_loud()).await;
+    sleep(Duration::from_millis(200)).await;
+    assert!(!other.fake.is_loud() && !pc.fake.is_loud());
+    // An ended view hears nothing, even before it is closed.
+    other.allow(&pc, false, false).await;
+    eventually(|| other.fake.is_loud()).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_lost_link_ends_everything_and_a_new_one_works() {
     let (pc, phone) = pc_and_phone().await;
     pc.allow(&phone, true, true).await;
@@ -520,7 +673,8 @@ async fn the_viewer_of_the_phone_test() {
         };
         let (sender, events) = mpsc::unbounded_channel();
         let on_event = move |event| sender.send(event).is_ok();
-        tokio::spawn(screen.view(1, phone.clone(), decoder, on_event));
+        let speaker = |_| anyhow::bail!("no sound here") as Result<()>;
+        tokio::spawn(screen.view(1, phone.clone(), decoder, speaker, on_event));
         let mut view = Watching {
             events,
             frames: Arc::default(),

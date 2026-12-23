@@ -1,5 +1,6 @@
-//! Screen capture, H.264 encode and decode. Each OS has one module with the same functions;
+//! Screen and sound capture, encode and decode. Each OS has one module with the same functions;
 //! pixels stay on the GPU inside it. This file holds what they share.
+pub mod sound;
 pub mod stream;
 
 #[cfg(target_os = "android")]
@@ -10,12 +11,14 @@ pub use android::Decoder;
 #[cfg(target_vendor = "apple")]
 mod ios;
 #[cfg(target_vendor = "apple")]
-pub use ios::Decoder;
+pub use ios::{Decoder, sound::Speaker};
 #[cfg(target_os = "linux")]
 pub mod linux;
 #[cfg(target_os = "linux")]
 #[path = "linux/decode.rs"]
 mod linux_decode;
+#[cfg(target_os = "linux")]
+pub use linux::sound::Speaker;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 #[allow(dead_code, clippy::duplicate_mod)]
 #[path = "windows/nal.rs"]
@@ -132,3 +135,5 @@ pub type DecoderEvents = Arc<dyn Fn(Decoded) + Send + Sync>;
 
 #[cfg(any(windows, test))]
 pub mod windows;
+#[cfg(windows)]
+pub use windows::sound::Speaker;

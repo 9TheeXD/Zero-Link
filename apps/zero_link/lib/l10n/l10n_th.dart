@@ -544,7 +544,7 @@ class L10nTh extends L10n {
 
   @override
   String get viewWhat =>
-      'เห็นทุกอย่างบนหน้าจอ รวมถึงข้อความและรหัสผ่านที่แสดงขึ้นมา';
+      'เห็นทุกอย่างบนหน้าจอ รวมถึงข้อความและรหัสผ่านที่แสดงขึ้นมา และได้ยินเสียงที่เครื่องนี้เล่น';
 
   @override
   String get controlTitle => 'ควบคุมเครื่องนี้';
@@ -554,7 +554,7 @@ class L10nTh extends L10n {
 
   @override
   String get viewWhatPhone =>
-      'เห็นทุกอย่างบนหน้าจอ รวมถึงข้อความและรหัสผ่านที่แสดงขึ้นมา Android จะถามคุณเมื่อมีเครื่องเริ่มดู และถามได้เฉพาะตอนที่เปิด Zero Link อยู่บนเครื่องนี้';
+      'เห็นทุกอย่างบนหน้าจอ รวมถึงข้อความและรหัสผ่านที่แสดงขึ้นมา และได้ยินเสียงที่แอปเล่น (Android 10 ขึ้นไป) Android จะถามคุณเมื่อมีเครื่องเริ่มดู และถามได้เฉพาะตอนที่เปิด Zero Link อยู่บนเครื่องนี้ สิทธิ์บันทึกเสียงที่ขอเพิ่มใช้กับเสียงนี้เท่านั้น ไม่ได้เปิดไมโครโฟน';
 
   @override
   String get controlWhatPhone => 'แตะ ปัด และพิมพ์ได้ เหมือนถือเครื่องอยู่';
@@ -1195,6 +1195,12 @@ class L10nTh extends L10n {
   String keysGoThere(String name) {
     return 'ปุ่มที่กดจะไปที่ $name กด Ctrl+Alt+Shift+Q เพื่อเอากลับมา';
   }
+
+  @override
+  String get turnSoundOff => 'ปิดเสียง';
+
+  @override
+  String get turnSoundOn => 'เปิดเสียง';
 
   @override
   String get chooseDisplay => 'เลือกจอ';

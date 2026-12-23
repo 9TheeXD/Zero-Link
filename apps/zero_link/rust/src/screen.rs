@@ -1,6 +1,7 @@
 //! Shares this screen with peers and shows theirs: joins the link, the media and the input.
 use anyhow::{Context, Result};
 use core_input::{Coalescer, Input, MAX_TEXT};
+use core_media::sound::{Ear, Fill, Heard, Packer};
 use core_media::stream::{
     self, Control, End, Ready, Sink, Stats, Viewer, CONTROL_PRIORITY, CURSOR, FRAME, REPLIES,
     REQUESTS,
@@ -16,7 +17,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::{mpsc, watch, Notify};
-use tokio::task::JoinHandle;
+use tokio::task::{JoinHandle, JoinSet};
 use tokio::time::sleep;
 
 #[cfg(test)]
@@ -27,17 +28,27 @@ const INPUT: u8 = 5;
 /// From the sharer, empty: the OS kept some input from it.
 const BLOCKED: u8 = 6;
 const INPUT_PRIORITY: i32 = 30;
+/// From the viewer: the view it belongs to (u64). It gets the sound until the stream ends. A device
+/// without sound refuses it.
+const LISTEN: u8 = 10;
+/// The kind of the packets with sound, whose `Packer` has the number of the `LISTEN` stream.
+const SOUND: u8 = 1;
+/// How long until a refused viewer asks for the sound again.
+const ASK_AGAIN: Duration = Duration::from_secs(2);
 
 pub(crate) type Capturing = Box<dyn FnMut(Control) + Send>;
 type StartCapture = dyn Fn(&str, Settings, Ready, Sink) -> Result<Capturing> + Send + Sync;
 /// False when the OS keeps the input from this app. Dropping it releases what is held.
 type Injecting = Box<dyn FnMut(Input) -> bool>;
+/// Dropping it stops the sound, in both directions.
+type Sounding = Box<dyn std::any::Any + Send>;
 
 /// What sharing needs from the OS.
 pub struct Machine {
     pub(crate) displays: Box<dyn Fn() -> Result<Vec<Display>> + Send + Sync>,
     pub(crate) capture: Box<StartCapture>,
     pub(crate) injector: Box<dyn Fn() -> Result<Injecting> + Send + Sync>,
+    pub(crate) sound: Box<dyn Fn(Heard) -> Result<Sounding> + Send + Sync>,
 }
 
 impl Machine {
@@ -61,6 +72,11 @@ impl Machine {
                     !injector.apply(input).is_err_and(|e| e.is::<Blocked>())
                 }))
             }),
+            sound: Box::new(|heard| {
+                Ok(Box::new(core_media::windows::sound::Listener::start(
+                    heard,
+                )?))
+            }),
         })
     }
 
@@ -82,6 +98,9 @@ impl Machine {
                 let mut injector = Injector::new()?;
                 Ok(Box::new(move |input| injector.apply(input).is_ok()))
             }),
+            sound: Box::new(|heard| {
+                Ok(Box::new(core_media::linux::sound::Listener::start(heard)?))
+            }),
         })
     }
 
@@ -102,6 +121,7 @@ struct Sharing {
     peer: String,
     view: u64,
     inputs: mpsc::Sender<RecvStream>,
+    listens: mpsc::Sender<RecvStream>,
     task: JoinHandle<()>,
 }
 
@@ -111,6 +131,16 @@ struct View {
     streams: mpsc::UnboundedSender<(u8, RecvStream)>,
     commands: mpsc::UnboundedSender<Command>,
     inputs: mpsc::UnboundedSender<Input>,
+    /// Whether to play the sound.
+    sound: watch::Sender<bool>,
+    hearing: Arc<Hearing>,
+}
+
+#[derive(Default)]
+struct Hearing {
+    /// None while nobody listens.
+    ear: Mutex<Option<Ear>>,
+    arrived: Notify,
 }
 
 enum Command {
@@ -161,19 +191,35 @@ impl Screen {
         screen
             .node
             .on_stream(move |peer, kind, stream| handler.take(peer, kind, stream));
+        let handler = screen.clone();
+        screen
+            .node
+            .on_packet(move |peer, kind, data| handler.take_packet(peer, kind, data));
         screen
     }
 
     fn take(self: &Arc<Self>, peer: String, kind: u8, stream: RecvStream) {
         match kind {
             REQUESTS => self.share(peer, stream),
-            INPUT => drop(tokio::spawn(self.clone().take_input(peer, stream))),
+            INPUT | LISTEN => drop(tokio::spawn(self.clone().join_view(peer, kind, stream))),
             REPLIES | FRAME | CURSOR | BLOCKED => {
                 if let Some(view) = lock(&self.views).values().find(|v| v.peer == peer) {
                     let _ = view.streams.send((kind, stream));
                 }
             }
             _ => {}
+        }
+    }
+
+    fn take_packet(&self, peer: &str, kind: u8, data: &[u8]) {
+        if kind != SOUND {
+            return;
+        }
+        if let Some(view) = lock(&self.views).values().find(|v| v.peer == peer) {
+            if let Some(ear) = &mut *lock(&view.hearing.ear) {
+                ear.push(data);
+                view.hearing.arrived.notify_one();
+            }
         }
     }
 
@@ -200,11 +246,13 @@ impl Screen {
             before.task.abort();
         }
         let (inputs, input) = mpsc::channel(1);
+        let (listens, listen) = mpsc::channel(1);
         *sharing = Some(Sharing {
             peer,
             view: requests.id().index(),
             inputs,
-            task: tokio::spawn(self.clone().serve(link, requests, input)),
+            listens,
+            task: tokio::spawn(self.clone().serve(link, requests, input, listen)),
         });
     }
 
@@ -213,6 +261,7 @@ impl Screen {
         link: Link,
         requests: RecvStream,
         mut inputs: mpsc::Receiver<RecvStream>,
+        listens: mpsc::Receiver<RecvStream>,
     ) {
         let Some(machine) = &self.machine else {
             return;
@@ -249,21 +298,93 @@ impl Screen {
                 }
             }
         };
+        // Opening an audio device can take a while, which the picture must not wait for. Dropping
+        // the set ends the task.
+        let mut sound = JoinSet::new();
+        sound.spawn(
+            self.clone()
+                .share_sound(link.clone(), listens, seen.clone()),
+        );
         tokio::select! {
             _ = shared => {}
             () = controlled => {}
         }
     }
 
-    async fn take_input(self: Arc<Self>, peer: String, mut stream: RecvStream) {
+    async fn share_sound(
+        self: Arc<Self>,
+        link: Link,
+        mut listens: mpsc::Receiver<RecvStream>,
+        seen: Arc<AtomicBool>,
+    ) {
+        while let Some(stream) = listens.recv().await {
+            if seen.load(Relaxed) {
+                let _ = self.be_heard(&link, stream, &seen).await;
+            }
+        }
+    }
+
+    /// Gives a stream of the viewer to the view that it names.
+    async fn join_view(self: Arc<Self>, peer: String, kind: u8, mut stream: RecvStream) {
         let Ok(view) = stream.read_u64().await else {
             return;
         };
         if let Some(sharing) = &*lock(&self.sharing) {
             if sharing.peer == peer && sharing.view == view {
-                let _ = sharing.inputs.try_send(stream);
+                let streams = match kind {
+                    INPUT => &sharing.inputs,
+                    _ => &sharing.listens,
+                };
+                let _ = streams.try_send(stream);
             }
         }
+    }
+
+    /// Until the stream ends or there is nothing to hear any more.
+    async fn be_heard(
+        self: &Arc<Self>,
+        link: &Link,
+        mut stream: RecvStream,
+        seen: &Arc<AtomicBool>,
+    ) -> Result<()> {
+        let machine = self.machine.as_ref().context("nothing to share")?;
+        let mut packer = Packer::new(stream.id().index())?;
+        let ended = Arc::new(Notify::new());
+        let running = Arc::new(());
+        let hear = {
+            let (screen, link, seen) = (self.clone(), link.clone(), seen.clone());
+            let (running, ended) = (Arc::downgrade(&running), ended.clone());
+            move |samples: Result<&[f32]>| {
+                let Ok(samples) = samples else {
+                    return ended.notify_one();
+                };
+                // What this device plays may be the sound of the viewer, which would go round and
+                // round between the two.
+                let allowed = seen.load(Relaxed) && !screen.hears(&link.peer);
+                if running.strong_count() == 0 || !allowed {
+                    return;
+                }
+                let sent = packer.push(samples, |packet| {
+                    // Only fails when the link is gone.
+                    let _ = link.send_packet(SOUND, packet);
+                });
+                if sent.is_err() {
+                    ended.notify_one();
+                }
+            }
+        };
+        let _sound = (machine.sound)(Box::new(hear))?;
+        tokio::select! {
+            _ = stream.read_u8() => {}
+            () = ended.notified() => {}
+        }
+        Ok(())
+    }
+
+    fn hears(&self, peer: &str) -> bool {
+        let views = lock(&self.views);
+        let mut views = views.values();
+        views.any(|v| v.peer == peer && lock(&v.hearing.ear).is_some())
     }
 
     /// Until the stream ends, is malformed, control is revoked, or `seen` is false again.
@@ -319,19 +440,23 @@ impl Screen {
     /// Shows the screen of `peer` as the view `id`, in place of any other view of that peer. Once
     /// `Event::Displays` came, `show` starts it. The future runs until `Event::Ended`, `close`, or
     /// `on_event` returning false. `id` is known as soon as this returns.
-    pub fn view<D>(
+    pub fn view<D, S>(
         &self,
         id: i64,
         peer: String,
         decoder: impl FnOnce(DecoderEvents) -> Result<D> + Send + 'static,
+        speaker: impl Fn(Fill) -> Result<S> + Send + Sync + 'static,
         on_event: impl Fn(Update) -> bool + Send + Sync + 'static,
     ) -> impl Future<Output = ()> + Send + 'static
     where
         D: FnMut(Frame) -> Result<()> + Send + 'static,
+        S: Send + 'static,
     {
         let (streams, streamed) = mpsc::unbounded_channel();
         let (commands, commanded) = mpsc::unbounded_channel();
         let (inputs, input) = mpsc::unbounded_channel();
+        let (sound, wanted) = watch::channel(false);
+        let hearing = Arc::<Hearing>::default();
         let mut views = lock(&self.views);
         views.retain(|_, view| view.peer != peer);
         let view = View {
@@ -339,6 +464,8 @@ impl Screen {
             streams,
             commands,
             inputs,
+            sound,
+            hearing: hearing.clone(),
         };
         views.insert(id, view);
         let node = self.node.clone();
@@ -362,10 +489,15 @@ impl Screen {
                     return;
                 }
             };
+            // As in `serve`.
+            let mut sound = JoinSet::new();
+            sound.spawn(listen(link.clone(), view, wanted, hearing.clone(), speaker));
             tokio::select! {
                 () = watch(viewer, streamed, commanded, happened, &on_event) => {}
                 () = send_inputs(&node, &link, view, input) => {}
             }
+            sound.shutdown().await;
+            *lock(&hearing.ear) = None;
         }
     }
 
@@ -386,6 +518,13 @@ impl Screen {
     fn command(&self, id: i64, command: Command) {
         if let Some(view) = lock(&self.views).get(&id) {
             let _ = view.commands.send(command);
+        }
+    }
+
+    /// Off at first. Turn it on when there is a picture.
+    pub fn set_sound(&self, id: i64, on: bool) {
+        if let Some(view) = lock(&self.views).get(&id) {
+            view.sound.send_replace(on);
         }
     }
 
@@ -530,4 +669,54 @@ async fn open_input(link: &Link, view: u64) -> Result<SendStream> {
     let mut stream = link.open(INPUT, INPUT_PRIORITY).await?;
     stream.write_u64(view).await?;
     Ok(stream)
+}
+
+/// Asks for the sound of the view and plays it, while it is `wanted`.
+async fn listen<S>(
+    link: Link,
+    view: u64,
+    mut wanted: watch::Receiver<bool>,
+    hearing: Arc<Hearing>,
+    speaker: impl Fn(Fill) -> Result<S>,
+) {
+    while wanted.wait_for(|on| *on).await.is_ok() {
+        let asked = async {
+            let mut stream = link.open(LISTEN, INPUT_PRIORITY).await?;
+            *lock(&hearing.ear) = Some(Ear::new(stream.id().index())?);
+            stream.write_u64(view).await?;
+            stream.stopped().await?;
+            anyhow::Ok(())
+        };
+        let refused = async {
+            let _ = asked.await;
+            sleep(ASK_AGAIN).await;
+        };
+        tokio::select! {
+            _ = wanted.wait_for(|on| !*on) => {}
+            () = refused => {}
+            () = play(&hearing, &speaker) => {}
+        }
+        *lock(&hearing.ear) = None;
+    }
+}
+
+/// Opens the speaker with the first packet, and again when it stops taking them: a device was
+/// unplugged, or a phone call took it.
+async fn play<S>(hearing: &Arc<Hearing>, speaker: impl Fn(Fill) -> Result<S>) {
+    loop {
+        hearing.arrived.notified().await;
+        let source = hearing.clone();
+        let _playing = speaker(Box::new(move |samples| match &mut *lock(&source.ear) {
+            Some(ear) => ear.fill(samples),
+            None => samples.fill(0.0),
+        }));
+        let is_unheard = || lock(&hearing.ear).as_mut().is_some_and(Ear::is_unheard);
+        is_unheard();
+        loop {
+            sleep(Duration::from_secs(2)).await;
+            if is_unheard() {
+                break;
+            }
+        }
+    }
 }

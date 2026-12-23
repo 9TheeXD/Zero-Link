@@ -80,6 +80,7 @@ pub enum Event {
 }
 
 pub(crate) type StreamHandler = Arc<dyn Fn(String, u8, RecvStream) + Send + Sync>;
+pub(crate) type PacketHandler = Arc<dyn Fn(&str, u8, &[u8]) + Send + Sync>;
 pub(crate) type BiStreamHandler = Arc<dyn Fn(String, u8, SendStream, RecvStream) + Send + Sync>;
 
 /// This device on the link. Clones share the same state.
@@ -119,6 +120,7 @@ pub(crate) struct State {
     listener: Option<Box<dyn Fn(Event) + Send>>,
     pub(crate) on_stream: Option<StreamHandler>,
     pub(crate) on_bi_stream: Option<BiStreamHandler>,
+    pub(crate) on_packet: Option<PacketHandler>,
     /// Never removed, so that watching goes on when a forgotten peer pairs again.
     watched_grants: BTreeMap<String, watch::Sender<Grants>>,
 }
@@ -177,6 +179,7 @@ impl Node {
                 listener: None,
                 on_stream: None,
                 on_bi_stream: None,
+                on_packet: None,
                 watched_grants: BTreeMap::new(),
             }),
         })))
@@ -388,6 +391,12 @@ impl Node {
         handler: impl Fn(String, u8, SendStream, RecvStream) + Send + Sync + 'static,
     ) {
         self.state().on_bi_stream = Some(Arc::new(handler));
+    }
+
+    /// Replaces the handler for `Link::send_packet`, called with the peer's fingerprint, the packet's
+    /// kind and the rest. It must not block.
+    pub fn on_packet(&self, handler: impl Fn(&str, u8, &[u8]) + Send + Sync + 'static) {
+        self.state().on_packet = Some(Arc::new(handler));
     }
 
     /// What this peer may do on this device now. All off for a device that is not paired.

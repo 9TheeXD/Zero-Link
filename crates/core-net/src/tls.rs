@@ -70,7 +70,10 @@ fn transport(control_streams: u32) -> Arc<TransportConfig> {
         .keep_alive_interval(Some(Duration::from_secs(1)))
         .max_idle_timeout(Some(IdleTimeout::from(VarInt::from_u32(4_000))))
         .max_concurrent_bidi_streams(control_streams.into())
-        .max_concurrent_uni_streams(0u32.into());
+        .max_concurrent_uni_streams(0u32.into())
+        // Packets are worth nothing when they are late, so newer ones replace what waits.
+        .datagram_send_buffer_size(4 << 10)
+        .datagram_receive_buffer_size(Some(64 << 10));
     transport.into()
 }
 

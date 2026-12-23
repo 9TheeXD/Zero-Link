@@ -251,6 +251,7 @@ void main() {
     expect(find.textContaining('has not turned on anything'), findsOneWidget);
 
     await tester.tap(find.text('See this screen'));
+    await tester.ensureVisible(find.text('Use files'));
     await tester.tap(find.text('Use files'));
     await settle(tester);
     expect(rust.calls, ['grant a view', 'grant a view,files']);

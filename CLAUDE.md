@@ -39,6 +39,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - H.264 everywhere, through the OS encoder and decoder (Media Foundation, GStreamer, MediaCodec, VideoToolbox), so one path covers every GPU vendor.
 - Each frame is one QUIC unidirectional stream. The sender skips frames before encoding while earlier ones are still in flight; a lost reference asks for a keyframe.
 - Input goes on its own reliable stream with a higher priority than video. Anything held is released when the link ends.
+- Sound is part of viewing: Opus in QUIC datagrams, 10 ms each, never sent again. It flows only while the viewer keeps a stream open that asks for it, so older versions still work. Never wait for it, and never let it wait in a queue.
 - Being paired is not permission. Viewing this screen and controlling this device are allowed per paired device, off until its owner turns them on.
 
 ## SSH contract

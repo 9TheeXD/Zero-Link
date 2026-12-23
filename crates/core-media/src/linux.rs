@@ -12,6 +12,7 @@ mod nal;
 #[path = "windows/plan.rs"]
 mod plan;
 mod portal;
+pub mod sound;
 #[cfg(test)]
 mod tests;
 

@@ -148,6 +148,7 @@ class RemoteScreen extends ChangeNotifier {
         if (phase == ViewPhase.showing) listDisplays(textureId: texture!.id);
         size = ui.Size(width.toDouble(), height.toDouble());
         phase = ViewPhase.showing;
+        setSound(textureId: texture!.id, wanted: state.sound);
       case ViewEvent_Cursor():
         unawaited(_moveCursor(event));
         return;
@@ -175,6 +176,11 @@ class RemoteScreen extends ChangeNotifier {
     _asked = true;
     showDisplay(textureId: texture!.id, display: next.id, settings: _settings);
     notifyListeners();
+  }
+
+  void toggleSound() {
+    state.setSound(!state.sound);
+    setSound(textureId: texture!.id, wanted: state.sound);
   }
 
   void _stop() {

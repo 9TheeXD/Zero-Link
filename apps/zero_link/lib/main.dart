@@ -27,6 +27,9 @@ void main() {
       terminalFonts.skip(1).toList(),
       await rootBundle.loadString('assets/fonts/OFL-mono.txt'),
     );
+    yield LicenseEntryWithLineBreaks([
+      'Opus',
+    ], await rootBundle.loadString('assets/licences/opus.txt'));
     for (final (names, text) in themeLicences) {
       yield LicenseEntryWithLineBreaks([
         for (final name in names) '$name (terminal theme)',
