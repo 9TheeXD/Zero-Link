@@ -44,12 +44,16 @@ void main() {
   });
 
   test('pairing links are told from others', () {
-    const page = 'https://9theexd.github.io/Zero-Link/pair/';
+    const page = 'https://zerolink.yumistack.net/pair/';
     expect(isPairingLink('$page?openExternalBrowser=1#h=1&n=a%20b'), isTrue);
     expect(pairingLinkName('$page?openExternalBrowser=1#h=1&n=a%20b'), 'a b');
     expect(pairingLinkName('zerolink://pair?n=%E0'), '');
+    expect(
+      isPairingLink('https://9theexd.github.io/Zero-Link/pair/#h=1'),
+      isTrue,
+    );
     expect(isPairingLink(page), isFalse);
-    expect(isPairingLink('https://example.com/Zero-Link/pair/#h=1'), isFalse);
+    expect(isPairingLink('https://example.com/pair/#h=1'), isFalse);
   });
 
   group('showing the code', () {

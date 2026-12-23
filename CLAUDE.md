@@ -6,7 +6,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 - `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. Add a crate only when there is code for it.
 - `apps/zero_link`: Flutter app. `rust/src/api/` is the only Rust surface Dart sees: `link.rs` forwards to `core-net`, `screen.rs` to `src/screen.rs`, `share.rs` to `src/share.rs`.
-- `docs/`: the website (GitHub Pages from `main`, plain HTML). `index.html` is Thai with the English in `data-en`; run `tools/site-en.py` after changing it. `docs/pair/` opens the app from a QR code. Its table of what each system can do must stay true.
+- `docs/`: the website (GitHub Pages from `main` at `zerolink.yumistack.net`, plain HTML). `index.html` is Thai with the English in `data-en`; run `tools/site-en.py` after changing it. `docs/pair/` opens the app from a QR code. Its table of what each system can do must stay true.
 - Video frames never cross the FFI bridge. They go out as GPU texture handles.
 - After changing `rust/src/api`, run `flutter_rust_bridge_codegen generate` (2.13.0) in `apps/zero_link` and commit the output.
 

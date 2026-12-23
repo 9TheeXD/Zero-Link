@@ -101,9 +101,11 @@ bool isPairingLink(String text) {
   final uri = Uri.tryParse(text);
   return uri != null &&
       (uri.scheme == 'zerolink' && uri.host == 'pair' ||
-          uri.host == '9theexd.github.io' &&
-              uri.path == '/Zero-Link/pair/' &&
-              uri.hasFragment);
+          uri.hasFragment &&
+              const {
+                'zerolink.yumistack.net/pair/',
+                '9theexd.github.io/Zero-Link/pair/', // up to version 0.0.1
+              }.contains('${uri.host}${uri.path}'));
 }
 
 /// The name of the device that a pairing link claims to be from.

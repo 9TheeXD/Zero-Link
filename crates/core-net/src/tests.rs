@@ -407,6 +407,8 @@ fn pairing_uri_survives_a_round_trip() {
     assert!(code.starts_with("h=192.168.1.5,fd00::1&p=50123&f=abab"));
     let opened = format!("zerolink://pair?{code}");
     assert_eq!(PairingUri::parse(&opened).unwrap(), uri);
+    let old = format!("https://9theexd.github.io/Zero-Link/pair/?openExternalBrowser=1#{code}");
+    assert_eq!(PairingUri::parse(&old).unwrap(), uri);
     assert!(text.is_ascii());
     assert_eq!(PairingUri::parse(&text).unwrap(), uri);
 }

@@ -6,7 +6,9 @@ use std::net::IpAddr;
 
 /// A page that opens the app, `docs/pair/index.html`, since many scanners open nothing but web links.
 /// Browsers keep what follows the `#` to themselves. LINE shows the page in a real browser when asked.
-const PAGE: &str = "https://9theexd.github.io/Zero-Link/pair/?openExternalBrowser=1#";
+const PAGE: &str = "https://zerolink.yumistack.net/pair/?openExternalBrowser=1#";
+/// Where that page was up to version 0.0.1.
+const OLD_PAGE: &str = "https://9theexd.github.io/Zero-Link/pair/?openExternalBrowser=1#";
 /// What the page opens.
 const APP: &str = "zerolink://pair?";
 const MAX_LEN: usize = 2048;
@@ -48,7 +50,9 @@ impl PairingUri {
 
     fn parse_strict(uri: &str) -> Result<Self> {
         ensure!(uri.len() <= MAX_LEN, "too long");
-        let query = uri.strip_prefix(PAGE).or(uri.strip_prefix(APP));
+        let query = [PAGE, OLD_PAGE, APP]
+            .iter()
+            .find_map(|start| uri.strip_prefix(start));
         let query = query.context("wrong scheme")?;
         let mut values = KEYS.map(|_| None);
         for pair in query.split('&') {

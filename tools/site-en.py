@@ -7,7 +7,7 @@ import re
 
 docs = pathlib.Path(__file__).parent.parent / "docs"
 page = (docs / "index.html").read_text()
-site = "https://9theexd.github.io/Zero-Link/"
+site = "https://zerolink.yumistack.net/"
 
 for name in ("content", "alt", "aria-label"):
     page = re.sub(rf'{name}="([^"]*)" data-en-{name}="([^"]*)"', rf'{name}="\2"', page)
