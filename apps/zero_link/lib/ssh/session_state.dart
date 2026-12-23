@@ -32,6 +32,7 @@ String explainSshFailure(L10n l10n, String error) =>
       'The file or folder does not exist' => l10n.fileNotFound,
       'You may not open or change this file or folder' => l10n.fileDenied,
       alreadyExists => l10n.fileExists,
+      otherDrive => l10n.fileOtherDrive,
       'This name cannot be used on this device' => l10n.fileBadName,
       'The file changed while it was copied' => l10n.fileChanged,
       'The other side could not do this with its files' => l10n.filesOther,

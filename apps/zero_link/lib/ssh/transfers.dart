@@ -62,6 +62,9 @@ class FilesDesk extends ChangeNotifier {
   FileView? there;
   final transfers = <Transfer>[];
 
+  /// Taken with the keys or the menu, for the other side or to move within the same.
+  ({FileView from, List<FileEntry> entries, bool cut})? clip;
+
   bool _connected = false;
 
   /// Every open one: a server left behind stays until its copies are done.
@@ -71,6 +74,7 @@ class FilesDesk extends ChangeNotifier {
 
   void show(SshFiles next) {
     if (next == server) return;
+    clip = null;
     server?.removeListener(_onServer);
     there?.dispose();
     server = next..addListener(_onServer);
@@ -83,6 +87,7 @@ class FilesDesk extends ChangeNotifier {
   }
 
   void leave() {
+    clip = null;
     server?.removeListener(_onServer);
     there?.dispose();
     server = there = null;
@@ -132,8 +137,8 @@ class FilesDesk extends ChangeNotifier {
   }
 
   /// [files] are local paths and their names.
-  void upload(Iterable<(String, String)> files) {
-    final into = there!.folder!;
+  void upload(Iterable<(String, String)> files, {String? into}) {
+    into ??= there!.folder!;
     for (final (path, name) in files) {
       _add(
         name: name,
@@ -142,6 +147,55 @@ class FilesDesk extends ChangeNotifier {
         work: server!.upload(path, into),
       );
     }
+  }
+
+  /// Whether [entries] can go from one view to [folder] in another, or in the same.
+  bool canPut(
+    FileView from,
+    List<FileEntry> entries,
+    FileView to,
+    String? folder,
+  ) =>
+      folder != null &&
+      entries.isNotEmpty &&
+      {here, there}.containsAll({from, to}) &&
+      (from != to || from.canMove(entries, folder));
+
+  /// Copies to the other side, moves within the same.
+  void put(FileView from, List<FileEntry> entries, FileView to, String folder) {
+    if (!canPut(from, entries, to, folder)) return;
+    if (from == to) {
+      from.move(entries, folder);
+    } else if (from == here) {
+      upload([for (final e in entries) (e.path, e.name)], into: folder);
+    } else {
+      download(entries, folder);
+    }
+    from.select({});
+  }
+
+  void take(FileView from, {required bool cut}) {
+    if (from.chosen.isEmpty) return;
+    clip = (from: from, entries: from.chosen, cut: cut);
+    notifyListeners();
+  }
+
+  void dropClip() {
+    clip = null;
+    notifyListeners();
+  }
+
+  /// What was cut stays on its side, what was copied goes to the other.
+  bool canPaste(FileView to) => switch (clip) {
+    (:final from, :final entries, :final cut) =>
+      cut == (from == to) && canPut(from, entries, to, to.folder),
+    null => false,
+  };
+
+  void paste(FileView to) {
+    final (:from, :entries, cut: _) = clip!;
+    dropClip();
+    put(from, entries, to, to.folder!);
   }
 
   void _add({

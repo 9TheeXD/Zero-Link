@@ -4124,6 +4124,204 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Zero Link takes files from other apps. To send text, copy it and use “{button}”.'**
   String shareOnlyFiles(String button);
+
+  /// No description provided for @fileOtherDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'This is on another drive. Nothing was moved: copy it there instead.'**
+  String get fileOtherDrive;
+
+  /// No description provided for @fileImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get fileImage;
+
+  /// No description provided for @fileVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get fileVideo;
+
+  /// No description provided for @fileAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get fileAudio;
+
+  /// No description provided for @fileDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get fileDocument;
+
+  /// No description provided for @fileCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get fileCode;
+
+  /// No description provided for @fileText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get fileText;
+
+  /// No description provided for @fileArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get fileArchive;
+
+  /// No description provided for @fileProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get fileProgram;
+
+  /// No description provided for @fileOther.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get fileOther;
+
+  /// No description provided for @filesView.
+  ///
+  /// In en, this message translates to:
+  /// **'View and sort'**
+  String get filesView;
+
+  /// No description provided for @filesList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get filesList;
+
+  /// No description provided for @filesGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get filesGrid;
+
+  /// No description provided for @filesItemSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Item size'**
+  String get filesItemSize;
+
+  /// No description provided for @filesSortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get filesSortBy;
+
+  /// No description provided for @filesSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get filesSize;
+
+  /// No description provided for @filesDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get filesDate;
+
+  /// No description provided for @filesType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get filesType;
+
+  /// No description provided for @filesUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Ascending'**
+  String get filesUp;
+
+  /// No description provided for @filesDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Descending'**
+  String get filesDown;
+
+  /// No description provided for @filesMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get filesMore;
+
+  /// No description provided for @filesMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get filesMove;
+
+  /// No description provided for @filesMoveHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{Moving {count} items. Open the folder they go to.}}'**
+  String filesMoveHere(int count);
+
+  /// No description provided for @filesCopyHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item to copy here} other{{count} items to copy here}}'**
+  String filesCopyHere(int count);
+
+  /// No description provided for @filePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get filePreview;
+
+  /// No description provided for @fileNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next file'**
+  String get fileNext;
+
+  /// No description provided for @filePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous file'**
+  String get filePrevious;
+
+  /// No description provided for @previewNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no preview for this kind of file.'**
+  String get previewNone;
+
+  /// No description provided for @previewTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too large for a preview.'**
+  String get previewTooBig;
+
+  /// No description provided for @previewAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'To show it, {size} have to be loaded first.'**
+  String previewAsk(String size);
+
+  /// No description provided for @previewLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load'**
+  String get previewLoad;
+
+  /// No description provided for @previewCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the first {size} are shown.'**
+  String previewCut(String size);
+
+  /// No description provided for @previewBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'This picture can\'t be shown.'**
+  String get previewBroken;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
