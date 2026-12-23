@@ -312,6 +312,30 @@ void main() {
       expect(find.byType(SuggestionStrip), findsNothing);
     });
 
+    testWidgets('have their own row with the keyboard, without a jump', (
+      tester,
+    ) async {
+      ssh.history.add((text: 'make all', place: '1'));
+      final session = await openSession(tester, phone);
+      final view = find.byType(TerminalView);
+      final tall = tester.getRect(view);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      final before = tester.getRect(view);
+      expect(before.height, lessThan(tall.height - 300));
+      await echo(tester, session, 'mak');
+      expect(find.text('make all'), findsOneWidget);
+      expect(tester.getRect(view), before);
+      expect(
+        tester.getRect(find.byType(SuggestionStrip)).top,
+        greaterThanOrEqualTo(before.bottom),
+      );
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(view), tall);
+      expect(find.text('make all'), findsOneWidget);
+    });
+
     testWidgets('long press forgets one, the switch stops them', (
       tester,
     ) async {

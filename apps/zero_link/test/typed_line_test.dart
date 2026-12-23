@@ -69,7 +69,7 @@ void main() {
       enter('\r\n[sudo] password for me: ');
       for (final letter in 'hunter2'.split('')) {
         line.sent(letter);
-        expect(line.typed, isEmpty);
+        expect(line.typed, isNull);
       }
       enter('\r\nnotes.txt\r\n\$ ');
       type('pwd');
@@ -99,6 +99,51 @@ void main() {
       type('ls');
       enter();
       expect(learned, ['./ask.sh', 'ls']);
+    });
+
+    test('is not learned from a script that echoes it', () {
+      for (final asks in [
+        'Password: ',
+        'PIN:',
+        'New passphrase> ',
+        'รหัสผ่าน \$ ',
+      ]) {
+        line.show('\$ ');
+        type('./ask.sh');
+        enter('\r\n$asks');
+        type('hunter2');
+        expect(line.typed, isNull);
+        enter('\r\n');
+      }
+      expect(learned.toSet(), {'./ask.sh'});
+    });
+
+    test('in plain sight in a command is not learned', () {
+      const secret = [
+        'mysql -u root -phunter2 shop',
+        'mysqldump --password=hunter2 shop',
+        'deploy --token=abc',
+        'curl -H "Authorization: Bearer abc" https://a.example',
+        'git clone https://me:hunter2@git.example/x',
+        'export GH_TOKEN=abc',
+        'AWS_SECRET_ACCESS_KEY=abc aws s3 ls',
+        'export db_password=abc',
+        'sshpass -f x ssh a',
+      ];
+      const plain = [
+        'mysql -u root -p shop',
+        'mkdir -p a/b',
+        'ssh -p 2200 me@srv',
+        'curl http://a.example:8080/x',
+        'cat password.txt',
+      ];
+      for (final command in [...secret, ...plain]) {
+        terminal.resize(80, 10);
+        line.show(prompt);
+        type(command);
+        enter();
+      }
+      expect(learned, plain);
     });
 
     test('typed ahead of its question is not learned', () {

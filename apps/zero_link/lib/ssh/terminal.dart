@@ -626,13 +626,30 @@ class _TerminalPaneState extends State<TerminalPane> {
             : colors.background,
         child: _asks || before
             ? SessionQuestion(session: session, onClose: widget.onClose)
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SessionStrip(session: session, onClose: widget.onClose),
-                  if (_live.selecting) _selectStrip(context),
-                  Expanded(child: _screen(context, colors)),
-                ],
+            : LayoutBuilder(
+                builder: (context, _) {
+                  // The terminal changes its size with the keyboard anyway, so a row that comes
+                  // and goes with it, and not with the suggestions, makes nothing jump.
+                  final row =
+                      widget.touch &&
+                      terminalPrefs.suggests &&
+                      View.of(context).viewInsets.bottom > 0;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SessionStrip(session: session, onClose: widget.onClose),
+                      if (_live.selecting) _selectStrip(context),
+                      Expanded(child: _screen(context, colors, strip: !row)),
+                      if (row)
+                        ColoredBox(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerLow,
+                          child: _strip(),
+                        ),
+                    ],
+                  );
+                },
               ),
       );
     },
@@ -654,29 +671,30 @@ class _TerminalPaneState extends State<TerminalPane> {
     );
   }
 
-  Widget _screen(BuildContext context, TerminalTheme colors) => Stack(
+  Widget _strip() => SuggestionStrip(
+    commands: _suggested,
+    picked: widget.touch ? null : _picked,
+    onTake: _take,
+    onForget: _forget,
+  );
+
+  Widget _screen(
+    BuildContext context,
+    TerminalTheme colors, {
+    required bool strip,
+  }) => Stack(
     fit: StackFit.expand,
     children: [
       _terminal(context, colors),
       if (_live.look.bell == Bell.flash) _Flash(_live.bell, colors.cursor),
-      if (_suggested.isNotEmpty)
+      if (strip && _suggested.isNotEmpty)
         // Built during layout, when the terminal already knows its new cursor.
         LayoutBuilder(
           builder: (context, box) => switch (_besideCursor(box.maxHeight)) {
             null => const SizedBox.shrink(),
             final top => Stack(
               children: [
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: top,
-                  child: SuggestionStrip(
-                    commands: _suggested,
-                    picked: widget.touch ? null : _picked,
-                    onTake: _take,
-                    onForget: _forget,
-                  ),
-                ),
+                Positioned(left: 0, right: 0, top: top, child: _strip()),
               ],
             ),
           },
