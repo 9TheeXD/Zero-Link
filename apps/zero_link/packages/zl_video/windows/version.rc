@@ -1,0 +1,24 @@
+// Names the program and its version, which code signing asks for.
+#include <winver.h>
+
+#ifndef ZL_VERSION
+#define ZL_VERSION "0.0.0"
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+FILETYPE VFT_DLL
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileVersion", ZL_VERSION "\0"
+            VALUE "ProductName", "Zero Link" "\0"
+            VALUE "ProductVersion", ZL_VERSION "\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

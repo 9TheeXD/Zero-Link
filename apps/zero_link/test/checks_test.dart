@@ -49,10 +49,15 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('a Linux desktop says what it has', (tester) async {
-    rust.linux.addAll([LinuxNeed.codecs, LinuxNeed.input, LinuxNeed.volumes]);
+    rust.linux.addAll([
+      LinuxNeed.codecs,
+      LinuxNeed.input,
+      LinuxNeed.volumes,
+      LinuxNeed.bluetooth,
+    ]);
     await pumpApp(tester, desktop);
     await _open(tester, 'Settings', 'Check now');
-    expect(find.text('Ready'), findsNWidgets(3));
+    expect(find.text('Ready'), findsNWidgets(4));
     expect(find.text('Not ready'), findsNWidgets(2));
     // What the owner installs: its name, and the official page.
     expect(find.textContaining('Needs: gnome-keyring'), findsOneWidget);
@@ -81,7 +86,7 @@ void main() {
     await tester.pumpAndSettle();
     // Without Wayland the screen cannot be shared, whatever is installed.
     final wayland = Platform.environment['WAYLAND_DISPLAY'] != null;
-    expect(find.text('Ready'), findsNWidgets(wayland ? 5 : 4));
+    expect(find.text('Ready'), findsNWidgets(wayland ? 6 : 5));
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets(
@@ -100,6 +105,10 @@ void main() {
           fixed.add(call.arguments);
           return null;
         },
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('zero_link/screen'),
+        (call) async => allowed,
       );
       messenger.setMockMethodCallHandler(
         const MethodChannel('zero_link/sharing'),
@@ -140,7 +149,7 @@ void main() {
       state.peers.single.status = PeerStatus.connected;
       hideAndShow(tester);
       await settle(tester);
-      expect(find.text('พร้อม'), findsNWidgets(android ? 5 : 3));
+      expect(find.text('พร้อม'), findsNWidgets(android ? 5 : 4));
       expect(open, findsNothing);
       await tester.pump(const Duration(seconds: 5));
     },
@@ -165,7 +174,7 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   test('the rule for uinput is the one of the package', () {
-    final rule = File('../../packaging/arch/70-zero-link-uinput.rules');
+    final rule = File('../../packaging/linux/70-zero-link-uinput.rules');
     expect(rule.readAsStringSync().trim(), inputRule);
     expect(allowInput, contains("echo '$inputRule' >"));
     expect(partsOf('KDE'), ('xdg-desktop-portal-kde', 'kwallet'));

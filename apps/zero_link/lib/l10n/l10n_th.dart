@@ -586,6 +586,16 @@ class L10nTh extends L10n {
       'ใช้ได้เฉพาะเดสก์ท็อปแบบ Wayland แต่เครื่องนี้ใช้แบบอื่นอยู่';
 
   @override
+  String get checkIphone => 'ควบคุม iPhone หรือ iPad';
+
+  @override
+  String get checkIphoneWhat =>
+      'บลูทูธ ใช้ให้คอมเครื่องนี้ทำหน้าที่เป็นเมาส์และคีย์บอร์ดของเครื่องนั้น';
+
+  @override
+  String get checkExtensionWhat => 'ส่วนของแอปที่ iOS ส่งภาพหน้าจอมาให้';
+
+  @override
   String get checkControl => 'ให้เครื่องอื่นควบคุม';
 
   @override

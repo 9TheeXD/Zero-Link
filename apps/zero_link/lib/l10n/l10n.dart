@@ -1060,6 +1060,24 @@ abstract class L10n {
   /// **'Works on a Wayland desktop only, and this is another one.'**
   String get checkScreenWayland;
 
+  /// No description provided for @checkIphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Control an iPhone or iPad'**
+  String get checkIphone;
+
+  /// No description provided for @checkIphoneWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth, over which this PC acts as their mouse and keyboard.'**
+  String get checkIphoneWhat;
+
+  /// No description provided for @checkExtensionWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The part of the app that iOS sends the picture of the screen to.'**
+  String get checkExtensionWhat;
+
   /// No description provided for @checkControl.
   ///
   /// In en, this message translates to:

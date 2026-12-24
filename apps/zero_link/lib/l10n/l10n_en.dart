@@ -593,6 +593,17 @@ class L10nEn extends L10n {
       'Works on a Wayland desktop only, and this is another one.';
 
   @override
+  String get checkIphone => 'Control an iPhone or iPad';
+
+  @override
+  String get checkIphoneWhat =>
+      'Bluetooth, over which this PC acts as their mouse and keyboard.';
+
+  @override
+  String get checkExtensionWhat =>
+      'The part of the app that iOS sends the picture of the screen to.';
+
+  @override
   String get checkControl => 'Be controlled';
 
   @override

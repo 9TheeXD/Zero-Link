@@ -6,13 +6,16 @@ import '../src/rust/api/hid.dart';
 import '../widgets.dart';
 import 'remote_screen.dart';
 
+/// Whether this copy of the iOS app still has the part that shows the screen.
+Future<bool?> sharesScreen() =>
+    const MethodChannel('zero_link/screen').invokeMethod<bool>('shares');
+
 /// Below the switch that shows this screen, when the tool that installed the app left out the part
 /// that does it.
 class ExtensionMissing extends StatelessWidget {
   const ExtensionMissing({super.key});
 
-  static final _shares = const MethodChannel('zero_link/screen')
-      .invokeMethod<bool>('shares');
+  static final _shares = sharesScreen();
 
   @override
   Widget build(BuildContext context) => FutureBuilder(
