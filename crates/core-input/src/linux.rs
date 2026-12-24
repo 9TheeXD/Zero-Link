@@ -1,8 +1,10 @@
 //! uinput, below the desktop, so it works on Wayland and X11 alike.
 mod clipboard;
 pub mod outputs;
+pub mod pad;
+mod touch;
 
-use crate::{Button, inject::Press, keys::KEYS};
+use crate::{Button, Finger, Pen, inject::Press, keys::KEYS};
 use anyhow::{Context, Result, bail};
 use clipboard::Clipboard;
 use evdev::{
@@ -27,6 +29,8 @@ pub struct Os {
     /// Seen by whoever sends the input, and whether the pointer was brought there.
     shown: (String, bool),
     clipboard: Clipboard,
+    touch: touch::Touch,
+    pen: touch::Stylus,
 }
 
 /// How long a display that was moved or plugged in may go unnoticed.
@@ -71,6 +75,8 @@ impl Os {
             outputs: (None, Vec::new()),
             shown: (String::new(), true),
             clipboard: Clipboard::default(),
+            touch: Default::default(),
+            pen: Default::default(),
         })
     }
 
@@ -97,6 +103,26 @@ impl Os {
         let (x, y) = outputs::position(self.read_outputs()?, display, x, y)?;
         self.shown.1 |= self.shown.0 == display;
         self.point(x, y)
+    }
+
+    pub fn touch(&mut self, display: &str, fingers: &[Finger]) -> Result<()> {
+        let mut at = Vec::with_capacity(fingers.len());
+        for finger in fingers {
+            let place = outputs::position(self.read_outputs()?, display, finger.x, finger.y)?;
+            at.push((finger.id, place));
+        }
+        self.touch.set(&at)
+    }
+
+    pub fn pen(&mut self, display: &str, pen: Option<Pen>) -> Result<()> {
+        let at = match pen {
+            Some(pen) => Some((
+                pen,
+                outputs::position(self.read_outputs()?, display, pen.x, pen.y)?,
+            )),
+            None => None,
+        };
+        self.pen.set(at)
     }
 
     fn read_outputs(&mut self) -> Result<&[outputs::Output]> {
@@ -192,16 +218,16 @@ fn builder() -> Result<evdev::uinput::VirtualDeviceBuilder<'static>> {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use crate::{Button, Injector, Input};
     use anyhow::Result;
     use evdev::{Device, EventType, KeyCode, RelativeAxisCode, uinput::VirtualDevice};
-    use std::time::Duration;
+    use std::{sync::Arc, time::Duration};
 
     #[test]
     #[ignore = "needs /dev/uinput and /dev/input"]
     fn uinput() -> Result<()> {
-        let mut injector = Injector::new()?;
+        let mut injector = Injector::new(Arc::new(|_, _, _| {}))?;
         let mut device = open(&mut injector.os.device)?;
         let mut pointer = open(&mut injector.os.pointer)?;
         assert_eq!(pointer.name(), Some("Zero Link pointer"));
@@ -248,14 +274,14 @@ mod tests {
         Ok(())
     }
 
-    fn open(device: &mut VirtualDevice) -> Result<Device> {
+    pub fn open(device: &mut VirtualDevice) -> Result<Device> {
         let node = device.enumerate_dev_nodes_blocking()?.next().unwrap()?;
         // udev sets the permissions a moment after the node appears.
         std::thread::sleep(Duration::from_millis(500));
         Ok(Device::open(node)?)
     }
 
-    fn read(device: &mut Device, count: usize) -> Result<Vec<(EventType, u16, i32)>> {
+    pub fn read(device: &mut Device, count: usize) -> Result<Vec<(EventType, u16, i32)>> {
         let mut events = Vec::new();
         while events.len() < count {
             let new = device.fetch_events()?;

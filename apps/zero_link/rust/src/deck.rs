@@ -234,7 +234,7 @@ mod this {
     }
 
     fn type_all(jobs: &mpsc::Receiver<Job>) {
-        let mut injector = Injector::new();
+        let mut injector = Injector::new(Arc::new(|_, _, _| {}));
         if cfg!(target_os = "linux") && injector.is_ok() {
             std::thread::sleep(NEW);
         }

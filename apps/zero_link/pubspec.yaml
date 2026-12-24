@@ -49,6 +49,8 @@ dependencies:
     sdk: flutter
   file_selector: ^1.1.0
   crypto: ^3.0.7
+  gamepads: ^0.1.16
+  sensors_plus: ^7.1.1
 
 dev_dependencies:
   flutter_test:

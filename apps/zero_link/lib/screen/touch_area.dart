@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zl_video/zl_video.dart';
 
 import '../src/rust/api/screen.dart' show MouseButton;
+import 'input_prefs.dart';
 import 'remote_screen.dart';
 
 /// Where the picture is in its area: as large as fits, then zoomed and moved.
@@ -59,6 +60,13 @@ class Framing {
   }
 }
 
+/// Logical pixels that one notch of a wheel scrolls in Flutter.
+double wheelNotch(BuildContext context) => switch (defaultTargetPlatform) {
+  TargetPlatform.windows => 100 / MediaQuery.devicePixelRatioOf(context),
+  TargetPlatform.linux => 53,
+  _ => 64,
+};
+
 enum _Touch { none, waiting, moving, dragging, two, zooming, scrolling, done }
 
 /// The picture with the cursor over it, and the fingers or the mouse on it.
@@ -67,6 +75,7 @@ class TouchArea extends StatefulWidget {
     super.key,
     required this.screen,
     required this.direct,
+    required this.every,
     required this.label,
     this.onMouseDown,
   });
@@ -75,6 +84,9 @@ class TouchArea extends StatefulWidget {
 
   /// Fingers point at things themselves. Otherwise the area is a touchpad.
   final bool direct;
+
+  /// The other device gets every finger as it is.
+  final bool every;
   final String label;
   final VoidCallback? onMouseDown;
 
@@ -87,6 +99,7 @@ class _TouchAreaState extends State<TouchArea> {
   static const _slop = 10.0;
   static const _pinch = 24.0;
   static const _perNotch = 40.0;
+  static const _penStays = Duration(milliseconds: 500);
 
   final _view = Framing();
   final _fingers = <int, Offset>{};
@@ -101,6 +114,14 @@ class _TouchAreaState extends State<TouchArea> {
   final _mouse = ValueNotifier<Offset?>(null);
   int _buttons = 0;
   bool _hasShape = false;
+  late final _pace = PointerPace(_screen.state.input);
+
+  /// The numbers under which the other device knows the fingers.
+  final _numbers = <int, int>{};
+
+  /// Set while a pen is near. The hand that holds it is not a finger then.
+  Timer? _pen;
+  bool _penDown = false;
 
   RemoteScreen get _screen => widget.screen;
 
@@ -111,7 +132,14 @@ class _TouchAreaState extends State<TouchArea> {
   }
 
   @override
+  void didUpdateWidget(TouchArea old) {
+    super.didUpdateWidget(old);
+    if (old.every != widget.every) _dropFingers();
+  }
+
+  @override
   void dispose() {
+    _pen?.cancel();
     _holding?.cancel();
     _screen.cursor.removeListener(_follow);
     _mouse.dispose();
@@ -138,31 +166,12 @@ class _TouchAreaState extends State<TouchArea> {
   double get _distance =>
       (_fingers.values.first - _fingers.values.elementAt(1)).distance;
 
-  static const _mouseButtons = {
-    kPrimaryButton: MouseButton.left,
-    kSecondaryButton: MouseButton.right,
-    kMiddleMouseButton: MouseButton.middle,
-    kBackMouseButton: MouseButton.back,
-    kForwardMouseButton: MouseButton.forward,
-  };
-
-  /// Logical pixels that one notch of a wheel scrolls in Flutter.
-  double get _notch => switch (defaultTargetPlatform) {
-    TargetPlatform.windows => 100 / MediaQuery.devicePixelRatioOf(context),
-    TargetPlatform.linux => 53,
-    _ => 64,
-  };
-
   void _mouseAt(PointerEvent event) {
     if (event.kind != PointerDeviceKind.mouse) return;
     final at = _mouse.value = event.localPosition + _view.rect.topLeft;
     _screen.moveTo(_view.toDisplay(at));
-    // Of several held buttons, only the first and the last make their own down and up events.
-    final changed = event.buttons ^ _buttons;
+    _screen.changeButtons(_buttons, event.buttons);
     _buttons = event.buttons;
-    for (final MapEntry(key: bit, value: button) in _mouseButtons.entries) {
-      if (changed & bit != 0) _screen.press(button, _buttons & bit != 0);
-    }
     _mouseGone(at);
   }
 
@@ -171,9 +180,71 @@ class _TouchAreaState extends State<TouchArea> {
     if (_buttons == 0 && !_view.rect.contains(at)) _mouse.value = null;
   }
 
+  /// Whether [event] is about a pen, which goes there as one.
+  bool _penAt(PointerEvent event) {
+    if (!_screen.takesPens) {
+      _pen?.cancel();
+      _pen = null;
+      _penDown = false;
+      return false;
+    }
+    if (event.kind != PointerDeviceKind.stylus &&
+        event.kind != PointerDeviceKind.invertedStylus) {
+      return false;
+    }
+    final on = _view.rect.contains(event.localPosition);
+    if (event is PointerDownEvent) _penDown = on;
+    // One that went down on the picture goes on outside, as a mouse does.
+    if (!on && !_penDown) return true;
+    if (_pen == null) _dropFingers();
+    _pen?.cancel();
+    // Not every system says that a pen went away, but one in a hand never keeps quite still.
+    _pen = Timer(
+      _penDown && event.down ? const Duration(days: 1) : _penStays,
+      () {
+        _pen = null;
+        _screen.pen(null);
+      },
+    );
+    if (!event.down) _penDown = false;
+    _screen.pen(event, _view.toDisplay(event.localPosition));
+    return true;
+  }
+
+  /// What they did ends here, also over there.
+  void _dropFingers() {
+    if (_numbers.isNotEmpty) _screen.touch(const {});
+    if (_touch == _Touch.dragging) _screen.endDrag();
+    _holding?.cancel();
+    _numbers.clear();
+    _fingers.clear();
+    _touch = _Touch.none;
+  }
+
+  void _sendFingers() => _screen.touch({
+    for (final MapEntry(key: pointer, value: number) in _numbers.entries)
+      number: _view.toDisplay(_fingers[pointer]!),
+  });
+
   void _down(PointerDownEvent event) {
-    if (event.kind == PointerDeviceKind.mouse) return;
+    if (event.kind == PointerDeviceKind.mouse ||
+        _penAt(event) ||
+        _pen != null) {
+      return;
+    }
     _mouse.value = null;
+    if (widget.every && _screen.takesFingers) {
+      if (_numbers.length == 10 || !_view.rect.contains(event.localPosition)) {
+        return;
+      }
+      var number = 0;
+      while (_numbers.containsValue(number)) {
+        number++;
+      }
+      _fingers[event.pointer] = event.localPosition;
+      _numbers[event.pointer] = number;
+      return _sendFingers();
+    }
     _fingers[event.pointer] = event.localPosition;
     if (_fingers.length == 1) {
       _touch = _Touch.waiting;
@@ -199,9 +270,13 @@ class _TouchAreaState extends State<TouchArea> {
   }
 
   void _move(PointerMoveEvent event) {
+    if (_penAt(event)) return;
     final before = _fingers[event.pointer];
     if (before == null) return;
     final at = _fingers[event.pointer] = event.localPosition;
+    if (_numbers.containsKey(event.pointer)) return _sendFingers();
+    void moveBy() =>
+        _screen.moveBy(_pace.move(at - before, event.timeStamp) / _view.scale);
     switch (_touch) {
       case _Touch.waiting when (at - _start).distance > _slop:
         _holding?.cancel();
@@ -209,11 +284,11 @@ class _TouchAreaState extends State<TouchArea> {
       case _Touch.moving when widget.direct || !_screen.canControl:
         setState(() => _view.move(at - before));
       case _Touch.moving:
-        _screen.moveBy((at - before) / _view.scale);
+        moveBy();
       case _Touch.dragging when widget.direct:
         _screen.moveTo(_view.toDisplay(at));
       case _Touch.dragging:
-        _screen.moveBy((at - before) / _view.scale);
+        moveBy();
       case _Touch.two when (_distance - _spread).abs() > _pinch:
         _touch = _Touch.zooming;
         _spread = _distance;
@@ -236,7 +311,8 @@ class _TouchAreaState extends State<TouchArea> {
   }
 
   void _up(PointerEvent event, {bool cancelled = false}) {
-    if (_fingers.remove(event.pointer) == null) return;
+    if (_penAt(event) || _fingers.remove(event.pointer) == null) return;
+    if (_numbers.remove(event.pointer) != null) return _sendFingers();
     final touch = _touch;
     if (touch == _Touch.dragging) {
       _screen.endDrag();
@@ -287,11 +363,12 @@ class _TouchAreaState extends State<TouchArea> {
           behavior: HitTestBehavior.opaque,
           onPointerSignal: (event) {
             if (event is! PointerScrollEvent) return;
-            _screen.scroll(event.scrollDelta / _notch);
+            _screen.scroll(event.scrollDelta / wheelNotch(context));
           },
           onPointerPanZoomUpdate: (event) =>
               _screen.scroll(-event.localPanDelta / _perNotch),
           onPointerDown: _down,
+          onPointerHover: _penAt,
           onPointerMove: _move,
           onPointerUp: _up,
           onPointerCancel: (event) => _up(event, cancelled: true),

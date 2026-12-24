@@ -31,16 +31,36 @@ abstract final class PcWindow {
   static Future<void> fullScreen(bool on) =>
       _channel.invokeMethod<void>('fullScreen', on);
 
+  static void Function(int usage, bool down)? _onKey;
+  static void Function(Offset by)? _onMoved;
+
+  static Future<bool> _ask(String method) async {
+    _channel.setMethodCallHandler((call) async {
+      switch (call.arguments) {
+        case {'usage': int usage, 'down': bool down}:
+          _onKey?.call(usage, down);
+        case [double dx, double dy]:
+          _onMoved?.call(Offset(dx, dy));
+      }
+    });
+    return await _channel.invokeMethod<bool>(method, true) ?? false;
+  }
+
+  /// The pointer stays in its place until [releaseMouse], and [onMoved] gets how far the mouse went,
+  /// in its own steps. Clicks and the wheel arrive as always. False when it is not possible.
+  static Future<bool> captureMouse(void Function(Offset by) onMoved) {
+    _onMoved = onMoved;
+    return _ask('captureMouse');
+  }
+
+  static Future<void> releaseMouse() =>
+      _channel.invokeMethod<void>('captureMouse', false);
+
   /// Keys like Alt+Tab come to this app instead of the system, until [releaseKeys]. [onKey] gets
   /// those that do not arrive as key events, by their USB HID usage. False when it is refused.
-  static Future<bool> grabKeys(
-    void Function(int usage, bool down) onKey,
-  ) async {
-    _channel.setMethodCallHandler((call) async {
-      final {'usage': int usage, 'down': bool down} = call.arguments as Map;
-      onKey(usage, down);
-    });
-    return await _channel.invokeMethod<bool>('grabKeys', true) ?? false;
+  static Future<bool> grabKeys(void Function(int usage, bool down) onKey) {
+    _onKey = onKey;
+    return _ask('grabKeys');
   }
 
   static Future<void> releaseKeys() =>

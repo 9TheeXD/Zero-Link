@@ -3216,6 +3216,110 @@ class L10nTh extends L10n {
   String get previewBroken => 'แสดงรูปนี้ไม่ได้';
 
   @override
+  String get everyFinger => 'ส่งทุกนิ้วไปที่เครื่องนั้น';
+
+  @override
+  String get screenGesturesEvery =>
+      'ทุกนิ้วที่แตะที่นี่จะแตะที่เครื่องนั้นเหมือนกัน พร้อมกันได้สิบนิ้ว\nถ้าจะซูมภาพที่นี่ ให้ปิดโหมดนี้ก่อน';
+
+  @override
+  String get screenGesturesPen =>
+      'ปากกาจะวาดที่เครื่องนั้นได้ พร้อมน้ำหนักมือ ความเอียง และยางลบ';
+
+  @override
+  String get captureMouse => 'จับเมาส์ไว้สำหรับเล่นเกม';
+
+  @override
+  String mouseCaptured(String name) {
+    return 'ตอนนี้เมาส์ใช้ได้เฉพาะที่ $name กด Ctrl+Alt+Shift+Q เพื่อเอากลับมา';
+  }
+
+  @override
+  String get captureFailed =>
+      'เดสก์ท็อปของเครื่องนี้ไม่ให้แอปจับเมาส์ ถ้าเป็น Linux ต้องใช้เดสก์ท็อปแบบ Wayland';
+
+  @override
+  String get inputOptions => 'ตัวชี้และจอยเกม';
+
+  @override
+  String get pointerSpeed => 'ความเร็วตัวชี้';
+
+  @override
+  String get pointerAcceleration => 'ยิ่งขยับเร็ว ตัวชี้ยิ่งไปไกล';
+
+  @override
+  String get pointerCurve =>
+      'แนวนอนคือความเร็วมือ แนวตั้งคือความเร็วตัวชี้ ใช้กับโหมดทัชแพดและตอนจับเมาส์';
+
+  @override
+  String get showController => 'จอยเกมบนหน้าจอนี้';
+
+  @override
+  String get controllerSize => 'ขนาดจอยบนหน้าจอ';
+
+  @override
+  String get controllerHow =>
+      'จอยเกมที่ต่อกับเครื่องนี้ใช้ที่เครื่องนั้นได้ด้วย';
+
+  @override
+  String get controllerHowPhone =>
+      'จอยเกมที่ต่อกับเครื่องนี้และจอยบนหน้าจอนี้ใช้ที่เครื่องนั้นได้\nแตะก้านจอยแล้วแตะค้าง: กดก้านจอยลง';
+
+  @override
+  String get leftStick => 'ก้านจอยซ้าย';
+
+  @override
+  String get rightStick => 'ก้านจอยขวา';
+
+  @override
+  String get padUp => 'ขึ้น';
+
+  @override
+  String get padDown => 'ลง';
+
+  @override
+  String get padLeft => 'ซ้าย';
+
+  @override
+  String get padRight => 'ขวา';
+
+  @override
+  String get gyro => 'หมุนเครื่องนี้เพื่อบังคับ ขณะใช้จอยเกม';
+
+  @override
+  String get gyroStick => 'ก้านจอยขวา';
+
+  @override
+  String get gyroMouse => 'เมาส์';
+
+  @override
+  String get gyroSpeed => 'หมุนแล้วขยับมากแค่ไหน';
+
+  @override
+  String get gyroMissing => 'เครื่องนี้ไม่มีเซนเซอร์ที่บอกว่ากำลังหมุน';
+
+  @override
+  String controllerMissing(String name) {
+    return '$name ต้องมีไดรเวอร์สำหรับจอยเกมก่อน';
+  }
+
+  @override
+  String controllerNeeds(String name) {
+    return 'Zero Link เป็นจอยเกมให้ $name ได้ แต่ Windows ต้องมีไดรเวอร์ ViGEmBus ก่อน ติดตั้งที่ $name จากหน้าเว็บด้านล่าง แล้วเปิดจอยที่นี่อีกครั้ง';
+  }
+
+  @override
+  String get controllerDriverWhy =>
+      'ผู้พัฒนาเลิกดูแลไดรเวอร์นี้แล้ว แต่ยังใช้งานได้ Zero Link จึงไม่ได้ใส่มาให้ และให้คุณเลือกติดตั้งเอง';
+
+  @override
+  String get controllerCheck => 'จอยเกม';
+
+  @override
+  String get controllerDriverWhat =>
+      'ให้จอยเกมของเครื่องที่เชื่อมต่อใช้กับเกมบนคอมเครื่องนี้ได้';
+
+  @override
   String get viewOptions => 'ภาพ เสียง และขนาดจอ';
 
   @override

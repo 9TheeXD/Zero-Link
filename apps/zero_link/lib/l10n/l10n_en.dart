@@ -3264,6 +3264,110 @@ class L10nEn extends L10n {
   String get previewBroken => 'This picture can\'t be shown.';
 
   @override
+  String get everyFinger => 'Send every finger';
+
+  @override
+  String get screenGesturesEvery =>
+      'Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, turn this off first';
+
+  @override
+  String get screenGesturesPen =>
+      'A pen draws there with its pressure, tilt and eraser';
+
+  @override
+  String get captureMouse => 'Capture the mouse, for games';
+
+  @override
+  String mouseCaptured(String name) {
+    return 'The mouse works only on $name now. Ctrl+Alt+Shift+Q gives it back.';
+  }
+
+  @override
+  String get captureFailed =>
+      'The desktop of this device does not let apps capture the mouse. On Linux it has to be a Wayland desktop.';
+
+  @override
+  String get inputOptions => 'Pointer and controller';
+
+  @override
+  String get pointerSpeed => 'Pointer speed';
+
+  @override
+  String get pointerAcceleration => 'Faster when you move fast';
+
+  @override
+  String get pointerCurve =>
+      'To the right: how fast your hand moves. Up: how fast the pointer goes. For touchpad mode and a captured mouse.';
+
+  @override
+  String get showController => 'Game controller on this screen';
+
+  @override
+  String get controllerSize => 'Size of the on-screen controller';
+
+  @override
+  String get controllerHow =>
+      'A game controller connected to this device also works there';
+
+  @override
+  String get controllerHowPhone =>
+      'A game controller connected to this device also works there, and so does the one on this screen\nTap a stick, then hold it: press the stick in';
+
+  @override
+  String get leftStick => 'Left stick';
+
+  @override
+  String get rightStick => 'Right stick';
+
+  @override
+  String get padUp => 'Up';
+
+  @override
+  String get padDown => 'Down';
+
+  @override
+  String get padLeft => 'Left';
+
+  @override
+  String get padRight => 'Right';
+
+  @override
+  String get gyro => 'Turn this device to steer, while a controller is in use';
+
+  @override
+  String get gyroStick => 'Right stick';
+
+  @override
+  String get gyroMouse => 'Mouse';
+
+  @override
+  String get gyroSpeed => 'How much turning steers';
+
+  @override
+  String get gyroMissing => 'This device cannot tell how it is turned.';
+
+  @override
+  String controllerMissing(String name) {
+    return '$name needs a driver for controllers';
+  }
+
+  @override
+  String controllerNeeds(String name) {
+    return 'Zero Link can be a game controller for $name, but Windows needs the ViGEmBus driver for that. Install it on $name from the page below, then turn the controller on again here.';
+  }
+
+  @override
+  String get controllerDriverWhy =>
+      'Its maker no longer looks after it, though it still works. So Zero Link does not bring it, and you decide.';
+
+  @override
+  String get controllerCheck => 'Game controllers';
+
+  @override
+  String get controllerDriverWhat =>
+      'Lets controllers of linked devices work in the games on this PC';
+
+  @override
   String get viewOptions => 'Picture, sound and display';
 
   @override
