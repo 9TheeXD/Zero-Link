@@ -519,6 +519,132 @@ class L10nTh extends L10n {
   String get language => 'ภาษา';
 
   @override
+  String get checkDevice => 'ตรวจเครื่องนี้';
+
+  @override
+  String get checkDeviceHow =>
+      'ดูว่าสิ่งที่แต่ละฟีเจอร์ต้องใช้จากระบบของเครื่องนี้พร้อมหรือยัง';
+
+  @override
+  String get checkNow => 'เริ่มตรวจ';
+
+  @override
+  String get checkLooking => 'กำลังตรวจ…';
+
+  @override
+  String get checkReady => 'พร้อม';
+
+  @override
+  String get checkMissing => 'ยังไม่พร้อม';
+
+  @override
+  String get checkUnknown => 'ระบบไม่บอก';
+
+  @override
+  String get checkPage => 'เปิดเว็บทางการ';
+
+  @override
+  String get checkSystemBrings =>
+      'ต้องตรงกับระบบของเครื่อง จึงไม่ได้แถมมากับแอป บางระบบอาจใช้ชื่ออื่น ลงแล้วยังไม่พร้อมให้ออกจากระบบแล้วเข้าใหม่';
+
+  @override
+  String get checkOpen => 'เปิดการตั้งค่า';
+
+  @override
+  String get checkInstall => 'ติดตั้ง';
+
+  @override
+  String checkFailed(String error) {
+    return 'ทำไม่สำเร็จ: $error';
+  }
+
+  @override
+  String checkNeeds(String names) {
+    return 'ต้องลงเพิ่ม: $names';
+  }
+
+  @override
+  String get checkFirewall => 'ไฟร์วอลล์';
+
+  @override
+  String get checkFirewallWhat =>
+      'ให้อุปกรณ์อื่นในเครือข่ายเดียวกันเชื่อมต่อมาที่พีซีเครื่องนี้ได้';
+
+  @override
+  String get checkExtraWhat =>
+      'ไดรเวอร์ที่เพิ่มจอให้พีซีเครื่องนี้ ต้องใช้เฉพาะเมื่ออยากมีจอเสริม';
+
+  @override
+  String get checkScreen => 'แชร์หน้าจอเครื่องนี้';
+
+  @override
+  String get checkScreenWhat =>
+      'ระบบแชร์หน้าจอของเดสก์ท็อป (portal) กับ PipeWire ใช้ส่งภาพหน้าจอนี้';
+
+  @override
+  String get checkScreenWayland =>
+      'ใช้ได้เฉพาะเดสก์ท็อปแบบ Wayland แต่เครื่องนี้ใช้แบบอื่นอยู่';
+
+  @override
+  String get checkControl => 'ให้เครื่องอื่นควบคุม';
+
+  @override
+  String get checkInputWhat =>
+      'สิทธิ์ใช้ uinput ซึ่งเป็นคีย์บอร์ดและเมาส์เสมือนของเครื่องที่คุณอนุญาต';
+
+  @override
+  String get checkServiceWhat =>
+      'บริการการช่วยเหลือพิเศษของ Zero Link ใช้แตะและพิมพ์แทนเครื่องที่คุณอนุญาต';
+
+  @override
+  String get checkCodecs => 'ตัวเข้ารหัสวิดีโอ';
+
+  @override
+  String get checkCodecsWhat =>
+      'ปลั๊กอิน H.264 ของ GStreamer ใช้ดูจอเครื่องอื่นและแชร์จอนี้';
+
+  @override
+  String get checkSecrets => 'พวงกุญแจ';
+
+  @override
+  String get checkSecretsWhat =>
+      'โปรแกรมอย่าง GNOME Keyring หรือ KWallet ใช้เก็บรหัสผ่านและกุญแจ SSH ให้ปลอดภัย';
+
+  @override
+  String get checkNotices => 'การแจ้งเตือน';
+
+  @override
+  String get checkNoticesWhat =>
+      'บอกว่ายังเชื่อมต่ออยู่เบื้องหลัง และมีไฟล์รอให้คุณตอบรับ';
+
+  @override
+  String get checkBattery => 'แบตเตอรี่';
+
+  @override
+  String get checkBatteryWhat =>
+      'ถ้า Android จำกัดการใช้แบตเตอรี่ของแอปนี้ไว้ การเชื่อมต่อเบื้องหลังจะหลุด';
+
+  @override
+  String get checkCamera => 'กล้อง';
+
+  @override
+  String get checkCameraWhat =>
+      'ใช้สแกนโค้ดเพื่อจับคู่ ถ้าไม่มีก็พิมพ์ตัวเลข 6 หลักได้';
+
+  @override
+  String get checkSound => 'เสียงของเครื่องนี้';
+
+  @override
+  String get checkSoundWhat =>
+      'ให้เครื่องที่ดูจอนี้ได้ยินเสียงด้วย Android เรียกสิทธิ์นี้ว่าไมโครโฟน แต่ไมค์ไม่ได้เปิด';
+
+  @override
+  String get checkLocal => 'เครือข่ายภายใน';
+
+  @override
+  String get checkLocalWhat => 'ใช้ค้นหาและเชื่อมต่ออุปกรณ์อื่นของคุณ';
+
+  @override
   String get appearance => 'ธีม';
 
   @override
@@ -529,6 +655,9 @@ class L10nTh extends L10n {
 
   @override
   String get themeDark => 'มืด';
+
+  @override
+  String get themeBlack => 'ดำสนิท';
 
   @override
   String permissionsTitle(String name) {
@@ -2353,6 +2482,140 @@ class L10nTh extends L10n {
 
   @override
   String get maySystem => 'ดูการทำงาน ล็อก และปิดเครื่อง';
+
+  @override
+  String get computerOpen => 'คุมเครื่องโดยไม่เปิดจอ';
+
+  @override
+  String computerGone(String name) {
+    return '$name ไม่ได้เชื่อมต่ออยู่ หรือไม่อนุญาตเครื่องนี้แล้ว';
+  }
+
+  @override
+  String computerFailed(String name) {
+    return '$name ทำตามที่สั่งไม่ได้';
+  }
+
+  @override
+  String commandSent(String name) {
+    return 'ส่งคำสั่งไปที่ $name แล้ว';
+  }
+
+  @override
+  String get nothingPlays => 'ตอนนี้ไม่มีอะไรเล่นอยู่';
+
+  @override
+  String get play => 'เล่น';
+
+  @override
+  String get pause => 'หยุดชั่วคราว';
+
+  @override
+  String get nextTrack => 'ถัดไป';
+
+  @override
+  String get previousTrack => 'ก่อนหน้า';
+
+  @override
+  String get playPosition => 'ตำแหน่งที่เล่น';
+
+  @override
+  String get volumeMain => 'เสียงหลัก';
+
+  @override
+  String get volumeSystem => 'เสียงของระบบ';
+
+  @override
+  String get volumeNone => 'เครื่องนี้ไม่มีลำโพง หรือไม่บอกระดับเสียง';
+
+  @override
+  String mute(String name) {
+    return 'ปิดเสียง $name';
+  }
+
+  @override
+  String unmute(String name) {
+    return 'เปิดเสียง $name';
+  }
+
+  @override
+  String get loadTitle => 'การทำงานของเครื่อง';
+
+  @override
+  String get loadCpu => 'ซีพียู';
+
+  @override
+  String get loadGpu => 'การ์ดจอ';
+
+  @override
+  String get loadMemory => 'แรม';
+
+  @override
+  String get loadHeat => 'อุณหภูมิ';
+
+  @override
+  String get loadBoard => 'เมนบอร์ด';
+
+  @override
+  String get loadNetwork => 'เน็ตเวิร์ก';
+
+  @override
+  String get loadDisk => 'ดิสก์';
+
+  @override
+  String get loadRead => 'อ่าน';
+
+  @override
+  String get loadWrite => 'เขียน';
+
+  @override
+  String get loadUnknown => 'ระบบของเครื่องนั้นไม่บอก';
+
+  @override
+  String get powerTitle => 'เปิดปิดเครื่อง';
+
+  @override
+  String get powerNone => 'เครื่องนี้ไม่ให้สั่งจากที่นี่โดยไม่มีรหัสผ่าน';
+
+  @override
+  String get powerLock => 'ล็อก';
+
+  @override
+  String get powerSleep => 'พักเครื่อง';
+
+  @override
+  String get powerRestart => 'รีสตาร์ต';
+
+  @override
+  String get powerOff => 'ปิดเครื่อง';
+
+  @override
+  String powerRestartAsk(String name) {
+    return 'รีสตาร์ต $name ไหม';
+  }
+
+  @override
+  String powerOffAsk(String name) {
+    return 'ปิดเครื่อง $name ไหม';
+  }
+
+  @override
+  String get powerAskHow => 'งานที่เปิดค้างไว้บนเครื่องนั้นควรบันทึกก่อน';
+
+  @override
+  String get wake => 'ปลุกเครื่อง';
+
+  @override
+  String get wakeHow =>
+      'ใช้ได้เมื่อเปิด Wake-on-LAN ใน BIOS และในการ์ดแลนของเครื่องนั้นไว้แล้ว';
+
+  @override
+  String wakeSent(String name) {
+    return 'ส่งแล้ว $name อาจใช้เวลาสักครู่กว่าจะขึ้นมา';
+  }
+
+  @override
+  String get wakeFailed => 'ส่งไม่ได้ ตรวจว่าเครื่องนี้อยู่ในเครือข่ายเดียวกัน';
 
   @override
   String get noticesTitle => 'การแจ้งเตือน';

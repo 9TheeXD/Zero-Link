@@ -3,11 +3,13 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/checks.dart';
 import 'api/hid.dart';
 import 'api/link.dart';
 import 'api/screen.dart';
 import 'api/share.dart';
 import 'api/ssh.dart';
+import 'api/system.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -57,13 +59,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<LinkEvent> dco_decode_StreamSink_link_event_Sse(dynamic raw);
 
   @protected
-  RustStreamSink<String?> dco_decode_StreamSink_opt_String_Sse(dynamic raw);
+  RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(
+    dynamic raw,
+  );
+
+  @protected
+  RustStreamSink<MediaState> dco_decode_StreamSink_media_state_Sse(dynamic raw);
 
   @protected
   RustStreamSink<ShareEvent> dco_decode_StreamSink_share_event_Sse(dynamic raw);
 
   @protected
   RustStreamSink<SshProgress> dco_decode_StreamSink_ssh_progress_Sse(
+    dynamic raw,
+  );
+
+  @protected
+  RustStreamSink<SystemState> dco_decode_StreamSink_system_state_Sse(
     dynamic raw,
   );
 
@@ -104,10 +116,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Host dco_decode_box_autoadd_host(dynamic raw);
 
   @protected
+  int dco_decode_box_autoadd_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+
+  @protected
   Keep dco_decode_box_autoadd_keep(dynamic raw);
 
   @protected
   PeerInfo dco_decode_box_autoadd_peer_info(dynamic raw);
+
+  @protected
+  PlayerKey dco_decode_box_autoadd_player_key(dynamic raw);
 
   @protected
   Proxy dco_decode_box_autoadd_proxy(dynamic raw);
@@ -156,6 +177,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ViewSettings dco_decode_box_autoadd_view_settings(dynamic raw);
+
+  @protected
+  Volume dco_decode_box_autoadd_volume(dynamic raw);
+
+  @protected
+  VolumeChange dco_decode_box_autoadd_volume_change(dynamic raw);
 
   @protected
   Config dco_decode_config(dynamic raw);
@@ -236,6 +263,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LinkEvent dco_decode_link_event(dynamic raw);
 
   @protected
+  LinuxNeed dco_decode_linux_need(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
@@ -266,6 +296,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PeerInfo> dco_decode_list_peer_info(dynamic raw);
 
   @protected
+  List<Player> dco_decode_list_player(dynamic raw);
+
+  @protected
+  List<PowerAction> dco_decode_list_power_action(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
@@ -293,6 +329,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ViewDisplay> dco_decode_list_view_display(dynamic raw);
 
   @protected
+  List<Volume> dco_decode_list_volume(dynamic raw);
+
+  @protected
+  MediaState dco_decode_media_state(dynamic raw);
+
+  @protected
   MouseButton dco_decode_mouse_button(dynamic raw);
 
   @protected
@@ -306,6 +348,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DisplaySize? dco_decode_opt_box_autoadd_display_size(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
 
   @protected
   Keep? dco_decode_opt_box_autoadd_keep(dynamic raw);
@@ -332,6 +380,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
   @protected
+  Volume? dco_decode_opt_box_autoadd_volume(dynamic raw);
+
+  @protected
   List<String>? dco_decode_opt_list_String(dynamic raw);
 
   @protected
@@ -348,6 +399,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PeerInfo dco_decode_peer_info(dynamic raw);
+
+  @protected
+  Player dco_decode_player(dynamic raw);
+
+  @protected
+  PlayerKey dco_decode_player_key(dynamic raw);
+
+  @protected
+  PowerAction dco_decode_power_action(dynamic raw);
 
   @protected
   Proxy dco_decode_proxy(dynamic raw);
@@ -404,6 +464,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   State dco_decode_state(dynamic raw);
 
   @protected
+  SystemState dco_decode_system_state(dynamic raw);
+
+  @protected
   TransferInfo dco_decode_transfer_info(dynamic raw);
 
   @protected
@@ -443,6 +506,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ViewSettings dco_decode_view_settings(dynamic raw);
 
   @protected
+  Volume dco_decode_volume(dynamic raw);
+
+  @protected
+  VolumeChange dco_decode_volume_change(dynamic raw);
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
@@ -474,7 +543,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  RustStreamSink<String?> sse_decode_StreamSink_opt_String_Sse(
+  RustStreamSink<List<String>> sse_decode_StreamSink_list_String_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<MediaState> sse_decode_StreamSink_media_state_Sse(
     SseDeserializer deserializer,
   );
 
@@ -485,6 +559,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<SshProgress> sse_decode_StreamSink_ssh_progress_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<SystemState> sse_decode_StreamSink_system_state_Sse(
     SseDeserializer deserializer,
   );
 
@@ -527,10 +606,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Host sse_decode_box_autoadd_host(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
   Keep sse_decode_box_autoadd_keep(SseDeserializer deserializer);
 
   @protected
   PeerInfo sse_decode_box_autoadd_peer_info(SseDeserializer deserializer);
+
+  @protected
+  PlayerKey sse_decode_box_autoadd_player_key(SseDeserializer deserializer);
 
   @protected
   Proxy sse_decode_box_autoadd_proxy(SseDeserializer deserializer);
@@ -585,6 +673,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ViewSettings sse_decode_box_autoadd_view_settings(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Volume sse_decode_box_autoadd_volume(SseDeserializer deserializer);
+
+  @protected
+  VolumeChange sse_decode_box_autoadd_volume_change(
     SseDeserializer deserializer,
   );
 
@@ -667,6 +763,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LinkEvent sse_decode_link_event(SseDeserializer deserializer);
 
   @protected
+  LinuxNeed sse_decode_linux_need(SseDeserializer deserializer);
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
@@ -695,6 +794,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PeerInfo> sse_decode_list_peer_info(SseDeserializer deserializer);
+
+  @protected
+  List<Player> sse_decode_list_player(SseDeserializer deserializer);
+
+  @protected
+  List<PowerAction> sse_decode_list_power_action(SseDeserializer deserializer);
 
   @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
@@ -732,6 +837,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ViewDisplay> sse_decode_list_view_display(SseDeserializer deserializer);
 
   @protected
+  List<Volume> sse_decode_list_volume(SseDeserializer deserializer);
+
+  @protected
+  MediaState sse_decode_media_state(SseDeserializer deserializer);
+
+  @protected
   MouseButton sse_decode_mouse_button(SseDeserializer deserializer);
 
   @protected
@@ -749,6 +860,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DisplaySize? sse_decode_opt_box_autoadd_display_size(
     SseDeserializer deserializer,
   );
+
+  @protected
+  int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   Keep? sse_decode_opt_box_autoadd_keep(SseDeserializer deserializer);
@@ -777,6 +894,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  Volume? sse_decode_opt_box_autoadd_volume(SseDeserializer deserializer);
+
+  @protected
   List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
 
   @protected
@@ -795,6 +915,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PeerInfo sse_decode_peer_info(SseDeserializer deserializer);
+
+  @protected
+  Player sse_decode_player(SseDeserializer deserializer);
+
+  @protected
+  PlayerKey sse_decode_player_key(SseDeserializer deserializer);
+
+  @protected
+  PowerAction sse_decode_power_action(SseDeserializer deserializer);
 
   @protected
   Proxy sse_decode_proxy(SseDeserializer deserializer);
@@ -855,6 +984,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   State sse_decode_state(SseDeserializer deserializer);
 
   @protected
+  SystemState sse_decode_system_state(SseDeserializer deserializer);
+
+  @protected
   TransferInfo sse_decode_transfer_info(SseDeserializer deserializer);
 
   @protected
@@ -892,6 +1024,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ViewSettings sse_decode_view_settings(SseDeserializer deserializer);
+
+  @protected
+  Volume sse_decode_volume(SseDeserializer deserializer);
+
+  @protected
+  VolumeChange sse_decode_volume_change(SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
@@ -933,8 +1071,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_StreamSink_opt_String_Sse(
-    RustStreamSink<String?> self,
+  void sse_encode_StreamSink_list_String_Sse(
+    RustStreamSink<List<String>> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_media_state_Sse(
+    RustStreamSink<MediaState> self,
     SseSerializer serializer,
   );
 
@@ -947,6 +1091,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_ssh_progress_Sse(
     RustStreamSink<SshProgress> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_system_state_Sse(
+    RustStreamSink<SystemState> self,
     SseSerializer serializer,
   );
 
@@ -999,11 +1149,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_host(Host self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_keep(Keep self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_peer_info(
     PeerInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_player_key(
+    PlayerKey self,
     SseSerializer serializer,
   );
 
@@ -1073,6 +1238,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_view_settings(
     ViewSettings self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_volume(Volume self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_volume_change(
+    VolumeChange self,
     SseSerializer serializer,
   );
 
@@ -1155,6 +1329,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_link_event(LinkEvent self, SseSerializer serializer);
 
   @protected
+  void sse_encode_linux_need(LinuxNeed self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
@@ -1189,6 +1366,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_peer_info(List<PeerInfo> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_player(List<Player> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_power_action(
+    List<PowerAction> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
@@ -1236,6 +1422,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_volume(List<Volume> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_media_state(MediaState self, SseSerializer serializer);
+
+  @protected
   void sse_encode_mouse_button(MouseButton self, SseSerializer serializer);
 
   @protected
@@ -1253,6 +1445,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_display_size(
     DisplaySize? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
     SseSerializer serializer,
   );
 
@@ -1287,6 +1488,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_volume(
+    Volume? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
 
   @protected
@@ -1309,6 +1516,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_peer_info(PeerInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_player(Player self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_player_key(PlayerKey self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_power_action(PowerAction self, SseSerializer serializer);
 
   @protected
   void sse_encode_proxy(Proxy self, SseSerializer serializer);
@@ -1374,6 +1590,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_state(State self, SseSerializer serializer);
 
   @protected
+  void sse_encode_system_state(SystemState self, SseSerializer serializer);
+
+  @protected
   void sse_encode_transfer_info(TransferInfo self, SseSerializer serializer);
 
   @protected
@@ -1411,6 +1630,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_view_settings(ViewSettings self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_volume(Volume self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_volume_change(VolumeChange self, SseSerializer serializer);
 }
 
 // Section: wire_class

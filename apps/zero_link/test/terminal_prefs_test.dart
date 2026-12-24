@@ -123,9 +123,10 @@ void main() {
     final licensed = {for (final (names, _) in themeLicences) ...names};
     expect(
       licensed,
-      themes.keys.toSet()..removeAll([zeroDark.name, zeroLight.name]),
+      themes.keys.toSet()
+        ..removeAll([zeroDark.name, zeroBlack.name, zeroLight.name]),
     );
-    for (final own in [zeroDark, zeroLight]) {
+    for (final own in [zeroDark, zeroBlack, zeroLight]) {
       expect(own.textContrast, greaterThan(7));
       for (var i = TermColors.first + 1; i < 20; i++) {
         final seen = contrast(own.all[i], own.all[TermColors.background]);

@@ -185,6 +185,195 @@ pub enum ExtraDisplay {
     On = 3,
 }
 
+/// The only message of a stream about media. Without `act` the answer is a `MediaState` about every
+/// second until either side ends the stream, else one `Outcome`.
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct MediaAsk {
+    #[prost(oneof = "MediaAct", tags = "1, 2")]
+    pub act: Option<MediaAct>,
+}
+
+#[derive(Clone, PartialEq, prost::Oneof)]
+pub enum MediaAct {
+    #[prost(message, tag = "1")]
+    Key(MediaKey),
+    #[prost(message, tag = "2")]
+    Volume(VolumeSet),
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct MediaKey {
+    /// `Player::id`. Empty is the first that plays, or else the first.
+    #[prost(string, tag = "1")]
+    pub player: String,
+    #[prost(oneof = "Press", tags = "2, 3, 4, 5")]
+    pub press: Option<Press>,
+}
+
+#[derive(Clone, Copy, PartialEq, prost::Oneof)]
+pub enum Press {
+    #[prost(message, tag = "2")]
+    PlayPause(()),
+    #[prost(message, tag = "3")]
+    Next(()),
+    #[prost(message, tag = "4")]
+    Previous(()),
+    /// To this many milliseconds from the beginning.
+    #[prost(uint64, tag = "5")]
+    Seek(u64),
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct VolumeSet {
+    /// `Volume::id`. Empty is the main one.
+    #[prost(string, tag = "1")]
+    pub id: String,
+    #[prost(oneof = "VolumeChange", tags = "2, 3, 4, 5")]
+    pub change: Option<VolumeChange>,
+}
+
+#[derive(Clone, Copy, PartialEq, prost::Oneof)]
+pub enum VolumeChange {
+    /// In percent, as everywhere here.
+    #[prost(uint32, tag = "2")]
+    To(u32),
+    #[prost(sint32, tag = "3")]
+    By(i32),
+    #[prost(bool, tag = "4")]
+    Mute(bool),
+    #[prost(message, tag = "5")]
+    ToggleMute(()),
+}
+
+/// How it went. Empty when it was done, else why not, in English.
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct Outcome {
+    #[prost(string, tag = "1")]
+    pub error: String,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct MediaState {
+    #[prost(message, repeated, tag = "1")]
+    pub players: Vec<Player>,
+    /// None without a sound output.
+    #[prost(message, optional, tag = "2")]
+    pub main: Option<Volume>,
+    #[prost(message, repeated, tag = "3")]
+    pub programs: Vec<Volume>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct Player {
+    #[prost(string, tag = "1")]
+    pub id: String,
+    #[prost(string, tag = "2")]
+    pub name: String,
+    #[prost(string, tag = "3")]
+    pub title: String,
+    #[prost(string, tag = "4")]
+    pub artist: String,
+    #[prost(bool, tag = "5")]
+    pub playing: bool,
+    /// Milliseconds. A `length` of 0 is not known, or a broadcast.
+    #[prost(uint64, tag = "6")]
+    pub position: u64,
+    #[prost(uint64, tag = "7")]
+    pub length: u64,
+    #[prost(bool, tag = "8")]
+    pub can_seek: bool,
+    #[prost(bool, tag = "9")]
+    pub can_next: bool,
+    #[prost(bool, tag = "10")]
+    pub can_previous: bool,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct Volume {
+    #[prost(string, tag = "1")]
+    pub id: String,
+    /// Empty for the main one, and for the sounds of the system itself.
+    #[prost(string, tag = "2")]
+    pub name: String,
+    #[prost(uint32, tag = "3")]
+    pub percent: u32,
+    #[prost(bool, tag = "4")]
+    pub muted: bool,
+}
+
+/// The only message of a stream about the system. The answer to `Watch` is a `SystemState` about
+/// every second until either side ends the stream, to `Cards` one `NetworkCards`, else one `Outcome`.
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct SystemAsk {
+    #[prost(enumeration = "SystemAct", tag = "1")]
+    pub act: i32,
+}
+
+/// `Unknown` stays first: prost takes the first for values it does not know.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, prost::Enumeration)]
+#[repr(i32)]
+pub enum SystemAct {
+    Unknown = 0,
+    Watch = 1,
+    Cards = 2,
+    Lock = 3,
+    Sleep = 4,
+    Restart = 5,
+    ShutDown = 6,
+}
+
+/// The MAC addresses that wake this computer.
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct NetworkCards {
+    #[prost(bytes = "vec", repeated, tag = "1")]
+    pub macs: Vec<Vec<u8>>,
+}
+
+/// What a system does not tell is not there. Loads are in percent, sizes in bytes and rates in bytes
+/// per second.
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct SystemState {
+    #[prost(uint32, optional, tag = "1")]
+    pub cpu: Option<u32>,
+    #[prost(uint32, optional, tag = "2")]
+    pub gpu: Option<u32>,
+    #[prost(uint64, tag = "3")]
+    pub memory_used: u64,
+    #[prost(uint64, tag = "4")]
+    pub memory_total: u64,
+    #[prost(uint64, optional, tag = "5")]
+    pub net_down: Option<u64>,
+    #[prost(uint64, optional, tag = "6")]
+    pub net_up: Option<u64>,
+    #[prost(uint64, optional, tag = "7")]
+    pub disk_read: Option<u64>,
+    #[prost(uint64, optional, tag = "8")]
+    pub disk_write: Option<u64>,
+    #[prost(message, repeated, tag = "9")]
+    pub temperatures: Vec<Temperature>,
+    /// What of `Lock` and the rest it can do now without a password.
+    #[prost(enumeration = "SystemAct", repeated, tag = "10")]
+    pub can: Vec<i32>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct Temperature {
+    #[prost(enumeration = "Part", tag = "1")]
+    pub part: i32,
+    #[prost(sint32, tag = "2")]
+    pub celsius: i32,
+}
+
+/// Where a temperature is from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, prost::Enumeration)]
+#[repr(i32)]
+pub enum Part {
+    Other = 0,
+    Cpu = 1,
+    Gpu = 2,
+    Disk = 3,
+}
+
 /// First message of every connection, client to host.
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Hello {

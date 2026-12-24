@@ -46,6 +46,8 @@ pub struct Peer {
     pub shares: bool,
     /// Its `PROTOCOL_MINOR`, or 0 while not linked.
     pub minor: u32,
+    /// `Node::wake` knows how.
+    pub wakes: bool,
 }
 
 pub struct HostInfo {
@@ -442,6 +444,25 @@ impl Node {
         peers.filter_map(|p| state.peer(p)).collect()
     }
 
+    /// Remembers the network cards of a paired computer, for `wake`.
+    pub fn set_cards(&self, fingerprint: &str, cards: Vec<[u8; 6]>) -> Result<()> {
+        let mut state = self.state();
+        let stored = state.store.peers().get(fingerprint).cloned();
+        let stored = stored.context(messages::NOT_PAIRED)?;
+        let before = state.peer(fingerprint);
+        let saved = state
+            .store
+            .insert(fingerprint, StoredPeer { cards, ..stored });
+        state.tell_change(fingerprint, before);
+        saved
+    }
+
+    /// Sends the magic packet to every network this device is on. Nothing tells whether it arrived.
+    pub fn wake(&self, fingerprint: &str) -> Result<()> {
+        let cards = self.state().cards(fingerprint);
+        crate::wake::wake(&cards)
+    }
+
     pub fn forget(&self, fingerprint: &str) -> Result<()> {
         ensure!(is_hex(fingerprint, 64), messages::BAD_FINGERPRINT);
         let mut state = self.state();
@@ -474,12 +495,18 @@ impl State {
             allowed: link.map(|l| l.allowed).unwrap_or_default(),
             shares: link.is_some_and(|l| l.minor >= 1),
             minor: link.map_or(0, |l| l.minor),
+            wakes: !stored.cards.is_empty(),
         })
     }
 
     fn grants(&self, fingerprint: &str) -> Grants {
         let stored = self.store.peers().get(fingerprint);
         stored.map(|p| p.grants).unwrap_or_default()
+    }
+
+    fn cards(&self, fingerprint: &str) -> Vec<[u8; 6]> {
+        let stored = self.store.peers().get(fingerprint);
+        stored.map(|p| p.cards.clone()).unwrap_or_default()
     }
 
     fn publish_grants(&self, fingerprint: &str) {
@@ -566,6 +593,7 @@ impl State {
             kind,
             addresses,
             grants: self.grants(fingerprint),
+            cards: self.cards(fingerprint),
         };
         self.store.insert(fingerprint, stored)?;
         // None were allowed until now, so no stranger ever gets a stream to a handler.

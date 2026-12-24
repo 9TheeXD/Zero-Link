@@ -526,6 +526,132 @@ class L10nEn extends L10n {
   String get language => 'Language';
 
   @override
+  String get checkDevice => 'Check this device';
+
+  @override
+  String get checkDeviceHow =>
+      'What the features need from this device\'s system, and whether it is there.';
+
+  @override
+  String get checkNow => 'Check now';
+
+  @override
+  String get checkLooking => 'Checking…';
+
+  @override
+  String get checkReady => 'Ready';
+
+  @override
+  String get checkMissing => 'Not ready';
+
+  @override
+  String get checkUnknown => 'The system does not say';
+
+  @override
+  String get checkPage => 'Open official page';
+
+  @override
+  String get checkSystemBrings =>
+      'It has to fit your system, so it comes from there, where its name can differ. Still not ready? Sign in to this PC again.';
+
+  @override
+  String get checkOpen => 'Open settings';
+
+  @override
+  String get checkInstall => 'Install';
+
+  @override
+  String checkFailed(String error) {
+    return 'That did not work: $error';
+  }
+
+  @override
+  String checkNeeds(String names) {
+    return 'Needs: $names';
+  }
+
+  @override
+  String get checkFirewall => 'Firewall';
+
+  @override
+  String get checkFirewallWhat =>
+      'Lets your other devices on this network reach this PC.';
+
+  @override
+  String get checkExtraWhat =>
+      'The driver that gives this PC more displays. Only needed when you want one.';
+
+  @override
+  String get checkScreen => 'Share this screen';
+
+  @override
+  String get checkScreenWhat =>
+      'The screen sharing of your desktop (its portal) and PipeWire, which bring the picture.';
+
+  @override
+  String get checkScreenWayland =>
+      'Works on a Wayland desktop only, and this is another one.';
+
+  @override
+  String get checkControl => 'Be controlled';
+
+  @override
+  String get checkInputWhat =>
+      'Access to uinput, the virtual keyboard and mouse that devices you allow use here.';
+
+  @override
+  String get checkServiceWhat =>
+      'The accessibility service of Zero Link, which taps and types for devices you allow.';
+
+  @override
+  String get checkCodecs => 'Video codecs';
+
+  @override
+  String get checkCodecsWhat =>
+      'The H.264 plugins of GStreamer, to see other screens and to share this one.';
+
+  @override
+  String get checkSecrets => 'Keyring';
+
+  @override
+  String get checkSecretsWhat =>
+      'A program such as GNOME Keyring or KWallet, which keeps SSH passwords and keys safe.';
+
+  @override
+  String get checkNotices => 'Notifications';
+
+  @override
+  String get checkNoticesWhat =>
+      'Say that links go on in the background, and that files wait for your answer.';
+
+  @override
+  String get checkBattery => 'Battery';
+
+  @override
+  String get checkBatteryWhat =>
+      'Links end in the background when Android restricts the battery use of this app.';
+
+  @override
+  String get checkCamera => 'Camera';
+
+  @override
+  String get checkCameraWhat =>
+      'Scans the code to pair. Six digits work without it.';
+
+  @override
+  String get checkSound => 'Sound of this device';
+
+  @override
+  String get checkSoundWhat =>
+      'For devices that view this screen. Android calls it the microphone, which stays off.';
+
+  @override
+  String get checkLocal => 'Local network';
+
+  @override
+  String get checkLocalWhat => 'Finds and reaches your other devices.';
+
+  @override
   String get appearance => 'Appearance';
 
   @override
@@ -536,6 +662,9 @@ class L10nEn extends L10n {
 
   @override
   String get themeDark => 'Dark';
+
+  @override
+  String get themeBlack => 'Black';
 
   @override
   String permissionsTitle(String name) {
@@ -2388,6 +2517,143 @@ class L10nEn extends L10n {
 
   @override
   String get maySystem => 'see how it runs, lock it and turn it off';
+
+  @override
+  String get computerOpen => 'Control without the screen';
+
+  @override
+  String computerGone(String name) {
+    return '$name is not connected, or no longer lets this device do this.';
+  }
+
+  @override
+  String computerFailed(String name) {
+    return '$name did not do it';
+  }
+
+  @override
+  String commandSent(String name) {
+    return 'Sent to $name';
+  }
+
+  @override
+  String get nothingPlays => 'Nothing is playing.';
+
+  @override
+  String get play => 'Play';
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String get nextTrack => 'Next';
+
+  @override
+  String get previousTrack => 'Previous';
+
+  @override
+  String get playPosition => 'Position';
+
+  @override
+  String get volumeMain => 'Main volume';
+
+  @override
+  String get volumeSystem => 'System sounds';
+
+  @override
+  String get volumeNone =>
+      'This computer has no sound output, or doesn\'t tell its volume.';
+
+  @override
+  String mute(String name) {
+    return 'Mute $name';
+  }
+
+  @override
+  String unmute(String name) {
+    return 'Unmute $name';
+  }
+
+  @override
+  String get loadTitle => 'How busy it is';
+
+  @override
+  String get loadCpu => 'Processor';
+
+  @override
+  String get loadGpu => 'Graphics card';
+
+  @override
+  String get loadMemory => 'Memory';
+
+  @override
+  String get loadHeat => 'Temperature';
+
+  @override
+  String get loadBoard => 'Board';
+
+  @override
+  String get loadNetwork => 'Network';
+
+  @override
+  String get loadDisk => 'Disk';
+
+  @override
+  String get loadRead => 'Read';
+
+  @override
+  String get loadWrite => 'Write';
+
+  @override
+  String get loadUnknown => 'Its system doesn\'t tell';
+
+  @override
+  String get powerTitle => 'Power';
+
+  @override
+  String get powerNone =>
+      'This computer lets nothing be done here without a password.';
+
+  @override
+  String get powerLock => 'Lock';
+
+  @override
+  String get powerSleep => 'Sleep';
+
+  @override
+  String get powerRestart => 'Restart';
+
+  @override
+  String get powerOff => 'Shut down';
+
+  @override
+  String powerRestartAsk(String name) {
+    return 'Restart $name?';
+  }
+
+  @override
+  String powerOffAsk(String name) {
+    return 'Shut down $name?';
+  }
+
+  @override
+  String get powerAskHow => 'Save what is open on it first.';
+
+  @override
+  String get wake => 'Wake it up';
+
+  @override
+  String get wakeHow =>
+      'Works only with Wake-on-LAN turned on in its BIOS and network card settings.';
+
+  @override
+  String wakeSent(String name) {
+    return 'Sent. $name can take a minute to appear.';
+  }
+
+  @override
+  String get wakeFailed =>
+      'Couldn\'t send it. Check that this device is on the same network.';
 
   @override
   String get noticesTitle => 'Notifications';
