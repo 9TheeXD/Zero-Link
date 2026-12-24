@@ -1,0 +1,18 @@
+#!/bin/sh
+here=$(dirname "$(readlink -f "$0")")
+app=$here/usr/lib/zero-link
+missing=$(ldd "$app/zero_link" "$app"/lib/*.so 2>&1 |
+  sed -n "s/.*version \`\(.*\)' not found.*/\1/p; s/^[[:space:]]*\([^ ]*\) => not found.*/\1/p" | sort -u | tr '\n' ' ')
+if [ -n "$missing" ]; then
+  text="Zero Link needs GTK 3 and glibc 2.39 or newer from your system. Missing: $missing"
+  echo "$text" >&2
+  notify-send "Zero Link" "$text" 2>/dev/null
+  exit 1
+fi
+# Never the GStreamer of the system: its plugins do not fit another version. core-ssh takes these
+# out again for the terminals it opens.
+unset GST_PLUGIN_PATH GST_PLUGIN_PATH_1_0
+export GST_PLUGIN_SYSTEM_PATH_1_0="$app/lib/gstreamer-1.0"
+export GST_PLUGIN_SCANNER_1_0="$app/lib/gst-plugin-scanner"
+export GST_REGISTRY_1_0="${XDG_CACHE_HOME:-$HOME/.cache}/net.yumistack.zerolink/gstreamer.bin"
+exec "$app/zero_link" "$@"

@@ -175,7 +175,7 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   test('the rule for uinput is the one of the package', () {
-    final rule = File('../../packaging/arch/70-zero-link-uinput.rules');
+    final rule = File('../../packaging/linux/70-zero-link-uinput.rules');
     expect(rule.readAsStringSync().trim(), inputRule);
     expect(allowInput, contains("echo '$inputRule' >"));
     expect(partsOf('KDE'), ('xdg-desktop-portal-kde', 'kwallet'));

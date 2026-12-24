@@ -194,6 +194,7 @@ void main() {
     await tester.tap(find.text('old'));
     await tester.pumpAndSettle();
     expect(find.text('Wake it up'), findsNothing);
+    await tester.ensureVisible(find.text('desk'));
     await tester.tap(find.text('desk'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Wake it up'));

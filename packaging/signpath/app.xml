@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The artifact configuration "app" of the SignPath project "zero-link": what this project itself builds.
+     Files of others (Flutter, its plugins, Microsoft, the display driver) stay as their makers ship them.
+     The same names are in .github/workflows/build.yml. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file-set product-name="Zero Link" product-version="${version}">
+      <include path="zero_link.exe" />
+      <include path="rust_lib_zero_link.dll" />
+      <include path="zl_video_plugin.dll" />
+      <include path="uninstall.exe" />
+      <for-each>
+        <authenticode-sign description="Zero Link" description-url="https://zerolink.yumistack.net/" />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

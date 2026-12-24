@@ -20,11 +20,16 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - The Windows app starts setup with `/UPDATE` and ends itself; up to 0.1.0 it was `/S /UPDATE`. Both must keep working: find the installed folder, end an app that stays open, open the new one.
 - The app's name is `Zero Link` wherever a person reads it. Only ids and the repository have a hyphen.
 - The Android app's id is `net.yumistack.zerolink`, registered with Google together with the signing key. A phone takes another id or key for another app, so never change either.
+- The Linux app has the same id. Up to 0.2 it was `io.github.theexd.zerolink`, whose data folder the app takes over at its start.
+- Signing by SignPath, winget and the AUR turn on by themselves once their secrets are set. `packaging/PUBLISHING.md` (Thai) says what the owner does for each place, `packaging/store/` has the texts for the Microsoft Store.
 
 ## Rules
 
+- The AppImage brings GStreamer from Ubuntu 24.04. GTK and all that has a driver or a sound server behind it comes from the system. `tools/appimage.sh` lists what may be inside: look at the licence before adding to it.
+- Never write or change a Flathub manifest or open its pull request: Flathub forbids AI in both. Its owner does that by hand.
 - The licence is MIT. Nothing under the GPL is linked, bundled or needed; x264 is only used where its owner installed it.
-- All files come from GitHub Releases: Android as sideloaded `.apk`s, iOS as an unsigned `.ipa`. The owner puts `-Android-Play.aab` on Google Play by hand (`packaging/android/play.md`). That build (`--dart-define=PLAY=true`) can do what `-Android-Control.apk` can, but never updates itself or asks GitHub.
+- Everything is on GitHub Releases, Android as a sideloaded `.apk` and iOS as an unsigned `.ipa`. Google Play, the Microsoft Store and package managers come beside it, never instead.
+- Google Play gets `-Android-Play.aab`, which the owner uploads by hand (`packaging/android/play.md`). That build (`--dart-define=PLAY=true`) can do what `-Android-Control.apk` can, but never updates itself or asks GitHub.
 - Before Android's page for accessibility or notification access opens, the app says what it reads and why, and its owner agrees. Google Play demands it. `tools/android-check.sh` checks what each of the three files may have.
 - Nobody is told how the app is used. The library that reads QR codes would tell Google, so the manifest takes its sender out.
 - Google Play Protect stops people from installing an APK with an accessibility service, a notification listener or SMS permissions from a browser or file manager. So `-Android.apk` never has one, and only `-Android-Control.apk` (`--dart-define=CONTROLLABLE=true`) can be controlled and give its notifications.
