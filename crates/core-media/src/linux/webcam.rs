@@ -8,8 +8,11 @@ use crate::sound::Fill;
 use anyhow::{Context, Result, anyhow, ensure};
 use gstreamer as gst;
 use gstreamer::prelude::*;
-use gstreamer_app::AppSrc;
-use std::path::PathBuf;
+use gstreamer_app::{AppSink, AppSinkCallbacks, AppSrc};
+use std::fs::{File, OpenOptions};
+use std::io::Write;
+use std::os::fd::AsRawFd;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// What programs call it.
@@ -41,6 +44,58 @@ fn loopbacks() -> Vec<PathBuf> {
         .collect()
 }
 
+/// Tells the device what pictures `write` brings from now on. (`v4l2sink` does it too, but with
+/// libraries that the AppImage would have to bring, not all under a licence that fits.)
+fn open_loopback(device: &Path, size: (u32, u32)) -> Result<File> {
+    /// `v4l2_format` of a 64-bit system: a union of 200 bytes at 8, here with `v4l2_pix_format`.
+    #[repr(C, align(8))]
+    struct Format {
+        kind: u32,
+        _gap: u32,
+        fields: [u32; 50],
+    }
+    const VIDIOC_S_FMT: libc::Ioctl = 0xc0d0_5605_u32 as libc::Ioctl;
+    const OUTPUT: u32 = 2;
+    const PROGRESSIVE: u32 = 1;
+    const SRGB: u32 = 8;
+    const _: () = assert!(size_of::<Format>() == 0xd0);
+
+    let file = OpenOptions::new().read(true).write(true).open(device)?;
+    let (width, height) = size;
+    let mut fields = [0; 50];
+    let (stride, bytes) = (width * 2, width * 2 * height);
+    let yuyv = u32::from_le_bytes(*b"YUYV");
+    fields[..7].copy_from_slice(&[width, height, yuyv, PROGRESSIVE, stride, bytes, SRGB]);
+    let mut format = Format {
+        kind: OUTPUT,
+        _gap: 0,
+        fields,
+    };
+    // SAFETY: the kernel reads and writes the bytes whose count is in the request.
+    let done = unsafe { libc::ioctl(file.as_raw_fd(), VIDIOC_S_FMT, &mut format) };
+    ensure!(done == 0, std::io::Error::last_os_error());
+    // It answers with what it keeps, which another program can have fixed.
+    ensure!(
+        format.fields[..3] == fields[..3] && format.fields[5] == bytes,
+        "the camera device has another format"
+    );
+    Ok(file)
+}
+
+/// Each whole picture is one `write`.
+fn write_to(sink: &AppSink, mut device: File) {
+    let new_sample = move |sink: &AppSink| {
+        let sample = sink.pull_sample().map_err(|_| gst::FlowError::Eos)?;
+        let picture = sample.buffer().and_then(|b| b.map_readable().ok());
+        let picture = picture.ok_or(gst::FlowError::Error)?;
+        device
+            .write_all(&picture)
+            .map_err(|_| gst::FlowError::Error)?;
+        Ok(gst::FlowSuccess::Ok)
+    };
+    sink.set_callbacks(AppSinkCallbacks::builder().new_sample(new_sample).build());
+}
+
 /// A camera until dropped. It keeps its size, whatever the pictures have: programs ask only once.
 pub struct Webcam {
     outputs: Vec<(Pipeline, AppSrc)>,
@@ -62,26 +117,31 @@ impl Webcam {
                  ! {sink} name=out sync=false"
             )
         };
-        let start = |sink: &str, prepare: &dyn Fn(&gst::Element)| -> Result<_> {
+        let start = |sink: &str, prepare: &dyn Fn(&Pipeline) -> Result<()>| -> Result<_> {
             let pipeline = Pipeline::new(&describe(sink))?;
-            prepare(&pipeline.element("out")?);
+            prepare(&pipeline)?;
             pipeline.play()?;
             let source = pipeline.element("in")?;
             Ok((pipeline, source))
         };
-        let shared = start("pipewiresink mode=provide", &|sink| {
+        let shared = start("pipewiresink mode=provide", &|pipeline| {
             let properties = gst::Structure::builder("properties")
                 .field("media.class", "Video/Source")
                 .field("media.role", "Camera")
                 .field("node.name", "zero-link-camera")
                 .field("node.description", NAME)
                 .build();
+            let sink: gst::Element = pipeline.element("out")?;
             sink.set_property("stream-properties", properties);
+            Ok(())
         });
         // The first that takes it: another program may have the others.
         let looped = loopbacks().into_iter().find_map(|device| {
-            let set = |sink: &gst::Element| sink.set_property("device", device.to_str());
-            start("v4l2sink", &set).ok()
+            let set = |pipeline: &Pipeline| {
+                write_to(&pipeline.element("out")?, open_loopback(&device, size)?);
+                Ok(())
+            };
+            start("appsink", &set).ok()
         });
         match (shared, looped) {
             (Err(error), None) => return Err(error),
@@ -202,6 +262,29 @@ mod tests {
             })
             .collect();
         Surface::Copied(row.repeat(height as usize), width, height)
+    }
+
+    #[test]
+    fn a_device_gets_whole_pictures() {
+        gst::init().unwrap();
+        let (mut read, write) = std::io::pipe().unwrap();
+        let pipeline = "appsrc name=in format=time caps=video/x-raw,format=YUY2,width=640,height=360 \
+                        ! appsink name=out sync=false";
+        let pipeline = Pipeline::new(pipeline).unwrap();
+        write_to(
+            &pipeline.element("out").unwrap(),
+            File::from(std::os::fd::OwnedFd::from(write)),
+        );
+        pipeline.play().unwrap();
+        let source: AppSrc = pipeline.element("in").unwrap();
+        let picture: Vec<u8> = (0..640 * 360 * 2).map(|i| i as u8).collect();
+        let sent = gst::Buffer::from_slice(picture.clone());
+        source.push_buffer(sent).unwrap();
+        let mut got = vec![0; picture.len()];
+        std::io::Read::read_exact(&mut read, &mut got).unwrap();
+        assert!(got == picture);
+        // Neither a file nor another device is taken for a camera.
+        assert!(open_loopback(Path::new("/dev/null"), (640, 360)).is_err());
     }
 
     /// Needs PipeWire with a session manager, and says when there is none.
