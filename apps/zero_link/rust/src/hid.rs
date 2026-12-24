@@ -415,6 +415,10 @@ pub enum Trouble {
     /// Bluetooth is.
     Off,
     /// The owner did not allow it.
+    #[cfg_attr(
+        not(target_os = "android"),
+        allow(dead_code, reason = "a computer does not ask")
+    )]
     Refused,
     /// This device can't do it.
     Unsupported,

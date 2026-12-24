@@ -355,7 +355,7 @@ impl Report {
             let name = name_of(bus, &device).await;
             self.guest.welcome(name.unwrap_or_default());
         }
-        Ok((std::os::fd::OwnedFd::from(socket).into(), mtu.unwrap_or(23)))
+        Ok((socket.into(), mtu.unwrap_or(23)))
     }
 }
 
