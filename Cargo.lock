@@ -592,6 +592,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-system"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "core-proto",
+ "libc",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "windows 0.101.0",
+ "zbus",
+]
+
+[[package]]
 name = "cpubits"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2924,6 +2938,7 @@ dependencies = [
  "core-media",
  "core-net",
  "core-ssh",
+ "core-system",
  "flutter_rust_bridge",
  "jni",
  "ring",

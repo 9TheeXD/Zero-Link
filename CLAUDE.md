@@ -4,8 +4,8 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 ## Layout
 
-- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. Add a crate only when there is code for it.
-- `apps/zero_link`: Flutter app. `rust/src/api/` is the only Rust surface Dart sees: `link.rs` forwards to `core-net`, `screen.rs` to `src/screen.rs`, `share.rs` to `src/share.rs`.
+- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. `crates/core-system`: players, volumes, load and power of a computer. Add a crate only when there is code for it.
+- `apps/zero_link`: Flutter app. `rust/src/api/` is the only Rust surface Dart sees: `link.rs` forwards to `core-net`, `screen.rs` to `src/screen.rs`, `share.rs` to `src/share.rs`, `system.rs` to `src/system.rs`.
 - `docs/`: the website (GitHub Pages from `main` at `zerolink.yumistack.net`, plain HTML). `index.html` is Thai with the English in `data-en`; run `tools/site-en.py` after changing it. `docs/pair/` opens the app from a QR code. Its table of what each system can do must stay true.
 - Video frames never cross the FFI bridge. They go out as GPU texture handles.
 - After changing `rust/src/api`, run `flutter_rust_bridge_codegen generate` (2.13.0) in `apps/zero_link` and commit the output.
@@ -57,6 +57,12 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Two-way stream kinds: 1 and 2 are SSH, 3 sends files, 4 a clipboard text, 5 asks to change a display, 6 is media, 7 the system, 8 notifications, 9 the camera, 10 the deck, 11 a clipboard picture. A new kind raises `PROTOCOL_MINOR`, not the version, so older peers still link.
 - The owner accepts every file offer on the receiving device. A lost link goes on where it stopped, and nothing there is ever replaced.
 - Clipboard text flows only while both devices allow it, and never what a password manager marks as secret. Phones send it only when tapped.
+
+## Computer contract
+
+- Any device can look after a computer, never a phone. Media (`media`) and load and power (`system`) are separate permissions, checked on every stream and watched while it is open. Nothing is read while no page is open there.
+- What a system does not tell is absent, never 0. Only the power actions that work now without a password are offered. Restart and shut down ask on the asking device first.
+- A computer tells its network cards only with `system`, and the other device forgets them once that is taken back. The magic packet is a broadcast, which iOS forbids without an entitlement, so waking is not there.
 
 ## SSH contract
 

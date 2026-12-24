@@ -275,6 +275,9 @@ class PeerInfo {
   /// Which features it knows, as `PROTOCOL_MINOR`. 0 while not linked.
   final int minor;
 
+  /// `wake` knows how to turn it on.
+  final bool wakes;
+
   const PeerInfo({
     required this.fingerprint,
     required this.name,
@@ -287,6 +290,7 @@ class PeerInfo {
     required this.allowed,
     required this.shares,
     required this.minor,
+    required this.wakes,
   });
 
   @override
@@ -301,7 +305,8 @@ class PeerInfo {
       granted.hashCode ^
       allowed.hashCode ^
       shares.hashCode ^
-      minor.hashCode;
+      minor.hashCode ^
+      wakes.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -318,5 +323,6 @@ class PeerInfo {
           granted == other.granted &&
           allowed == other.allowed &&
           shares == other.shares &&
-          minor == other.minor;
+          minor == other.minor &&
+          wakes == other.wakes;
 }

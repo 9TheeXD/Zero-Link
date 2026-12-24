@@ -72,6 +72,7 @@ impl Device {
             allowed: Grants::default(),
             shares: true,
             minor: core_proto::PROTOCOL_MINOR,
+            wakes: false,
         }
     }
 
@@ -1467,4 +1468,25 @@ mod mdns {
         let left = async { while a.next().await != gone {} };
         timeout(Duration::from_secs(5), left).await.unwrap();
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn remembers_what_wakes_a_computer_until_it_is_forgotten() {
+    let (host, mut phone) = paired().await;
+    let id = host.fingerprint();
+    assert!(phone.node.wake(&id).is_err());
+    let cards = vec![[2, 4, 6, 8, 10, 12]];
+    phone.node.set_cards(&id, cards.clone()).unwrap();
+    let known = Peer {
+        wakes: true,
+        ..host.peer(true)
+    };
+    assert_eq!(phone.next_change().await, Event::Changed(known));
+    // The same again is no news, and pairing again keeps them.
+    phone.node.set_cards(&id, cards).unwrap();
+    assert!(phone.node.pair(&host.code()).await.unwrap().wakes);
+    let phone = Device::reopen("Phone", phone.dir);
+    assert!(phone.node.peers()[0].wakes);
+    phone.node.forget(&id).unwrap();
+    assert!(phone.node.set_cards(&id, vec![]).is_err());
 }
