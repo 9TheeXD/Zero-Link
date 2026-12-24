@@ -17,18 +17,53 @@ import android.opengl.EGLExt
 import android.opengl.EGLSurface
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
+import android.opengl.Matrix
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
-import android.util.DisplayMetrics
 import android.view.Surface
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 private const val AVC = MediaFormat.MIMETYPE_VIDEO_AVC
 private const val HEVC = MediaFormat.MIMETYPE_VIDEO_HEVC
+
+/** What a [Recorder] takes pictures of. It is used on the recorder's thread. */
+interface Source {
+    /** The width and height that viewers see. */
+    fun size(): Pair<Int, Int>
+
+    /** Draws on the [surface] of [texture] from now on. What is encoded has this size. Called again when that changes. */
+    fun draw(texture: SurfaceTexture, surface: Surface, width: Int, height: Int)
+
+    /** From a place that viewers see to the same one in what is drawn, both from 0 to 1. Null is no change. */
+    fun turn(): FloatArray? = null
+
+    fun close()
+}
+
+/** The screen, as large as it is encoded. */
+class ScreenSource(private val context: Context, private val projection: MediaProjection) : Source {
+    private var mirror: VirtualDisplay? = null
+
+    override fun size() = screenMetrics(context).run { widthPixels to heightPixels }
+
+    override fun draw(texture: SurfaceTexture, surface: Surface, width: Int, height: Int) {
+        val density = screenMetrics(context).densityDpi
+        texture.setDefaultBufferSize(width, height)
+        mirror?.resize(width, height, density)
+        mirror = mirror ?: projection.createVirtualDisplay(
+            "Zero Link", width, height, density,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, null,
+        )
+    }
+
+    override fun close() {
+        mirror?.release()
+    }
+}
 
 /** The encoder in hardware for HEVC, or null. Set to null when it does not work after all. */
 private var hevcEncoder: String? = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull {
@@ -39,20 +74,14 @@ private fun isHardware(codec: MediaCodecInfo) =
     if (Build.VERSION.SDK_INT >= 29) codec.isHardwareAccelerated
     else !codec.name.startsWith("OMX.google.") && !codec.name.startsWith("c2.android.")
 
-/** Records the screen as H.264 or HEVC, on threads of its own. The first failure is the last thing it tells. */
-class Recorder(
-    private val context: Context,
-    private val projection: MediaProjection,
-    private val onFailure: (String) -> Unit,
-) {
+/** Records it as H.264 or HEVC, on threads of its own. The first failure is the last thing it tells. */
+class Recorder(private val source: Source, private val onFailure: (String) -> Unit) {
     private val thread = HandlerThread("capture", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
     private val handler = Handler(thread.looper)
 
     /** The encoder may hold up `paint` until its output is taken, so another thread does that. */
     private val outputs = HandlerThread("encoded", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
-    private val displays = context.getSystemService(DisplayManager::class.java)
     private var painter: Painter? = null
-    private var mirror: VirtualDisplay? = null
     @Volatile
     private var codec: MediaCodec? = null
     private var input: Surface? = null
@@ -60,7 +89,7 @@ class Recorder(
     @Volatile
     private var type = AVC
     private var wish: Wish? = null
-    private var screen = DisplayMetrics()
+    private var seen = 0 to 0
     private var width = 0
     private var height = 0
 
@@ -75,22 +104,11 @@ class Recorder(
     private val pending = ArrayDeque<Long>()
     private val tick = Runnable { guard(::encodeNewest) }
 
-    private val turned = object : DisplayManager.DisplayListener {
-        override fun onDisplayAdded(id: Int) {}
-        override fun onDisplayRemoved(id: Int) {}
+    /** When the source may have another size. */
+    fun resize() = post { if (seen != source.size()) open() }
 
-        /** Rotated, folded or unfolded. */
-        override fun onDisplayChanged(id: Int) = guard {
-            val now = screenMetrics(context)
-            if (wish != null && (now.widthPixels != screen.widthPixels || now.heightPixels != screen.heightPixels)) {
-                open()
-            }
-        }
-    }
-
-    init {
-        displays.registerDisplayListener(turned, handler)
-    }
+    /** When it is turned, too. */
+    fun reopen() = post(::open)
 
     fun record(wish: Wish) = post {
         this.wish = wish
@@ -120,10 +138,9 @@ class Recorder(
     }
 
     fun close() {
-        displays.unregisterDisplayListener(turned)
         handler.post {
             wish = null
-            for (step in listOf({ closeCodec() }, { mirror?.release() }, { painter?.close() })) {
+            for (step in listOf({ closeCodec() }, { source.close() }, { painter?.close() })) {
                 try {
                     step()
                 } catch (_: Exception) {
@@ -179,7 +196,8 @@ class Recorder(
             it.source.setOnFrameAvailableListener({ guard(::onPicture) }, handler)
         }
         closeCodec()
-        screen = screenMetrics(context)
+        seen = source.size()
+        painter.turn = source.turn()
         this.type = type
         val codec = create()
         this.codec = codec
@@ -204,14 +222,7 @@ class Recorder(
             painted = false
             this.width = width
             this.height = height
-            painter.source.setDefaultBufferSize(width, height)
-            mirror?.resize(width, height, screen.densityDpi)
-        }
-        if (mirror == null) {
-            mirror = projection.createVirtualDisplay(
-                "Zero Link", width, height, screen.densityDpi,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, painter.surface, null, null,
-            )
+            source.draw(painter.source, painter.surface, width, height)
         }
         next = 0
         waiting = painted
@@ -228,15 +239,16 @@ class Recorder(
         pending.clear()
     }
 
-    /** The largest size of the screen's shape that the encoder takes. */
+    /** The largest size of the source's shape that the encoder takes. */
     private fun fit(abilities: CodecCapabilities, max: Int): Pair<Int, Int> {
         val video = abilities.videoCapabilities
-        val long = maxOf(screen.widthPixels, screen.heightPixels)
+        val (wide, high) = seen
+        val long = maxOf(wide, high)
         var limit = minOf(long, max)
         while (true) {
             fun scaled(side: Int, step: Int) = maxOf(side.toLong() * limit / long / step * step, step.toLong()).toInt()
-            val width = scaled(screen.widthPixels, maxOf(video.widthAlignment, 2))
-            val height = scaled(screen.heightPixels, maxOf(video.heightAlignment, 2))
+            val width = scaled(wide, maxOf(video.widthAlignment, 2))
+            val height = scaled(high, maxOf(video.heightAlignment, 2))
             if (video.isSizeSupported(coded(width), coded(height)) || limit < 480) return width to height
             limit = limit * 7 / 8
         }
@@ -324,7 +336,7 @@ class Recorder(
 }
 
 /**
- * Copies the newest picture of the screen to the encoder. Directly connected, the encoder would get
+ * Copies the newest picture to the encoder. Directly connected, the encoder would get
  * every picture, and none again for a keyframe while nothing moves.
  */
 private class Painter {
@@ -336,7 +348,8 @@ private class Painter {
     private val idle: EGLSurface
     private var target: EGLSurface? = null
     private val matrix = FloatArray(16)
-    private val turn: Int
+    var turn: FloatArray? = null
+    private val place: Int
     val source: SurfaceTexture
     val surface: Surface
 
@@ -371,7 +384,7 @@ private class Painter {
         GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, linked, 0)
         check(linked[0] != 0, "shader: ${GLES20.glGetProgramInfoLog(program)}")
         GLES20.glUseProgram(program)
-        turn = GLES20.glGetUniformLocation(program, "turn")
+        place = GLES20.glGetUniformLocation(program, "turn")
         val corners = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
         val buffer = ByteBuffer.allocateDirect(corners.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
         buffer.put(corners).rewind()
@@ -406,6 +419,7 @@ private class Painter {
     fun take() {
         source.updateTexImage()
         source.getTransformMatrix(matrix)
+        turn?.let { Matrix.multiplyMM(matrix, 0, matrix.copyOf(), 0, it, 0) }
     }
 
     /** To the upper left of a surface with so many [lines]. */
@@ -413,7 +427,7 @@ private class Painter {
         val target = target ?: return
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
         GLES20.glViewport(0, lines - height, width, height)
-        GLES20.glUniformMatrix4fv(turn, 1, false, matrix, 0)
+        GLES20.glUniformMatrix4fv(place, 1, false, matrix, 0)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         EGLExt.eglPresentationTimeANDROID(display, target, nanos)
         check(EGL14.eglSwapBuffers(display, target), "eglSwapBuffers")

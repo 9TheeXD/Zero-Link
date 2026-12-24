@@ -11,6 +11,8 @@ pub use android::Decoder;
 // On a Mac only for its tests.
 #[cfg(target_vendor = "apple")]
 mod ios;
+#[cfg(target_os = "ios")]
+pub use ios::camera;
 #[cfg(target_vendor = "apple")]
 pub use ios::{Decoder, sound::Speaker};
 // Its half in Rust runs wherever there are Unix sockets, so it is tested on Linux.
@@ -32,8 +34,12 @@ mod nal;
 pub use nal::unit;
 #[cfg(any(windows, target_os = "linux"))]
 mod texture;
+#[cfg(target_os = "linux")]
+pub use linux::webcam;
 #[cfg(any(windows, target_os = "linux"))]
-pub use texture::Decoder;
+pub use texture::{Decoder, Surface, Tap};
+#[cfg(windows)]
+pub use windows::webcam;
 #[cfg(any(target_os = "android", test))]
 #[path = "android/sps.rs"]
 mod sps;

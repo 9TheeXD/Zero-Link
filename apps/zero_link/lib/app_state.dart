@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'android.dart' show fromPlay, hasGitHub;
 import 'background.dart';
+import 'camera/cameras.dart';
 import 'deck/deck.dart';
 import 'extra_display.dart';
 import 'firewall.dart';
@@ -244,6 +245,7 @@ class AppState extends ChangeNotifier {
 
   late final sharing = Sharing(this);
   late final notices = Notices(this);
+  late final cameras = Cameras(this)..addListener(notifyListeners);
 
   bool ready = false;
   String? startError;
@@ -354,6 +356,7 @@ class AppState extends ChangeNotifier {
     _ticker?.cancel();
     sharing.dispose();
     notices.dispose();
+    cameras.dispose();
     _stopSearch();
     _viewing?.cancel();
     _events?.cancel();
@@ -391,6 +394,7 @@ class AppState extends ChangeNotifier {
         _events = link.events().listen(_onLinkEvent);
         unawaited(sharing.start());
         notices; // from now on
+        cameras.start();
         _viewing = watchViewers().listen(_onViewers);
       }
       host = await link.startHost();
@@ -887,18 +891,25 @@ class AppState extends ChangeNotifier {
     if (background == null) return;
     final l10n = Background.l10nFor(language);
     final viewer = viewers.lastOrNull;
+    final user = cameras.users.lastOrNull;
+    final used = [
+      if (user != null) cameraUserLine(l10n, user),
+      if (viewer != null) viewerLine(l10n, viewer),
+    ].join(' · ');
     background.update(
       l10n,
       stay: stay,
       hidden: _hidden,
-      title: viewer != null
-          ? viewerLine(l10n, viewer)
+      title: used.isNotEmpty
+          ? used
           : linked.isNotEmpty
           ? l10n.linkedTo(names(linked))
           : l10n.lookingFor(names(lost)),
-      text: viewer == null && linked.isEmpty
+      text: used.isEmpty && linked.isEmpty
           ? l10n.lookingForHow
           : l10n.linkedToHow,
+      // It ends both.
+      stop: user != null ? l10n.cameraStop : l10n.stopSharing,
     );
   }
 

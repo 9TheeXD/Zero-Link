@@ -62,7 +62,7 @@
 
 ## 5. Foreground service
 
-ต้องแจ้งสองชนิด แต่ละชนิดขอวิดีโอสั้นๆ
+ต้องแจ้งสี่ชนิด แต่ละชนิดขอวิดีโอสั้นๆ
 
 **connectedDevice** เลือกกรณีการสื่อสารกับอุปกรณ์อื่น
 
@@ -75,6 +75,12 @@
 > Shows this screen on another device of the owner. It starts only after the owner allowed that device in the app and agreed in Android's own question, and a notification has a button to stop it. If it were deferred or interrupted, the other device would see nothing.
 
 วิดีโอ: กดดูหน้าจอจากคอม ตอบคำถามของ Android ให้เห็นภาพบนคอม แล้วกด **หยุดแชร์หน้าจอ** ในการแจ้งเตือน
+
+**camera** และ **microphone** เลือกกรณีการใช้กล้องและไมค์ต่อเนื่องตอนแอปไม่ได้อยู่บนจอ (วิดีโอเดียวใช้ได้ทั้งสองข้อ)
+
+> Lets the owner use this phone as the camera and, if turned on, the microphone of their own linked computer. It starts only after the owner allowed that computer in the app and agreed on this phone, a notification says so all the time, and one tap stops it. If it were deferred or interrupted, the computer's call or recording would lose its picture and sound.
+
+วิดีโอ: เปิดใช้มือถือเป็นกล้องและไมค์จากคอม ให้เห็นภาพบนคอมและการแจ้งเตือนบนมือถือ แล้วกดหยุด
 
 ## 6. การเข้าถึงการแจ้งเตือน
 

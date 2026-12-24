@@ -41,6 +41,9 @@
 | Linux | เก็บรหัสผ่าน SSH | `gnome-keyring` หรือ `kwallet` |
 | Windows | ให้จอยเกมของเครื่องอื่นใช้กับเกมบนคอมนี้ | [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest) (BSD-3-Clause) ผู้พัฒนาเลิกดูแลแล้วแต่ยังใช้งานได้ |
 | Android | ให้เครื่องอื่นคุม (ไฟล์ `Android-Control` ไม่ต้องใช้) | [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) (Apache-2.0) |
+| Windows | ใช้มือถือเป็นไมค์ | [VB-CABLE](https://vb-audio.com/Cable/) ไดรเวอร์ของ VB-Audio ใช้ส่วนตัวฟรี ใช้ในงานดู[เงื่อนไข](https://vb-audio.com/Services/licensing.htm) |
+| Linux | ใช้มือถือเป็นกล้องในโปรแกรมที่ไม่รู้จักกล้องของ PipeWire เช่น Zoom, Discord, Chrome | [v4l2loopback](https://github.com/v4l2loopback/v4l2loopback) (GPL-2.0) โมดูลของเคอร์เนล บน Arch คือ `v4l2loopback-dkms` |
+| Linux | ใช้มือถือเป็นกล้องใน OBS, Firefox | `gst-plugin-pipewire` กับ `wireplumber` (AppImage มีตัวแรกให้แล้ว) |
 | Linux | อยู่ใน tray เมื่อปิดหน้าต่าง | `libayatana-appindicator` |
 | Windows | ต่อ iPhone หรือ iPad ด้วยสาย | แอป [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) หรือ iTunes (ของ Apple) |
 | ทุกระบบ | ลิงก์จากนอกบ้านเมื่อเราเตอร์เปิดพอร์ตไม่ได้ | VPN เช่น [Tailscale](https://tailscale.com/download) (BSD-3-Clause) หรือ [WireGuard](https://www.wireguard.com/install/) (GPL-2.0 และ MIT) |
@@ -120,6 +123,14 @@ It replaces the usual app and keeps its devices. If adb says `INSTALL_FAILED_UPD
 ### ปากกา หลายนิ้ว และจอยเกม
 
 ตอนดูจอ Windows หรือ Linux ที่ให้คุมได้ ปากกาส่งน้ำหนักมือ ความเอียง และยางลบไปด้วย ในปุ่ม "เพิ่มเติม" เลือกส่งทุกนิ้ว (จอ Android ก็ได้ ตั้งแต่ Android 8) เปิดจอยบนหน้าจอมือถือ ปรับความเร็วตัวชี้ และหมุนเครื่องแทนก้านจอยได้ จอยเกมที่ต่อกับเครื่องที่ดูใช้ได้เลยและสั่นตามเกม บนคอมกดจับเมาส์ไว้เล่นเกมได้ (ฝั่ง Linux ต้องเป็น Wayland)
+
+### ใช้มือถือเป็นกล้องและไมค์ของคอม
+
+เปิดได้จากทั้งสองฝั่ง: บนมือถือเลือกคอมแล้วกด "เป็นกล้องและไมค์ให้…" หรือเปิดสิทธิ์ "กล้องและไมค์" ให้คอมนั้นก่อน แล้วกดใช้จากคอม จากนั้นเลือกกล้องและไมค์ชื่อ `Zero Link` ในโปรแกรมที่จะใช้ มือถือบอกตลอดว่าใครใช้อยู่และหยุดได้ทันที ใช้ได้ทีละคอม
+
+- Windows: กล้องต้องใช้ Windows 11 และลงแอปด้วยตัวติดตั้ง ส่วนไมค์ต้องลง VB-CABLE แล้วเลือกไมค์ชื่อ `CABLE Output`
+- Linux: OBS ใช้ได้เลย Firefox ของบางดิสโทรต้องเปิด `media.webrtc.camera.allow-pipewire` ใน `about:config` ส่วน Chrome เปิดที่ `chrome://flags/#enable-webrtc-pipewire-camera` หรือลง v4l2loopback แล้วใช้ได้ทุกโปรแกรม
+- iOS: ต้องเปิด Zero Link ค้างหน้าจอไว้ ส่วน Android พับแอปได้
 
 ### ให้เครื่องอื่นคุม Linux
 

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'android.dart';
 import 'app_state.dart';
 import 'background.dart';
+import 'camera/camera_page.dart';
 import 'extra_display.dart';
 import 'firewall.dart';
 import 'l10n/l10n.dart';
@@ -62,6 +63,7 @@ void main() {
         Permission.media,
         Permission.system,
       },
+      if (Platform.isAndroid || Platform.isIOS) Permission.camera,
       Permission.clipboard,
       if (Platform.isAndroid && readsNotices) Permission.notices,
     },
@@ -120,6 +122,7 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
         NoticesPage.open(navigator, state, peer);
       }
     };
+    state.cameras.addListener(_ask);
     if (Platform.isAndroid) AndroidSharing.onShared = _lookForShared;
     if (state.isMobile) {
       _lifecycle = AppLifecycleListener(
@@ -152,7 +155,16 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
     final sharing = widget.state.sharing;
     final offer = sharing.offer;
     final context = _navigator.currentContext;
-    if (_asking || offer == null || context == null) return;
+    if (_asking || context == null) return;
+    if (offer == null) {
+      if (widget.state.cameras.offer case final phone?) {
+        _asking = true;
+        await askCamera(context, widget.state, phone);
+        _asking = false;
+        widget.state.cameras.answered();
+      }
+      return;
+    }
     _asking = true;
     final accept = await showDialog<bool>(
       context: context,
@@ -212,6 +224,7 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     widget.state.removeListener(_onState);
     widget.state.sharing.removeListener(_ask);
+    widget.state.cameras.removeListener(_ask);
     if (Platform.isAndroid) AndroidSharing.onShared = null;
     _lifecycle?.dispose();
     super.dispose();

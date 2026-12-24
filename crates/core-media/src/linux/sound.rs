@@ -4,6 +4,7 @@ use super::encode::Pipeline;
 use crate::sound::{FRAME, Fill, Heard};
 use anyhow::{Context, Result};
 use gstreamer as gst;
+use gstreamer::prelude::*;
 use gstreamer_app::{AppSink, AppSinkCallbacks, AppSrc, AppSrcCallbacks};
 use std::sync::{Arc, Mutex, PoisonError};
 use tokio::task::JoinHandle;
@@ -57,11 +58,16 @@ pub struct Speaker {
 }
 
 impl Speaker {
-    pub fn start(mut fill: Fill) -> Result<Self> {
+    pub fn start(fill: Fill) -> Result<Self> {
+        Self::on(None, fill)
+    }
+
+    /// None is the default output.
+    pub fn on(output: Option<&str>, mut fill: Fill) -> Result<Self> {
         gst::init().context("GStreamer does not work here")?;
         let pipeline = Pipeline::new(&format!(
             "appsrc name=in format=time caps={FORMAT} max-bytes={} \
-             ! pulsesink client-name=\"Zero Link\" sync=false buffer-time=40000 latency-time=10000",
+             ! pulsesink name=out client-name=\"Zero Link\" sync=false buffer-time=40000 latency-time=10000",
             FRAME * size_of::<f32>()
         ))?;
         let need_data = move |source: &AppSrc, _| {
@@ -71,6 +77,10 @@ impl Speaker {
             // Only refused while it stops.
             let _ = source.push_buffer(gst::Buffer::from_slice(data));
         };
+        if let Some(output) = output {
+            let sink: gst::Element = pipeline.element("out")?;
+            sink.set_property("device", output);
+        }
         let source: AppSrc = pipeline.element("in")?;
         source.set_callbacks(AppSrcCallbacks::builder().need_data(need_data).build());
         pipeline.play()?;

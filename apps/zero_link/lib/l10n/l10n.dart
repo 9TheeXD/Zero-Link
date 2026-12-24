@@ -1231,7 +1231,7 @@ abstract class L10n {
   /// No description provided for @checkCameraWhat.
   ///
   /// In en, this message translates to:
-  /// **'Scans the code to pair. Six digits work without it.'**
+  /// **'Scans the code to pair, and is the camera of a computer that you allow.'**
   String get checkCameraWhat;
 
   /// No description provided for @checkSound.
@@ -1243,7 +1243,7 @@ abstract class L10n {
   /// No description provided for @checkSoundWhat.
   ///
   /// In en, this message translates to:
-  /// **'For devices that view this screen. Android calls it the microphone, which stays off.'**
+  /// **'For devices that view this screen. Android calls it the microphone, which is on only for a computer that you allow to use it.'**
   String get checkSoundWhat;
 
   /// No description provided for @checkLocal.
@@ -6296,6 +6296,246 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'That did not work. It may be gone there already.'**
   String get noticeFailed;
+
+  /// No description provided for @cameraOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Use its camera and microphone'**
+  String get cameraOpen;
+
+  /// No description provided for @cameraBe.
+  ///
+  /// In en, this message translates to:
+  /// **'Be the camera of {name}'**
+  String cameraBe(String name);
+
+  /// No description provided for @cameraBeHow.
+  ///
+  /// In en, this message translates to:
+  /// **'This turns on “{setting}” for {name}. This device says so while it is used, and stops it at once.'**
+  String cameraBeHow(String setting, String name);
+
+  /// No description provided for @cameraAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was asked. Agree there.'**
+  String cameraAsked(String name);
+
+  /// No description provided for @cameraAskFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} could not be asked. Try again, or open the camera there, on the page of this device.'**
+  String cameraAskFailed(String name);
+
+  /// No description provided for @cameraOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} offers to be the camera of this computer'**
+  String cameraOffered(String name);
+
+  /// No description provided for @cameraOfferedHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs here, like those for meetings, can use its camera and microphone.'**
+  String get cameraOfferedHow;
+
+  /// No description provided for @cameraUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use as camera'**
+  String get cameraUse;
+
+  /// No description provided for @cameraUsedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} uses the camera or microphone of this device'**
+  String cameraUsedBy(String name);
+
+  /// No description provided for @cameraIs.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is the camera of this computer'**
+  String cameraIs(String name);
+
+  /// No description provided for @cameraStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop camera and microphone'**
+  String get cameraStop;
+
+  /// No description provided for @cameraSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get cameraSwitch;
+
+  /// No description provided for @microphoneSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone'**
+  String get microphoneSwitch;
+
+  /// No description provided for @cameraChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'In your program, choose “{name}”'**
+  String cameraChoose(String name);
+
+  /// No description provided for @cameraNoOutlet.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs do not get it: {error}'**
+  String cameraNoOutlet(String error);
+
+  /// No description provided for @cameraFlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Front or back camera'**
+  String get cameraFlip;
+
+  /// No description provided for @cameraTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the picture'**
+  String get cameraTurn;
+
+  /// No description provided for @cameraTorch.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get cameraTorch;
+
+  /// No description provided for @cameraSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get cameraSize;
+
+  /// No description provided for @cameraGoesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'You can close this page. Camera and microphone go on until you stop them.'**
+  String get cameraGoesOn;
+
+  /// No description provided for @cameraNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Some programs of this computer may need something installed before they see it.'**
+  String get cameraNeeds;
+
+  /// No description provided for @cameraWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name}. If it asks to use the camera, allow it there.'**
+  String cameraWaiting(String name);
+
+  /// No description provided for @cameraOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is off'**
+  String get cameraOff;
+
+  /// No description provided for @cameraNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} does not let this computer use its camera'**
+  String cameraNotAllowed(String name);
+
+  /// No description provided for @cameraAllowHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Zero Link on {name}, choose this computer, and turn on “{setting}”.'**
+  String cameraAllowHow(String name, String setting);
+
+  /// No description provided for @cameraBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Another computer uses the camera of {name}'**
+  String cameraBusy(String name);
+
+  /// No description provided for @cameraNotInFront.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Zero Link on the screen of {name}, then try again'**
+  String cameraNotInFront(String name);
+
+  /// No description provided for @cameraStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} stopped its camera and microphone'**
+  String cameraStopped(String name);
+
+  /// No description provided for @cameraFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera of {name} does not work'**
+  String cameraFailed(String name);
+
+  /// No description provided for @checkPhoneCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'A phone as the camera'**
+  String get checkPhoneCamera;
+
+  /// No description provided for @checkPhoneCameraWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'For programs that take cameras from PipeWire, like OBS.'**
+  String get checkPhoneCameraWhat;
+
+  /// No description provided for @checkPhoneCameraWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Windows 11 and this app installed by its setup, not the zip.'**
+  String get checkPhoneCameraWindows;
+
+  /// No description provided for @checkLoopback.
+  ///
+  /// In en, this message translates to:
+  /// **'A phone as the camera of every program'**
+  String get checkLoopback;
+
+  /// No description provided for @checkLoopbackWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs like Zoom, Discord and Chrome see the phone only through it.'**
+  String get checkLoopbackWhat;
+
+  /// No description provided for @checkLoopbackWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'A module that has to fit your kernel, so this app does not bring it. Restart after installing it.'**
+  String get checkLoopbackWhy;
+
+  /// No description provided for @checkCable.
+  ///
+  /// In en, this message translates to:
+  /// **'A phone as the microphone'**
+  String get checkCable;
+
+  /// No description provided for @checkCableWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The virtual microphone that this app plays the phone into.'**
+  String get checkCableWhat;
+
+  /// No description provided for @checkCableWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows brings none. This driver is by VB-Audio, who gives it out alone: free for your own use, see its terms for use at work.'**
+  String get checkCableWhy;
+
+  /// No description provided for @checkMicrophone.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone'**
+  String get checkMicrophone;
+
+  /// No description provided for @checkMicrophoneWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'For when this device is the microphone of a computer that you allow.'**
+  String get checkMicrophoneWhat;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

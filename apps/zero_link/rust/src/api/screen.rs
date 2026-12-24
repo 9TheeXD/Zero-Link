@@ -15,17 +15,25 @@ use std::path::Path;
 use std::sync::{Arc, OnceLock};
 use tokio::runtime::Handle;
 
-static SCREEN: OnceLock<Arc<Screen>> = OnceLock::new();
+/// The screen and the camera.
+static SCREEN: OnceLock<(Arc<Screen>, Arc<Screen>)> = OnceLock::new();
 /// Dart calls the functions below outside of it.
-static RUNTIME: OnceLock<Handle> = OnceLock::new();
+pub(super) static RUNTIME: OnceLock<Handle> = OnceLock::new();
 
 pub(super) fn start(node: &Node, data_dir: &Path) -> &'static Arc<Screen> {
     RUNTIME.get_or_init(Handle::current);
-    SCREEN.get_or_init(|| Screen::new(node.clone(), Machine::this(data_dir)))
+    let open = || Screen::new(node.clone(), Machine::this(data_dir), Machine::camera());
+    &SCREEN.get_or_init(open).0
 }
 
 fn screen() -> Result<&'static Arc<Screen>> {
-    SCREEN.get().context("The link is not started")
+    let both = SCREEN.get().context("The link is not started")?;
+    Ok(&both.0)
+}
+
+pub(super) fn camera() -> Result<&'static Arc<Screen>> {
+    let both = SCREEN.get().context("The link is not started")?;
+    Ok(&both.1)
 }
 
 pub struct ViewDisplay {
@@ -232,7 +240,11 @@ pub fn close_view(texture_id: i64) -> Result<()> {
 
 /// The fingerprints of the devices that see this screen, now and at every change.
 pub async fn watch_viewers(sink: StreamSink<Vec<String>>) -> Result<()> {
-    let mut viewers = screen()?.viewers.subscribe();
+    watch(screen()?, sink).await
+}
+
+pub(super) async fn watch(screen: &Screen, sink: StreamSink<Vec<String>>) -> Result<()> {
+    let mut viewers = screen.viewers.subscribe();
     loop {
         let now = viewers.borrow_and_update().clone();
         // Either fails only at the end of the app.
@@ -407,7 +419,7 @@ pub fn use_protected_screen(texture_id: i64, number: u32) -> Result<()> {
     Ok(())
 }
 
-fn event_for_dart(event: screen::Update) -> ViewEvent {
+pub(super) fn event_for_dart(event: screen::Update) -> ViewEvent {
     let event = match event {
         screen::Update::Stream(event) => event,
         screen::Update::Stats(stats) => {

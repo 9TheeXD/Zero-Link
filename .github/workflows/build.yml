@@ -216,9 +216,22 @@ jobs:
       - run: cargo test -p rust_lib_zero_link --lib --locked toast -- --nocapture
         continue-on-error: true
       # One capture per display in a process, so one test at a time.
-      - run: cargo test -p core-media --locked -- --nocapture --test-threads=1
+      - run: cargo test -p core-media -p virtual-camera --locked -- --nocapture --test-threads=1
       - run: cargo test -p core-guard --locked -- --nocapture
       - run: cargo test -p core-guard --test installed --locked -- --ignored --nocapture
+      # Through the service of Windows. A runner may lack it, being a server, so this only tells.
+      - name: A program sees the camera
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          cargo build -p virtual-camera --locked
+          $folder = New-Item -ItemType Directory "$env:CommonProgramFiles\Zero Link" -Force
+          Copy-Item target\debug\zero_link_camera.dll $folder
+          $class = 'HKLM:\SOFTWARE\Classes\CLSID\{6f1c5f0a-3c1b-4b0e-9d53-7a9f1e0c4d21}\InprocServer32'
+          New-Item $class -Force -Value "$folder\zero_link_camera.dll"
+          New-ItemProperty $class ThreadingModel -Value Both
+          $env:ZL_CAMERA = 1
+          cargo test -p core-media --locked -- --nocapture a_program_sees_the_pictures
       - name: Extra display
         shell: pwsh
         run: |
@@ -273,6 +286,13 @@ jobs:
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" | Sort-Object FullName | Select-Object -Last 1
           Copy-Item "$crt\msvcp140.dll", "$crt\vcruntime140.dll", "$crt\vcruntime140_1.dll" "$env:APP\build\windows\x64\runner\Release"
+      # A service of Windows loads it, from a folder without the runtime above.
+      - name: The camera for programs of this PC
+        shell: bash
+        env: { RUSTFLAGS: -C target-feature=+crt-static }
+        run: |
+          cargo build -p virtual-camera --release --locked
+          cp target/release/zero_link_camera.dll "$APP/build/windows/x64/runner/Release/"
       # With nothing to load but Windows' own files.
       - name: The service for protected screens
         run: |
@@ -290,7 +310,7 @@ jobs:
         run: |
           $release = "$env:APP\build\windows\x64\runner\Release"
           $own = New-Item -ItemType Directory own
-          'zero_link.exe', 'zero_link_guard.exe', 'rust_lib_zero_link.dll', 'zl_video_plugin.dll' | ForEach-Object { Copy-Item "$release\$_" $own }
+          'zero_link.exe', 'zero_link_guard.exe', 'rust_lib_zero_link.dll', 'zl_video_plugin.dll', 'zero_link_camera.dll' | ForEach-Object { Copy-Item "$release\$_" $own }
           foreach ($file in Get-ChildItem $own) {
             if ($file.VersionInfo.ProductName -ne 'Zero Link' -or $file.VersionInfo.ProductVersion -ne $env:ZL_VERSION) {
               throw "$($file.Name) says it is $($file.VersionInfo.ProductName) $($file.VersionInfo.ProductVersion)"
@@ -420,16 +440,20 @@ jobs:
           $installing = Start-Process $exe '--extra-display install' -Wait -PassThru
           if ($installing.ExitCode -or -not (Get-Extra)) { throw 'no extra display' }
           if ($env:SIGN -eq 'true') {
-            foreach ($file in (Get-Item dist\*.exe), "$dir\zero_link.exe", "$dir\zero_link_guard.exe", "$dir\rust_lib_zero_link.dll", "$dir\zl_video_plugin.dll", "$dir\uninstall.exe") {
+            foreach ($file in (Get-Item dist\*.exe), "$dir\zero_link.exe", "$dir\zero_link_guard.exe", "$dir\rust_lib_zero_link.dll", "$dir\zl_video_plugin.dll", "$dir\uninstall.exe", "$env:CommonProgramFiles\Zero Link\zero_link_camera.dll") {
               $signature = Get-AuthenticodeSignature $file
               if ($signature.Status -ne 'Valid') { throw "$file is not signed: $($signature.StatusMessage)" }
             }
           }
+          $class = 'HKLM:\SOFTWARE\Classes\CLSID\{6f1c5f0a-3c1b-4b0e-9d53-7a9f1e0c4d21}'
+          $camera = (Get-ItemProperty "$class\InprocServer32").'(default)'
+          if (-not (Test-Path $camera)) { throw 'no camera' }
           # The app is still open here too.
           Start-Process "$dir\uninstall.exe" /S -Wait
           Start-Sleep 10
           if (Get-Extra) { throw 'uninstall left the extra display behind' }
           if (Test-Path $exe) { throw 'uninstall left the app behind' }
+          if ((Test-Path $class) -or (Test-Path $camera)) { throw 'uninstall left the camera behind' }
           if (Test-Path "$dir\zero_link_guard.exe") { throw 'uninstall left the service behind' }
       - name: Closing the window leaves it in the tray, and a second start shows it again
         shell: pwsh

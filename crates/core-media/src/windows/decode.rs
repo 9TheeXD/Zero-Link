@@ -44,6 +44,20 @@ impl Shared {
         }))
     }
 
+    #[cfg(test)]
+    pub fn filled(gpu: &Gpu, size: (u32, u32), bgra: [u8; 4]) -> Result<Surface> {
+        let new = Self::new(gpu, size)?;
+        let pixels = bgra.repeat(size.0 as usize * size.1 as usize);
+        let data = pixels.as_ptr().cast();
+        let context = &gpu.context;
+        unsafe { context.UpdateSubresource(&new.texture, 0, None, data, size.0 * 4, 0) };
+        Ok(new)
+    }
+
+    pub fn texture(&self) -> &ID3D11Texture2D {
+        &self.texture
+    }
+
     pub fn picture(&self) -> Picture {
         Picture {
             data: self.handle as _,

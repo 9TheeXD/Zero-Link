@@ -686,14 +686,14 @@ class L10nTh extends L10n {
 
   @override
   String get checkCameraWhat =>
-      'ใช้สแกนโค้ดเพื่อจับคู่ ถ้าไม่มีก็พิมพ์ตัวเลข 6 หลักได้';
+      'ใช้สแกนโค้ดเพื่อจับคู่ และเป็นกล้องให้คอมที่คุณอนุญาต';
 
   @override
   String get checkSound => 'เสียงของเครื่องนี้';
 
   @override
   String get checkSoundWhat =>
-      'ให้เครื่องที่ดูจอนี้ได้ยินเสียงด้วย Android เรียกสิทธิ์นี้ว่าไมโครโฟน แต่ไมค์ไม่ได้เปิด';
+      'ให้เครื่องที่ดูจอนี้ได้ยินเสียงด้วย Android เรียกสิทธิ์นี้ว่าไมโครโฟน แต่ไมค์จะเปิดเฉพาะตอนเป็นไมค์ให้คอมที่คุณอนุญาต';
 
   @override
   String get checkLocal => 'เครือข่ายภายใน';
@@ -3774,4 +3774,165 @@ class L10nTh extends L10n {
 
   @override
   String get noticeFailed => 'ทำไม่สำเร็จ การแจ้งเตือนนี้อาจหายไปแล้ว';
+
+  @override
+  String get cameraOpen => 'ใช้กล้องและไมค์ของเครื่องนั้น';
+
+  @override
+  String cameraBe(String name) {
+    return 'เป็นกล้องและไมค์ให้ $name';
+  }
+
+  @override
+  String cameraBeHow(String setting, String name) {
+    return 'กดแล้วจะเปิด “$setting” ให้ $name ด้วย ระหว่างใช้ เครื่องนี้จะบอกตลอด และหยุดได้ทันที';
+  }
+
+  @override
+  String cameraAsked(String name) {
+    return 'ถามที่ $name แล้ว ไปกดตกลงที่เครื่องนั้นได้เลย';
+  }
+
+  @override
+  String cameraAskFailed(String name) {
+    return 'ถาม $name ไม่ได้ ลองอีกครั้ง หรือเปิดกล้องจากหน้าของเครื่องนี้บน $name';
+  }
+
+  @override
+  String cameraOffered(String name) {
+    return '$name ขอเป็นกล้องของเครื่องนี้';
+  }
+
+  @override
+  String get cameraOfferedHow =>
+      'โปรแกรมในเครื่องนี้ เช่น โปรแกรมประชุม จะใช้กล้องและไมค์ของเครื่องนั้นได้';
+
+  @override
+  String get cameraUse => 'ใช้เป็นกล้อง';
+
+  @override
+  String cameraUsedBy(String name) {
+    return '$name กำลังใช้กล้องหรือไมค์ของเครื่องนี้';
+  }
+
+  @override
+  String cameraIs(String name) {
+    return '$name เป็นกล้องของเครื่องนี้อยู่';
+  }
+
+  @override
+  String get cameraStop => 'หยุดใช้กล้องและไมค์';
+
+  @override
+  String get cameraSwitch => 'กล้อง';
+
+  @override
+  String get microphoneSwitch => 'ไมค์';
+
+  @override
+  String cameraChoose(String name) {
+    return 'ในโปรแกรมที่จะใช้ ให้เลือกชื่อ “$name”';
+  }
+
+  @override
+  String cameraNoOutlet(String error) {
+    return 'โปรแกรมอื่นยังใช้ไม่ได้: $error';
+  }
+
+  @override
+  String get cameraFlip => 'สลับกล้องหน้าหลัง';
+
+  @override
+  String get cameraTurn => 'หมุนภาพ';
+
+  @override
+  String get cameraTorch => 'ไฟฉาย';
+
+  @override
+  String get cameraSize => 'ความละเอียด';
+
+  @override
+  String get cameraGoesOn =>
+      'ปิดหน้านี้ได้ กล้องและไมค์ยังทำงานต่อจนกว่าจะกดหยุด';
+
+  @override
+  String get cameraNeeds =>
+      'โปรแกรมบางตัวในเครื่องนี้อาจต้องลงอย่างอื่นเพิ่มก่อน จึงจะเห็นกล้องหรือไมค์นี้';
+
+  @override
+  String cameraWaiting(String name) {
+    return 'รอภาพจาก $name ถ้าเครื่องนั้นถามสิทธิ์ใช้กล้อง ให้กดอนุญาต';
+  }
+
+  @override
+  String get cameraOff => 'ปิดกล้องอยู่';
+
+  @override
+  String cameraNotAllowed(String name) {
+    return '$name ยังไม่ให้เครื่องนี้ใช้กล้องและไมค์';
+  }
+
+  @override
+  String cameraAllowHow(String name, String setting) {
+    return 'เปิด Zero Link บน $name เลือกเครื่องนี้ แล้วเปิด “$setting”';
+  }
+
+  @override
+  String cameraBusy(String name) {
+    return 'คอมเครื่องอื่นกำลังใช้กล้องของ $name อยู่';
+  }
+
+  @override
+  String cameraNotInFront(String name) {
+    return 'เปิด Zero Link ให้อยู่บนหน้าจอของ $name แล้วลองอีกครั้ง';
+  }
+
+  @override
+  String cameraStopped(String name) {
+    return '$name หยุดให้ใช้กล้องและไมค์แล้ว';
+  }
+
+  @override
+  String cameraFailed(String name) {
+    return 'ใช้กล้องและไมค์ของ $name ไม่ได้';
+  }
+
+  @override
+  String get checkPhoneCamera => 'ใช้มือถือเป็นกล้อง';
+
+  @override
+  String get checkPhoneCameraWhat =>
+      'ส่งภาพจากมือถือไปยังโปรแกรมที่รับกล้องจาก PipeWire เช่น OBS';
+
+  @override
+  String get checkPhoneCameraWindows =>
+      'ต้องใช้ Windows 11 และลงแอปนี้ด้วยตัวติดตั้ง ไม่ใช่แบบ zip';
+
+  @override
+  String get checkLoopback => 'กล้องจากมือถือในทุกโปรแกรม';
+
+  @override
+  String get checkLoopbackWhat =>
+      'โปรแกรมอย่าง Zoom, Discord และ Chrome เห็นกล้องจากมือถือผ่านตัวนี้เท่านั้น';
+
+  @override
+  String get checkLoopbackWhy =>
+      'เป็นโมดูลที่ต้องตรงกับเคอร์เนลของเครื่อง จึงไม่ได้แถมมากับแอป ลงแล้วให้เปิดเครื่องใหม่';
+
+  @override
+  String get checkCable => 'ใช้มือถือเป็นไมค์';
+
+  @override
+  String get checkCableWhat => 'ไมค์เสมือนที่แอปนี้ส่งเสียงจากมือถือเข้าไป';
+
+  @override
+  String get checkCableWhy =>
+      'Windows ไม่มีไมค์เสมือนมาให้ ส่วนตัวนี้เป็นไดรเวอร์ของ VB-Audio ที่ต้องโหลดจากเว็บของเขาเอง ใช้ส่วนตัวได้ฟรี ถ้าใช้ในงานให้ดูเงื่อนไขของเขา';
+
+  @override
+  String get checkMicrophone => 'ไมค์';
+
+  @override
+  String get checkMicrophoneWhat =>
+      'ใช้เมื่อเครื่องนี้เป็นไมค์ให้คอมที่คุณอนุญาต';
 }

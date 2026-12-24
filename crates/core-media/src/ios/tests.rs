@@ -190,6 +190,64 @@ fn broken_frames_ask_for_a_keyframe_and_give_up_in_the_end() {
 }
 
 #[test]
+fn what_is_encoded_comes_back() {
+    let (width, height) = (640, 360);
+    let mut picture = null_mut();
+    let surface = CFDictionary::<CFString, CFType>::empty();
+    let attributes = CFDictionary::<CFString, CFType>::from_slices(
+        &[unsafe { kCVPixelBufferIOSurfacePropertiesKey }],
+        &[surface.as_ref()],
+    );
+    let kind = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange;
+    let out = NonNull::from(&mut picture);
+    let made = unsafe {
+        CVPixelBufferCreate(None, width, height, kind, Some(attributes.as_opaque()), out)
+    };
+    let picture = created(made, picture, "make a picture").unwrap();
+    // Red of BT.709.
+    let flags = CVPixelBufferLockFlags(0);
+    unsafe {
+        CVPixelBufferLockBaseAddress(&picture, flags);
+        for (plane, height, colour) in [(0, height, [63, 63]), (1, height / 2, [102, 240])] {
+            let stride = CVPixelBufferGetBytesPerRowOfPlane(&picture, plane);
+            let start = CVPixelBufferGetBaseAddressOfPlane(&picture, plane).cast::<u8>();
+            let bytes = std::slice::from_raw_parts_mut(start, stride * height);
+            bytes.as_chunks_mut::<2>().0.fill(colour);
+        }
+        CVPixelBufferUnlockBaseAddress(&picture, flags);
+    }
+
+    let frames = Arc::new(Mutex::new(Vec::<(u64, (Vec<u8>, bool))>::new()));
+    let got = frames.clone();
+    let done =
+        move |time, frame: Result<Option<_>>| lock(&got).extend(frame.unwrap().map(|f| (time, f)));
+    let encoder = encode::Encoder::new((width, height), 30, 2_000_000, Box::new(done)).unwrap();
+    for i in 0..10 {
+        encoder.encode(&picture, i * 33_000, i % 5 == 0).unwrap();
+        // Else it may skip some.
+        std::thread::sleep(std::time::Duration::from_millis(40));
+    }
+    drop(encoder);
+    let mut screen = Screen::new(5);
+    let frames = std::mem::take(&mut *lock(&frames));
+    assert!(
+        frames
+            .iter()
+            .any(|(time, (_, keyframe))| *time == 165_000 && *keyframe)
+    );
+    for (_, (data, _)) in &frames {
+        screen.push(data).unwrap();
+    }
+    let shown = screen.shown();
+    assert_eq!((shown.len(), screen.asked()), (frames.len(), 0));
+    for (_, wide, high, colours) in shown {
+        assert_eq!((wide, high), (width, height));
+        assert!(near(colours[3], [255, 0, 0]), "{colours:?}");
+    }
+    zl_video_remove(5);
+}
+
+#[test]
 fn hevc_shows_without_its_padding_and_h264_after_it() {
     let mut screen = Screen::new(5);
     let clip = include_bytes!("../android/testdata/small.h265");

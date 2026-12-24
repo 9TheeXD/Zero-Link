@@ -12,6 +12,7 @@ import 'l10n/l10n.dart';
 import 'outside.dart';
 import 'screen/iphone.dart' show sharesScreen;
 import 'screen/controllers.dart' show controllerDriverPage;
+import 'src/rust/api/camera.dart' show cameraOutlets;
 import 'src/rust/api/checks.dart';
 import 'src/rust/api/guard.dart';
 import 'src/rust/api/link.dart' show OutsideState;
@@ -122,6 +123,20 @@ List<DeviceCheck> deviceChecks(
         page: Uri.parse('https://apps.microsoft.com/detail/9NMZLZ57R3T7'),
         look: hasHevcExtension,
       ),
+      DeviceCheck(
+        title: l10n.checkPhoneCamera,
+        what: l10n.checkPhoneCameraWindows,
+        look: () async => (await cameraOutlets()).camera,
+      ),
+      DeviceCheck.ownerInstalls(
+        l10n,
+        title: l10n.checkCable,
+        what: l10n.checkCableWhat,
+        missing: 'VB-CABLE',
+        why: l10n.checkCableWhy,
+        page: Uri.parse('https://vb-audio.com/Cable/'),
+        look: () async => (await cameraOutlets()).microphone,
+      ),
     ],
     TargetPlatform.linux => _linux(l10n, Platform.environment),
     TargetPlatform.android => _android(l10n, context),
@@ -197,6 +212,24 @@ List<DeviceCheck> _linux(L10n l10n, Map<String, String> environment) {
     packaged(l10n.deckOpen, l10n.checkDeckWhat, LinuxNeed.open, const [
       'xdg-utils',
     ], 'https://www.freedesktop.org/wiki/Software/xdg-utils/'),
+    DeviceCheck.ownerInstalls(
+      l10n,
+      title: l10n.checkPhoneCamera,
+      what: l10n.checkPhoneCameraWhat,
+      missing: 'gst-plugin-pipewire, wireplumber',
+      why: l10n.checkSystemBrings,
+      page: Uri.parse('https://pipewire.org/'),
+      look: () async => (await cameraOutlets()).camera,
+    ),
+    DeviceCheck.ownerInstalls(
+      l10n,
+      title: l10n.checkLoopback,
+      what: l10n.checkLoopbackWhat,
+      missing: 'v4l2loopback',
+      why: l10n.checkLoopbackWhy,
+      page: Uri.parse('https://github.com/v4l2loopback/v4l2loopback'),
+      look: () async => (await cameraOutlets()).loopback,
+    ),
   ];
 }
 
@@ -305,4 +338,5 @@ List<DeviceCheck> _ios(AppState state, L10n l10n) => [
   ),
   _phone(l10n, l10n.checkNotices, l10n.checkNoticesWhat, 'notifications'),
   _phone(l10n, l10n.checkCamera, l10n.checkCameraWhat, 'camera'),
+  _phone(l10n, l10n.checkMicrophone, l10n.checkMicrophoneWhat, 'microphone'),
 ];

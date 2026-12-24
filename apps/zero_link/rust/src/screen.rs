@@ -48,6 +48,50 @@ const SOUND: u8 = 1;
 /// How long until a refused viewer asks for the sound again.
 const ASK_AGAIN: Duration = Duration::from_secs(2);
 
+/// A camera and its microphone go the same way as a screen and its sound, on one-way streams of
+/// their own (12 and 13 are in `guard.rs`). The first is the kind for a screen, the second the one for a camera.
+const CAMERA_KINDS: [(u8, u8); 5] = [
+    (REQUESTS, 14),
+    (REPLIES, 15),
+    (FRAME, 16),
+    (CURSOR, 17),
+    (LISTEN, 18),
+];
+/// As `SOUND`, from a microphone.
+const VOICE: u8 = 2;
+
+/// What is shared.
+#[derive(Clone, Copy, PartialEq)]
+enum Role {
+    Screen,
+    Camera,
+}
+
+impl Role {
+    fn may_view(self, grants: &Grants) -> bool {
+        match self {
+            Self::Screen => grants.view,
+            Self::Camera => grants.camera,
+        }
+    }
+
+    fn sound(self) -> u8 {
+        match self {
+            Self::Screen => SOUND,
+            Self::Camera => VOICE,
+        }
+    }
+
+    async fn open(self, link: &Link, kind: u8, priority: i32) -> Result<SendStream, WriteError> {
+        let other = CAMERA_KINDS.iter().find(|(screen, _)| *screen == kind);
+        let kind = match (self, other) {
+            (Self::Camera, Some((_, camera))) => *camera,
+            _ => kind,
+        };
+        link.open(kind, priority).await
+    }
+}
+
 pub(crate) type Capturing = Box<dyn FnMut(Control) + Send>;
 type StartCapture = dyn Fn(&str, Settings, Ready, Sink) -> Result<Capturing> + Send + Sync;
 /// Gets the display that the viewer sees, too. False when the OS keeps the input from this app.
@@ -167,6 +211,14 @@ impl Machine {
     pub fn this(_: &Path) -> Option<Self> {
         None
     }
+
+    /// Of a phone, whose picture and sound go to computers.
+    pub fn camera() -> Option<Self> {
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        return Some(crate::camera::machine());
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        None
+    }
 }
 
 #[cfg(any(windows, target_os = "linux"))]
@@ -250,6 +302,7 @@ pub enum Feedback {
 
 pub struct Screen {
     pub(crate) node: Node,
+    role: Role,
     machine: Option<Machine>,
     /// By the peer that views.
     sharing: Mutex<HashMap<String, Sharing>>,
@@ -287,26 +340,41 @@ impl Drop for Held {
 }
 
 impl Screen {
-    /// Takes over the node's one-way streams.
-    pub fn new(node: Node, machine: Option<Machine>) -> Arc<Self> {
-        let screen = Arc::new(Self {
+    /// Takes over the node's one-way streams, for its camera too.
+    pub fn new(
+        node: Node,
+        machine: Option<Machine>,
+        camera: Option<Machine>,
+    ) -> (Arc<Self>, Arc<Self>) {
+        let camera = Self::of(node.clone(), Role::Camera, camera);
+        let screen = Self::of(node.clone(), Role::Screen, machine);
+        let both = (screen.clone(), camera.clone());
+        node.on_stream(move |peer, kind, stream| {
+            match CAMERA_KINDS.iter().find(|(_, camera)| *camera == kind) {
+                Some((kind, _)) => camera.take(peer, *kind, stream),
+                None => screen.take(peer, kind, stream),
+            }
+        });
+        let (screen, camera) = both.clone();
+        node.on_packet(move |peer, kind, data| match kind {
+            SOUND => screen.take_packet(peer, data),
+            VOICE => camera.take_packet(peer, data),
+            _ => {}
+        });
+        both
+    }
+
+    fn of(node: Node, role: Role, machine: Option<Machine>) -> Arc<Self> {
+        Arc::new(Self {
             node,
+            role,
             machine,
             sharing: Mutex::default(),
             captured: Arc::default(),
             changed: Mutex::default(),
             views: Mutex::default(),
             viewers: watch::Sender::default(),
-        });
-        let handler = screen.clone();
-        screen
-            .node
-            .on_stream(move |peer, kind, stream| handler.take(peer, kind, stream));
-        let handler = screen.clone();
-        screen
-            .node
-            .on_packet(move |peer, kind, data| handler.take_packet(peer, kind, data));
-        screen
+        })
     }
 
     fn take(self: &Arc<Self>, peer: String, kind: u8, stream: RecvStream) {
@@ -329,10 +397,7 @@ impl Screen {
         }
     }
 
-    fn take_packet(&self, peer: &str, kind: u8, data: &[u8]) {
-        if kind != SOUND {
-            return;
-        }
+    fn take_packet(&self, peer: &str, data: &[u8]) {
         if let Some(view) = lock(&self.views).values().find(|v| v.peer == peer) {
             if let Some(ear) = &mut *lock(&view.hearing.ear) {
                 ear.push(data);
@@ -352,7 +417,7 @@ impl Screen {
         let taken = alone && sharing.keys().any(|viewer| *viewer != peer);
         let refusal = if self.machine.is_none() {
             Some(End::Unsupported)
-        } else if !self.node.grants(&peer).view {
+        } else if !self.role.may_view(&self.node.grants(&peer)) {
             Some(End::NotAllowed)
         } else if taken {
             Some(End::Busy)
@@ -360,7 +425,7 @@ impl Screen {
             None
         };
         if let Some(end) = refusal {
-            tokio::spawn(refuse(link, requests, end));
+            tokio::spawn(refuse(self.role, link, requests, end));
             return;
         }
         let turn = sharing.remove(&peer).map(|before| {
@@ -417,7 +482,7 @@ impl Screen {
         let mut grants = self.node.watch_grants(&link.peer);
         let end = async {
             tokio::select! {
-                _ = grants.wait_for(|g| !g.view) => End::NotAllowed,
+                _ = grants.wait_for(|g| !self.role.may_view(g)) => End::NotAllowed,
                 _ = link.closed() => End::LinkLost,
                 () = stop.notified() => End::Stopped,
             }
@@ -429,8 +494,9 @@ impl Screen {
             let held = self.hold(display, &link.peer)?;
             *lock(&shown) = display.into();
             let (seen, screen, peer) = (seen.clone(), self.clone(), link.peer.clone());
-            let sink = Box::new(move |output| {
-                if matches!(output, Ok(Output::Frame(_))) && !seen.swap(true, Relaxed) {
+            let is_camera = self.role == Role::Camera;
+            let see = move || {
+                if !seen.swap(true, Relaxed) {
                     screen.viewers.send_if_modified(|viewers| {
                         let new = !viewers.contains(&peer);
                         if new {
@@ -438,6 +504,16 @@ impl Screen {
                         }
                         new
                     });
+                }
+            };
+            // The sign that a camera or microphone runs comes before it does, and a microphone
+            // alone has no picture.
+            if is_camera {
+                see();
+            }
+            let sink = Box::new(move |output| {
+                if matches!(output, Ok(Output::Frame(_))) {
+                    see();
                 }
                 sink(output);
             });
@@ -449,7 +525,7 @@ impl Screen {
             })
         };
         let displays = || self.free_displays(machine, &link.peer);
-        let shared = stream::share(requests, opener(&link), displays, start, end);
+        let shared = stream::share(requests, opener(self.role, &link), displays, start, end);
         let controlled = async {
             while let Some(stream) = inputs.recv().await {
                 if seen.load(Relaxed) {
@@ -475,6 +551,10 @@ impl Screen {
         }
     }
 
+    pub fn node(&self) -> &Node {
+        &self.node
+    }
+
     /// Ends the view that `peer` has of this screen. It may still open another one.
     pub fn stop_viewer(&self, peer: &str) {
         if let Some(sharing) = lock(&self.sharing).get(peer) {
@@ -482,7 +562,16 @@ impl Screen {
         }
     }
 
+    /// What one device has at a time: a display, but all of a camera.
+    fn unit<'a>(&self, display: &'a str) -> &'a str {
+        match self.role {
+            Role::Screen => display,
+            Role::Camera => "",
+        }
+    }
+
     fn hold(&self, display: &str, peer: &str) -> Result<Held> {
+        let display = self.unit(display);
         let mut captured = lock(&self.captured);
         if captured.contains_key(display) {
             bail!(End::Busy);
@@ -495,7 +584,11 @@ impl Screen {
     fn free_displays(&self, machine: &Machine, peer: &str) -> Result<Vec<Display>> {
         let mut displays = (machine.displays)()?;
         let captured = lock(&self.captured);
-        let busy = |display: &Display| captured.get(&display.id).is_some_and(|by| by != peer);
+        let busy = |display: &Display| {
+            captured
+                .get(self.unit(&display.id))
+                .is_some_and(|by| by != peer)
+        };
         if !displays.is_empty() && displays.iter().all(busy) {
             bail!(End::Busy);
         }
@@ -548,6 +641,7 @@ impl Screen {
         let bitrate = Arc::new(AtomicU32::new(0));
         let hear = {
             let bitrate = bitrate.clone();
+            let sound = self.role.sound();
             let (screen, link, seen) = (self.clone(), link.clone(), seen.clone());
             let (running, ended) = (Arc::downgrade(&running), ended.clone());
             move |samples: Result<&[f32]>| {
@@ -566,7 +660,7 @@ impl Screen {
                 }
                 let sent = packer.push(samples, |packet| {
                     // Only fails when the link is gone.
-                    let _ = link.send_packet(SOUND, packet);
+                    let _ = link.send_packet(sound, packet);
                 });
                 if sent.is_err() {
                     ended.notify_one();
@@ -685,14 +779,14 @@ impl Screen {
             hearing: hearing.clone(),
         };
         views.insert(id, view);
-        let node = self.node.clone();
+        let (node, role) = (self.node.clone(), self.role);
         async move {
             let ended = |end| on_event(Update::Stream(stream::Event::Ended(end)));
             let Some(link) = node.link(&peer) else {
                 ended(End::LinkLost);
                 return;
             };
-            let Ok(requests) = link.open(REQUESTS, CONTROL_PRIORITY).await else {
+            let Ok(requests) = role.open(&link, REQUESTS, CONTROL_PRIORITY).await else {
                 ended(End::LinkLost);
                 return;
             };
@@ -708,7 +802,14 @@ impl Screen {
             };
             // As in `serve`.
             let mut sound = JoinSet::new();
-            sound.spawn(listen(link.clone(), view, wanted, hearing.clone(), speaker));
+            sound.spawn(listen(
+                role,
+                link.clone(),
+                view,
+                wanted,
+                hearing.clone(),
+                speaker,
+            ));
             tokio::select! {
                 () = watch(viewer, streamed, commanded, happened, &on_event) => {}
                 () = send_inputs(&node, &link, view, input, (offered, &guarded), &on_event) => {}
@@ -783,21 +884,21 @@ pub(crate) fn may_control(grants: &Grants) -> bool {
     grants.view && grants.control
 }
 
-fn opener(link: &Link) -> impl Fn(u8, i32) -> Opening {
+fn opener(role: Role, link: &Link) -> impl Fn(u8, i32) -> Opening {
     let link = link.clone();
     move |kind, priority| {
         let link = link.clone();
-        Box::pin(async move { link.open(kind, priority).await })
+        Box::pin(async move { role.open(&link, kind, priority).await })
     }
 }
 
 type Opening = std::pin::Pin<Box<dyn Future<Output = Result<SendStream, WriteError>> + Send>>;
 
-async fn refuse(link: Link, requests: RecvStream, end: End) {
+async fn refuse(role: Role, link: Link, requests: RecvStream, end: End) {
     let start = |_: &str, _, _, _| -> Result<Capturing> { anyhow::bail!("refused") };
     let displays = || Ok(Vec::new());
     let end = std::future::ready(end);
-    let _ = stream::share(requests, opener(&link), displays, start, end).await;
+    let _ = stream::share(requests, opener(role, &link), displays, start, end).await;
 }
 
 /// Never ends, like what it tells about.
@@ -1016,6 +1117,7 @@ async fn open_input(link: &Link, view: u64) -> Result<SendStream> {
 
 /// Asks for the sound of the view and plays it, while it is `wanted`.
 async fn listen<S>(
+    role: Role,
     link: Link,
     view: u64,
     mut wanted: watch::Receiver<Option<u32>>,
@@ -1025,7 +1127,7 @@ async fn listen<S>(
     while wanted.wait_for(Option::is_some).await.is_ok() {
         let mut quality = wanted.clone();
         let asked = async {
-            let mut stream = link.open(LISTEN, INPUT_PRIORITY).await?;
+            let mut stream = role.open(&link, LISTEN, INPUT_PRIORITY).await?;
             *lock(&hearing.ear) = Some(Ear::new(stream.id().index())?);
             stream.write_u64(view).await?;
             // An older device takes more bytes for the end.

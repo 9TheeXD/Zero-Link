@@ -40,8 +40,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Install'));
     await tester.pumpAndSettle();
-    // With the video extension and the controller driver, which were there.
-    expect(find.text('Ready'), findsNWidgets(4));
+    // With the video extension, the controller driver, the camera and VB-CABLE, which were there.
+    expect(find.text('Ready'), findsNWidgets(6));
     // Nobody controls this PC yet.
     await tester.tap(find.text('Turn on'));
     await tester.pumpAndSettle();
@@ -86,7 +86,7 @@ void main() {
     ]);
     await pumpApp(tester, desktop);
     await _open(tester, 'Settings', 'Check now');
-    expect(find.text('Ready'), findsNWidgets(5));
+    expect(find.text('Ready'), findsNWidgets(7));
     expect(find.text('Not ready'), findsNWidgets(2));
     // What the owner installs: its name, and the official page.
     expect(find.textContaining('Needs: gnome-keyring'), findsOneWidget);
@@ -115,7 +115,7 @@ void main() {
     await tester.pumpAndSettle();
     // Without Wayland the screen cannot be shared, whatever is installed.
     final wayland = Platform.environment['WAYLAND_DISPLAY'] != null;
-    expect(find.text('Ready'), findsNWidgets(wayland ? 7 : 6));
+    expect(find.text('Ready'), findsNWidgets(wayland ? 9 : 8));
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets(
@@ -180,7 +180,7 @@ void main() {
                 'sound',
                 'camera',
               ]
-            : ['network', 'notifications', 'camera'],
+            : ['network', 'notifications', 'camera', 'microphone'],
       );
       expect(find.text('ระบบไม่บอก'), android ? findsNothing : findsOneWidget);
 
@@ -188,7 +188,7 @@ void main() {
       state.peers.single.status = PeerStatus.connected;
       hideAndShow(tester);
       await settle(tester);
-      expect(find.text('พร้อม'), findsNWidgets(android ? 6 : 4));
+      expect(find.text('พร้อม'), findsNWidgets(android ? 6 : 5));
       expect(open, findsNothing);
       await tester.pump(const Duration(seconds: 5));
     },

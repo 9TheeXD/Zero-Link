@@ -240,6 +240,7 @@ impl Fake {
 
 struct Device {
     screen: Arc<Screen>,
+    camera: Arc<Screen>,
     fake: Arc<Fake>,
     fingerprint: String,
     _dir: TempDir,
@@ -255,7 +256,7 @@ impl Device {
         let node = Node::open(dir.path(), name, DeviceKind::Computer).unwrap();
         let fingerprint = node.start_host().await.unwrap().fingerprint;
         let fake = Arc::new(Fake::default());
-        let screen = Screen::new(node.clone(), machine(&fake));
+        let (screen, camera) = Screen::new(node.clone(), machine(&fake), machine(&fake));
         let asked = screen.clone();
         node.on_bi_stream(move |peer, kind, send, recv| {
             assert_eq!(kind, DISPLAYS);
@@ -263,6 +264,7 @@ impl Device {
         });
         Self {
             screen,
+            camera,
             fake,
             fingerprint,
             _dir: dir,
@@ -296,6 +298,10 @@ impl Device {
     }
 
     fn view(&self, id: i64, host: &Self) -> Watching {
+        self.view_of(&self.screen, id, host)
+    }
+
+    fn view_of(&self, screen: &Screen, id: i64, host: &Self) -> Watching {
         let (sender, events) = mpsc::unbounded_channel();
         let frames = Arc::new(AtomicU32::new(0));
         let shown = frames.clone();
@@ -309,7 +315,7 @@ impl Device {
         let on_event = move |event| sender.send(event).is_ok();
         let fake = self.fake.clone();
         let speaker = move |fill| fake.speaker(fill);
-        tokio::spawn(self.screen.view(id, peer, decoder, speaker, on_event));
+        tokio::spawn(screen.view(id, peer, decoder, speaker, on_event));
         Watching { events, frames }
     }
 
@@ -823,7 +829,7 @@ async fn the_pc_of_the_phone_test() {
     let dir = TempDir::new().unwrap();
     let node = Node::open(dir.path(), "test-pc", DeviceKind::Computer).unwrap();
     node.start_host().await.unwrap();
-    let _screen = Screen::new(node.clone(), Some(machine));
+    let _screen = Screen::new(node.clone(), Some(machine), None);
     println!("\n{}", node.new_pairing_code(true).unwrap().uri);
     let visit = async {
         let phone = loop {
@@ -865,7 +871,7 @@ async fn the_viewer_of_the_phone_test() {
     let dir = TempDir::new().unwrap();
     let node = Node::open(dir.path(), "test-viewer", DeviceKind::Computer).unwrap();
     node.start_host().await.unwrap();
-    let screen = Screen::new(node.clone(), None);
+    let (screen, _) = Screen::new(node.clone(), None, None);
     println!("\n{}", node.new_pairing_code(true).unwrap().uri);
     let visit = async {
         let phone = loop {
@@ -1158,6 +1164,56 @@ async fn several_devices_are_extra_displays_at_once() {
     pc.screen.stop_viewer("nobody");
     pc.screen.stop_viewer(&phone.fingerprint);
     assert_eq!(view.end().await, End::Stopped);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_camera_goes_beside_the_screen_and_has_its_own_permission() {
+    let (pc, phone) = pc_and_phone().await;
+    // Here the device that shares is the phone of the two.
+    let (computer, camera) = (&phone, &pc);
+    camera.allow(computer, true, false).await;
+    let mut refused = computer.view_of(&computer.camera, 1, camera);
+    assert_eq!(refused.end().await, End::NotAllowed);
+    let screen = computer.watch(1, camera).await;
+
+    let grants = Grants {
+        view: true,
+        camera: true,
+        ..Grants::default()
+    };
+    let node = &camera.screen.node;
+    node.set_grants(&computer.fingerprint, grants).unwrap();
+    let mut view = computer.view_of(&computer.camera, 2, camera);
+    assert!(matches!(view.next().await, Event::Displays(_)));
+    // Its owner sees that it runs before there is a picture, and hears nothing of it without one.
+    camera.fake.asking.store(true, Relaxed);
+    computer.camera.show(2, "microphone".into(), SETTINGS);
+    let users = || camera.camera.viewers.borrow().clone();
+    eventually(|| users() == [computer.fingerprint.as_str()]).await;
+    computer.camera.set_sound(2, Some(64_000));
+    eventually(|| computer.fake.is_loud()).await;
+    camera.fake.asking.store(false, Relaxed);
+    view.more_frames().await;
+    screen.more_frames().await;
+    // All of it belongs to one computer, whatever that uses.
+    let other = Device::new("Other", true).await;
+    other.pair_with(camera).await;
+    node.set_grants(&other.fingerprint, grants).unwrap();
+    let mut late = other.view_of(&other.camera, 1, camera);
+    assert_eq!(late.end().await, End::Busy);
+
+    camera.camera.stop_viewer(&computer.fingerprint);
+    assert_eq!(view.end().await, End::Stopped);
+    eventually(|| users().is_empty() && !computer.fake.is_loud()).await;
+    screen.more_frames().await;
+
+    let mut view = computer.view_of(&computer.camera, 2, camera);
+    assert!(matches!(view.next().await, Event::Displays(_)));
+    computer.camera.show(2, "one".into(), SETTINGS);
+    view.more_frames().await;
+    camera.allow(computer, true, false).await;
+    assert_eq!(view.end().await, End::NotAllowed);
+    screen.more_frames().await;
 }
 
 /// Starts the helper of the PC with this fingerprint.

@@ -172,6 +172,12 @@ impl Pipeline {
         }
     }
 
+    /// Why it stopped, if it did.
+    pub fn has_failed(&self) -> Option<Error> {
+        let cause = self.failed.borrow().clone();
+        cause.map(|cause| anyhow!("GStreamer: {cause}"))
+    }
+
     pub fn stop(&self) {
         let _ = self.pipeline.set_state(gst::State::Null);
     }

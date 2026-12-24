@@ -54,7 +54,7 @@ class Sharing extends ChangeNotifier {
   VoidCallback? _held;
   bool _noticed = false;
 
-  static bool get _inFront => switch (WidgetsBinding.instance.lifecycleState) {
+  static bool get inFront => switch (WidgetsBinding.instance.lifecycleState) {
     null || AppLifecycleState.resumed => true,
     _ => false,
   };
@@ -137,7 +137,7 @@ class Sharing extends ChangeNotifier {
   }
 
   void _write(VoidCallback write) =>
-      Platform.isIOS && !_inFront ? _held = write : write();
+      Platform.isIOS && !inFront ? _held = write : write();
 
   void _onTransfer(TransferInfo transfer) {
     if (_closed.contains(transfer.id)) return;
@@ -157,7 +157,7 @@ class Sharing extends ChangeNotifier {
   /// Calls the owner of this device to [question] if the app is not in front.
   void _notice(TransferInfo? question) {
     final l10n = Background.l10nFor(_state.language);
-    if (question != null && !_inFront) {
+    if (question != null && !inFront) {
       final title = l10n.offerTitle(nameOf(question));
       final text = l10n.offerNotice(filesTitle(l10n, question));
       if (_state.background case final background?) {

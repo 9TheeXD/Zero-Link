@@ -47,7 +47,9 @@
 		<string>_zerolink._udp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Zero Link uses the camera to scan the pairing code on your other device. ใช้กล้องเพื่อสแกนรหัสจับคู่บนอุปกรณ์อีกเครื่อง</string>
+	<string>Zero Link uses the camera to scan the pairing code on your other device, and as the camera of a computer that you allow. ใช้กล้องเพื่อสแกนรหัสจับคู่บนอุปกรณ์อีกเครื่อง และเป็นกล้องให้คอมพิวเตอร์ที่คุณอนุญาต</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Zero Link uses the microphone as the microphone of a computer that you allow. ใช้ไมโครโฟนเป็นไมค์ให้คอมพิวเตอร์ที่คุณอนุญาต</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Zero Link finds and connects to your other devices on the same network. ใช้ค้นหาและเชื่อมต่ออุปกรณ์อื่นของคุณในเครือข่ายเดียวกัน</string>
 	<key>NSMotionUsageDescription</key>

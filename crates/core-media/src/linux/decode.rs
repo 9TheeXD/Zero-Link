@@ -65,6 +65,19 @@ impl Surface {
         Ok(Self::Copied(pixels, width, height))
     }
 
+    /// The same pixels for another pipeline, without a time.
+    pub fn buffer(&self) -> gst::Buffer {
+        match self {
+            Self::Mapped(frame) => {
+                let mut same = gst::Buffer::new();
+                let copied = gst::BufferCopyFlags::MEMORY;
+                let whole = frame.buffer().copy_into(same.make_mut(), copied, ..);
+                whole.map(|()| same).unwrap_or_default()
+            }
+            Self::Copied(data, ..) => gst::Buffer::from_slice(data.clone()),
+        }
+    }
+
     pub fn picture(&self) -> Picture {
         let (data, width, height) = match self {
             Self::Mapped(frame) => (
