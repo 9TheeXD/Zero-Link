@@ -18,6 +18,9 @@ pub struct StoredPeer {
     /// What it may do on this device.
     #[serde(default)]
     pub grants: Grants,
+    /// MAC addresses that wake it.
+    #[serde(default)]
+    pub cards: Vec<[u8; 6]>,
 }
 
 /// Paired devices by certificate fingerprint. Being in here is what "paired" means.

@@ -2484,6 +2484,140 @@ class L10nTh extends L10n {
   String get maySystem => 'ดูการทำงาน ล็อก และปิดเครื่อง';
 
   @override
+  String get computerOpen => 'คุมเครื่องโดยไม่เปิดจอ';
+
+  @override
+  String computerGone(String name) {
+    return '$name ไม่ได้เชื่อมต่ออยู่ หรือไม่อนุญาตเครื่องนี้แล้ว';
+  }
+
+  @override
+  String computerFailed(String name) {
+    return '$name ทำตามที่สั่งไม่ได้';
+  }
+
+  @override
+  String commandSent(String name) {
+    return 'ส่งคำสั่งไปที่ $name แล้ว';
+  }
+
+  @override
+  String get nothingPlays => 'ตอนนี้ไม่มีอะไรเล่นอยู่';
+
+  @override
+  String get play => 'เล่น';
+
+  @override
+  String get pause => 'หยุดชั่วคราว';
+
+  @override
+  String get nextTrack => 'ถัดไป';
+
+  @override
+  String get previousTrack => 'ก่อนหน้า';
+
+  @override
+  String get playPosition => 'ตำแหน่งที่เล่น';
+
+  @override
+  String get volumeMain => 'เสียงหลัก';
+
+  @override
+  String get volumeSystem => 'เสียงของระบบ';
+
+  @override
+  String get volumeNone => 'เครื่องนี้ไม่มีลำโพง หรือไม่บอกระดับเสียง';
+
+  @override
+  String mute(String name) {
+    return 'ปิดเสียง $name';
+  }
+
+  @override
+  String unmute(String name) {
+    return 'เปิดเสียง $name';
+  }
+
+  @override
+  String get loadTitle => 'การทำงานของเครื่อง';
+
+  @override
+  String get loadCpu => 'ซีพียู';
+
+  @override
+  String get loadGpu => 'การ์ดจอ';
+
+  @override
+  String get loadMemory => 'แรม';
+
+  @override
+  String get loadHeat => 'อุณหภูมิ';
+
+  @override
+  String get loadBoard => 'เมนบอร์ด';
+
+  @override
+  String get loadNetwork => 'เน็ตเวิร์ก';
+
+  @override
+  String get loadDisk => 'ดิสก์';
+
+  @override
+  String get loadRead => 'อ่าน';
+
+  @override
+  String get loadWrite => 'เขียน';
+
+  @override
+  String get loadUnknown => 'ระบบของเครื่องนั้นไม่บอก';
+
+  @override
+  String get powerTitle => 'เปิดปิดเครื่อง';
+
+  @override
+  String get powerNone => 'เครื่องนี้ไม่ให้สั่งจากที่นี่โดยไม่มีรหัสผ่าน';
+
+  @override
+  String get powerLock => 'ล็อก';
+
+  @override
+  String get powerSleep => 'พักเครื่อง';
+
+  @override
+  String get powerRestart => 'รีสตาร์ต';
+
+  @override
+  String get powerOff => 'ปิดเครื่อง';
+
+  @override
+  String powerRestartAsk(String name) {
+    return 'รีสตาร์ต $name ไหม';
+  }
+
+  @override
+  String powerOffAsk(String name) {
+    return 'ปิดเครื่อง $name ไหม';
+  }
+
+  @override
+  String get powerAskHow => 'งานที่เปิดค้างไว้บนเครื่องนั้นควรบันทึกก่อน';
+
+  @override
+  String get wake => 'ปลุกเครื่อง';
+
+  @override
+  String get wakeHow =>
+      'ใช้ได้เมื่อเปิด Wake-on-LAN ใน BIOS และในการ์ดแลนของเครื่องนั้นไว้แล้ว';
+
+  @override
+  String wakeSent(String name) {
+    return 'ส่งแล้ว $name อาจใช้เวลาสักครู่กว่าจะขึ้นมา';
+  }
+
+  @override
+  String get wakeFailed => 'ส่งไม่ได้ ตรวจว่าเครื่องนี้อยู่ในเครือข่ายเดียวกัน';
+
+  @override
   String get noticesTitle => 'การแจ้งเตือน';
 
   @override

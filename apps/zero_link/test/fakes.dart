@@ -18,6 +18,7 @@ import 'package:zero_link/src/rust/api/checks.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
 import 'package:zero_link/src/rust/api/share.dart';
+import 'package:zero_link/src/rust/api/system.dart';
 import 'package:zero_link/src/rust/frb_generated.dart';
 import 'package:zero_link/ssh/files.dart';
 import 'package:zero_link/ssh/ssh.dart';
@@ -38,6 +39,7 @@ PeerInfo peer(
   DeviceOs os = DeviceOs.unknown,
   DeviceKind kind = DeviceKind.unknown,
   bool? shares,
+  bool wakes = false,
 }) => PeerInfo(
   fingerprint: fingerprint,
   name: name,
@@ -50,6 +52,7 @@ PeerInfo peer(
   allowed: allowed,
   shares: shares ?? connected,
   minor: connected ? 3 : 0,
+  wakes: wakes,
 );
 
 class FakeRust extends RustLibApi {
@@ -150,6 +153,46 @@ class FakeRust extends RustLibApi {
     required String title,
     required String text,
   }) async => calls.add('call $title');
+
+  /// What a linked computer tells while its page is open.
+  late StreamController<MediaState> media;
+  late StreamController<SystemState> system;
+
+  @override
+  Stream<MediaState> crateApiSystemWatchMedia({required String fingerprint}) =>
+      (media = StreamController()).stream;
+
+  @override
+  Stream<SystemState> crateApiSystemWatchSystem({
+    required String fingerprint,
+  }) => (system = StreamController()).stream;
+
+  @override
+  Future<void> crateApiSystemPressPlayerKey({
+    required String fingerprint,
+    required String player,
+    required PlayerKey key,
+  }) async {
+    calls.add('press ${fingerprint[0]} $player $key');
+    if (pairError case final error?) throw AnyhowException(error);
+  }
+
+  @override
+  Future<void> crateApiSystemChangeVolume({
+    required String fingerprint,
+    required String program,
+    required VolumeChange change,
+  }) async => calls.add('volume ${fingerprint[0]} $program $change');
+
+  @override
+  Future<void> crateApiSystemSetPower({
+    required String fingerprint,
+    required PowerAction action,
+  }) async => calls.add('power ${fingerprint[0]} ${action.name}');
+
+  @override
+  Future<void> crateApiSystemWake({required String fingerprint}) async =>
+      calls.add('wake ${fingerprint[0]}');
 
   @override
   Stream<List<String>> crateApiScreenWatchViewers() => viewers.stream;

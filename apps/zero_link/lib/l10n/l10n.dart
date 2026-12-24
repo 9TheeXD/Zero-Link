@@ -4227,6 +4227,240 @@ abstract class L10n {
   /// **'see how it runs, lock it and turn it off'**
   String get maySystem;
 
+  /// No description provided for @computerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Control without the screen'**
+  String get computerOpen;
+
+  /// No description provided for @computerGone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not connected, or no longer lets this device do this.'**
+  String computerGone(String name);
+
+  /// No description provided for @computerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} did not do it'**
+  String computerFailed(String name);
+
+  /// No description provided for @commandSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {name}'**
+  String commandSent(String name);
+
+  /// No description provided for @nothingPlays.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is playing.'**
+  String get nothingPlays;
+
+  /// No description provided for @play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get play;
+
+  /// No description provided for @pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pause;
+
+  /// No description provided for @nextTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get nextTrack;
+
+  /// No description provided for @previousTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get previousTrack;
+
+  /// No description provided for @playPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get playPosition;
+
+  /// No description provided for @volumeMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main volume'**
+  String get volumeMain;
+
+  /// No description provided for @volumeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System sounds'**
+  String get volumeSystem;
+
+  /// No description provided for @volumeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer has no sound output, or doesn\'t tell its volume.'**
+  String get volumeNone;
+
+  /// No description provided for @mute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute {name}'**
+  String mute(String name);
+
+  /// No description provided for @unmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute {name}'**
+  String unmute(String name);
+
+  /// No description provided for @loadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How busy it is'**
+  String get loadTitle;
+
+  /// No description provided for @loadCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Processor'**
+  String get loadCpu;
+
+  /// No description provided for @loadGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics card'**
+  String get loadGpu;
+
+  /// No description provided for @loadMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get loadMemory;
+
+  /// No description provided for @loadHeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get loadHeat;
+
+  /// No description provided for @loadBoard.
+  ///
+  /// In en, this message translates to:
+  /// **'Board'**
+  String get loadBoard;
+
+  /// No description provided for @loadNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get loadNetwork;
+
+  /// No description provided for @loadDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk'**
+  String get loadDisk;
+
+  /// No description provided for @loadRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get loadRead;
+
+  /// No description provided for @loadWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get loadWrite;
+
+  /// No description provided for @loadUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Its system doesn\'t tell'**
+  String get loadUnknown;
+
+  /// No description provided for @powerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Power'**
+  String get powerTitle;
+
+  /// No description provided for @powerNone.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer lets nothing be done here without a password.'**
+  String get powerNone;
+
+  /// No description provided for @powerLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock'**
+  String get powerLock;
+
+  /// No description provided for @powerSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get powerSleep;
+
+  /// No description provided for @powerRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get powerRestart;
+
+  /// No description provided for @powerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down'**
+  String get powerOff;
+
+  /// No description provided for @powerRestartAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart {name}?'**
+  String powerRestartAsk(String name);
+
+  /// No description provided for @powerOffAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down {name}?'**
+  String powerOffAsk(String name);
+
+  /// No description provided for @powerAskHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Save what is open on it first.'**
+  String get powerAskHow;
+
+  /// No description provided for @wake.
+  ///
+  /// In en, this message translates to:
+  /// **'Wake it up'**
+  String get wake;
+
+  /// No description provided for @wakeHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Works only with Wake-on-LAN turned on in its BIOS and network card settings.'**
+  String get wakeHow;
+
+  /// No description provided for @wakeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. {name} can take a minute to appear.'**
+  String wakeSent(String name);
+
+  /// No description provided for @wakeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send it. Check that this device is on the same network.'**
+  String get wakeFailed;
+
   /// No description provided for @noticesTitle.
   ///
   /// In en, this message translates to:

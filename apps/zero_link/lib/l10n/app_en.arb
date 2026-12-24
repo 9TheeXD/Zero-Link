@@ -1495,6 +1495,101 @@
   "systemTitle": "System",
   "systemWhat": "See how busy this device is, and lock it, put it to sleep, restart it or shut it down.",
   "maySystem": "see how it runs, lock it and turn it off",
+  "computerOpen": "Control without the screen",
+  "computerGone": "{name} is not connected, or no longer lets this device do this.",
+  "@computerGone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "computerFailed": "{name} did not do it",
+  "@computerFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commandSent": "Sent to {name}",
+  "@commandSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingPlays": "Nothing is playing.",
+  "play": "Play",
+  "pause": "Pause",
+  "nextTrack": "Next",
+  "previousTrack": "Previous",
+  "playPosition": "Position",
+  "volumeMain": "Main volume",
+  "volumeSystem": "System sounds",
+  "volumeNone": "This computer has no sound output, or doesn't tell its volume.",
+  "mute": "Mute {name}",
+  "@mute": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unmute": "Unmute {name}",
+  "@unmute": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "loadTitle": "How busy it is",
+  "loadCpu": "Processor",
+  "loadGpu": "Graphics card",
+  "loadMemory": "Memory",
+  "loadHeat": "Temperature",
+  "loadBoard": "Board",
+  "loadNetwork": "Network",
+  "loadDisk": "Disk",
+  "loadRead": "Read",
+  "loadWrite": "Write",
+  "loadUnknown": "Its system doesn't tell",
+  "powerTitle": "Power",
+  "powerNone": "This computer lets nothing be done here without a password.",
+  "powerLock": "Lock",
+  "powerSleep": "Sleep",
+  "powerRestart": "Restart",
+  "powerOff": "Shut down",
+  "powerRestartAsk": "Restart {name}?",
+  "@powerRestartAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "powerOffAsk": "Shut down {name}?",
+  "@powerOffAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "powerAskHow": "Save what is open on it first.",
+  "wake": "Wake it up",
+  "wakeHow": "Works only with Wake-on-LAN turned on in its BIOS and network card settings.",
+  "wakeSent": "Sent. {name} can take a minute to appear.",
+  "@wakeSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wakeFailed": "Couldn't send it. Check that this device is on the same network.",
   "noticesTitle": "Notifications",
   "noticesWhat": "Read the notifications of this device, and answer messages in them.",
   "mayNotices": "read its notifications",

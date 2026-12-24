@@ -58,6 +58,8 @@ void main() {
         Permission.terminal,
         Permission.files,
         Permission.forward,
+        Permission.media,
+        Permission.system,
       },
       Permission.clipboard,
     },

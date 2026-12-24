@@ -7,3 +7,4 @@ mod keystore;
 mod screen;
 mod share;
 mod ssh;
+mod system;
