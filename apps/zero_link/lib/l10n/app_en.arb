@@ -247,10 +247,61 @@
   "snippetsEmpty": "Save a command you use often, then send it to any open terminal.",
   "keychainEmpty": "No keys yet. Keys and passwords you save here are encrypted and never shown again.",
   "language": "Language",
+  "checkDevice": "Check this device",
+  "checkDeviceHow": "What the features need from this device's system, and whether it is there.",
+  "checkNow": "Check now",
+  "checkLooking": "Checking…",
+  "checkReady": "Ready",
+  "checkMissing": "Not ready",
+  "checkUnknown": "The system does not say",
+  "checkPage": "Open official page",
+  "checkSystemBrings": "It has to fit your system, so it comes from there, where its name can differ. Still not ready? Sign in to this PC again.",
+  "checkOpen": "Open settings",
+  "checkInstall": "Install",
+  "checkFailed": "That did not work: {error}",
+  "@checkFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "checkNeeds": "Needs: {names}",
+  "@checkNeeds": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "checkFirewall": "Firewall",
+  "checkFirewallWhat": "Lets your other devices on this network reach this PC.",
+  "checkExtraWhat": "The driver that gives this PC more displays. Only needed when you want one.",
+  "checkScreen": "Share this screen",
+  "checkScreenWhat": "The screen sharing of your desktop (its portal) and PipeWire, which bring the picture.",
+  "checkScreenWayland": "Works on a Wayland desktop only, and this is another one.",
+  "checkControl": "Be controlled",
+  "checkInputWhat": "Access to uinput, the virtual keyboard and mouse that devices you allow use here.",
+  "checkServiceWhat": "The accessibility service of Zero Link, which taps and types for devices you allow.",
+  "checkCodecs": "Video codecs",
+  "checkCodecsWhat": "The H.264 plugins of GStreamer, to see other screens and to share this one.",
+  "checkSecrets": "Keyring",
+  "checkSecretsWhat": "A program such as GNOME Keyring or KWallet, which keeps SSH passwords and keys safe.",
+  "checkNotices": "Notifications",
+  "checkNoticesWhat": "Say that links go on in the background, and that files wait for your answer.",
+  "checkBattery": "Battery",
+  "checkBatteryWhat": "Links end in the background when Android restricts the battery use of this app.",
+  "checkCamera": "Camera",
+  "checkCameraWhat": "Scans the code to pair. Six digits work without it.",
+  "checkSound": "Sound of this device",
+  "checkSoundWhat": "For devices that view this screen. Android calls it the microphone, which stays off.",
+  "checkLocal": "Local network",
+  "checkLocalWhat": "Finds and reaches your other devices.",
   "appearance": "Appearance",
   "likeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
+  "themeBlack": "Black",
   "permissionsTitle": "What {name} may do here",
   "@permissionsTitle": {
     "placeholders": {
@@ -1505,6 +1556,7 @@
   "loadRead": "Read",
   "loadWrite": "Write",
   "loadUnknown": "Its system doesn't tell",
+  "checkDeckWhat": "Another device opens files and websites here.",
   "deckOpen": "Button deck",
   "deckOf": "Buttons for {name}",
   "@deckOf": {

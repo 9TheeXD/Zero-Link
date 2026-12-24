@@ -21,6 +21,7 @@ import 'ssh/terminal_prefs.dart';
 import 'ssh/themes.dart';
 import 'theme.dart';
 import 'tray.dart';
+import 'update_check.dart' show inFlatpak;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,11 +53,12 @@ void main() {
     permissions: {
       if (Platform.isWindows || Platform.isLinux || Platform.isAndroid) ...{
         Permission.view,
-        Permission.control,
+        // A sandbox has no virtual keyboard unless its owner gave it one, and a shell and files of its own,
+        // which are not those of this PC.
+        if (!inFlatpak || File('/dev/uinput').existsSync()) Permission.control,
       },
       if (Platform.isWindows || Platform.isLinux) ...{
-        Permission.terminal,
-        Permission.files,
+        if (!inFlatpak) ...{Permission.terminal, Permission.files},
         Permission.forward,
         Permission.media,
         Permission.system,
@@ -216,10 +218,10 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
     scaffoldMessengerKey: _messenger,
     debugShowCheckedModeBanner: false,
     theme: lightTheme,
-    darkTheme: darkTheme,
+    darkTheme: _look.$2 == 'black' ? blackTheme : darkTheme,
     themeMode: switch (_look.$2) {
       'light' => ThemeMode.light,
-      'dark' => ThemeMode.dark,
+      'dark' || 'black' => ThemeMode.dark,
       _ => ThemeMode.system,
     },
     locale: _look.$1 == null ? null : Locale(_look.$1!),

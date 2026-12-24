@@ -18,6 +18,7 @@ page = page.replace('<html lang="th">', '<html lang="en">').replace("th_TH", "en
 for tag in ('rel="canonical" href="', 'property="og:url" content="'):
     page = page.replace(f"{tag}{site}", f"{tag}{site}en/")
 page = re.sub(r'(href|src)="(?!https?:|#|en/|\./)', r'\1="../', page)
+page = page.replace('privacy/"', 'privacy/#en"').replace("privacy/#signing", "privacy/#signing-en")
 page = page.replace('hreflang="en" lang="en" href="en/">English', 'hreflang="th" lang="th" href="../">ไทย')
 
 thai = set(re.findall("[ก-๙]+", page)) - {"ไทย"}

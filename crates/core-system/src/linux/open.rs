@@ -70,6 +70,17 @@ fn runs(path: &Path) -> bool {
     about.is_ok_and(|about| about.is_file() && about.permissions().mode() & 0o111 != 0)
 }
 
+/// What an AppImage sets for this app (`packaging/linux/AppRun`), as in core-ssh.
+const APPIMAGE: [&str; 7] = [
+    "APPDIR",
+    "APPIMAGE",
+    "ARGV0",
+    "OWD",
+    "GST_PLUGIN_SCANNER_1_0",
+    "GST_PLUGIN_SYSTEM_PATH_1_0",
+    "GST_REGISTRY_1_0",
+];
+
 /// It goes on when this app ends.
 fn start(program: &OsStr, arguments: &[String]) -> Result<Child> {
     let mut command = Command::new(program);
@@ -80,6 +91,9 @@ fn start(program: &OsStr, arguments: &[String]) -> Result<Child> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .process_group(0);
+    for name in APPIMAGE {
+        command.env_remove(name);
+    }
     Ok(command.spawn()?)
 }
 

@@ -143,6 +143,8 @@ struct Sharing {
     shown: Shown,
     /// Whether it got a picture.
     seen: Arc<AtomicBool>,
+    /// The owner of this device ends it.
+    stop: Arc<Notify>,
     /// Set at the end, after which nothing may change the displays for it any more.
     over: Arc<AtomicBool>,
     /// Held while it captures. The next view of the same device waits for that.
@@ -192,9 +194,8 @@ pub struct Screen {
     /// Held while displays change, one after the other.
     changed: Mutex<Changed>,
     views: Mutex<HashMap<i64, View>>,
-    /// Who sees this screen, for the notice on Android, where only one can. With several it is the last
-    /// one that came, and nobody once that one leaves.
-    pub viewer: watch::Sender<Option<String>>,
+    /// Who sees this screen now, for its owner to know. The last one came last.
+    pub viewers: watch::Sender<Vec<String>>,
 }
 
 /// Until it is dropped, however the view ends.
@@ -202,12 +203,10 @@ struct Seen<'a>(&'a Screen, &'a str);
 
 impl Drop for Seen<'_> {
     fn drop(&mut self) {
-        self.0.viewer.send_if_modified(|viewer| {
-            let mine = viewer.as_deref() == Some(self.1);
-            if mine {
-                *viewer = None;
-            }
-            mine
+        self.0.viewers.send_if_modified(|viewers| {
+            let before = viewers.len();
+            viewers.retain(|viewer| viewer != self.1);
+            viewers.len() < before
         });
     }
 }
@@ -231,7 +230,7 @@ impl Screen {
             captured: Arc::default(),
             changed: Mutex::default(),
             views: Mutex::default(),
-            viewer: watch::Sender::default(),
+            viewers: watch::Sender::default(),
         });
         let handler = screen.clone();
         screen
@@ -303,7 +302,10 @@ impl Screen {
         let over = Arc::<AtomicBool>::default();
         let restoring = Restoring(self.clone(), over.clone());
         let served = (shown.clone(), seen.clone());
-        let serving = self.clone().serve(link, requests, input, listen, served);
+        let stop = Arc::<Notify>::default();
+        let serving = self
+            .clone()
+            .serve(link, requests, input, listen, served, stop.clone());
         let waits = turn.clone();
         let sharer = Sharing {
             view: requests_id,
@@ -311,6 +313,7 @@ impl Screen {
             listens,
             shown,
             seen,
+            stop,
             over,
             turn,
             task: tokio::spawn(async move {
@@ -330,6 +333,7 @@ impl Screen {
         mut inputs: mpsc::Receiver<RecvStream>,
         listens: mpsc::Receiver<RecvStream>,
         (shown, seen): (Shown, Arc<AtomicBool>),
+        stop: Arc<Notify>,
     ) {
         let Some(machine) = &self.machine else {
             return;
@@ -340,6 +344,7 @@ impl Screen {
             tokio::select! {
                 _ = grants.wait_for(|g| !g.view) => End::NotAllowed,
                 _ = link.closed() => End::LinkLost,
+                () = stop.notified() => End::Stopped,
             }
         };
         // Not before there is a picture: until then the system may be asking the owner, and the
@@ -351,7 +356,13 @@ impl Screen {
             let (seen, screen, peer) = (seen.clone(), self.clone(), link.peer.clone());
             let sink = Box::new(move |output| {
                 if matches!(output, Ok(Output::Frame(_))) && !seen.swap(true, Relaxed) {
-                    screen.viewer.send_replace(Some(peer.clone()));
+                    screen.viewers.send_if_modified(|viewers| {
+                        let new = !viewers.contains(&peer);
+                        if new {
+                            viewers.push(peer.clone());
+                        }
+                        new
+                    });
                 }
                 sink(output);
             });
@@ -381,6 +392,13 @@ impl Screen {
         tokio::select! {
             _ = shared => {}
             () = controlled => {}
+        }
+    }
+
+    /// Ends the view that `peer` has of this screen. It may still open another one.
+    pub fn stop_viewer(&self, peer: &str) {
+        if let Some(sharing) = lock(&self.sharing).get(peer) {
+            sharing.stop.notify_one();
         }
     }
 

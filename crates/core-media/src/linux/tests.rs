@@ -316,3 +316,10 @@ fn a_real_screen_can_be_shared_and_asks_once() {
         assert!(agreed.is_some(), "it will ask every time");
     }
 }
+
+/// The machine that runs the tests has them all, as they use them.
+#[test]
+fn installed_codecs_are_found() {
+    assert!(super::has_codecs());
+    assert!(!super::has("no-such-element"));
+}

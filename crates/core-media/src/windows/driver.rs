@@ -19,11 +19,12 @@ const MOST: usize = 16;
 
 /// `folder` has the driver and its settings, and has to stay. Windows asks the owner whether they
 /// trust who made the driver. All displays are off afterwards. With the driver there already, also
-/// one from elsewhere, it only makes sure that there is a display to turn on.
-pub fn install(folder: &Path) -> Result<()> {
+/// one from elsewhere, it only makes sure that there is a display to turn on. That can give all of them
+/// other names, so those that are `lent` to a viewer do not come back.
+pub fn install(folder: &Path, lent: &[String]) -> Result<()> {
     match desktop::extra() {
         Extra::NotInstalled => {}
-        extra if extra.off().is_empty() => return grow(extra.on()),
+        extra if extra.off().is_empty() => return grow(extra.on(), lent),
         _ => return Ok(()),
     }
     let inf = HSTRING::from(folder.join("MttVDD.inf").as_path());
@@ -70,9 +71,10 @@ pub fn install(folder: &Path) -> Result<()> {
     settle(&[])
 }
 
-/// Starts the driver again with more displays, of which as many as before are on.
-fn grow(on: &[String]) -> Result<()> {
-    let before: Vec<_> = on.iter().filter_map(|on| desktop::current(on)).collect();
+/// Starts the driver again with more displays, of which as many as before are on, without the `lent`.
+fn grow(on: &[String], lent: &[String]) -> Result<()> {
+    let own = on.iter().filter(|on| !lent.contains(on));
+    let before: Vec<_> = own.filter_map(|on| desktop::current(on)).collect();
     // The default of the driver.
     let place = place().unwrap_or_else(|| r"C:\VirtualDisplayDriver".into());
     let file = place.join("vdd_settings.xml");
@@ -132,24 +134,41 @@ fn more(settings: &str, on: usize) -> Option<(String, usize)> {
 
 /// Windows turns new displays on by itself, one after the other. Leaves on what `wanted` has.
 fn settle(wanted: &[Mode]) -> Result<()> {
-    let mut since = Instant::now();
-    while since.elapsed() < Duration::from_secs(3) {
-        let extra = desktop::extra();
-        if extra.on().len() > wanted.len() {
-            desktop::remove_extras(&extra.on()[wanted.len()..])?;
-            since = Instant::now();
+    // It can still turn one off after they were set.
+    for _ in 0..3 {
+        let extra = calm(wanted.len())?;
+        let shown = extra.on().iter().map(|on| desktop::current(on));
+        if shown.eq(wanted.iter().copied().map(Some)) {
+            break;
         }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    let extra = desktop::extra();
-    for (name, mode) in extra.on().iter().zip(wanted) {
-        desktop::set(name, *mode)?;
-    }
-    let missing = wanted.iter().skip(extra.on().len());
-    for (name, mode) in extra.off().iter().zip(missing) {
-        desktop::add_extra(name, *mode)?;
+        for (name, mode) in extra.on().iter().zip(wanted) {
+            desktop::set(name, *mode)?;
+        }
+        let missing = wanted.iter().skip(extra.on().len());
+        for (name, mode) in extra.off().iter().zip(missing) {
+            desktop::add_extra(name, *mode)?;
+        }
     }
     Ok(())
+}
+
+/// Turns off all but `most`, until nothing changed for a while.
+fn calm(most: usize) -> Result<Extra> {
+    let mut last = desktop::extra();
+    let mut since = Instant::now();
+    let end = since + Duration::from_secs(20);
+    while since.elapsed() < Duration::from_secs(3) && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(50));
+        let extra = desktop::extra();
+        if extra.on().len() > most {
+            desktop::remove_extras(&extra.on()[most..])?;
+        }
+        if extra != last {
+            since = Instant::now();
+            last = extra;
+        }
+    }
+    Ok(last)
 }
 
 /// The folder of the settings, unless it is the default one.

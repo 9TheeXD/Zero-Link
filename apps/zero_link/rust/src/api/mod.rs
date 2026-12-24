@@ -1,3 +1,4 @@
+pub mod checks;
 pub mod deck;
 pub mod link;
 pub mod screen;

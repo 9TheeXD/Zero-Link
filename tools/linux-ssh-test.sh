@@ -34,7 +34,7 @@ PAIRING_URI=$(grep -om1 '[a-z]*://[^ ]*pair[^ ]*' "$SSH_TEST_DIR/device.log" | s
 export PAIRING_URI
 
 export XDG_DATA_HOME=$SSH_TEST_DIR/data XDG_CONFIG_HOME=$SSH_TEST_DIR/config
-export SSH_DATA=$XDG_DATA_HOME/io.github.theexd.zerolink
+export SSH_DATA=$XDG_DATA_HOME/net.yumistack.zerolink
 export LIBGL_ALWAYS_SOFTWARE=1
 # A keyring of its own.
 (cd apps/zero_link && dbus-run-session -- xvfb-run -a -s '-screen 0 1280x800x24' bash -c \

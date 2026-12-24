@@ -28,6 +28,7 @@ import 'ssh/terminal.dart';
 import 'ssh/terminal_prefs.dart';
 import 'ssh/transfers.dart';
 import 'theme.dart';
+import 'viewers.dart';
 import 'widgets.dart';
 
 enum Section {
@@ -430,6 +431,7 @@ class _ShellState extends State<Shell> {
                   listenable: ssh,
                   builder: (context, _) => _tabStrip(context, ssh),
                 ),
+              ViewersBar(widget.state),
               Expanded(
                 // Keeps the search and the open group while a session is in front.
                 child: IndexedStack(
@@ -691,21 +693,29 @@ class _ShellState extends State<Shell> {
         ],
       ),
       body: SafeArea(
-        child: section != null
-            ? _body(context, section)
-            : PageBody(
-                children: [
-                  for (final section in _sections.skip(3))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: EntityCard(
-                        tile: IconTile(section.icon, section.color),
-                        title: section.title(l10n),
-                        onTap: () => _go(section),
-                      ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ViewersBar(widget.state),
+            Expanded(
+              child: section != null
+                  ? _body(context, section)
+                  : PageBody(
+                      children: [
+                        for (final section in _sections.skip(3))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: EntityCard(
+                              tile: IconTile(section.icon, section.color),
+                              title: section.title(l10n),
+                              onTap: () => _go(section),
+                            ),
+                          ),
+                      ],
                     ),
-                ],
-              ),
+            ),
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: at < 0 ? bar.length : at,
