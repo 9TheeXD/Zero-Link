@@ -2,7 +2,7 @@
 //! the port of the router open, says where that is, and keeps strangers cheap.
 use crate::lan::{self, Network, Way};
 use crate::node::{Event, Node, State};
-use crate::router::{self, LEASE, Opening};
+use crate::router::{self, LEASE, NoAddress, Opening};
 use std::collections::BTreeMap;
 use std::net::{IpAddr, SocketAddr};
 use std::time::{Duration, Instant};
@@ -178,9 +178,8 @@ async fn reach(
         asking.spawn(async move {
             let opening = router::open(&network, port, old.as_ref()).await;
             // The router may just be busy. It keeps the port open for a while.
-            let opening = opening
-                .ok()
-                .or(old.filter(|old| old.since.elapsed() < LEASE));
+            let old = old.filter(|old| old.since.elapsed() < LEASE);
+            let opening = opening.or_else(|e| old.ok_or(e));
             (network, opening)
         });
     }
@@ -194,10 +193,18 @@ async fn reach(
                 outside.state = OutsideState::Open;
             }
             outside.addresses.push((network.ip, port).into());
-            open.extend(opening.map(|opening| (network, opening)));
+            open.extend(opening.ok().map(|opening| (network, opening)));
             continue;
         }
-        let Some(opening) = opening else { continue };
+        let opening = match opening {
+            Ok(opening) => opening,
+            Err(e) => {
+                if e.is::<NoAddress>() {
+                    outside.state = OutsideState::Shared;
+                }
+                continue;
+            }
+        };
         if lan::is_public(opening.outside.ip()) {
             outside.state = OutsideState::Open;
             outside.addresses.push(opening.outside);

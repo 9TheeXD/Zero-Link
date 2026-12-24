@@ -403,3 +403,84 @@ async fn nat_pmp_opens_and_closes_the_port() {
     );
     assert_eq!(asked[2], [0, 1, 0, 0, 19, 136, 0, 0, 0, 0, 0, 0]);
 }
+
+/// One device at home and one outside, with a real router in between. `tools/outside-check.sh` runs
+/// the two halves in their networks.
+mod through_a_router {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn shared(name: &str) -> PathBuf {
+        PathBuf::from(std::env::var_os("ZL_OUTSIDE").expect("run by the script")).join(name)
+    }
+
+    async fn wait_for(name: &str) {
+        while !shared(name).exists() {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    }
+
+    fn open(name: &str) -> Node {
+        Node::open(&shared(name), name, DeviceKind::Computer).unwrap()
+    }
+
+    #[tokio::test]
+    #[ignore = "needs tools/outside-check.sh"]
+    async fn home() {
+        let (host, phone) = (open("PC"), open("Phone"));
+        host.start_host().await.unwrap();
+        phone
+            .pair(&host.new_pairing_code(true).unwrap().uri)
+            .await
+            .unwrap();
+        host.set_outside(true).await;
+        let state = async || {
+            loop {
+                let outside = host.outside().borrow().clone();
+                if outside.state != OutsideState::Looking {
+                    return outside;
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+        };
+        let outside = state().await;
+        println!("{outside:?}");
+        let wanted = std::env::var("ZL_STATE").unwrap();
+        assert_eq!(format!("{:?}", outside.state), wanted);
+        if outside.state == OutsideState::Open {
+            let id = &host.identity().fingerprint;
+            while phone.state().store.peers()[id].elsewhere != outside.addresses {
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+            phone.disconnect(id);
+            fs::write(shared("open"), "").unwrap();
+            wait_for("linked").await;
+        }
+        // As the app does when it ends.
+        let ending = host.clone();
+        let closing = tokio::task::spawn_blocking(move || crate::close_outside(&ending));
+        closing.await.unwrap();
+        fs::write(shared("closed"), "").unwrap();
+    }
+
+    #[tokio::test]
+    #[ignore = "needs tools/outside-check.sh"]
+    async fn away() {
+        wait_for("open").await;
+        let phone = open("Phone");
+        let id = phone.peers()[0].fingerprint.clone();
+        let start = Instant::now();
+        let peer = phone.connect(&id, &[]).await.unwrap();
+        println!("linked after {:?}", start.elapsed());
+        assert_eq!(peer.way, Some(Way::Internet));
+        let link = phone.link(&id).unwrap();
+        println!("round trip {:?}", link.stats().path.rtt);
+        fs::write(shared("linked"), "").unwrap();
+        timeout(Duration::from_secs(5), link.closed())
+            .await
+            .unwrap();
+        wait_for("closed").await;
+        let error = phone.connect(&id, &[]).await.unwrap_err();
+        assert_eq!(first_line(error), messages::NO_ANSWER_OUTSIDE);
+    }
+}

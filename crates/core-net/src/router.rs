@@ -26,6 +26,18 @@ const IPV4: [&str; 3] = [
 ];
 const IPV6: [&str; 1] = ["urn:schemas-upnp-org:service:WANIPv6FirewallControl:1"];
 
+/// A router is there, but says that it has no address on the internet itself.
+#[derive(Debug)]
+pub struct NoAddress;
+
+impl std::fmt::Display for NoAddress {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "the router has no address on the internet")
+    }
+}
+
+impl std::error::Error for NoAddress {}
+
 /// A port that is open now, and how to close it.
 #[derive(Clone)]
 pub struct Opening {
@@ -65,9 +77,10 @@ pub async fn open(network: &Network, port: u16, before: Option<&Opening>) -> Res
             let upnp = open_upnp(ip, port, wanted, &ask).await;
             match upnp {
                 Ok(opening) => Ok(opening),
+                Err(e) if e.is::<NoAddress>() => Err(e),
                 Err(e) => open_nat_pmp((router, NAT_PMP).into(), port, wanted)
                     .await
-                    .map_err(|_| e),
+                    .map_err(|other| if other.is::<NoAddress>() { other } else { e }),
             }
         }
         IpAddr::V6(ip) => {
@@ -129,7 +142,7 @@ pub(crate) async fn open_upnp(
             Err(e) => failure = Some(e),
         }
     }
-    Err(failure.context("the router is not on the internet")?)
+    Err(failure.unwrap_or(NoAddress.into()))
 }
 
 /// Another device may have the port, so it tries others.
@@ -418,6 +431,7 @@ async fn nat_pmp(at: SocketAddr, request: &[u8]) -> Result<Vec<u8>> {
             answer.get(..2) == Some(&[0, 128 + request[1]]),
             "not an answer"
         );
+        ensure!(answer.get(2..4) != Some(&[0, 3]), NoAddress);
         ensure!(answer.get(2..4) == Some(&[0, 0]), "the router says no");
         return Ok(answer.to_vec());
     }
