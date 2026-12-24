@@ -1085,6 +1085,12 @@ async fn a_camera_goes_beside_the_screen_and_has_its_own_permission() {
     camera.fake.asking.store(false, Relaxed);
     view.more_frames().await;
     screen.more_frames().await;
+    // All of it belongs to one computer, whatever that uses.
+    let other = Device::new("Other", true).await;
+    other.pair_with(camera).await;
+    node.set_grants(&other.fingerprint, grants).unwrap();
+    let mut late = other.view_of(&other.camera, 1, camera);
+    assert_eq!(late.end().await, End::Busy);
 
     camera.camera.stop_viewer(&computer.fingerprint);
     assert_eq!(view.end().await, End::Stopped);

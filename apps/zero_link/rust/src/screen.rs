@@ -482,7 +482,16 @@ impl Screen {
         }
     }
 
+    /// What one device has at a time: a display, but all of a camera.
+    fn unit<'a>(&self, display: &'a str) -> &'a str {
+        match self.role {
+            Role::Screen => display,
+            Role::Camera => "",
+        }
+    }
+
     fn hold(&self, display: &str, peer: &str) -> Result<Held> {
+        let display = self.unit(display);
         let mut captured = lock(&self.captured);
         if captured.contains_key(display) {
             bail!(End::Busy);
@@ -495,7 +504,11 @@ impl Screen {
     fn free_displays(&self, machine: &Machine, peer: &str) -> Result<Vec<Display>> {
         let mut displays = (machine.displays)()?;
         let captured = lock(&self.captured);
-        let busy = |display: &Display| captured.get(&display.id).is_some_and(|by| by != peer);
+        let busy = |display: &Display| {
+            captured
+                .get(self.unit(&display.id))
+                .is_some_and(|by| by != peer)
+        };
         if !displays.is_empty() && displays.iter().all(busy) {
             bail!(End::Busy);
         }

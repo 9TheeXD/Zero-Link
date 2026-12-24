@@ -6,6 +6,7 @@ import android.media.AudioFormat
 import android.media.AudioPlaybackCaptureConfiguration
 import android.media.AudioRecord
 import android.media.AudioTrack
+import android.media.MediaRecorder
 import android.media.projection.MediaProjection
 import android.os.Build
 import android.os.Process
@@ -32,20 +33,25 @@ object Sound {
 
     /** What other apps play, as far as they allow it. */
     @RequiresApi(29)
-    @SuppressLint("MissingPermission") // `ScreenShare` looks first.
-    fun record(projection: MediaProjection, id: Long) = work {
+    fun record(projection: MediaProjection, id: Long) = record(id, 2) {
         val sources = AudioPlaybackCaptureConfiguration.Builder(projection)
             .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
             .addMatchingUsage(AudioAttributes.USAGE_GAME)
             .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
             .build()
-        val format = format(AudioFormat.ENCODING_PCM_16BIT, AudioFormat.CHANNEL_IN_STEREO)
-        val record = AudioRecord.Builder()
-            .setAudioPlaybackCaptureConfig(sources)
-            .setAudioFormat(format)
-            .build()
+        setAudioPlaybackCaptureConfig(sources)
+    }
+
+    /** The microphone, in mono, which every device has. */
+    fun hear(id: Long) = record(id, 1) { setAudioSource(MediaRecorder.AudioSource.MIC) }
+
+    @SuppressLint("MissingPermission") // `ScreenShare` and `PhoneCamera` look first.
+    private fun record(id: Long, channels: Int, from: AudioRecord.Builder.() -> Unit) = work {
+        val mask = if (channels == 1) AudioFormat.CHANNEL_IN_MONO else AudioFormat.CHANNEL_IN_STEREO
+        val format = format(AudioFormat.ENCODING_PCM_16BIT, mask)
+        val record = AudioRecord.Builder().setAudioFormat(format).apply(from).build()
         try {
-            val buffer = buffer(FRAMES * 2 * Short.SIZE_BYTES)
+            val buffer = buffer(FRAMES * channels * Short.SIZE_BYTES)
             record.startRecording()
             do {
                 val bytes = record.read(buffer, buffer.capacity())

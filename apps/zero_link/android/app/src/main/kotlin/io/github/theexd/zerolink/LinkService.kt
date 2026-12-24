@@ -82,7 +82,10 @@ class LinkService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action != null) ScreenShare.end(STOPPED)
+        if (intent?.action != null) {
+            ScreenShare.end(STOPPED)
+            PhoneCamera.stopAll()
+        }
         if (intent?.action == DISCONNECT) onDisconnect()
         return START_NOT_STICKY
     }
@@ -90,6 +93,7 @@ class LinkService : Service() {
     /** Swiped away in the list of apps: its owner is done with it. */
     override fun onTaskRemoved(rootIntent: Intent?) {
         ScreenShare.end(STOPPED)
+        PhoneCamera.stopAll()
         ScreenShare.unlink()
         tell(this, Notice())
     }
@@ -99,11 +103,13 @@ class LinkService : Service() {
         if (Build.VERSION.SDK_INT < 29) return startForeground(1, notification)
         val link = if (notice.stay) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
         val share = if (sharing) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0
+        // Before Android 11 any of them may use the camera.
+        val camera = if (Build.VERSION.SDK_INT >= 30) cameraTypes else 0
         // Android checks again whether it is allowed when the types are told again.
-        if (types == link or share) {
+        if (types == link or share or camera) {
             getSystemService(NotificationManager::class.java).notify(1, notification)
         } else {
-            types = link or share
+            types = link or share or camera
             startForeground(1, notification, types)
         }
     }
@@ -127,7 +133,7 @@ class LinkService : Service() {
             .setContentText(notice.text)
             .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)
-        if (sharing) button(builder, notice.stopSharing, STOP_SHARING)
+        if (sharing || isCamera) button(builder, notice.stopSharing, STOP_SHARING)
         if (notice.stay) button(builder, notice.disconnect, DISCONNECT)
         return builder.build()
     }
@@ -148,6 +154,10 @@ class LinkService : Service() {
         private var starting = false
         private var notice = Notice()
         private var sharing = false
+        private var cameraTypes = 0
+
+        /** The camera or the microphone runs. */
+        val isCamera get() = cameraTypes != 0
         var onDisconnect = {}
 
         fun tell(context: Context, notice: Notice) {
@@ -166,12 +176,28 @@ class LinkService : Service() {
             refresh(context)
         }
 
+        /** Android lets both go on behind other apps only with a service that says so. */
+        fun useCamera(context: Context, camera: Boolean, microphone: Boolean) {
+            val before = cameraTypes
+            cameraTypes = (if (camera) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0) or
+                (if (microphone) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0)
+            if (cameraTypes == before) return
+            try {
+                refresh(context)
+            } catch (e: Exception) {
+                // Not allowed any more from behind other apps.
+                cameraTypes = 0
+                refresh(context)
+                throw e
+            }
+        }
+
         private fun refresh(context: Context) {
             val service = running
             val intent = Intent(context, LinkService::class.java)
             when {
                 starting -> return
-                !notice.stay && !sharing -> {
+                !notice.stay && !sharing && !isCamera -> {
                     if (service != null) context.stopService(intent)
                     return
                 }

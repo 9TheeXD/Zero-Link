@@ -1,5 +1,9 @@
 //! H.264 through VideoToolbox, to a Flutter texture. The plugin `zl_video` puts the callbacks that
 //! show a picture into the registry here, under the id of their texture.
+#[cfg(target_os = "ios")]
+pub mod camera;
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+mod encode;
 #[allow(dead_code, clippy::duplicate_mod)]
 #[path = "windows/nal.rs"]
 mod nal;

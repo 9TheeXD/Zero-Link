@@ -11,6 +11,8 @@ pub use android::Decoder;
 // On a Mac only for its tests.
 #[cfg(target_vendor = "apple")]
 mod ios;
+#[cfg(target_os = "ios")]
+pub use ios::camera;
 #[cfg(target_vendor = "apple")]
 pub use ios::{Decoder, sound::Speaker};
 #[cfg(target_os = "linux")]

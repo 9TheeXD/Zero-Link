@@ -1,7 +1,8 @@
-//! Android gives screen capture, sound, input and the shared Downloads to Java only. `ScreenShare.kt`,
-//! `Sound.kt`, `Control.kt` and `Downloads.kt` in the app do that work, and this file steers them.
+//! Android gives screen capture, cameras, sound, input and the shared Downloads to Java only. `ScreenShare.kt`,
+//! `PhoneCamera.kt`, `Sound.kt`, `Control.kt` and `Downloads.kt` in the app do that work, and this file steers them.
+use crate::camera::{sources, Source};
 use crate::screen::{Capturing, Machine};
-use anyhow::{ensure, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
 use core_input::Input;
 use core_media::sound::{Fill, Heard};
 use core_media::stream::{Control, End, Ready, Sink};
@@ -9,16 +10,18 @@ use core_media::{Display, Frame, Output, Settings};
 use jni::objects::{GlobalRef, JByteBuffer, JObject, JString, JValue, JValueOwned};
 use jni::sys::{jboolean, jint, jlong};
 use jni::{JNIEnv, JavaVM};
+use std::collections::BTreeMap;
 use std::fs::File;
-use std::io;
 use std::os::fd::FromRawFd;
 use std::sync::atomic::{AtomicI64, Ordering::Relaxed};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
+use std::{io, iter};
 
 /// A Kotlin object, and the way to it from any thread.
 struct Java(JavaVM, GlobalRef);
 
 static SHARE: OnceLock<Java> = OnceLock::new();
+static CAMERA: OnceLock<Java> = OnceLock::new();
 static CONTROL: OnceLock<Java> = OnceLock::new();
 static DOWNLOADS: OnceLock<Java> = OnceLock::new();
 static SOUND: OnceLock<Java> = OnceLock::new();
@@ -32,6 +35,18 @@ fn register(env: &JNIEnv, object: &JObject, java: &OnceLock<Java>) {
 #[no_mangle]
 extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_register(env: JNIEnv, this: JObject) {
     register(&env, &this, &SHARE);
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_PhoneCamera_register(env: JNIEnv, this: JObject) {
+    register(&env, &this, &CAMERA);
+}
+
+/// In the notification, or by not allowing it.
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_PhoneCamera_stopAll(_: JNIEnv, _: JObject) {
+    // On a thread that waits for nothing of Java's main one, which called this.
+    std::thread::spawn(crate::api::camera::stop_all);
 }
 
 #[no_mangle]
@@ -82,24 +97,21 @@ fn call(
 }
 
 struct Running {
-    id: i64,
     ready: Ready,
     output: Sink,
     sets: Vec<Vec<u8>>,
 }
 
-/// `Screen` stops one capture before it starts the next.
-static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
+/// By their ids: the screen and a camera may run at once.
+static RUNNING: Mutex<BTreeMap<i64, Running>> = Mutex::new(BTreeMap::new());
 
-fn running() -> MutexGuard<'static, Option<Running>> {
+fn running() -> MutexGuard<'static, BTreeMap<i64, Running>> {
     RUNNING.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// What Kotlin tells about a capture that is over is ignored.
 fn with<T: Default>(id: jlong, work: impl FnOnce(&mut Running) -> T) -> T {
-    let mut running = running();
-    let running = running.as_mut().filter(|r| r.id == id);
-    running.map(work).unwrap_or_default()
+    running().get_mut(&id).map(work).unwrap_or_default()
 }
 
 #[no_mangle]
@@ -172,38 +184,50 @@ extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_ended(
 
 static IDS: AtomicI64 = AtomicI64::new(1);
 
-struct Capture(i64);
+/// Of `SHARE` or `CAMERA`.
+struct Capture(&'static OnceLock<Java>, i64);
 
 impl Capture {
-    fn start(settings: Settings, ready: Ready, output: Sink) -> Result<Self> {
+    /// A lens is front, torch and turns.
+    fn start(
+        lens: Option<(bool, bool, u8)>,
+        settings: Settings,
+        ready: Ready,
+        output: Sink,
+    ) -> Result<Self> {
         let id = IDS.fetch_add(1, Relaxed);
-        *running() = Some(Running {
-            id,
+        let new = Running {
             ready,
             output,
             sets: Vec::new(),
-        });
-        let capture = Self(id);
+        };
+        running().insert(id, new);
+        let capture = Self(if lens.is_some() { &CAMERA } else { &SHARE }, id);
         let numbers = [settings.max_size, settings.fps, settings.bits_per_second];
         let [size, fps, bits] = numbers.map(|n| JValue::Int(n as i32));
-        call(
-            &SHARE,
-            "start",
-            "(JIII)V",
-            &[JValue::Long(id), size, fps, bits],
-        )?;
+        let id = JValue::Long(id);
+        match lens {
+            Some((front, torch, turns)) => {
+                let [front, torch] = [front, torch].map(|is| JValue::Bool(is.into()));
+                let all = [id, size, fps, bits, front, torch, JValue::Int(turns.into())];
+                call(&CAMERA, "start", "(JIIIZZI)V", &all)?;
+            }
+            None => {
+                call(&SHARE, "start", "(JIII)V", &[id, size, fps, bits])?;
+            }
+        }
         Ok(capture)
     }
 
     fn control(&self, control: Control) {
         // shortcut: when Java is out of memory this is lost, and the viewer asks again.
         let _ = match control {
-            Control::Keyframe => call(&SHARE, "keyframe", "(J)V", &[JValue::Long(self.0)]),
+            Control::Keyframe => call(self.0, "keyframe", "(J)V", &[JValue::Long(self.1)]),
             Control::Bitrate(bits) => call(
-                &SHARE,
+                self.0,
                 "bitrate",
                 "(JI)V",
-                &[JValue::Long(self.0), JValue::Int(bits as i32)],
+                &[JValue::Long(self.1), JValue::Int(bits as i32)],
             ),
         };
     }
@@ -211,8 +235,8 @@ impl Capture {
 
 impl Drop for Capture {
     fn drop(&mut self) {
-        running().take_if(|running| running.id == self.0);
-        let _ = call(&SHARE, "stop", "(J)V", &[JValue::Long(self.0)]);
+        running().remove(&self.1);
+        let _ = call(self.0, "stop", "(J)V", &[JValue::Long(self.1)]);
     }
 }
 
@@ -220,6 +244,7 @@ impl Drop for Capture {
 type Current<T> = Mutex<Option<(i64, T)>>;
 
 static LISTENER: Current<Heard> = Mutex::new(None);
+static MICROPHONE: Current<Heard> = Mutex::new(None);
 static SPEAKER: Current<Fill> = Mutex::new(None);
 
 fn replace<T>(current: &Current<T>, new: T) -> i64 {
@@ -260,16 +285,19 @@ extern "system" fn Java_io_github_theexd_zerolink_Sound_heard(
     buffer: JByteBuffer,
     bytes: jint,
 ) -> jboolean {
-    with_current(&LISTENER, id, |heard| {
-        let bytes = usize::try_from(bytes).ok().filter(|bytes| *bytes > 0);
-        match bytes.and_then(|bytes| samples::<i16>(&env, buffer, bytes)) {
-            Some(samples) => {
-                let samples: Vec<_> = samples.iter().map(|s| f32::from(*s) / 32768.0).collect();
-                heard(Ok(&samples));
-            }
-            None => heard(Err(anyhow::anyhow!("no more sound"))),
+    let bytes = usize::try_from(bytes).ok().filter(|bytes| *bytes > 0);
+    let samples = bytes.and_then(|bytes| samples::<i16>(&env, buffer, bytes));
+    // Mono becomes the stereo that goes over the network.
+    let tell = |heard: &mut Heard, channels: usize| match &samples {
+        Some(samples) => {
+            let each = samples.iter().map(|s| f32::from(*s) / 32768.0);
+            let samples: Vec<_> = each.flat_map(|s| iter::repeat_n(s, 2 / channels)).collect();
+            heard(Ok(&samples));
         }
-    })
+        None => heard(Err(anyhow::anyhow!("no more sound"))),
+    };
+    with_current(&LISTENER, id, |heard| tell(heard, 2))
+        | with_current(&MICROPHONE, id, |heard| tell(heard, 1))
 }
 
 #[no_mangle]
@@ -300,6 +328,24 @@ impl Listener {
 impl Drop for Listener {
     fn drop(&mut self) {
         remove(&LISTENER, self.0);
+    }
+}
+
+/// The microphone until dropped, once the owner allows it.
+struct Microphone(i64);
+
+impl Microphone {
+    fn start(heard: Heard) -> Result<Self> {
+        let microphone = Self(replace(&MICROPHONE, heard));
+        call(&CAMERA, "listen", "(J)V", &[JValue::Long(microphone.0)])?;
+        Ok(microphone)
+    }
+}
+
+impl Drop for Microphone {
+    fn drop(&mut self) {
+        remove(&MICROPHONE, self.0);
+        let _ = call(&CAMERA, "unlisten", "(J)V", &[JValue::Long(self.0)]);
     }
 }
 
@@ -434,7 +480,7 @@ pub fn machine() -> Machine {
     Machine {
         displays: Box::new(displays),
         capture: Box::new(|_, settings, ready, sink| -> Result<Capturing> {
-            let capture = Capture::start(settings, ready, sink)?;
+            let capture = Capture::start(None, settings, ready, sink)?;
             Ok(Box::new(move |control| capture.control(control)))
         }),
         injector: Box::new(|| {
@@ -445,6 +491,30 @@ pub fn machine() -> Machine {
             }))
         }),
         sound: Box::new(|heard| Ok(Box::new(Listener::start(heard)?))),
+        arranger: None,
+    }
+}
+
+/// Of a phone that is the camera of a computer.
+pub fn camera() -> Machine {
+    Machine {
+        displays: Box::new(|| {
+            let found = call(&CAMERA, "lenses", "()I", &[])?.i()?;
+            Ok(sources(found & 1 != 0, found & 2 != 0, found & 4 != 0))
+        }),
+        capture: Box::new(|source, settings, ready, sink| -> Result<Capturing> {
+            if !call(&CAMERA, "mayStart", "()Z", &[])?.z()? {
+                bail!(End::NotInFront);
+            }
+            let Source::Lens(lens) = source.parse()? else {
+                return Ok(Box::new(|_| {}));
+            };
+            let lens = Some((lens.front, lens.torch, lens.turns));
+            let capture = Capture::start(lens, settings, ready, sink)?;
+            Ok(Box::new(move |control| capture.control(control)))
+        }),
+        injector: Box::new(|| bail!("a camera takes no input")),
+        sound: Box::new(|heard| Ok(Box::new(Microphone::start(heard)?))),
         arranger: None,
     }
 }

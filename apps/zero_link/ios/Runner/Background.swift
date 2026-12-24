@@ -78,7 +78,10 @@ final class Background {
   private func play() {
     guard stay else { return }
     let session = AVAudioSession.sharedInstance()
-    try? session.setCategory(.playback, options: .mixWithOthers)
+    // This one plays too, and the microphone needs it.
+    if session.category != .playAndRecord {
+      try? session.setCategory(.playback, options: .mixWithOthers)
+    }
     try? session.setActive(true)
     if player == nil {
       player = try? AVAudioPlayer(data: Self.silence)

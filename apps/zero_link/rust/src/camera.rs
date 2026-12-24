@@ -73,14 +73,15 @@ impl FromStr for Source {
     }
 }
 
+#[cfg(target_os = "android")]
+pub use phone::sources;
 #[cfg(any(target_os = "android", target_os = "ios"))]
-pub use phone::{machine, set_in_front, sources};
+pub use phone::{machine, set_in_front};
 
 #[cfg(any(target_os = "android", target_os = "ios"))]
 mod phone {
     use super::{Lens, Source};
     use crate::screen::Machine;
-    use core_media::stream::{Control, End};
     use core_media::Display;
     use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
@@ -125,6 +126,7 @@ mod phone {
     #[cfg(target_os = "ios")]
     pub fn machine() -> Machine {
         use core_media::camera::{lenses, Camera, Microphone};
+        use core_media::stream::End;
         Machine {
             displays: Box::new(|| {
                 let (front, back, torch) = lenses();
@@ -137,12 +139,9 @@ mod phone {
                 let Source::Lens(lens) = source.parse()? else {
                     return Ok(Box::new(|_| {}));
                 };
-                let camera =
-                    Camera::start((lens.front, lens.torch, lens.turns), settings, ready, sink)?;
-                Ok(Box::new(move |control| match control {
-                    Control::Keyframe => camera.request_keyframe(),
-                    Control::Bitrate(bits) => camera.set_bitrate(bits),
-                }))
+                let lens = (lens.front, lens.torch, lens.turns);
+                let camera = Camera::start(lens, settings, ready, sink)?;
+                Ok(Box::new(move |control| camera.control(control)))
             }),
             injector: Box::new(|| anyhow::bail!("a camera takes no input")),
             sound: Box::new(|heard| Ok(Box::new(Microphone::start(heard)?))),
@@ -176,6 +175,7 @@ pub async fn offer(node: &Node, peer: &str) -> Result<()> {
 }
 
 /// For streams of the kind `CAMERA`.
+#[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
 pub async fn take(node: Node, peer: String, mut send: SendStream, _recv: RecvStream) -> Result<()> {
     let is_allowed = || {
         let peers = node.peers();

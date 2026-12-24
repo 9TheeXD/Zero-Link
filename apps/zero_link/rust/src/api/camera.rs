@@ -175,6 +175,16 @@ pub fn stop_camera(fingerprint: String) -> Result<()> {
     Ok(())
 }
 
+#[frb(ignore)]
+pub fn stop_all() {
+    if let Ok(camera) = camera() {
+        let users = camera.viewers.borrow().clone();
+        for user in users.iter() {
+            camera.stop_viewer(user);
+        }
+    }
+}
+
 /// Asks the owner of a computer whether to use this phone as its camera.
 pub async fn offer_camera(fingerprint: String) -> Result<()> {
     camera::offer(camera()?.node(), &fingerprint).await
@@ -190,9 +200,8 @@ pub async fn watch_camera_offers(sink: StreamSink<String>) {
 pub fn set_camera_in_front(is: bool) -> Result<()> {
     #[cfg(any(target_os = "android", target_os = "ios"))]
     camera::set_in_front(is);
-    let users = camera()?.viewers.borrow().clone();
-    for user in users.iter().filter(|_| !is) {
-        camera()?.stop_viewer(user);
+    if !is {
+        stop_all();
     }
     Ok(())
 }

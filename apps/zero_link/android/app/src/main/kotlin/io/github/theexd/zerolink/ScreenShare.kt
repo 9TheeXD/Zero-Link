@@ -42,7 +42,9 @@ object ScreenShare {
     private val manager get() = context.getSystemService(MediaProjectionManager::class.java)
 
     /** While it can be seen: Android lets no app ask from behind others. */
-    private var visible: Activity? = null
+    @Volatile
+    var visible: Activity? = null
+        private set
 
     /** What the viewer waits for or watches. */
     private var wish: Wish? = null
@@ -59,6 +61,14 @@ object ScreenShare {
     /** Who waits for the sound until Android allows it, or 0. */
     private var listener = 0L
     private val idle = Runnable { finish() }
+
+    private val turned = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(id: Int) {}
+        override fun onDisplayRemoved(id: Int) {}
+
+        /** Rotated, folded or unfolded. */
+        override fun onDisplayChanged(id: Int) = onMain { recorder?.resize() }
+    }
 
     private external fun register()
 
@@ -79,6 +89,8 @@ object ScreenShare {
         Control.attach()
         Downloads.attach(this.context)
         Sound.register()
+        PhoneCamera.attach(this.context)
+        this.context.getSystemService(DisplayManager::class.java).registerDisplayListener(turned, main)
     }
 
     fun onStart(activity: Activity) {
@@ -184,7 +196,9 @@ object ScreenShare {
                 if (ScreenShare.projection == projection) end(STOPPED)
             }
         }, main)
-        val recorder = Recorder(context, projection) { onMain { if (projection == ScreenShare.projection) end(FAILED, it) } }
+        val recorder = Recorder(ScreenSource(context, projection)) {
+            onMain { if (projection == ScreenShare.projection) end(FAILED, it) }
+        }
         this.recorder = recorder
         wish?.let(recorder::record)
     }
