@@ -13,6 +13,8 @@ pub mod desktop;
 #[cfg(windows)]
 pub mod driver;
 #[cfg(windows)]
+pub mod elsewhere;
+#[cfg(windows)]
 mod encode;
 #[cfg(windows)]
 mod gpu;

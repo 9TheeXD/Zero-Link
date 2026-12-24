@@ -30,6 +30,20 @@ pub struct Order {
     pub input: Input,
 }
 
+/// Whether it goes through the helper. The rest does not need its rights, and it takes nothing else.
+pub fn takes(input: &Input) -> bool {
+    matches!(
+        input,
+        Input::Move { .. }
+            | Input::MoveTo { .. }
+            | Input::Button { .. }
+            | Input::Scroll { .. }
+            | Input::Key { .. }
+            | Input::Text(_)
+            | Input::ReleaseAll
+    )
+}
+
 pub struct Offer {
     key: EphemeralPrivateKey,
     public: [u8; OFFER],
@@ -86,6 +100,7 @@ impl Opener {
         let (display, input) = rest.split_at_checked(usize::from(*size)).context("short")?;
         let (input, used) = Input::decode(input)?.context("short")?;
         ensure!(used == rest.len() - display.len(), "too long");
+        ensure!(takes(&input), "not for this");
         Ok(Order {
             agreed: u32::from_be_bytes(*agreed),
             display: String::from_utf8(display.into())?,
@@ -166,7 +181,14 @@ fn ephemeral() -> Result<(EphemeralPrivateKey, [u8; OFFER])> {
 }
 
 fn to_sign(host: &str, offer: &[u8], answer: &[u8]) -> Vec<u8> {
-    [b"zero-link guard 1\0", host.as_bytes(), b"\0", offer, answer].concat()
+    [
+        b"zero-link guard 1\0",
+        host.as_bytes(),
+        b"\0",
+        offer,
+        answer,
+    ]
+    .concat()
 }
 
 #[cfg(test)]

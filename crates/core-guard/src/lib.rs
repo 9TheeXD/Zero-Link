@@ -19,7 +19,21 @@
 //! What remains: a program that took over the app can see the protected screen while an allowed device
 //! looks at it, can show that device a false picture, and can stand between the two to read what is
 //! typed into it. It cannot send anything to the real screen.
+use serde::{Deserialize, Serialize};
+
 pub mod seal;
+
+/// From the app to the helper.
+#[derive(Debug, Serialize, Deserialize)]
+pub enum Ask {
+    /// The answer of the device to the offer.
+    Hello(Vec<u8>),
+    /// A sealed `Order`.
+    Order(Vec<u8>),
+    /// Which display the app cannot see.
+    Show(Option<String>),
+    End,
+}
 
 #[cfg(windows)]
 #[path = "windows/mod.rs"]

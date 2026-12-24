@@ -35,3 +35,6 @@ windows = { version = "0.101", features = [
 
 [dev-dependencies]
 rcgen = { version = "0.14", default-features = false, features = ["ring"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "0.101", features = ["Win32_Graphics_Gdi", "Win32_UI_HiDpi"] }
