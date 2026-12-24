@@ -18,6 +18,8 @@ hasnt() { manifest "$1" > manifest.txt; ! grep -q "$2" manifest.txt || fail "$1 
 for app in "$plain" "$control" "$play"; do
   has "$app" net.yumistack.zerolink
   hasnt "$app" _SMS
+  # The privacy policy says that nobody is told how the app is used.
+  hasnt "$app" TransportBackendDiscovery
 done
 # Google Play Protect stops people from installing an app with these from a browser or a file manager.
 for permission in BIND_ACCESSIBILITY_SERVICE BIND_NOTIFICATION_LISTENER_SERVICE; do

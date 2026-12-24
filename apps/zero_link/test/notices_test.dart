@@ -105,7 +105,7 @@ void main() {
   ) async {
     tester.platformDispatcher
       ..textScaleFactorTestValue = 2
-      ..localeTestValue = const Locale('th');
+      ..localesTestValue = const [Locale('th')];
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     rust.paired = [_phone(allowed: _may)];
     await pumpApp(tester, const Size(360, 640));

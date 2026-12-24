@@ -23,8 +23,10 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 ## Rules
 
-- No store accounts: Android ships as a sideloaded `.apk`, iOS as an unsigned `.ipa`, all from GitHub Releases.
-- Google Play Protect stops people from installing an APK with an accessibility service, a notification listener or SMS permissions from a browser or file manager. So `-Android.apk` never has one, and only `-Android-Control.apk` (`--dart-define=CONTROLLABLE=true`) can be controlled.
+- All files come from GitHub Releases: Android as sideloaded `.apk`s, iOS as an unsigned `.ipa`. The owner puts `-Android-Play.aab` on Google Play by hand (`packaging/android/play.md`). That build (`--dart-define=PLAY=true`) can do what `-Android-Control.apk` can, but never updates itself or asks GitHub.
+- Before Android's page for accessibility or notification access opens, the app says what it reads and why, and its owner agrees. Google Play demands it. `tools/android-check.sh` checks what each of the three files may have.
+- Nobody is told how the app is used. The library that reads QR codes would tell Google, so the manifest takes its sender out.
+- Google Play Protect stops people from installing an APK with an accessibility service, a notification listener or SMS permissions from a browser or file manager. So `-Android.apk` never has one, and only `-Android-Control.apk` (`--dart-define=CONTROLLABLE=true`) can be controlled and give its notifications.
 - Everything from the network is untrusted until the peer's certificate fingerprint is pinned.
 - Inbound UDP is allowed on Windows by a rule named `Zero Link (<full exe path>)`: this program only, any profile (Windows calls most home networks Public), local subnet only.
 - Drop video frames before the encoder, never after: later frames reference them.
@@ -55,7 +57,8 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 - Two-way stream kinds: 1 and 2 are SSH, 3 sends files, 4 a clipboard text, 5 asks to change a display, 6 is media, 7 the system, 8 notifications, 9 the camera, 10 the deck, 11 a clipboard picture. A new kind raises `PROTOCOL_MINOR`, not the version, so older peers still link.
 - The owner accepts every file offer on the receiving device. A lost link goes on where it stopped, and nothing there is ever replaced.
-- Clipboard text flows only while both devices allow it, and never what a password manager marks as secret. Phones send it only when tapped.
+- What is copied, text or else a picture (PNG, up to 32 MB and 40 megapixels, checked before it is unpacked), flows only while both devices allow it, and never what a password manager marks as secret. Phones send it only when tapped.
+- Notifications of an Android phone go to devices with `notices`, only while one is linked and reads them, and are never stored. Secret, ongoing and media ones, those of parts of the system and of apps its owner left out stay there. Before Android 15 nothing marks one-time codes, so the SMS app is left out until its owner lets it in.
 
 ## SSH contract
 
