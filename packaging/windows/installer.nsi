@@ -14,6 +14,8 @@ Unicode true
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zero-Link"
 ; The app looks for this exact name to tell whether phones can reach it.
 !define RULE "Zero Link ($INSTDIR\zero_link.exe)"
+; There while the owner lets paired devices in over the internet, and only the app puts it there.
+!define OUTSIDE_RULE "Zero Link outside ($INSTDIR\zero_link.exe)"
 !define FONTS "..\..\apps\zero_link\assets\fonts"
 
 !define PAPER F2F6F3
@@ -476,9 +478,14 @@ Section
   Delete "$SMPROGRAMS\Zero-Link.lnk" ; its name in the first builds
   CreateShortcut "$SMPROGRAMS\Zero Link.lnk" "$INSTDIR\zero_link.exe"
 
+  nsExec::Exec 'netsh advfirewall firewall show rule name="${OUTSIDE_RULE}"'
+  Pop $2
   ; Also removes the block rules Windows adds when someone cancels its firewall prompt.
   nsExec::Exec 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\zero_link.exe"'
   nsExec::Exec 'netsh advfirewall firewall add rule name="${RULE}" dir=in action=allow protocol=UDP profile=any remoteip=localsubnet program="$INSTDIR\zero_link.exe"'
+  ${If} $2 == 0
+    nsExec::Exec 'netsh advfirewall firewall add rule name="${OUTSIDE_RULE}" dir=in action=allow protocol=UDP profile=any remoteip=any program="$INSTDIR\zero_link.exe"'
+  ${EndIf}
 
   WriteRegStr HKLM "${KEY}" "DisplayName" "Zero Link"
   WriteRegStr HKLM "${KEY}" "DisplayVersion" "${VERSION}"

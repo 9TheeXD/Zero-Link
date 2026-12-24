@@ -335,14 +335,20 @@ jobs:
           $exe = "$env:RUNNER_TEMP\it's a test\zero_link.exe"
           netsh advfirewall firewall add rule name=blocked dir=in action=block "program=$exe"
           Push-Location $env:APP
+          $outside = dart run tool/firewall_script.dart $exe outside | Select-Object -Last 1
           $script = dart run tool/firewall_script.dart $exe | Select-Object -Last 1
           Pop-Location
+          powershell -NoProfile -NonInteractive -EncodedCommand $outside
+          netsh advfirewall firewall show rule name="Zero Link outside ($exe)" verbose
+          if ($LASTEXITCODE) { throw 'no rule for paired devices outside' }
           powershell -NoProfile -NonInteractive -EncodedCommand $script
           if ($LASTEXITCODE) { throw 'the script failed' }
           netsh advfirewall firewall show rule name="Zero Link ($exe)" verbose
           if ($LASTEXITCODE) { throw 'no rule' }
           netsh advfirewall firewall show rule name=blocked
           if (-not $LASTEXITCODE) { throw 'the block rule is still there' }
+          netsh advfirewall firewall show rule name="Zero Link outside ($exe)"
+          if (-not $LASTEXITCODE) { throw 'still open to the internet' }
           exit 0
       - name: Install, start and uninstall it
         shell: pwsh
@@ -360,6 +366,9 @@ jobs:
             if (++$tries -gt 30) { throw 'app never opened its port' }
             Start-Sleep 1
           }
+          netsh advfirewall firewall show rule name="Zero Link outside ($exe)"
+          if (-not $LASTEXITCODE) { throw 'setup opened the app to the internet' }
+          netsh advfirewall firewall add rule name="Zero Link outside ($exe)" dir=in action=allow protocol=UDP program="$exe"
           # The app updates itself with /UPDATE, up to 0.1.0 with /S /UPDATE. winget and the Store use /S. Setup
           # has to end an app that stays open.
           foreach ($how in '/S /UPDATE', '/S', '/UPDATE') {
@@ -375,6 +384,8 @@ jobs:
               Start-Sleep 1
             }
             if ($app.Path -ne $exe) { throw "$how opened $($app.Path)" }
+            netsh advfirewall firewall show rule name="Zero Link outside ($exe)"
+            if ($LASTEXITCODE) { throw "$how forgot that links from outside are allowed" }
           }
           # A person agrees to this in a window.
           $store = [Security.Cryptography.X509Certificates.X509Store]::new('TrustedPublisher', 'LocalMachine')

@@ -56,7 +56,7 @@ extension LinkEventPatterns on LinkEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LinkEvent_Connected value)?  connected,TResult Function( LinkEvent_Changed value)?  changed,TResult Function( LinkEvent_Disconnected value)?  disconnected,TResult Function( LinkEvent_Rtt value)?  rtt,TResult Function( LinkEvent_Nearby value)?  nearby,TResult Function( LinkEvent_NearbyGone value)?  nearbyGone,TResult Function( LinkEvent_CodeUsed value)?  codeUsed,TResult Function( LinkEvent_CodeLocked value)?  codeLocked,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LinkEvent_Connected value)?  connected,TResult Function( LinkEvent_Changed value)?  changed,TResult Function( LinkEvent_Disconnected value)?  disconnected,TResult Function( LinkEvent_Rtt value)?  rtt,TResult Function( LinkEvent_Nearby value)?  nearby,TResult Function( LinkEvent_NearbyGone value)?  nearbyGone,TResult Function( LinkEvent_CodeUsed value)?  codeUsed,TResult Function( LinkEvent_CodeLocked value)?  codeLocked,TResult Function( LinkEvent_Outside value)?  outside,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case LinkEvent_Connected() when connected != null:
@@ -67,7 +67,8 @@ return rtt(_that);case LinkEvent_Nearby() when nearby != null:
 return nearby(_that);case LinkEvent_NearbyGone() when nearbyGone != null:
 return nearbyGone(_that);case LinkEvent_CodeUsed() when codeUsed != null:
 return codeUsed(_that);case LinkEvent_CodeLocked() when codeLocked != null:
-return codeLocked(_that);case _:
+return codeLocked(_that);case LinkEvent_Outside() when outside != null:
+return outside(_that);case _:
   return orElse();
 
 }
@@ -85,7 +86,7 @@ return codeLocked(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LinkEvent_Connected value)  connected,required TResult Function( LinkEvent_Changed value)  changed,required TResult Function( LinkEvent_Disconnected value)  disconnected,required TResult Function( LinkEvent_Rtt value)  rtt,required TResult Function( LinkEvent_Nearby value)  nearby,required TResult Function( LinkEvent_NearbyGone value)  nearbyGone,required TResult Function( LinkEvent_CodeUsed value)  codeUsed,required TResult Function( LinkEvent_CodeLocked value)  codeLocked,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LinkEvent_Connected value)  connected,required TResult Function( LinkEvent_Changed value)  changed,required TResult Function( LinkEvent_Disconnected value)  disconnected,required TResult Function( LinkEvent_Rtt value)  rtt,required TResult Function( LinkEvent_Nearby value)  nearby,required TResult Function( LinkEvent_NearbyGone value)  nearbyGone,required TResult Function( LinkEvent_CodeUsed value)  codeUsed,required TResult Function( LinkEvent_CodeLocked value)  codeLocked,required TResult Function( LinkEvent_Outside value)  outside,}){
 final _that = this;
 switch (_that) {
 case LinkEvent_Connected():
@@ -96,7 +97,8 @@ return rtt(_that);case LinkEvent_Nearby():
 return nearby(_that);case LinkEvent_NearbyGone():
 return nearbyGone(_that);case LinkEvent_CodeUsed():
 return codeUsed(_that);case LinkEvent_CodeLocked():
-return codeLocked(_that);}
+return codeLocked(_that);case LinkEvent_Outside():
+return outside(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -110,7 +112,7 @@ return codeLocked(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LinkEvent_Connected value)?  connected,TResult? Function( LinkEvent_Changed value)?  changed,TResult? Function( LinkEvent_Disconnected value)?  disconnected,TResult? Function( LinkEvent_Rtt value)?  rtt,TResult? Function( LinkEvent_Nearby value)?  nearby,TResult? Function( LinkEvent_NearbyGone value)?  nearbyGone,TResult? Function( LinkEvent_CodeUsed value)?  codeUsed,TResult? Function( LinkEvent_CodeLocked value)?  codeLocked,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LinkEvent_Connected value)?  connected,TResult? Function( LinkEvent_Changed value)?  changed,TResult? Function( LinkEvent_Disconnected value)?  disconnected,TResult? Function( LinkEvent_Rtt value)?  rtt,TResult? Function( LinkEvent_Nearby value)?  nearby,TResult? Function( LinkEvent_NearbyGone value)?  nearbyGone,TResult? Function( LinkEvent_CodeUsed value)?  codeUsed,TResult? Function( LinkEvent_CodeLocked value)?  codeLocked,TResult? Function( LinkEvent_Outside value)?  outside,}){
 final _that = this;
 switch (_that) {
 case LinkEvent_Connected() when connected != null:
@@ -121,7 +123,8 @@ return rtt(_that);case LinkEvent_Nearby() when nearby != null:
 return nearby(_that);case LinkEvent_NearbyGone() when nearbyGone != null:
 return nearbyGone(_that);case LinkEvent_CodeUsed() when codeUsed != null:
 return codeUsed(_that);case LinkEvent_CodeLocked() when codeLocked != null:
-return codeLocked(_that);case _:
+return codeLocked(_that);case LinkEvent_Outside() when outside != null:
+return outside(_that);case _:
   return null;
 
 }
@@ -138,7 +141,7 @@ return codeLocked(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( PeerInfo peer)?  connected,TResult Function( PeerInfo peer)?  changed,TResult Function( String fingerprint,  bool lost)?  disconnected,TResult Function( String fingerprint,  int micros)?  rtt,TResult Function( String fingerprint,  String name,  DeviceOs os,  DeviceKind kind,  List<String> addresses)?  nearby,TResult Function( String fingerprint)?  nearbyGone,TResult Function()?  codeUsed,TResult Function()?  codeLocked,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( PeerInfo peer)?  connected,TResult Function( PeerInfo peer)?  changed,TResult Function( String fingerprint,  bool lost)?  disconnected,TResult Function( String fingerprint,  int micros)?  rtt,TResult Function( String fingerprint,  String name,  DeviceOs os,  DeviceKind kind,  List<String> addresses)?  nearby,TResult Function( String fingerprint)?  nearbyGone,TResult Function()?  codeUsed,TResult Function()?  codeLocked,TResult Function( OutsideState state)?  outside,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case LinkEvent_Connected() when connected != null:
 return connected(_that.peer);case LinkEvent_Changed() when changed != null:
@@ -148,7 +151,8 @@ return rtt(_that.fingerprint,_that.micros);case LinkEvent_Nearby() when nearby !
 return nearby(_that.fingerprint,_that.name,_that.os,_that.kind,_that.addresses);case LinkEvent_NearbyGone() when nearbyGone != null:
 return nearbyGone(_that.fingerprint);case LinkEvent_CodeUsed() when codeUsed != null:
 return codeUsed();case LinkEvent_CodeLocked() when codeLocked != null:
-return codeLocked();case _:
+return codeLocked();case LinkEvent_Outside() when outside != null:
+return outside(_that.state);case _:
   return orElse();
 
 }
@@ -166,7 +170,7 @@ return codeLocked();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( PeerInfo peer)  connected,required TResult Function( PeerInfo peer)  changed,required TResult Function( String fingerprint,  bool lost)  disconnected,required TResult Function( String fingerprint,  int micros)  rtt,required TResult Function( String fingerprint,  String name,  DeviceOs os,  DeviceKind kind,  List<String> addresses)  nearby,required TResult Function( String fingerprint)  nearbyGone,required TResult Function()  codeUsed,required TResult Function()  codeLocked,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( PeerInfo peer)  connected,required TResult Function( PeerInfo peer)  changed,required TResult Function( String fingerprint,  bool lost)  disconnected,required TResult Function( String fingerprint,  int micros)  rtt,required TResult Function( String fingerprint,  String name,  DeviceOs os,  DeviceKind kind,  List<String> addresses)  nearby,required TResult Function( String fingerprint)  nearbyGone,required TResult Function()  codeUsed,required TResult Function()  codeLocked,required TResult Function( OutsideState state)  outside,}) {final _that = this;
 switch (_that) {
 case LinkEvent_Connected():
 return connected(_that.peer);case LinkEvent_Changed():
@@ -176,7 +180,8 @@ return rtt(_that.fingerprint,_that.micros);case LinkEvent_Nearby():
 return nearby(_that.fingerprint,_that.name,_that.os,_that.kind,_that.addresses);case LinkEvent_NearbyGone():
 return nearbyGone(_that.fingerprint);case LinkEvent_CodeUsed():
 return codeUsed();case LinkEvent_CodeLocked():
-return codeLocked();}
+return codeLocked();case LinkEvent_Outside():
+return outside(_that.state);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -190,7 +195,7 @@ return codeLocked();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( PeerInfo peer)?  connected,TResult? Function( PeerInfo peer)?  changed,TResult? Function( String fingerprint,  bool lost)?  disconnected,TResult? Function( String fingerprint,  int micros)?  rtt,TResult? Function( String fingerprint,  String name,  DeviceOs os,  DeviceKind kind,  List<String> addresses)?  nearby,TResult? Function( String fingerprint)?  nearbyGone,TResult? Function()?  codeUsed,TResult? Function()?  codeLocked,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( PeerInfo peer)?  connected,TResult? Function( PeerInfo peer)?  changed,TResult? Function( String fingerprint,  bool lost)?  disconnected,TResult? Function( String fingerprint,  int micros)?  rtt,TResult? Function( String fingerprint,  String name,  DeviceOs os,  DeviceKind kind,  List<String> addresses)?  nearby,TResult? Function( String fingerprint)?  nearbyGone,TResult? Function()?  codeUsed,TResult? Function()?  codeLocked,TResult? Function( OutsideState state)?  outside,}) {final _that = this;
 switch (_that) {
 case LinkEvent_Connected() when connected != null:
 return connected(_that.peer);case LinkEvent_Changed() when changed != null:
@@ -200,7 +205,8 @@ return rtt(_that.fingerprint,_that.micros);case LinkEvent_Nearby() when nearby !
 return nearby(_that.fingerprint,_that.name,_that.os,_that.kind,_that.addresses);case LinkEvent_NearbyGone() when nearbyGone != null:
 return nearbyGone(_that.fingerprint);case LinkEvent_CodeUsed() when codeUsed != null:
 return codeUsed();case LinkEvent_CodeLocked() when codeLocked != null:
-return codeLocked();case _:
+return codeLocked();case LinkEvent_Outside() when outside != null:
+return outside(_that.state);case _:
   return null;
 
 }
@@ -698,5 +704,73 @@ String toString() {
 
 
 
+
+/// @nodoc
+
+
+class LinkEvent_Outside extends LinkEvent {
+  const LinkEvent_Outside({required this.state}): super._();
+  
+
+ final  OutsideState state;
+
+/// Create a copy of LinkEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$LinkEvent_OutsideCopyWith<LinkEvent_Outside> get copyWith => _$LinkEvent_OutsideCopyWithImpl<LinkEvent_Outside>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LinkEvent_Outside&&(identical(other.state, state) || other.state == state));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,state);
+}
+
+@override
+String toString() {
+    return 'LinkEvent.outside(state: $state)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $LinkEvent_OutsideCopyWith<$Res> implements $LinkEventCopyWith<$Res> {
+  factory $LinkEvent_OutsideCopyWith(LinkEvent_Outside value, $Res Function(LinkEvent_Outside) _then) = _$LinkEvent_OutsideCopyWithImpl;
+@useResult
+$Res call({
+ OutsideState state
+});
+
+
+
+
+}
+/// @nodoc
+class _$LinkEvent_OutsideCopyWithImpl<$Res>
+    implements $LinkEvent_OutsideCopyWith<$Res> {
+  _$LinkEvent_OutsideCopyWithImpl(this._self, this._then);
+
+  final LinkEvent_Outside _self;
+  final $Res Function(LinkEvent_Outside) _then;
+
+/// Create a copy of LinkEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? state = null,}) {
+  return _then(LinkEvent_Outside(
+state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
+as OutsideState,
+  ));
+}
+
+
+}
 
 // dart format on

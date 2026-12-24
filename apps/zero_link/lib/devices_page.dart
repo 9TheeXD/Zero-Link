@@ -10,7 +10,7 @@ import 'pairing.dart';
 import 'scan_page.dart';
 import 'screen/view_page.dart';
 import 'share_widgets.dart';
-import 'src/rust/api/link.dart' show DeviceOs;
+import 'src/rust/api/link.dart' show DeviceOs, LinkWay;
 import 'system/computer_page.dart';
 import 'widgets.dart';
 
@@ -187,12 +187,24 @@ class DevicesPage extends StatelessWidget {
 
 String peerStatus(L10n l10n, AppState state, Peer peer) =>
     switch (peer.status) {
-      PeerStatus.connected => l10n.connected,
+      PeerStatus.connected => connectedBy(l10n, peer),
       PeerStatus.connecting => l10n.connecting,
       _ when peer.connectError != null => l10n.connectFailed,
       _ when state.isNearby(peer) => l10n.nearby,
       _ => l10n.notConnected,
     };
+
+/// That it is linked, and over what.
+String connectedBy(L10n l10n, Peer peer) {
+  final way = switch (peer.way) {
+    LinkWay.cable => l10n.wayCable,
+    LinkWay.network => l10n.wayNetwork,
+    LinkWay.vpn => 'VPN',
+    LinkWay.internet => l10n.wayInternet,
+    null => null,
+  };
+  return [l10n.connected, ?way].join(' · ');
+}
 
 class _PeerCard extends StatelessWidget {
   const _PeerCard({
@@ -306,7 +318,7 @@ class PeerDetails extends StatelessWidget {
             Expanded(
               child: Text(
                 switch (peer.status) {
-                  PeerStatus.connected => l10n.connected,
+                  PeerStatus.connected => connectedBy(l10n, peer),
                   PeerStatus.connecting => l10n.connecting,
                   _ when !peer.dialable => l10n.connectsToUs,
                   _ => state.isNearby(peer) ? l10n.nearby : l10n.notFound,

@@ -89,6 +89,15 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // At once, without waiting for threads that may still be busy: a process left
   // behind would hold the files an update replaces, and keep the app from opening.
   window.RemoveTray();
+  ::ShowWindow(window.GetHandle(), SW_HIDE);
+  // The router would keep its port open for some minutes. Takes 1.5 seconds at most.
+  if (const HMODULE rust = ::GetModuleHandleW(L"rust_lib_zero_link.dll")) {
+    using Quit = void (*)();
+    if (const auto quit =
+            reinterpret_cast<Quit>(::GetProcAddress(rust, "zero_link_quit"))) {
+      quit();
+    }
+  }
   ::TerminateProcess(::GetCurrentProcess(), EXIT_SUCCESS);
   return EXIT_SUCCESS;
 }

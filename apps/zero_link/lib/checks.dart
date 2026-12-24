@@ -7,8 +7,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'android.dart';
 import 'app_state.dart';
 import 'l10n/l10n.dart';
+import 'outside.dart';
 import 'screen/controllers.dart' show controllerDriverPage;
 import 'src/rust/api/checks.dart';
+import 'src/rust/api/link.dart' show OutsideState;
 import 'src/rust/api/screen.dart'
     show ExtraDisplay, hasControllerDriver, ownExtraDisplays;
 
@@ -59,6 +61,23 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
       what: l10n.checkFirewallWhat,
       look: firewall.isAllowed,
       fix: (l10n.firewallAllow, state.allowFirewall),
+    ),
+  if (state.outside)
+    DeviceCheck(
+      title: l10n.outsideTitle,
+      what: l10n.checkOutsideWhat,
+      look: () async => switch (state.outsideState) {
+        _ when state.outsideFirewallDiffers => false,
+        OutsideState.open => true,
+        OutsideState.looking || OutsideState.onlyIpv6 => null,
+        _ => false,
+      },
+      hint: state.outsideFirewallDiffers
+          ? l10n.outsideFirewall
+          : outsideLine(l10n, state.outsideState),
+      fix: state.outsideFirewallDiffers
+          ? (l10n.outsideFirewallFix, state.fixOutsideFirewall)
+          : null,
     ),
   if (state.extraDisplay case final driver?)
     DeviceCheck(

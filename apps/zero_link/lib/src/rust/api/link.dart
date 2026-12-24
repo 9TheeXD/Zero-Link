@@ -11,6 +11,7 @@ part 'link.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `node`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `zero_link_quit`
 
 /// Loads or creates this device's identity in `data_dir`. Call once, before anything else.
 /// `kind` is this device's own, which only Dart can tell on phones and tablets.
@@ -37,6 +38,11 @@ Future<HostInfo> startHost() => RustLib.instance.api.crateApiLinkStartHost();
 /// Stops listening and drops the links that came in through it. Phones need this to get a working
 /// socket back after the OS suspended the app.
 Future<void> stopHost() => RustLib.instance.api.crateApiLinkStopHost();
+
+/// Lets paired devices link to this one over the internet, or no longer. Returns when the port of the
+/// router is closed again, which may take a few seconds. How it goes comes as `Outside`.
+Future<void> setOutside({required bool wanted}) =>
+    RustLib.instance.api.crateApiLinkSetOutside(wanted: wanted);
 
 /// Replaces the last code. `by_user` also lifts the lock after too many wrong digits.
 Future<PairingCode> newPairingCode({required bool byUser}) =>
@@ -221,6 +227,36 @@ sealed class LinkEvent with _$LinkEvent {
 
   /// Too many wrong digits. Only the QR code works until the user asks for a new code.
   const factory LinkEvent.codeLocked() = LinkEvent_CodeLocked;
+  const factory LinkEvent.outside({required OutsideState state}) =
+      LinkEvent_Outside;
+}
+
+enum LinkWay {
+  /// A phone that shares its connection over USB.
+  cable,
+
+  /// The same Wi-Fi or wired network.
+  network,
+  vpn,
+  internet,
+}
+
+/// Whether paired devices can link to this one from another network.
+enum OutsideState {
+  off,
+
+  /// The router is being asked.
+  looking,
+  open,
+
+  /// Only from where there is IPv6, and if the router lets it in.
+  onlyIpv6,
+
+  /// The home has no address of its own on the internet.
+  shared,
+
+  /// The router opens no port.
+  closed,
 }
 
 class PairingCode {
@@ -278,6 +314,9 @@ class PeerInfo {
   /// `wake` knows how to turn it on.
   final bool wakes;
 
+  /// How the link goes, while there is one.
+  final LinkWay? way;
+
   const PeerInfo({
     required this.fingerprint,
     required this.name,
@@ -291,6 +330,7 @@ class PeerInfo {
     required this.shares,
     required this.minor,
     required this.wakes,
+    this.way,
   });
 
   @override
@@ -306,7 +346,8 @@ class PeerInfo {
       allowed.hashCode ^
       shares.hashCode ^
       minor.hashCode ^
-      wakes.hashCode;
+      wakes.hashCode ^
+      way.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -324,5 +365,6 @@ class PeerInfo {
           allowed == other.allowed &&
           shares == other.shares &&
           minor == other.minor &&
-          wakes == other.wakes;
+          wakes == other.wakes &&
+          way == other.way;
 }

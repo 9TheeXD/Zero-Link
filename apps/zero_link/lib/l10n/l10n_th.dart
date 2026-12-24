@@ -301,6 +301,63 @@ class L10nTh extends L10n {
   String get noAnswerVpn => 'ปิด VPN ทั้งสองเครื่อง';
 
   @override
+  String get noAnswerOutside =>
+      'อีกเครื่องไม่ตอบผ่านอินเทอร์เน็ต เครื่องนั้นอาจปิดอยู่ หรือเน็ตบ้านเปลี่ยนที่อยู่ไปแล้ว ถ้าเปลี่ยน ต้องลิงก์ในบ้านใหม่หนึ่งครั้ง หรือใช้ VPN อย่าง Tailscale หรือ WireGuard';
+
+  @override
+  String get wayCable => 'สาย USB';
+
+  @override
+  String get wayNetwork => 'Wi-Fi / LAN';
+
+  @override
+  String get wayInternet => 'อินเทอร์เน็ต';
+
+  @override
+  String get cableHow =>
+      'ต่อคอมกับมือถือหรือแท็บเล็ตด้วยสาย เร็วและนิ่งกว่า Wi-Fi\n\n1. เสียบสาย แล้วปลดล็อกมือถือ\n2. Android: ในการตั้งค่า หาคำว่า “USB” แล้วเปิดการแชร์อินเทอร์เน็ตผ่าน USB\niPhone และ iPad: เปิดฮอตสปอตส่วนบุคคล แล้วแตะ “เชื่อถือ” คอมเครื่องนี้ คอม Windows ต้องมีแอป Apple Devices หรือ iTunes\n3. เปิด Zero Link ทั้งสองเครื่อง แล้วเชื่อมต่อ ถ้าเชื่อมต่อผ่าน Wi-Fi อยู่ ให้ตัดการเชื่อมต่อก่อน\n\nระหว่างนั้นคอมอาจใช้เน็ตของมือถือด้วย ถ้าไม่อยากเสียค่าเน็ต ให้ Android ต่อ Wi-Fi ไว้หรือปิดเน็ตมือถือ';
+
+  @override
+  String get outsideTitle => 'ลิงก์จากนอกบ้าน';
+
+  @override
+  String get outsideHow =>
+      'ให้อุปกรณ์ที่จับคู่ไว้แล้วลิงก์มาที่เครื่องนี้ผ่านอินเทอร์เน็ตได้ ตอนที่ Zero Link เปิดอยู่ แอปจะขอให้เราเตอร์เปิดพอร์ตหนึ่งพอร์ต และปิดคืนเมื่อเลิกใช้ เปิดแล้วให้ลิงก์กันในบ้านหนึ่งครั้ง อุปกรณ์นั้นจะได้รู้ทางกลับมา';
+
+  @override
+  String get outsideLooking => 'กำลังถามเราเตอร์…';
+
+  @override
+  String get outsideOpen =>
+      'พร้อมแล้ว ถ้าเน็ตบ้านเปลี่ยนที่อยู่ ให้ลิงก์ในบ้านใหม่อีกครั้ง';
+
+  @override
+  String get outsideOnlyIpv6 =>
+      'ลิงก์ได้เฉพาะจากที่ที่มี IPv6 และต้องเป็นเราเตอร์ที่ยอมให้เข้า ถ้าลิงก์ไม่ได้ ใช้ VPN อย่าง Tailscale หรือ WireGuard แทน';
+
+  @override
+  String get outsideShared =>
+      'ลิงก์จากนอกบ้านตรง ๆ ไม่ได้ เพราะเน็ตนี้ไม่มีที่อยู่ของตัวเองบนอินเทอร์เน็ต (CGNAT หรือมีเราเตอร์ซ้อนกัน) ใช้ VPN อย่าง Tailscale หรือ WireGuard บนทั้งสองเครื่อง แล้วลิงก์ในบ้านหนึ่งครั้ง';
+
+  @override
+  String get outsideClosed =>
+      'เราเตอร์ไม่เปิดพอร์ตให้ ลองเปิด UPnP ในหน้าตั้งค่าของเราเตอร์ หรือใช้ VPN อย่าง Tailscale หรือ WireGuard บนทั้งสองเครื่อง แล้วลิงก์ในบ้านหนึ่งครั้ง';
+
+  @override
+  String get outsideFirewall => 'Windows Firewall ยังกันอุปกรณ์จากนอกบ้านไว้';
+
+  @override
+  String get outsideFirewallLeft =>
+      'Windows Firewall ยังเปิดให้อุปกรณ์จากนอกบ้านอยู่';
+
+  @override
+  String get outsideFirewallFix => 'แก้ใน Windows';
+
+  @override
+  String get checkOutsideWhat =>
+      'ให้อุปกรณ์ที่จับคู่ไว้ลิงก์มาจากเครือข่ายอื่น';
+
+  @override
   String get scanHow => 'เล็งกล้องไปที่รหัสบนหน้าจออีกเครื่อง';
 
   @override

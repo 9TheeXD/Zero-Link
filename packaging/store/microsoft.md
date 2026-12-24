@@ -48,7 +48,7 @@ Save your servers, open terminals in tabs, forward ports and move files side by 
 YOU DECIDE
 A paired device can do nothing until you turn it on: seeing the screen, control, files and terminal are separate permissions for each device.
 
-Devices have to be in the same network for screens and files. SSH reaches any server. Zero Link is free, open source (MIT) and in beta.
+Devices pair in the same network. Links from other networks are off until you turn them on, and need a router that opens a port, or a VPN. SSH reaches any server. Zero Link is free, open source (MIT) and in beta.
 ```
 
 **Product features**
@@ -108,7 +108,7 @@ SSH และ SFTP
 คุณเป็นคนเปิดสิทธิ์
 จับคู่แล้วอีกเครื่องยังทำอะไรไม่ได้ จนกว่าคุณจะเปิดให้ สิทธิ์ดูจอ คุมเครื่อง ไฟล์ และเทอร์มินัลแยกกันในแต่ละเครื่อง
 
-การดูจอและส่งไฟล์ต้องอยู่ในเครือข่ายเดียวกัน ส่วน SSH ต่อไปเซิร์ฟเวอร์ที่ไหนก็ได้ Zero Link ฟรี เปิดโค้ด (MIT) และยังเป็นรุ่นทดลอง (Beta)
+การจับคู่ต้องอยู่ในเครือข่ายเดียวกัน ส่วนการลิงก์จากเครือข่ายอื่นปิดไว้จนกว่าจะเปิดเอง และต้องใช้เราเตอร์ที่เปิดพอร์ตได้หรือ VPN ส่วน SSH ต่อไปเซิร์ฟเวอร์ที่ไหนก็ได้ Zero Link ฟรี เปิดโค้ด (MIT) และยังเป็นรุ่นทดลอง (Beta)
 ```
 
 **Product features**

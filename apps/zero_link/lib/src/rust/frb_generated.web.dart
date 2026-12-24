@@ -120,6 +120,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Keep dco_decode_box_autoadd_keep(dynamic raw);
 
   @protected
+  LinkWay dco_decode_box_autoadd_link_way(dynamic raw);
+
+  @protected
   PeerInfo dco_decode_box_autoadd_peer_info(dynamic raw);
 
   @protected
@@ -261,6 +264,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LinkEvent dco_decode_link_event(dynamic raw);
 
   @protected
+  LinkWay dco_decode_link_way(dynamic raw);
+
+  @protected
   LinuxNeed dco_decode_linux_need(dynamic raw);
 
   @protected
@@ -360,6 +366,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Keep? dco_decode_opt_box_autoadd_keep(dynamic raw);
 
   @protected
+  LinkWay? dco_decode_opt_box_autoadd_link_way(dynamic raw);
+
+  @protected
   Proxy? dco_decode_opt_box_autoadd_proxy(dynamic raw);
 
   @protected
@@ -397,6 +406,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<(String, String)>? dco_decode_opt_list_record_string_string(dynamic raw);
+
+  @protected
+  OutsideState dco_decode_outside_state(dynamic raw);
 
   @protected
   OwnExtras dco_decode_own_extras(dynamic raw);
@@ -623,6 +635,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Keep sse_decode_box_autoadd_keep(SseDeserializer deserializer);
 
   @protected
+  LinkWay sse_decode_box_autoadd_link_way(SseDeserializer deserializer);
+
+  @protected
   PeerInfo sse_decode_box_autoadd_peer_info(SseDeserializer deserializer);
 
   @protected
@@ -774,6 +789,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LinkEvent sse_decode_link_event(SseDeserializer deserializer);
 
   @protected
+  LinkWay sse_decode_link_way(SseDeserializer deserializer);
+
+  @protected
   LinuxNeed sse_decode_linux_need(SseDeserializer deserializer);
 
   @protected
@@ -885,6 +903,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Keep? sse_decode_opt_box_autoadd_keep(SseDeserializer deserializer);
 
   @protected
+  LinkWay? sse_decode_opt_box_autoadd_link_way(SseDeserializer deserializer);
+
+  @protected
   Proxy? sse_decode_opt_box_autoadd_proxy(SseDeserializer deserializer);
 
   @protected
@@ -926,6 +947,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)>? sse_decode_opt_list_record_string_string(
     SseDeserializer deserializer,
   );
+
+  @protected
+  OutsideState sse_decode_outside_state(SseDeserializer deserializer);
 
   @protected
   OwnExtras sse_decode_own_extras(SseDeserializer deserializer);
@@ -1178,6 +1202,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_keep(Keep self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_link_way(LinkWay self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_peer_info(
     PeerInfo self,
     SseSerializer serializer,
@@ -1349,6 +1376,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_link_event(LinkEvent self, SseSerializer serializer);
 
   @protected
+  void sse_encode_link_way(LinkWay self, SseSerializer serializer);
+
+  @protected
   void sse_encode_linux_need(LinuxNeed self, SseSerializer serializer);
 
   @protected
@@ -1487,6 +1517,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_keep(Keep? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_link_way(
+    LinkWay? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_proxy(Proxy? self, SseSerializer serializer);
 
   @protected
@@ -1545,6 +1581,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<(String, String)>? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_outside_state(OutsideState self, SseSerializer serializer);
 
   @protected
   void sse_encode_own_extras(OwnExtras self, SseSerializer serializer);

@@ -5,6 +5,7 @@ import 'cards.dart';
 import 'checks_page.dart';
 import 'extra_display.dart';
 import 'l10n/l10n.dart';
+import 'outside.dart';
 import 'shortcuts_page.dart';
 import 'src/rust/api/screen.dart'
     show ExtraDisplay, OwnExtras, ownExtraDisplays;
@@ -78,6 +79,14 @@ class SettingsPage extends StatelessWidget {
                       onChanged: state.setStayConnected,
                     ),
                   ),
+                _Setting(
+                  title: l10n.outsideTitle,
+                  child: OutsideSetting(state),
+                ),
+                _Setting(
+                  title: l10n.wayCable,
+                  child: Text(l10n.cableHow, style: text.bodySmall),
+                ),
                 if (state.tray?.shown ?? false)
                   _Setting(
                     title: l10n.inTray,

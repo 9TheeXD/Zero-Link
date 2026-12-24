@@ -586,6 +586,102 @@ abstract class L10n {
   /// **'VPN is off on both.'**
   String get noAnswerVpn;
 
+  /// No description provided for @noAnswerOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device does not answer over the internet. It may be off, or the address of its home has changed. Then link once more at home, or use a VPN such as Tailscale or WireGuard.'**
+  String get noAnswerOutside;
+
+  /// No description provided for @wayCable.
+  ///
+  /// In en, this message translates to:
+  /// **'USB cable'**
+  String get wayCable;
+
+  /// No description provided for @wayNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi / LAN'**
+  String get wayNetwork;
+
+  /// No description provided for @wayInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet'**
+  String get wayInternet;
+
+  /// No description provided for @cableHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Links a computer and a phone or tablet by cable, faster and steadier than Wi-Fi.\n\n1. Plug in the cable and unlock the phone.\n2. Android: look for “USB tethering” in its settings and turn it on.\niPhone and iPad: turn on Personal Hotspot and tap Trust for this computer. Windows needs the Apple Devices app or iTunes.\n3. Open Zero Link on both and connect. If they are linked over Wi-Fi, disconnect first.\n\nThe computer may use the phone\'s internet meanwhile. To avoid the cost, keep Android on Wi-Fi or turn its mobile data off.'**
+  String get cableHow;
+
+  /// No description provided for @outsideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Links from outside'**
+  String get outsideTitle;
+
+  /// No description provided for @outsideHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets paired devices link to this one over the internet while Zero Link is open. It asks the router to open one port, and closes it afterwards. After turning this on, link once at home, so that the other device knows the way back.'**
+  String get outsideHow;
+
+  /// No description provided for @outsideLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking the router…'**
+  String get outsideLooking;
+
+  /// No description provided for @outsideOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready. If the address of this home changes, link once more at home.'**
+  String get outsideOpen;
+
+  /// No description provided for @outsideOnlyIpv6.
+  ///
+  /// In en, this message translates to:
+  /// **'Works only from places with IPv6, and if the router lets it in. If it does not, use a VPN such as Tailscale or WireGuard.'**
+  String get outsideOnlyIpv6;
+
+  /// No description provided for @outsideShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct links from outside cannot work: this connection has no address of its own on the internet (CGNAT, or a second router). Use a VPN such as Tailscale or WireGuard on both devices, then link once at home.'**
+  String get outsideShared;
+
+  /// No description provided for @outsideClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The router opens no port. Try turning on UPnP in its settings, or use a VPN such as Tailscale or WireGuard on both devices, then link once at home.'**
+  String get outsideClosed;
+
+  /// No description provided for @outsideFirewall.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows Firewall still keeps devices from outside away.'**
+  String get outsideFirewall;
+
+  /// No description provided for @outsideFirewallLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows Firewall still lets devices from outside in.'**
+  String get outsideFirewallLeft;
+
+  /// No description provided for @outsideFirewallFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Change it in Windows'**
+  String get outsideFirewallFix;
+
+  /// No description provided for @checkOutsideWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired devices link to this one from other networks.'**
+  String get checkOutsideWhat;
+
   /// No description provided for @scanHow.
   ///
   /// In en, this message translates to:
