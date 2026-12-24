@@ -312,7 +312,7 @@ class RemoteScreen extends ChangeNotifier {
     });
   }
 
-  /// Whether another extra display can be asked for. Devices before 0.3 have one at most.
+  /// Whether another extra display can be asked for. Devices before 0.2.1 have one at most.
   bool get canAdd => switch (arranged) {
     null || DisplayState(extra: ExtraDisplay.unsupported) => false,
     DisplayState(extra: ExtraDisplay.present, :final extras) =>
@@ -320,7 +320,7 @@ class RemoteScreen extends ChangeNotifier {
     _ => true,
   };
 
-  /// The extra display that can be taken away: the shown one. Devices before 0.3 do not say which
+  /// The extra display that can be taken away: the shown one. Devices before 0.2.1 do not say which
   /// one that is.
   String? get removable => switch (arranged) {
     DisplayState(extra: ExtraDisplay.present, :final extras)

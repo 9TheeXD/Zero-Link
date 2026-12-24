@@ -175,7 +175,7 @@ pub struct DisplayAnswer {
     /// Why it was not done, in English. Empty when it was.
     #[prost(string, tag = "5")]
     pub error: String,
-    /// The extra ones that are on. Devices before 0.3 have one at most and do not say which.
+    /// The extra ones that are on. Devices before 0.2.1 have one at most and do not say which.
     #[prost(string, repeated, tag = "6")]
     pub extras: Vec<String>,
     /// Whether another one can be added.

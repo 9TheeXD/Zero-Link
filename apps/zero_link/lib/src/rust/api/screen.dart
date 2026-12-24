@@ -166,7 +166,7 @@ class DisplayState {
   final DisplaySize? current;
   final ExtraDisplay extra;
 
-  /// The extra ones that are on. Empty from devices before 0.3, which have one at most.
+  /// The extra ones that are on. Empty from devices before 0.2.1, which have one at most.
   final List<String> extras;
 
   /// Whether another one can be added.

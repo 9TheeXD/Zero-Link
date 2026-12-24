@@ -327,7 +327,7 @@ pub struct DisplayState {
     pub sizes: Vec<DisplaySize>,
     pub current: Option<DisplaySize>,
     pub extra: ExtraDisplay,
-    /// The extra ones that are on. Empty from devices before 0.3, which have one at most.
+    /// The extra ones that are on. Empty from devices before 0.2.1, which have one at most.
     pub extras: Vec<String>,
     /// Whether another one can be added.
     pub more: bool,

@@ -242,7 +242,7 @@ impl Changed {
                     let by = self.extras.get(*on);
                     by.is_some_and(|by| Arc::ptr_eq(by, view))
                 };
-                // Devices before 0.3 do not say which.
+                // Devices before 0.2.1 do not say which.
                 let named = extra.on().iter().find(|on| *on == display);
                 let which = named.or_else(|| extra.on().iter().rfind(mine));
                 if let Some(which) = which.or(extra.on().last()) {
