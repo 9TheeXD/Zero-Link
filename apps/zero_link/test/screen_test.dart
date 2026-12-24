@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -632,6 +633,55 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  for (final size in const [Size(360, 740), Size(740, 360)]) {
+    testWidgets('pairing with an iPhone fits $size in Thai with doubled text', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final state = await openScreen(tester, size: size, os: DeviceOs.ios);
+      state.setLanguage('th');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byIcon(Icons.bluetooth));
+      await tester.tap(find.byIcon(Icons.bluetooth));
+      await tester.pumpAndSettle();
+      for (final now in [
+        const HidEvent.waiting(name: 'คอมพิวเตอร์ในห้องทำงานของฉัน'),
+        const HidEvent.asks(code: '012345'),
+        for (final why in HidTrouble.values)
+          HidEvent.failed(why: why, detail: 'org.bluez.Error.Failed'),
+        const HidEvent.connected(name: 'iPhone'),
+      ]) {
+        rust.hid.add(now);
+        await settle(tester);
+      }
+      await tester.tap(find.text('ปิด'));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('an iPhone says when it cannot show its screen', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('zero_link/screen'),
+      (call) async => call.method == 'shares' ? false : null,
+    );
+    rust.paired = [
+      peer(fpA, 'desk', connected: true, granted: mayView),
+      peer(fpB, 'tab', connected: true),
+    ];
+    await pumpApp(tester, phone);
+    await tester.tap(find.text('tab'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('iOS asks you'), findsOneWidget);
+    expect(find.textContaining('Keep App Extensions'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('desk'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Keep App Extensions'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('quality is chosen here, and kept', (tester) async {
     await openScreen(tester, allowed: mayView);
