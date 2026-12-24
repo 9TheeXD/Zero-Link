@@ -77,7 +77,7 @@ impl Bluez {
     async fn new(powered: bool) -> (Self, Connection) {
         let (here, there) = std::os::unix::net::UnixStream::pair().unwrap();
         let (told, done) = mpsc::unbounded_channel();
-        let server = zbus::connection::Builder::unix_stream(here)
+        let server = Builder::unix_stream(here)
             .server("00112233445566778899aabbccddeeff")
             .p2p()
             .serve_at("/", ObjectManager)
@@ -86,9 +86,15 @@ impl Bluez {
             .serve_at("/org/bluez/hci0", Advertising(told))
             .serve_at("/org/bluez/hci0", About(powered))
             .serve_at("/phone", Phone);
-        let client = zbus::connection::Builder::unix_stream(there).p2p();
-        let (bus, client) = tokio::try_join!(server.build(), client.build()).unwrap();
-        (Self { bus, done }, client)
+        let client = connect(Builder::unix_stream(there).p2p());
+        let (bus, client) = tokio::join!(server.build(), client);
+        (
+            Self {
+                bus: bus.unwrap(),
+                done,
+            },
+            client.unwrap(),
+        )
     }
 
     async fn call<B, R>(&self, path: &str, interface: &str, member: &str, body: &B) -> Result<R>

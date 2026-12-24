@@ -9,6 +9,7 @@ use std::os::fd::OwnedFd as Fd;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::{oneshot, Notify};
+use zbus::connection::Builder;
 use zbus::fdo::{Error, ObjectManager, ObjectManagerProxy, PropertiesProxy};
 use zbus::{interface, Connection, ObjectPath, OwnedFd, OwnedObjectPath, OwnedVariant, Variant};
 
@@ -43,7 +44,7 @@ pub async fn run(port: Arc<Port>, mut stop: oneshot::Receiver<()>) {
 
 /// True when the other device left, false when this one ends it.
 async fn session(port: &Arc<Port>, stop: &mut oneshot::Receiver<()>) -> Result<bool> {
-    let bus = Connection::system().await.context("no system bus")?;
+    let bus = connect(Builder::system()).await?;
     let guest = Arc::new(Guest {
         port: port.clone(),
         held: Mutex::default(),
@@ -60,6 +61,12 @@ async fn session(port: &Arc<Port>, stop: &mut oneshot::Receiver<()>) -> Result<b
     // BlueZ forgets all of it with the connection.
     let _ = bus.close().await;
     ended
+}
+
+/// Serves from the start, or a call of BlueZ that comes early gets no answer.
+async fn connect(bus: Builder<'_>) -> Result<Connection> {
+    let bus = bus.serve_at(ROOT, ObjectManager).build().await;
+    bus.context("no system bus")
 }
 
 /// Until the other device leaves.
@@ -130,7 +137,6 @@ async fn adapter(bus: &Connection) -> Result<(OwnedObjectPath, String)> {
 
 async fn export(bus: &Connection, guest: &Arc<Guest>, name: &str) -> zbus::Result<()> {
     let server = bus.object_server();
-    server.at(ROOT, ObjectManager).await?;
     let known = |service, uuid: &str, flags, value: &[u8]| Known {
         uuid: uuid.into(),
         service,
