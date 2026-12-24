@@ -517,7 +517,10 @@ void main() {
       ),
     );
     await settle(tester);
-    expect(find.textContaining('HEVC · 60 pictures/s · 12.4 Mbit/s'), findsOneWidget);
+    expect(
+      find.textContaining('HEVC · 60 pictures/s · 12.4 Mbit/s'),
+      findsOneWidget,
+    );
 
     rust.view.add(const ViewEvent.inputBlocked());
     await settle(tester);
