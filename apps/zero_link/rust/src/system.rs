@@ -22,7 +22,7 @@ pub const SYSTEM: u8 = 7;
 const MAX_ASK: usize = 4 << 10;
 const MAX_ANSWER: usize = 256 << 10;
 const MAX_CARDS: usize = 8;
-const TIMEOUT: Duration = Duration::from_secs(10);
+pub const TIMEOUT: Duration = Duration::from_secs(10);
 const EVERY: Duration = Duration::from_secs(1);
 /// Of all devices together. Each costs a little work every second.
 const MAX_WATCHERS: usize = 8;
@@ -165,7 +165,10 @@ impl<C: Computer> Served<C> {
 }
 
 /// Whoever watches says nothing more until it ends the stream.
-async fn until_gone(recv: &mut RecvStream, watch: impl Future<Output = Result<()>>) -> Result<()> {
+pub async fn until_gone(
+    recv: &mut RecvStream,
+    watch: impl Future<Output = Result<()>>,
+) -> Result<()> {
     let mut nothing = [0];
     tokio::select! {
         _ = recv.read(&mut nothing) => Ok(()),
@@ -173,7 +176,7 @@ async fn until_gone(recv: &mut RecvStream, watch: impl Future<Output = Result<()
     }
 }
 
-async fn answer(send: &mut SendStream, done: Result<()>) -> Result<()> {
+pub async fn answer(send: &mut SendStream, done: Result<()>) -> Result<()> {
     let error = done.err().map(|e| format!("{e:#}")).unwrap_or_default();
     write_message(send, &Outcome { error }).await?;
     Ok(send.finish()?)
@@ -194,7 +197,7 @@ async fn ask(
 }
 
 /// Tells `told` about every second, until it answers false or the stream ends.
-async fn watch<M: Message + Default>(
+pub async fn watch<M: Message + Default>(
     node: &Node,
     peer: &str,
     kind: u8,
@@ -219,7 +222,7 @@ pub async fn watch_system(
     watch(node, peer, SYSTEM, SystemAsk { act }, told).await
 }
 
-async fn once<M: Message + Default>(
+pub async fn once<M: Message + Default>(
     node: &Node,
     peer: &str,
     kind: u8,
