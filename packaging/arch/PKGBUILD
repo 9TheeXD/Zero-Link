@@ -8,8 +8,10 @@ arch=('x86_64')
 url='https://zerolink.yumistack.net/'
 license=('MIT')
 depends=('gtk3' 'glibc' 'libstdc++' 'gst-plugins-base-libs' 'gst-plugins-good' 'gst-plugins-bad' 'gst-plugin-va'
-         'gst-plugin-pipewire' 'gst-libav' 'xdg-desktop-portal' 'libayatana-appindicator')
-optdepends=('xdg-desktop-portal-kde: share the screen on KDE'
+         'gst-plugin-pipewire' 'xdg-desktop-portal')
+optdepends=('libayatana-appindicator: keep running in the tray when the window is closed'
+            'gst-libav: decode faster on a PC without a usable GPU'
+            'xdg-desktop-portal-kde: share the screen on KDE'
             'xdg-desktop-portal-gnome: share the screen on GNOME'
             'xdg-desktop-portal-hyprland: share the screen on Hyprland'
             'xdg-desktop-portal-wlr: share the screen on Sway and other wlroots desktops'

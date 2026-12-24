@@ -232,6 +232,9 @@ jobs:
   windows:
     needs: version
     runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read # SignPath reads which build a file comes from
     env:
       ZL_VERSION: ${{ needs.version.outputs.name }}
       # Once the owner has it set up (packaging/PUBLISHING.md). Until then all goes the same way, unsigned.
