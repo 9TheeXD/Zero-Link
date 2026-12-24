@@ -372,7 +372,7 @@
   "lookingForHow": "The link was lost. Zero Link keeps trying for 5 minutes.",
   "stopSharing": "Stop sharing",
   "terminalTitle": "Open a terminal",
-  "terminalWhat": "Run any command with your account, without asking you.",
+  "terminalWhat": "Run any command and open any program with your account, without asking you.",
   "filesTitle": "Use files",
   "filesWhat": "Read, change and delete any file your account can.",
   "forwardTitle": "Reach the network from here",
@@ -1499,7 +1499,7 @@
   "mediaWhat": "See and control what plays here, and set the volume of each program.",
   "mayMedia": "control music and volume",
   "systemTitle": "System",
-  "systemWhat": "See how busy this device is, and lock it, put it to sleep, restart it or shut it down.",
+  "systemWhat": "See how busy this device is and which program is in front, and lock it, put it to sleep, restart it or shut it down.",
   "maySystem": "see how it runs, lock it and turn it off",
   "computerOpen": "Control without the screen",
   "computerGone": "{name} is not connected, or no longer lets this device do this.",
@@ -1562,6 +1562,201 @@
   "loadRead": "Read",
   "loadWrite": "Write",
   "loadUnknown": "Its system doesn't tell",
+  "checkDeckWhat": "Another device opens files and websites here.",
+  "deckOpen": "Button deck",
+  "deckOf": "Buttons for {name}",
+  "@deckOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deckEdit": "Edit the buttons",
+  "deckStop": "Stop what runs",
+  "deckMore": "More",
+  "deckGrid": "Size of the grid",
+  "deckColumns": "Buttons across",
+  "deckRows": "Rows on the screen",
+  "deckExport": "Save as a file",
+  "deckExportTo": "Send as a file to {name}",
+  "@deckExportTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deckExported": "Saved",
+  "deckExportFailed": "The file could not be written",
+  "deckImport": "Add from a file",
+  "deckImportHow": "Choose a file that Zero Link saved. You see what its buttons do before anything is kept.",
+  "deckImportRisky": "Its buttons press keys, type, or open programs, which can do anything on the computer. Keep it only if you trust where it is from.",
+  "deckImportAdd": "{count, plural, =1{Add this page} other{Add these {count} pages}}",
+  "@deckImportAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deckImportEmpty": "No button",
+  "deckNotOne": "This is not a deck that Zero Link saved, or the file is damaged.",
+  "deckTooBig": "This is larger than a deck can be.",
+  "deckUnknownAct": "This version does not know the action “{what}”. Nothing was added.",
+  "@deckUnknownAct": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckWrongAct": "An action “{what}” is not written right.",
+  "@deckWrongAct": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSamePage": "Two pages are named “{what}”.",
+  "@deckSamePage": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckNotAllowed": "{name} does not allow: {what}",
+  "@deckNotAllowed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckNoPage": "There is no page “{what}”.",
+  "@deckNoPage": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckAway": "{name} is not connected",
+  "@deckAway": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deckEmpty": "No button here yet",
+  "deckMoveHow": "Tap a button to change it. Hold it and drag to move it.",
+  "deckNewButton": "Add a button",
+  "deckNoName": "Button without a name",
+  "deckEditButton": "Edit button",
+  "deckEditPage": "Name and program of this page",
+  "deckEarlier": "Move earlier",
+  "deckLater": "Move later",
+  "deckLabel": "Name on the button",
+  "deckIcon": "Icon",
+  "deckColor": "Colour",
+  "deckColorName": "{color, select, blue{Blue} teal{Teal} orange{Orange} pink{Pink} violet{Violet} other{Grey}}",
+  "@deckColorName": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "deckDoes": "What it does, in this order",
+  "deckAddAct": "Add an action",
+  "deckAct": "Action",
+  "deckKind": "{kind, select, keys{Press keys} text{Type text} player{Music and video} volume{Volume} power{Lock and power} open{Open a program, file or website} page{Go to a page} wait{Wait} other{Script}}",
+  "@deckKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "deckKindTitle": "Action",
+  "deckChoose": "What to do with it",
+  "deckKey": "Key",
+  "deckKeyNone": "Only the ones above",
+  "deckKeyMissing": "Choose at least one key",
+  "deckText": "Text",
+  "deckMissing": "This is missing or too long",
+  "deckLouder": "Louder",
+  "deckQuieter": "Quieter",
+  "deckVolumeTo": "Set to",
+  "deckMute": "Mute or unmute",
+  "deckPercent": "Percent",
+  "deckPercentWrong": "From 0 to 100",
+  "deckOfProgram": "Program (optional)",
+  "deckOfProgramHow": "Empty for all sound, or a program such as spotify",
+  "deckOpenWhat": "Program, file, folder or web address",
+  "deckOpenHow": "As it is named on that computer, such as notepad, firefox, /home/me/run.sh or https://example.com",
+  "deckArguments": "Arguments of the program (optional)",
+  "deckPage": "Page",
+  "deckSeconds": "Seconds",
+  "deckSecondsWrong": "From 0 to 600",
+  "deckScript": "Script",
+  "deckScriptHow": "Runs on this device and can only do what buttons do. It ends by itself after 10 minutes.",
+  "deckScriptFor": "Where a value can be unknown, it is ().",
+  "scriptLine": "Line {line}: {why}",
+  "@scriptLine": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSaysOpen": "Opens {what}",
+  "@deckSaysOpen": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSaysPage": "Goes to “{what}”",
+  "@deckSaysPage": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSaysWait": "Waits {seconds} s",
+  "@deckSaysWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSaysVolume": "Volume: {what}",
+  "@deckSaysVolume": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckPageName": "Name of the page",
+  "deckPageNameWrong": "It needs a name that no other page has",
+  "deckProgram": "Program (optional)",
+  "deckProgramHow": "The page comes up by itself while this program is in front on the computer.",
+  "deckSeen": "In front lately:",
+  "deckDeletePageBody": "Its buttons go with it.",
   "powerTitle": "Power",
   "powerNone": "This computer lets nothing be done here without a password.",
   "powerLock": "Lock",

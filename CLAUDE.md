@@ -4,8 +4,8 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 ## Layout
 
-- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. `crates/core-system`: players, volumes, load and power of a computer. Add a crate only when there is code for it.
-- `apps/zero_link`: Flutter app. `rust/src/api/` is the only Rust surface Dart sees: `link.rs` forwards to `core-net`, `screen.rs` to `src/screen.rs`, `share.rs` to `src/share.rs`, `system.rs` to `src/system.rs`.
+- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. `crates/core-system`: players, volumes, load and power of a computer, what it opens, and which program is in front. Add a crate only when there is code for it.
+- `apps/zero_link`: Flutter app. `rust/src/api/` is the only Rust surface Dart sees: `link.rs` forwards to `core-net`, `screen.rs` to `src/screen.rs`, `share.rs` to `src/share.rs`, `system.rs` to `src/system.rs`, `deck.rs` to `src/deck.rs`.
 - `docs/`: the website (GitHub Pages from `main` at `zerolink.yumistack.net`, plain HTML). `index.html` is Thai with the English in `data-en`; run `tools/site-en.py` after changing it. `docs/pair/` opens the app from a QR code. Its table of what each system can do must stay true.
 - Video frames never cross the FFI bridge. They go out as GPU texture handles.
 - After changing `rust/src/api`, run `flutter_rust_bridge_codegen generate` (2.13.0) in `apps/zero_link` and commit the output.
@@ -76,6 +76,13 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Any device can look after a computer, never a phone. Media (`media`) and load and power (`system`) are separate permissions, checked on every stream and watched while it is open. Nothing is read while no page is open there.
 - What a system does not tell is absent, never 0. Only the power actions that work now without a password are offered. Restart and shut down ask on the asking device first.
 - A computer tells its network cards only with `system`, and the other device forgets them once that is taken back. The magic packet is a broadcast, which iOS forbids without an entitlement, so waking is not there.
+
+## Deck contract
+
+- A deck is kept on the device that shows it, one for all computers (`lib/deck/`). Its file is untrusted: `MacroDeck.read` refuses it whole, and an import shows what every button does before it is kept.
+- Every act is its own request with its own permission, checked on the computer each time: keys and text `control`, players and volumes `media`, power and the program in front `system`, opening anything `terminal`. Nothing is opened through a shell.
+- Scripts (rhai) run on the device with the deck, in `src/deck/script.rs`, which has their limits. They hand the same acts to the same code as buttons, so a new act is for both.
+- The program in front is told as its name only, never the title of a window, and not at all where the desktop does not tell (GNOME on Wayland).
 
 ## SSH contract
 

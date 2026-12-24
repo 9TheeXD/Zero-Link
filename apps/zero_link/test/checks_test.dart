@@ -78,6 +78,7 @@ void main() {
       LinuxNeed.input,
       LinuxNeed.volumes,
       LinuxNeed.bluetooth,
+      LinuxNeed.open,
     ]);
     await pumpApp(tester, desktop);
     await _open(tester, 'Settings', 'Check now');

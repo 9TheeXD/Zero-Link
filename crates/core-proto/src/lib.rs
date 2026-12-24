@@ -374,6 +374,55 @@ pub enum Part {
     Disk = 3,
 }
 
+/// The only message of a stream of a deck: one thing to do there, answered by an `Outcome`, or
+/// `Watch`, answered by a `FrontProgram` at every change until either side ends the stream.
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct DeckAsk {
+    #[prost(oneof = "DeckAct", tags = "1, 2, 3, 4")]
+    pub act: Option<DeckAct>,
+}
+
+#[derive(Clone, PartialEq, prost::Oneof)]
+pub enum DeckAct {
+    #[prost(message, tag = "1")]
+    Keys(KeysTogether),
+    #[prost(string, tag = "2")]
+    Text(String),
+    #[prost(message, tag = "3")]
+    Open(OpenThere),
+    #[prost(message, tag = "4")]
+    Watch(()),
+}
+
+/// Go down in this order and come up in the other one.
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct KeysTogether {
+    /// USB HID, keyboard page.
+    #[prost(uint32, repeated, tag = "1")]
+    pub usages: Vec<u32>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct OpenThere {
+    /// A program, a file, a folder or a web address.
+    #[prost(string, tag = "1")]
+    pub what: String,
+    /// For a program, in one line with quotes where one has spaces. Never read by a shell.
+    #[prost(string, tag = "2")]
+    pub arguments: String,
+}
+
+/// Which program has the focus. Never what its window says.
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct FrontProgram {
+    /// The system does not tell, and nothing follows.
+    #[prost(bool, tag = "1")]
+    pub unknown: bool,
+    /// Empty when none has it.
+    #[prost(string, tag = "2")]
+    pub name: String,
+}
+
 /// First message of every connection, client to host.
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Hello {

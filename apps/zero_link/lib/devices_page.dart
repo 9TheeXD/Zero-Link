@@ -5,6 +5,7 @@ import 'android.dart';
 import 'app_state.dart';
 import 'background.dart';
 import 'cards.dart';
+import 'deck/deck_page.dart';
 import 'l10n/l10n.dart';
 import 'pairing.dart';
 import 'scan_page.dart';
@@ -346,6 +347,7 @@ class PeerDetails extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         ComputerSection(state: state, peer: peer),
+        DeckSection(state: state, peer: peer),
         ShareSection(state: state, peer: peer),
         if (peer.dialable)
           connected

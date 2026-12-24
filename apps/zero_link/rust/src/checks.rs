@@ -21,11 +21,15 @@ pub async fn has(need: LinuxNeed) -> bool {
             answers(offers(session, "org.freedesktop.secrets")).await
         }
         LinuxNeed::Bluetooth => answers(offers(zbus::Connection::system(), "org.bluez")).await,
-        LinuxNeed::Volumes => {
-            let path = std::env::var_os("PATH").unwrap_or_default();
-            std::env::split_paths(&path).any(|folder| folder.join("pactl").is_file())
-        }
+        LinuxNeed::Volumes => finds("pactl"),
+        LinuxNeed::Open => finds("xdg-open"),
     }
+}
+
+#[cfg(target_os = "linux")]
+fn finds(program: &str) -> bool {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path).any(|folder| folder.join(program).is_file())
 }
 
 /// A service that hangs is as good as none.

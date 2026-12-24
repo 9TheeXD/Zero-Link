@@ -80,7 +80,7 @@ mod tests {
         ] {
             assert_eq!(clean(name), safe, "{name:?}");
         }
-        for name in ["ก".repeat(500) + ".tar", "x.".to_owned() + &"y".repeat(500)] {
+        for name in ["ก".repeat(500) + ".tar", format!("x.{}", "y".repeat(500))] {
             let safe = clean(&name);
             assert!(safe.len() <= MAX_NAME, "{}", safe.len());
             assert_eq!(safe.ends_with(".tar"), name.ends_with(".tar"));

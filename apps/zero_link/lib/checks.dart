@@ -161,6 +161,9 @@ List<DeviceCheck> _linux(L10n l10n, Map<String, String> environment) {
       const ['bluez'],
       'https://www.bluez.org/',
     ),
+    packaged(l10n.deckOpen, l10n.checkDeckWhat, LinuxNeed.open, const [
+      'xdg-utils',
+    ], 'https://www.freedesktop.org/wiki/Software/xdg-utils/'),
   ];
 }
 

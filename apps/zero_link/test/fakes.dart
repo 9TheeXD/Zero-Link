@@ -14,6 +14,7 @@ import 'package:zero_link/background.dart';
 import 'package:zero_link/extra_display.dart';
 import 'package:zero_link/firewall.dart';
 import 'package:zero_link/main.dart';
+import 'package:zero_link/src/rust/api/deck.dart';
 import 'package:zero_link/src/rust/api/checks.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
@@ -100,6 +101,9 @@ class FakeRust extends RustLibApi {
     calls = [];
     inputs.clear();
     taps.clear();
+    scripts.clear();
+    said.clear();
+    stopped = Completer();
     controllerDriver = true;
     failStart = failConnect = failSave = locked = false;
     pairError = failSend = null;
@@ -207,6 +211,68 @@ class FakeRust extends RustLibApi {
   @override
   Future<void> crateApiSystemWake({required String fingerprint}) async =>
       calls.add('wake ${fingerprint[0]}');
+
+  /// The program in front, as a linked computer tells a deck.
+  late StreamController<String?> front;
+
+  /// What a script asks for, by its text. It ends when [stopped] does, too.
+  final scripts = <String, List<String>>{};
+  final said = <String>[];
+  Completer<void> stopped = Completer();
+
+  @override
+  Stream<String?> crateApiDeckWatchFront({required String fingerprint}) =>
+      (front = StreamController()).stream;
+
+  @override
+  Future<void> crateApiDeckPressKeys({
+    required String fingerprint,
+    required List<int> usages,
+  }) async {
+    calls.add('keys ${fingerprint[0]} $usages');
+    if (pairError case final error?) throw AnyhowException(error);
+  }
+
+  @override
+  Future<void> crateApiDeckTypeText({
+    required String fingerprint,
+    required String text,
+  }) async => calls.add('type ${fingerprint[0]} $text');
+
+  @override
+  Future<void> crateApiDeckOpenThere({
+    required String fingerprint,
+    required String what,
+    required String arguments,
+  }) async => calls.add('open ${fingerprint[0]} $what|$arguments');
+
+  @override
+  ScriptFailure? crateApiDeckCheckScript({required String script}) =>
+      script.contains('wrong')
+      ? const ScriptFailure(line: 2, why: "Expecting '}'")
+      : null;
+
+  @override
+  Future<ScriptFailure?> crateApiDeckRunScript({
+    required int run,
+    required String fingerprint,
+    required String script,
+    required FutureOr<String> Function(String) act,
+  }) async {
+    for (final ask in scripts[script] ?? const <String>[]) {
+      said.add(await act(ask));
+      if (stopped.isCompleted) return null;
+      if (said.last.isNotEmpty) return ScriptFailure(line: 1, why: said.last);
+    }
+    if (script == 'wait') await stopped.future;
+    return null;
+  }
+
+  @override
+  void crateApiDeckStopScript({required int run}) {
+    calls.add('stop');
+    if (!stopped.isCompleted) stopped.complete();
+  }
 
   @override
   Stream<List<String>> crateApiScreenWatchViewers() => viewers.stream;
