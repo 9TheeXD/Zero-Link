@@ -169,6 +169,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: cargo test -p core-net -p core-input -p core-ssh --locked -- --nocapture
+      # This Windows may have nothing that shows notifications, so read what it says.
+      - run: cargo test -p rust_lib_zero_link --lib --locked toast -- --nocapture
+        continue-on-error: true
       # One capture per display in a process, so one test at a time.
       - run: cargo test -p core-media --locked -- --nocapture --test-threads=1
       - name: Extra display
