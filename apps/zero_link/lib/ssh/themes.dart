@@ -87,6 +87,10 @@ final zeroDark = TermColors.read(
       '82988e ffb0a8 9cebc5 ffe19a b0cfff f1c2f8 a2e9f1 ffffff',
 )!;
 
+final zeroBlack = zeroDark
+    .withColor(TermColors.background, const Color(0xFF000000))
+    .named('Zero Link Black');
+
 final zeroLight = TermColors.read(
   'Zero Link Light',
   'fafcfa 11201b 00664f bedfd5 '
@@ -96,7 +100,7 @@ final zeroLight = TermColors.read(
 
 /// Every ready-made theme by name, ours first.
 final Map<String, TermColors> themes = {
-  for (final theme in [zeroDark, zeroLight]) theme.name: theme,
+  for (final theme in [zeroDark, zeroBlack, zeroLight]) theme.name: theme,
   for (final (name, _, colors) in _presets)
     name: TermColors.read(name, colors)!,
 };

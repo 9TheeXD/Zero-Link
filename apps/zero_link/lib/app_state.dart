@@ -244,7 +244,7 @@ class AppState extends ChangeNotifier {
   /// `th` or `en`; null follows the system.
   String? language;
 
-  /// `light` or `dark`; null follows the system.
+  /// `light`, `dark` or `black`; null follows the system.
   String? theme;
 
   bool stayConnected = true;
@@ -342,7 +342,9 @@ class AppState extends ChangeNotifier {
         terminalPrefs.load(dir);
         final saved = _readFile(_settings);
         if (saved['language'] case 'th' || 'en') language = saved['language'];
-        if (saved['theme'] case 'light' || 'dark') theme = saved['theme'];
+        if (saved['theme'] case 'light' || 'dark' || 'black') {
+          theme = saved['theme'];
+        }
         stayConnected = saved['background'] != 'off';
         sound = saved['sound'] != 'off';
         for (final of in Quality.values) {

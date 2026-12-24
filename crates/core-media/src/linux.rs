@@ -34,6 +34,25 @@ use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::sleep;
 
+/// Whether GStreamer has the source that brings the picture of a shared screen.
+pub fn has_source() -> bool {
+    look_again() && has("pipewiresrc")
+}
+
+/// Whether GStreamer has an H.264 encoder and a decoder.
+pub fn has_codecs() -> bool {
+    look_again() && encode::elements().any(has) && crate::linux_decode::elements().any(has)
+}
+
+/// They may have been installed since this app started.
+fn look_again() -> bool {
+    gst::init().is_ok() && gst::Registry::update().is_ok()
+}
+
+fn has(element: &str) -> bool {
+    gst::ElementFactory::find(element).is_some()
+}
+
 /// Every display. The primary one is what the owner agreed to last.
 pub fn displays(memory: &Path) -> Result<Vec<Display>> {
     let agreed = Memory::read(memory);

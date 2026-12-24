@@ -214,10 +214,10 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
     scaffoldMessengerKey: _messenger,
     debugShowCheckedModeBanner: false,
     theme: lightTheme,
-    darkTheme: darkTheme,
+    darkTheme: _look.$2 == 'black' ? blackTheme : darkTheme,
     themeMode: switch (_look.$2) {
       'light' => ThemeMode.light,
-      'dark' => ThemeMode.dark,
+      'dark' || 'black' => ThemeMode.dark,
       _ => ThemeMode.system,
     },
     locale: _look.$1 == null ? null : Locale(_look.$1!),

@@ -14,6 +14,7 @@ import 'package:zero_link/background.dart';
 import 'package:zero_link/extra_display.dart';
 import 'package:zero_link/firewall.dart';
 import 'package:zero_link/main.dart';
+import 'package:zero_link/src/rust/api/checks.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
 import 'package:zero_link/src/rust/api/share.dart';
@@ -88,6 +89,7 @@ class FakeRust extends RustLibApi {
     arrange = null;
     ownExtras = ownExtrasOn = 0;
     lentExtras = [];
+    linux.clear();
     codes = 0;
     port = 51734;
     connectGate = null;
@@ -283,6 +285,13 @@ class FakeRust extends RustLibApi {
     }
     return arrange(display, size, extra);
   }
+
+  /// What a Linux desktop has.
+  final linux = <LinuxNeed>{};
+
+  @override
+  Future<bool> crateApiChecksLinuxHas({required LinuxNeed need}) async =>
+      linux.contains(need);
 
   /// How many extra displays this device has, and how many are on. None without the driver.
   int ownExtras = 0, ownExtrasOn = 0;

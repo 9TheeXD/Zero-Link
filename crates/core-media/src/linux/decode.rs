@@ -21,6 +21,13 @@ const CHOICES: [&str; 5] = [
     "openh264dec ! videoconvert n-threads=4",
 ];
 
+/// The decoders by their names in GStreamer.
+pub fn elements() -> impl Iterator<Item = &'static str> {
+    CHOICES
+        .iter()
+        .filter_map(|choice| choice.split_whitespace().next())
+}
+
 /// RGBA without gaps between the rows.
 pub enum Surface {
     Mapped(Box<VideoFrame<Readable>>),

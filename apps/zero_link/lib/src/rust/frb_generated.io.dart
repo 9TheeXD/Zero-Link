@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/checks.dart';
 import 'api/link.dart';
 import 'api/screen.dart';
 import 'api/share.dart';
@@ -220,6 +221,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkEvent dco_decode_link_event(dynamic raw);
+
+  @protected
+  LinuxNeed dco_decode_linux_need(dynamic raw);
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
@@ -634,6 +638,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkEvent sse_decode_link_event(SseDeserializer deserializer);
+
+  @protected
+  LinuxNeed sse_decode_linux_need(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
@@ -1101,6 +1108,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_link_event(LinkEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_linux_need(LinuxNeed self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
