@@ -1,7 +1,7 @@
 pub mod checks;
-pub mod hid;
 pub mod deck;
 pub mod guard;
+pub mod hid;
 pub mod link;
 pub mod screen;
 pub mod share;
