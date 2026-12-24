@@ -22,4 +22,7 @@ enum LinuxNeed {
 
   /// To keep the secrets of SSH.
   secrets,
+
+  /// `pactl`, for the volumes that other devices set.
+  volumes,
 }

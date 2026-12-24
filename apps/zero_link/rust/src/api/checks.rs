@@ -9,6 +9,8 @@ pub enum LinuxNeed {
     Codecs,
     /// To keep the secrets of SSH.
     Secrets,
+    /// `pactl`, for the volumes that other devices set.
+    Volumes,
 }
 
 /// Asks nobody anything. False on other systems.

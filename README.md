@@ -33,6 +33,7 @@
 | Linux | แชร์หน้าจอ | `xdg-desktop-portal` กับตัวที่ตรงกับเดสก์ท็อป (`-kde`, `-gnome`, `-hyprland`, `-wlr`) และ `gst-plugin-pipewire` |
 | Linux | ดูและแชร์วิดีโอ | ปลั๊กอิน H.264 ของ GStreamer เช่น `gst-plugins-bad`, `gst-plugin-va`, `gst-libav` |
 | Linux | เก็บรหัสผ่าน SSH | `gnome-keyring` หรือ `kwallet` |
+| Linux | ให้เครื่องอื่นปรับเสียง | `pactl` (แพ็กเกจ `libpulse` บน Arch) |
 
 Windows และ Android อัปเดตจากในแอปได้เลย ระบบอื่นแอปจะพาไปหน้าโหลด
 
@@ -59,7 +60,7 @@ Windows และ Android อัปเดตจากในแอปได้เ
 
 ปลุกคอมที่ปิดอยู่ได้จาก Windows, Linux และ Android ต้องเปิด Wake-on-LAN ใน BIOS และในการ์ดแลนก่อน และสองเครื่องต้องเคยต่อกันหลังเปิดสิทธิ์ "ระบบ" แล้ว iOS ปลุกไม่ได้เพราะ Apple ไม่ให้แอปทั่วไปส่งแบบกระจายทั้งวง
 
-บน Linux การปรับเสียงใช้ `pactl` (แพ็กเกจ `libpulse` บน Arch) และการล็อกใช้โปรแกรมล็อกจอที่ฟัง logind เช่นของ KDE กับ GNOME หรือ hypridle
+บน Linux การล็อกใช้โปรแกรมล็อกจอที่ฟัง logind เช่นของ KDE กับ GNOME หรือ hypridle
 
 ### พับแอปหรือปิดหน้าจอ
 

@@ -128,6 +128,9 @@ List<DeviceCheck> _linux(L10n l10n, Map<String, String> environment) {
           ? 'https://invent.kde.org/frameworks/kwallet'
           : 'https://gitlab.gnome.org/GNOME/gnome-keyring',
     ),
+    packaged(l10n.mediaTitle, l10n.mediaWhat, LinuxNeed.volumes, const [
+      'libpulse',
+    ], 'https://www.freedesktop.org/wiki/Software/PulseAudio/'),
   ];
 }
 

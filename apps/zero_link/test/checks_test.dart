@@ -49,10 +49,10 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('a Linux desktop says what it has', (tester) async {
-    rust.linux.addAll([LinuxNeed.codecs, LinuxNeed.input]);
+    rust.linux.addAll([LinuxNeed.codecs, LinuxNeed.input, LinuxNeed.volumes]);
     await pumpApp(tester, desktop);
     await _open(tester, 'Settings', 'Check now');
-    expect(find.text('Ready'), findsNWidgets(2));
+    expect(find.text('Ready'), findsNWidgets(3));
     expect(find.text('Not ready'), findsNWidgets(2));
     // What the owner installs: its name, and the official page.
     expect(find.textContaining('Needs: gnome-keyring'), findsOneWidget);
@@ -81,7 +81,7 @@ void main() {
     await tester.pumpAndSettle();
     // Without Wayland the screen cannot be shared, whatever is installed.
     final wayland = Platform.environment['WAYLAND_DISPLAY'] != null;
-    expect(find.text('Ready'), findsNWidgets(wayland ? 4 : 3));
+    expect(find.text('Ready'), findsNWidgets(wayland ? 5 : 4));
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets(

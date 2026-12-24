@@ -3544,6 +3544,7 @@ impl SseDecode for crate::api::checks::LinuxNeed {
             1 => crate::api::checks::LinuxNeed::Input,
             2 => crate::api::checks::LinuxNeed::Codecs,
             3 => crate::api::checks::LinuxNeed::Secrets,
+            4 => crate::api::checks::LinuxNeed::Volumes,
             _ => unreachable!("Invalid variant for LinuxNeed: {}", inner),
         };
     }
@@ -5512,6 +5513,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::checks::LinuxNeed {
             Self::Input => 1.into_dart(),
             Self::Codecs => 2.into_dart(),
             Self::Secrets => 3.into_dart(),
+            Self::Volumes => 4.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -6879,6 +6881,7 @@ impl SseEncode for crate::api::checks::LinuxNeed {
                 crate::api::checks::LinuxNeed::Input => 1,
                 crate::api::checks::LinuxNeed::Codecs => 2,
                 crate::api::checks::LinuxNeed::Secrets => 3,
+                crate::api::checks::LinuxNeed::Volumes => 4,
                 _ => {
                     unimplemented!("");
                 }

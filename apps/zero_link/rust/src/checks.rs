@@ -17,6 +17,10 @@ pub async fn has(need: LinuxNeed) -> bool {
         // Looks through all plugins of GStreamer again.
         LinuxNeed::Codecs => spawn_blocking(has_codecs).await.unwrap_or(false),
         LinuxNeed::Secrets => answers(keeps_secrets()).await,
+        LinuxNeed::Volumes => {
+            let path = std::env::var_os("PATH").unwrap_or_default();
+            std::env::split_paths(&path).any(|folder| folder.join("pactl").is_file())
+        }
     }
 }
 
