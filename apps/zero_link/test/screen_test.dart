@@ -645,9 +645,7 @@ void main() {
       await tester.tap(find.byTooltip(tooltip));
       await settle(tester);
       await tester.pump(const Duration(seconds: 1));
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<VoidCallback>, item),
-      );
+      await tester.tap(find.text(item));
       await settle(tester);
       await tester.pump(const Duration(seconds: 1));
     }
