@@ -61,3 +61,64 @@ pub async fn power(act: SystemAct) -> Result<()> {
         .await?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Clone)]
+    struct Logind(Arc<Mutex<Vec<String>>>);
+
+    #[zbus::interface(name = "org.freedesktop.login1.Manager")]
+    impl Logind {
+        fn can_suspend(&self) -> &str {
+            "yes"
+        }
+
+        fn can_reboot(&self) -> &str {
+            "challenge"
+        }
+
+        fn can_power_off(&self) -> &str {
+            "yes"
+        }
+
+        fn power_off(&self, asks: bool) {
+            self.0.lock().unwrap().push(format!("off {asks}"));
+        }
+    }
+
+    struct Session(Logind);
+
+    #[zbus::interface(name = "org.freedesktop.login1.Session")]
+    impl Session {
+        #[zbus(property, name = "Type")]
+        fn kind(&self) -> &str {
+            "wayland"
+        }
+
+        fn lock(&self) {
+            self.0.0.lock().unwrap().push("lock".into());
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "needs a bus of its own as DBUS_SYSTEM_BUS_ADDRESS"]
+    async fn power_as_logind_lets() {
+        let logind = Logind(Arc::default());
+        let _served = zbus::connection::Builder::system()
+            .name("org.freedesktop.login1")
+            .serve_at(MANAGER, logind.clone())
+            .serve_at(SESSION, Session(logind.clone()))
+            .build()
+            .await
+            .unwrap();
+        let able = [SystemAct::Lock, SystemAct::Sleep, SystemAct::ShutDown];
+        assert_eq!(can().await.unwrap(), able);
+        power(SystemAct::Lock).await.unwrap();
+        power(SystemAct::ShutDown).await.unwrap();
+        assert!(power(SystemAct::Watch).await.is_err());
+        assert_eq!(*logind.0.lock().unwrap(), ["lock", "off false"]);
+    }
+}

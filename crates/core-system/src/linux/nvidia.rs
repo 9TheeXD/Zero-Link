@@ -3,12 +3,16 @@ use std::ffi::{CStr, c_int, c_uint, c_void};
 use std::mem::transmute;
 use std::ptr::null_mut;
 
-type Function = *mut c_void;
+type Plain = unsafe extern "C" fn() -> c_int;
+type Count = unsafe extern "C" fn(*mut c_uint) -> c_int;
+type ByIndex = unsafe extern "C" fn(c_uint, *mut *mut c_void) -> c_int;
+type Load = unsafe extern "C" fn(*mut c_void, *mut [c_uint; 2]) -> c_int;
+type Heat = unsafe extern "C" fn(*mut c_void, c_uint, *mut c_uint) -> c_int;
 
 pub struct Nvidia {
-    load: unsafe extern "C" fn(*mut c_void, *mut [c_uint; 2]) -> c_int,
-    temperature: unsafe extern "C" fn(*mut c_void, c_uint, *mut c_uint) -> c_int,
-    shutdown: unsafe extern "C" fn() -> c_int,
+    load: Load,
+    temperature: Heat,
+    shutdown: Plain,
     cards: Vec<*mut c_void>,
 }
 
@@ -24,19 +28,17 @@ impl Nvidia {
                 return None;
             }
             let find = |name: &CStr| {
-                let found: Function = libc::dlsym(library, name.as_ptr());
+                let found = libc::dlsym(library, name.as_ptr());
                 (!found.is_null()).then_some(found)
             };
-            type Plain = unsafe extern "C" fn() -> c_int;
-            type Count = unsafe extern "C" fn(*mut c_uint) -> c_int;
-            type ByIndex = unsafe extern "C" fn(c_uint, *mut *mut c_void) -> c_int;
-            let init: Plain = transmute(find(c"nvmlInit_v2")?);
-            let count: Count = transmute(find(c"nvmlDeviceGetCount_v2")?);
-            let by_index: ByIndex = transmute(find(c"nvmlDeviceGetHandleByIndex_v2")?);
+            let init = transmute::<*mut c_void, Plain>(find(c"nvmlInit_v2")?);
+            let count = transmute::<*mut c_void, Count>(find(c"nvmlDeviceGetCount_v2")?);
+            let by_index =
+                transmute::<*mut c_void, ByIndex>(find(c"nvmlDeviceGetHandleByIndex_v2")?);
             let mut nvidia = Self {
-                load: transmute::<Function, _>(find(c"nvmlDeviceGetUtilizationRates")?),
-                temperature: transmute::<Function, _>(find(c"nvmlDeviceGetTemperature")?),
-                shutdown: transmute::<Function, _>(find(c"nvmlShutdown")?),
+                load: transmute::<*mut c_void, Load>(find(c"nvmlDeviceGetUtilizationRates")?),
+                temperature: transmute::<*mut c_void, Heat>(find(c"nvmlDeviceGetTemperature")?),
+                shutdown: transmute::<*mut c_void, Plain>(find(c"nvmlShutdown")?),
                 cards: vec![],
             };
             if init() != 0 {

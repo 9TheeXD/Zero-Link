@@ -1,4 +1,6 @@
 //! Media, volumes, load and power of a computer, for the linked devices that its owner lets.
+// Phones and tablets only ask.
+#![cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
 use anyhow::{bail, ensure, Context, Result};
 use core_net::prost::Message;
 use core_net::proto::{MediaAct, MediaAsk, MediaState, SystemAct, SystemAsk, SystemState};

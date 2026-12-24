@@ -40,9 +40,14 @@ impl Meter {
                 PdhAddEnglishCounterW(query, path, 0, &mut counter);
                 counter
             };
+            // What the task manager shows. Not every machine has it.
+            let mut cpu = add(w!(r"\Processor Information(_Total)\% Processor Utility"));
+            if cpu.is_invalid() {
+                cpu = add(w!(r"\Processor(_Total)\% Processor Time"));
+            }
             let meter = Self {
                 query,
-                cpu: add(w!(r"\Processor Information(_Total)\% Processor Utility")),
+                cpu,
                 gpu: add(w!(r"\GPU Engine(*)\Utilization Percentage")),
                 read: add(w!(r"\PhysicalDisk(_Total)\Disk Read Bytes/sec")),
                 write: add(w!(r"\PhysicalDisk(_Total)\Disk Write Bytes/sec")),

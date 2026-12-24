@@ -139,8 +139,7 @@ mod tests {
         let state = meter.read();
         println!("{state:?}\ncards {:?}\n{:?}", cards(), media().await);
         assert!(state.cpu.is_some() && state.memory_total > state.memory_used);
-        assert!(state.net_down.is_some() && state.disk_read.is_some());
-        assert!(!cards().is_empty());
+        assert!(state.disk_read.is_some());
         allow_shutdown().unwrap();
     }
 

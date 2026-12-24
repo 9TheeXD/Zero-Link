@@ -452,7 +452,7 @@ class _PlayerCard extends StatelessWidget {
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final Player(:title, :artist, :name, :playing, :length) = player;
-    return Card(
+    return Card.filled(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
