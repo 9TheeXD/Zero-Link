@@ -180,6 +180,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ViewInput dco_decode_box_autoadd_view_input(dynamic raw);
 
   @protected
+  ViewPad dco_decode_box_autoadd_view_pad(dynamic raw);
+
+  @protected
+  ViewPen dco_decode_box_autoadd_view_pen(dynamic raw);
+
+  @protected
   ViewSettings dco_decode_box_autoadd_view_settings(dynamic raw);
 
   @protected
@@ -231,10 +237,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HostInfo dco_decode_host_info(dynamic raw);
 
   @protected
+  int dco_decode_i_16(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
   PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
+  int dco_decode_i_8(dynamic raw);
 
   @protected
   Keep dco_decode_keep(dynamic raw);
@@ -324,6 +336,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ViewDisplay> dco_decode_list_view_display(dynamic raw);
 
   @protected
+  List<ViewFinger> dco_decode_list_view_finger(dynamic raw);
+
+  @protected
   List<Volume> dco_decode_list_volume(dynamic raw);
 
   @protected
@@ -379,6 +394,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  ViewPad? dco_decode_opt_box_autoadd_view_pad(dynamic raw);
+
+  @protected
+  ViewPen? dco_decode_opt_box_autoadd_view_pen(dynamic raw);
 
   @protected
   Volume? dco_decode_opt_box_autoadd_volume(dynamic raw);
@@ -501,7 +522,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ViewEvent dco_decode_view_event(dynamic raw);
 
   @protected
+  ViewFinger dco_decode_view_finger(dynamic raw);
+
+  @protected
   ViewInput dco_decode_view_input(dynamic raw);
+
+  @protected
+  ViewPad dco_decode_view_pad(dynamic raw);
+
+  @protected
+  ViewPen dco_decode_view_pen(dynamic raw);
 
   @protected
   ViewSettings dco_decode_view_settings(dynamic raw);
@@ -673,6 +703,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ViewInput sse_decode_box_autoadd_view_input(SseDeserializer deserializer);
 
   @protected
+  ViewPad sse_decode_box_autoadd_view_pad(SseDeserializer deserializer);
+
+  @protected
+  ViewPen sse_decode_box_autoadd_view_pen(SseDeserializer deserializer);
+
+  @protected
   ViewSettings sse_decode_box_autoadd_view_settings(
     SseDeserializer deserializer,
   );
@@ -728,10 +764,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HostInfo sse_decode_host_info(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_i_16(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_i_8(SseDeserializer deserializer);
 
   @protected
   Keep sse_decode_keep(SseDeserializer deserializer);
@@ -829,6 +871,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ViewDisplay> sse_decode_list_view_display(SseDeserializer deserializer);
 
   @protected
+  List<ViewFinger> sse_decode_list_view_finger(SseDeserializer deserializer);
+
+  @protected
   List<Volume> sse_decode_list_volume(SseDeserializer deserializer);
 
   @protected
@@ -890,6 +935,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
+  ViewPad? sse_decode_opt_box_autoadd_view_pad(SseDeserializer deserializer);
+
+  @protected
+  ViewPen? sse_decode_opt_box_autoadd_view_pen(SseDeserializer deserializer);
 
   @protected
   Volume? sse_decode_opt_box_autoadd_volume(SseDeserializer deserializer);
@@ -1018,7 +1069,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ViewEvent sse_decode_view_event(SseDeserializer deserializer);
 
   @protected
+  ViewFinger sse_decode_view_finger(SseDeserializer deserializer);
+
+  @protected
   ViewInput sse_decode_view_input(SseDeserializer deserializer);
+
+  @protected
+  ViewPad sse_decode_view_pad(SseDeserializer deserializer);
+
+  @protected
+  ViewPen sse_decode_view_pen(SseDeserializer deserializer);
 
   @protected
   ViewSettings sse_decode_view_settings(SseDeserializer deserializer);
@@ -1234,6 +1294,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_view_pad(ViewPad self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_view_pen(ViewPen self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_view_settings(
     ViewSettings self,
     SseSerializer serializer,
@@ -1291,10 +1357,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_host_info(HostInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_i_16(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_8(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_keep(Keep self, SseSerializer serializer);
@@ -1411,6 +1483,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_view_finger(
+    List<ViewFinger> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_volume(List<Volume> self, SseSerializer serializer);
 
   @protected
@@ -1481,6 +1559,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_view_pad(
+    ViewPad? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_view_pen(
+    ViewPen? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_volume(
@@ -1621,7 +1711,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_view_event(ViewEvent self, SseSerializer serializer);
 
   @protected
+  void sse_encode_view_finger(ViewFinger self, SseSerializer serializer);
+
+  @protected
   void sse_encode_view_input(ViewInput self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_view_pad(ViewPad self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_view_pen(ViewPen self, SseSerializer serializer);
 
   @protected
   void sse_encode_view_settings(ViewSettings self, SseSerializer serializer);

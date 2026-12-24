@@ -15,6 +15,7 @@ import 'extra_display.dart';
 import 'firewall.dart';
 import 'l10n/l10n.dart';
 import 'notices.dart';
+import 'screen/input_prefs.dart';
 import 'share.dart';
 import 'src/rust/api/link.dart' as link;
 import 'src/rust/api/screen.dart' show stopViewer, watchViewers;
@@ -264,6 +265,10 @@ class AppState extends ChangeNotifier {
   final _quality = <Quality, int>{};
   int quality(Quality of) => _quality[of] ?? of.usual;
 
+  late final input = InputPrefs(
+    (key, value) => _writeFile(_settings, key, value),
+  );
+
   UpdateStatus updateStatus = UpdateStatus.idle;
   Release? update;
 
@@ -361,6 +366,7 @@ class AppState extends ChangeNotifier {
           final value = int.tryParse('${saved['view-${of.name}']}');
           if (of.choices.contains(value)) _quality[of] = value!;
         }
+        input.load(saved);
         notifyListeners();
         deviceName = _clean('${saved['name'] ?? ''}');
         if (deviceName.isEmpty) deviceName = await _readDeviceName();

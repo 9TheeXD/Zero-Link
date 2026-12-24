@@ -1,10 +1,14 @@
 #include "include/zl_video/zl_video_plugin.h"
 
 #include <dlfcn.h>
+#include <gdk/gdkwayland.h>
 #include <gtk/gtk.h>
 
 #include <cstring>
 #include <map>
+
+#include "pointer-constraints.h"
+#include "relative-pointer.h"
 
 namespace {
 
@@ -84,6 +88,11 @@ struct Plugin {
   FlMethodChannel* channel;
   // Each with a reference of its own.
   std::map<int64_t, ZlVideoTexture*> created;
+  zwp_pointer_constraints_v1* constraints;
+  zwp_relative_pointer_manager_v1* relatives;
+  // Both only while the mouse is captured.
+  zwp_locked_pointer_v1* lock;
+  zwp_relative_pointer_v1* relative;
 };
 
 static int64_t create(Plugin* self) {
@@ -125,6 +134,63 @@ static gboolean grab_keys(Plugin* self, gboolean on) {
                        nullptr, nullptr, nullptr, nullptr) == GDK_GRAB_SUCCESS;
 }
 
+static void on_global(void* user, wl_registry* registry, uint32_t name, const char* interface,
+                      uint32_t) {
+  auto* self = static_cast<Plugin*>(user);
+  const auto bind = [&](const wl_interface& wanted) -> void* {
+    return strcmp(interface, wanted.name) == 0 ? wl_registry_bind(registry, name, &wanted, 1)
+                                               : nullptr;
+  };
+  if (void* found = bind(zwp_pointer_constraints_v1_interface)) {
+    self->constraints = static_cast<zwp_pointer_constraints_v1*>(found);
+  } else if (void* found = bind(zwp_relative_pointer_manager_v1_interface)) {
+    self->relatives = static_cast<zwp_relative_pointer_manager_v1*>(found);
+  }
+}
+
+// Without the desktop's own acceleration: the app has one that its user chooses.
+static void on_moved(void* user, zwp_relative_pointer_v1*, uint32_t, uint32_t, wl_fixed_t,
+                     wl_fixed_t, wl_fixed_t dx, wl_fixed_t dy) {
+  const double by[] = {wl_fixed_to_double(dx), wl_fixed_to_double(dy)};
+  g_autoptr(FlValue) moved = fl_value_new_float_list(by, 2);
+  fl_method_channel_invoke_method(static_cast<Plugin*>(user)->channel, "moved", moved, nullptr,
+                                  nullptr, nullptr);
+}
+
+// The pointer stays where it is while the window has it, and says how far the mouse went.
+// shortcut: on Wayland only, since GTK has no such thing for X11; use XInput2 there when someone
+// views from an X11 desktop.
+static gboolean capture_mouse(Plugin* self, gboolean on) {
+  if (self->lock != nullptr) {
+    zwp_locked_pointer_v1_destroy(self->lock);
+    zwp_relative_pointer_v1_destroy(self->relative);
+    self->lock = nullptr;
+    self->relative = nullptr;
+  }
+  GtkWidget* window = window_of(self);
+  if (!on || window == nullptr) return !on;
+  GdkDisplay* display = gtk_widget_get_display(window);
+  if (!GDK_IS_WAYLAND_DISPLAY(display)) return FALSE;
+  if (self->constraints == nullptr) {
+    static const wl_registry_listener listener = {on_global, [](void*, wl_registry*, uint32_t) {}};
+    wl_display* connection = gdk_wayland_display_get_wl_display(display);
+    wl_registry* registry = wl_display_get_registry(connection);
+    wl_registry_add_listener(registry, &listener, self);
+    wl_display_roundtrip(connection);
+    wl_registry_destroy(registry);
+  }
+  GdkDevice* mouse = gdk_seat_get_pointer(gdk_display_get_default_seat(display));
+  if (self->constraints == nullptr || self->relatives == nullptr || mouse == nullptr) return FALSE;
+  wl_pointer* pointer = gdk_wayland_device_get_wl_pointer(mouse);
+  self->lock = zwp_pointer_constraints_v1_lock_pointer(
+      self->constraints, gdk_wayland_window_get_wl_surface(gtk_widget_get_window(window)), pointer,
+      nullptr, ZWP_POINTER_CONSTRAINTS_V1_LIFETIME_PERSISTENT);
+  self->relative = zwp_relative_pointer_manager_v1_get_relative_pointer(self->relatives, pointer);
+  static const zwp_relative_pointer_v1_listener listener = {on_moved};
+  zwp_relative_pointer_v1_add_listener(self->relative, &listener, self);
+  return TRUE;
+}
+
 static void full_screen(Plugin* self, gboolean on) {
   GtkWidget* window = window_of(self);
   if (window == nullptr) return;
@@ -148,6 +214,8 @@ static void on_call(FlMethodChannel*, FlMethodCall* call, gpointer user) {
     dispose(self, fl_value_get_int(argument));
   } else if (is("grabKeys")) {
     result = fl_value_new_bool(grab_keys(self, fl_value_get_bool(argument)));
+  } else if (is("captureMouse")) {
+    result = fl_value_new_bool(capture_mouse(self, fl_value_get_bool(argument)));
   } else if (is("fullScreen")) {
     full_screen(self, fl_value_get_bool(argument));
   } else if (!is("show") && !is("hide")) {
@@ -160,6 +228,7 @@ static void on_call(FlMethodChannel*, FlMethodCall* call, gpointer user) {
 static void on_destroy(gpointer user) {
   auto* self = static_cast<Plugin*>(user);
   while (!self->created.empty()) dispose(self, self->created.begin()->first);
+  capture_mouse(self, FALSE);
   g_object_unref(self->textures);
   g_object_unref(self->registrar);
   delete self;
@@ -169,7 +238,8 @@ void zl_video_plugin_register_with_registrar(FlPluginRegistrar* registrar) {
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   FlTextureRegistrar* textures = fl_plugin_registrar_get_texture_registrar(registrar);
   auto* self = new Plugin{FL_PLUGIN_REGISTRAR(g_object_ref(registrar)),
-                          FL_TEXTURE_REGISTRAR(g_object_ref(textures)), nullptr, {}};
+                          FL_TEXTURE_REGISTRAR(g_object_ref(textures)), nullptr, {},
+                          nullptr, nullptr, nullptr, nullptr};
   self->channel = fl_method_channel_new(fl_plugin_registrar_get_messenger(registrar), "zl_video",
                                         FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(self->channel, on_call, self, on_destroy);

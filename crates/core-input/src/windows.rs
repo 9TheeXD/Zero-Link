@@ -1,7 +1,10 @@
 //! SendInput. Coordinates are physical pixels: each call that uses them makes its thread per-monitor
 //! DPI aware (v2, Windows 10 1703), so the process needs no particular awareness.
+pub mod pad;
+mod touch;
+
 use crate::{
-    Button,
+    Button, Finger, Pen,
     inject::Press,
     keys::{self, Key, Stroke},
 };
@@ -47,6 +50,8 @@ impl std::error::Error for Blocked {}
 #[derive(Default)]
 pub struct Os {
     shown: Option<String>,
+    touch: touch::Touch,
+    pen: touch::Stylus,
 }
 
 impl Os {
@@ -92,6 +97,29 @@ impl Os {
         physical_pixels();
         let (x, y) = Area::of(display)?.at(x, y);
         move_to_pixel(x, y)
+    }
+
+    pub fn touch(&mut self, display: &str, fingers: &[Finger]) -> Result<()> {
+        physical_pixels();
+        let area = match fingers {
+            [] => None,
+            _ => Some(Area::of(display)?),
+        };
+        let at: Vec<_> = fingers
+            .iter()
+            .zip(area.iter().cycle())
+            .map(|(finger, area)| (finger.id, area.at(finger.x, finger.y)))
+            .collect();
+        self.touch.set(&at)
+    }
+
+    pub fn pen(&mut self, display: &str, pen: Option<Pen>) -> Result<()> {
+        physical_pixels();
+        let at = match pen {
+            Some(pen) => Some((pen, Area::of(display)?.at(pen.x, pen.y))),
+            None => None,
+        };
+        self.pen.set(at)
     }
 
     pub fn scroll(&mut self, dx: i32, dy: i32) -> Result<()> {
