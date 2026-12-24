@@ -1,8 +1,9 @@
-//! Files and clipboard text for linked devices. Logic lives in `crate::share`.
+//! Files and what is copied, for linked devices. Logic lives in `crate::share`.
 use crate::frb_generated::StreamSink;
 use crate::screen::Screen;
 use crate::share::Share;
 use anyhow::{Context, Result};
+use core_input::clipboard::Copied;
 use core_net::Node;
 use std::sync::{Arc, OnceLock};
 
@@ -66,6 +67,8 @@ pub enum ShareEvent {
     Transfer { transfer: TransferInfo },
     /// For the clipboard, where Rust cannot write it itself.
     Text { fingerprint: String, text: String },
+    /// Like `Text`, only on phones and tablets. A PNG that is safe to unpack.
+    Picture { fingerprint: String, png: Vec<u8> },
 }
 
 /// Events from now on, after what is still running. Until this is called, nobody can send files
@@ -103,5 +106,13 @@ pub fn cancel_files(id: u32) -> Result<()> {
 /// Puts text in the clipboard of a linked device. False if it did not take it. Computers do this by
 /// themselves for what is copied there.
 pub async fn send_text(fingerprint: String, text: String) -> Result<bool> {
-    Ok(share()?.send_text(&fingerprint, &text).await)
+    Ok(share()?.send_copy(&fingerprint, &Copied::Text(text)).await)
+}
+
+/// Like `send_text`, for a PNG. False too for one that is too large, or that the other device is too
+/// old for.
+pub async fn send_picture(fingerprint: String, png: Vec<u8>) -> Result<bool> {
+    Ok(share()?
+        .send_copy(&fingerprint, &Copied::Picture(png))
+        .await)
 }

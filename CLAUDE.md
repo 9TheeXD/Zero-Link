@@ -29,7 +29,12 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Never write or change a Flathub manifest or open its pull request: Flathub forbids AI in both. Its owner does that by hand.
 - The licence is MIT. Nothing under the GPL is linked, bundled or needed; x264 is only used where its owner installed it.
 - Everything is on GitHub Releases, Android as a sideloaded `.apk` and iOS as an unsigned `.ipa`. Google Play, the Microsoft Store and package managers come beside it, never instead.
-- Google Play Protect stops people from installing an APK with an accessibility service, a notification listener or SMS permissions from a browser or file manager. So `-Android.apk` never has one, and only `-Android-Control.apk` (`--dart-define=CONTROLLABLE=true`) can be controlled.
+- Android has three builds. `-Android.apk`: no accessibility service, no notification listener. `-Android-Control.apk` (`CONTROLLABLE`, `NOTICES`): both, installed with adb. `GooglePlay-ZeroLink-<version>.aab` (`PLAY`, `NOTICES`): no accessibility service, only an artifact of the action that its owner uploads (`packaging/android/play.md`), never in a release.
+- The Play build says nothing of accessibility, GitHub, an `.apk`, a driver download or another version of the app, and does not update itself. Put such code behind `hasService` or `hasGitHub` of `lib/android.dart`, or in `android/app/src/control` or `src/updates`. `tools/android-check.sh` proves it in CI.
+- Without the accessibility service a phone is controlled through Shizuku (Apache-2.0, its owner installs it). `Shell.kt` is all that runs with the rights of the shell: it injects one event, for this app only, and ends with the control.
+- Before Android's page for accessibility or notification access opens, the app says what it reads and why, and its owner agrees. Google Play demands it.
+- Nobody is told how the app is used. The library that reads QR codes would tell Google, so the manifest takes its sender out.
+- Google Play Protect stops people from installing an APK with an accessibility service, a notification listener or SMS permissions from a browser or file manager, so `-Android.apk` never has one.
 - Everything from the network is untrusted until the peer's certificate fingerprint is pinned.
 - Inbound UDP is allowed on Windows by a rule named `Zero Link (<full exe path>)`: this program only, any profile (Windows calls most home networks Public), local subnet only. A second one, `Zero Link outside (<full exe path>)`, lets any address in, and is there only while "Links from outside" is on. Setup keeps it, never makes it.
 - Drop video frames before the encoder, never after: later frames reference them.
@@ -73,7 +78,8 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 - Two-way stream kinds: 1 and 2 are SSH, 3 sends files, 4 a clipboard text, 5 asks to change a display, 6 is media, 7 the system, 8 notifications, 9 the camera, 10 the deck, 11 a clipboard picture. A new kind raises `PROTOCOL_MINOR`, not the version, so older peers still link.
 - The owner accepts every file offer on the receiving device. A lost link goes on where it stopped, and nothing there is ever replaced.
-- Clipboard text flows only while both devices allow it, and never what a password manager marks as secret. Phones send it only when tapped.
+- What is copied, text or else a picture (PNG, up to 32 MB and 40 megapixels, checked before it is unpacked), flows only while both devices allow it, and never what a password manager marks as secret. Phones send it only when tapped.
+- Notifications of an Android phone go to devices with `notices`, only while one is linked and reads them, and are never stored. Secret, ongoing and media ones, those of parts of the system and of apps its owner left out stay there. Before Android 15 nothing marks one-time codes, so the SMS app is left out until its owner lets it in.
 
 ## Computer contract
 

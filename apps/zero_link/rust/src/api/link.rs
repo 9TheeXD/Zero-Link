@@ -162,6 +162,7 @@ pub async fn start(data_dir: String, device_name: String, kind: DeviceKind) -> R
     if node.is_none() {
         let opened = Node::open(Path::new(&data_dir), &device_name, kind.into())?;
         let screen = super::screen::start(&opened, Path::new(&data_dir));
+        super::notices::start(&opened);
         super::share::start(&opened, screen);
         super::system::start();
         *node = Some(opened);

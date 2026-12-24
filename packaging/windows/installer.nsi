@@ -597,6 +597,8 @@ Section Uninstall
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKLM "${KEY}"
+  ; The app told Windows its name and icon for the notifications of phones, see toast.rs.
+  DeleteRegKey HKCU "Software\Classes\AppUserModelId\TheeXD.ZeroLink"
 SectionEnd
 
 Function un.Ended

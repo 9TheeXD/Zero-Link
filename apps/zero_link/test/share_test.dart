@@ -217,6 +217,33 @@ void main() {
     expect(find.text('Send clipboard'), findsNothing);
   });
 
+  testWidgets('a picture is sent where there is no text', (tester) async {
+    _mock(tester, 'flutter/platform', (_) async => null);
+    var picture = Uint8List.fromList([1, 2]);
+    final written = <Object?>[];
+    _mock(tester, 'zero_link/sharing', (call) async {
+      if (call.method == 'readPicture') return picture;
+      if (call.method == 'writePicture') written.add(call.arguments);
+      return null;
+    });
+    await _open(tester, phone, grants: _clipboard);
+    Future<void> send() async {
+      await tester.tap(find.text('Send clipboard'));
+      await tester.pumpAndSettle();
+    }
+
+    await send();
+    expect(rust.calls, ['picture a [1, 2]']);
+    picture = Uint8List((32 << 20) + 1);
+    await send();
+    expect(rust.calls, hasLength(1));
+
+    final png = Uint8List.fromList([3]);
+    rust.share.add(ShareEvent.picture(fingerprint: fpA, png: png));
+    await settle(tester);
+    expect(written, [png]);
+  });
+
   testWidgets('text from another device goes into the clipboard', (
     tester,
   ) async {

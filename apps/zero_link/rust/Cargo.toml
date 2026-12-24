@@ -35,11 +35,15 @@ zbus = { version = "6", default-features = false, features = ["object-manager", 
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.101", features = [
+    "Data_Xml_Dom",
     "Devices_Bluetooth",
     "Devices_Bluetooth_GenericAttributeProfile",
     "Foundation",
+    "Foundation_Collections",
     "Storage_Streams",
+    "UI_Notifications",
     "Win32_Security_Credentials",
+    "Win32_System_Registry",
     "Win32_UI_WindowsAndMessaging",
 ] }
 

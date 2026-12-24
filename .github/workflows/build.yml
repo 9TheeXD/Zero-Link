@@ -54,6 +54,8 @@ jobs:
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=sudo cargo test -p core-input --lib --locked -- --ignored uinput
       - name: Clipboard
         run: xvfb-run cargo test -p core-input --lib --locked -- --ignored --test-threads=1 clipboard::os copied_text
+      - name: Notifications of a phone
+        run: dbus-run-session cargo test -p rust_lib_zero_link --lib --locked -- --ignored toast
       - name: A player, volumes and power
         run: |
           sudo apt-get install -y pulseaudio
@@ -158,34 +160,39 @@ jobs:
           path: ~/.gradle/caches
           key: gradle-${{ hashFiles('apps/zero_link/android/**/*.gradle.kts', 'apps/zero_link/pubspec.lock') }}
           restore-keys: gradle-
-      # Google Play Protect stops people from installing an app that can control the phone, so that is
-      # an APK of its own. The other one must stay without it.
+      # Google Play Protect stops people from installing an app with an accessibility service, so that is
+      # an APK of its own, for adb. The bundle is for Google Play, which its owner uploads from here. Its
+      # name keeps it out of the release, which takes ZeroLink-*.
       - name: Build, once more if Maven rate-limits the runner
         run: |
-          build() { (cd "$APP" && flutter build apk --release --target-platform android-arm64 ${{ needs.version.outputs.flags }} "$@"); }
+          build() { (cd "$APP" && flutter build "$1" --release ${{ needs.version.outputs.flags }} "${@:2}"); }
           mkdir dist
-          apk=$APP/build/app/outputs/flutter-apk/app-release.apk
-          build || { sleep 60; build; }
-          cp "$apk" "dist/ZeroLink-$ZL_VERSION-Android.apk"
-          build --dart-define=CONTROLLABLE=true
-          cp "$apk" "dist/ZeroLink-$ZL_VERSION-Android-Control.apk"
-          aapt2=$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          services() { "$aapt2" dump xmltree --file AndroidManifest.xml "$1" | grep -c BIND_ACCESSIBILITY_SERVICE || true; }
-          [ "$(services dist/*-Android.apk)" = 0 ]
-          [ "$(services dist/*-Android-Control.apk)" != 0 ]
+          out=$APP/build/app/outputs
+          build apk --target-platform android-arm64 || { sleep 60; build apk --target-platform android-arm64; }
+          cp "$out/flutter-apk/app-release.apk" "dist/ZeroLink-$ZL_VERSION-Android.apk"
+          build apk --target-platform android-arm64 --dart-define=CONTROLLABLE=true --dart-define=NOTICES=true
+          cp "$out/flutter-apk/app-release.apk" "dist/ZeroLink-$ZL_VERSION-Android-Control.apk"
+          build appbundle --target-platform android-arm64,android-x64 --dart-define=PLAY=true --dart-define=NOTICES=true
+          cp "$out/bundle/release/app-release.aab" "dist/GooglePlay-ZeroLink-$ZL_VERSION.aab"
+          tools/android-check.sh dist
       - uses: actions/upload-artifact@v7
         with: { path: dist/*-Android.apk, archive: false, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
         with: { path: dist/*-Android-Control.apk, archive: false, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { path: dist/GooglePlay-*.aab, archive: false, if-no-files-found: error }
 
   android-link:
+    strategy:
+      fail-fast: false
+      matrix: { control: [service, shizuku] }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
       - run: tools/apt-update.sh && sudo apt-get install -y libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-bad gstreamer1.0-libav
       - run: sudo chmod 666 /dev/kvm
-      - run: tools/android-link-test.sh
+      - run: tools/android-link-test.sh ${{ matrix.control }}
 
   linux-ssh:
     runs-on: ubuntu-latest
@@ -203,6 +210,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: cargo test -p core-net -p core-input -p core-ssh -p core-system --locked -- --nocapture
+      # This Windows may have nothing that shows notifications, so read what it says.
+      - run: cargo test -p rust_lib_zero_link --lib --locked toast -- --nocapture
+        continue-on-error: true
       # One capture per display in a process, so one test at a time.
       - run: cargo test -p core-media --locked -- --nocapture --test-threads=1
       - run: cargo test -p core-guard --locked -- --nocapture
@@ -505,6 +515,7 @@ jobs:
       - id: publish
         run: |
           cd dist
+          if ls | grep -E 'aab$|^GooglePlay'; then echo "::error::The file for Google Play does not belong here"; exit 1; fi
           sha256sum -- * > SHA256SUMS.txt
           beta=() title="Zero Link $ZL_VERSION"
           if [[ $ZL_VERSION == 0.* ]]; then beta=(--prerelease) title+=" Beta"; fi

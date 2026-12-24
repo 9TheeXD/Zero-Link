@@ -1,13 +1,16 @@
 //! Android gives screen capture, sound, input and the shared Downloads to Java only. `ScreenShare.kt`,
-//! `Sound.kt`, `Control.kt` and `Downloads.kt` in the app do that work, and this file steers them.
+//! `Sound.kt`, `Control.kt`, `Notices.kt`, `Hid.kt` and `Downloads.kt` in the app do that work, and
+//! this file steers them.
 use crate::hid::{self, Port, Status, Trouble};
+use crate::notices::Source;
 use crate::screen::{Capturing, Machine};
 use anyhow::{ensure, Context, Result};
 use core_input::{Finger, Input};
 use core_media::sound::{Fill, Heard};
 use core_media::stream::{Control, End, Ready, Sink};
 use core_media::{Display, Frame, Output, Settings};
-use jni::objects::{GlobalRef, JByteBuffer, JObject, JString, JValue, JValueOwned};
+use core_net::Notice;
+use jni::objects::{GlobalRef, JByteArray, JByteBuffer, JObject, JString, JValue, JValueOwned};
 use jni::sys::{jboolean, jfloat, jint, jlong};
 use jni::{JNIEnv, JavaVM};
 use std::fs::File;
@@ -24,6 +27,7 @@ static SHARE: OnceLock<Java> = OnceLock::new();
 static CONTROL: OnceLock<Java> = OnceLock::new();
 static DOWNLOADS: OnceLock<Java> = OnceLock::new();
 static SOUND: OnceLock<Java> = OnceLock::new();
+static NOTICES: OnceLock<Java> = OnceLock::new();
 static HID: OnceLock<Java> = OnceLock::new();
 
 fn register(env: &JNIEnv, object: &JObject, java: &OnceLock<Java>) {
@@ -57,7 +61,11 @@ extern "system" fn Java_io_github_theexd_zerolink_Hid_register(env: JNIEnv, this
     register(&env, &this, &HID);
 }
 
-/// Swiped away, the app may live on for its accessibility service, but not for its peers.
+extern "system" fn Java_io_github_theexd_zerolink_Notices_register(env: JNIEnv, this: JObject) {
+    register(&env, &this, &NOTICES);
+}
+
+/// Swiped away, the app may live on for a service of its own, but not for its peers.
 #[no_mangle]
 extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_unlink(_: JNIEnv, _: JObject) {
     if let Ok(node) = crate::api::link::node() {
@@ -350,7 +358,7 @@ fn displays() -> Result<Vec<Display>> {
     }])
 }
 
-/// False when the owner has not turned the accessibility service on.
+/// False when the owner has not let this app tap and type, by Shizuku or its accessibility service.
 fn apply(input: &Input) -> Result<bool> {
     let part = |at: u16| JValue::Float(f32::from(at) / 65535.0);
     let result = match input {
@@ -421,6 +429,73 @@ fn call_with_text(
     let env = vm.attach_current_thread()?;
     let text = env.new_string(text)?;
     call(java, name, signature, &[JValue::Object(&text)])
+}
+
+/// Empty where Java has none.
+fn string(env: &mut JNIEnv, text: &JString) -> String {
+    env.get_string(text).map(String::from).unwrap_or_default()
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_Notices_posted(
+    mut env: JNIEnv,
+    _: JObject,
+    key: JString,
+    app: JString,
+    title: JString,
+    text: JString,
+    time: jlong,
+    icon: JByteArray,
+    can_answer: jboolean,
+    can_dismiss: jboolean,
+    alert: jboolean,
+) {
+    let Ok(notices) = crate::api::notices::notices() else {
+        return;
+    };
+    let notice = Notice {
+        id: 0,
+        app: string(&mut env, &app),
+        title: string(&mut env, &title),
+        text: string(&mut env, &text),
+        time: time as u64,
+        icon: env.convert_byte_array(&icon).unwrap_or_default(),
+        can_answer: can_answer != 0,
+        can_dismiss: can_dismiss != 0,
+        alert: alert != 0,
+    };
+    notices.posted(string(&mut env, &key), notice);
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_Notices_removed(
+    mut env: JNIEnv,
+    _: JObject,
+    key: JString,
+) {
+    if let Ok(notices) = crate::api::notices::notices() {
+        notices.removed(&string(&mut env, &key));
+    }
+}
+
+fn answer(key: &str, text: &str) -> Result<bool> {
+    let Java(vm, _) = NOTICES.get().context("the app is not running")?;
+    let env = vm.attach_current_thread()?;
+    let (key, text) = (env.new_string(key)?, env.new_string(text)?);
+    let arguments = [JValue::Object(&key), JValue::Object(&text)];
+    let signature = "(Ljava/lang/String;Ljava/lang/String;)Z";
+    Ok(call(&NOTICES, "answer", signature, &arguments)?.z()?)
+}
+
+pub fn notices() -> Source {
+    Source {
+        watch: Box::new(|on| drop(call(&NOTICES, "watch", "(Z)V", &[JValue::Bool(on.into())]))),
+        dismiss: Box::new(|key| {
+            let done = call_with_text(&NOTICES, "dismiss", "(Ljava/lang/String;)Z", key);
+            done.and_then(|done| Ok(done.z()?)).unwrap_or(false)
+        }),
+        answer: Box::new(|key, text| answer(key, text).unwrap_or(false)),
+    }
 }
 
 /// What `Hid.kt` tells about goes here.
@@ -527,6 +602,7 @@ struct Injector;
 impl Drop for Injector {
     fn drop(&mut self) {
         let _ = apply(&Input::ReleaseAll);
+        let _ = call(&CONTROL, "end", "()V", &[]);
     }
 }
 
@@ -539,6 +615,7 @@ pub fn machine() -> Machine {
         }),
         injector: Box::new(|_| {
             let injector = Injector;
+            let _ = call(&CONTROL, "begin", "()V", &[]);
             Ok(Box::new(move |_, input| {
                 let _ = &injector;
                 apply(&input).unwrap_or(false)

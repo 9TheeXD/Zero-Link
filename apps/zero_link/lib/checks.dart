@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'android.dart';
@@ -57,7 +58,11 @@ class DeviceCheck {
 }
 
 /// Everything that this device's system has to bring. A feature adds what it needs here.
-List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
+List<DeviceCheck> deviceChecks(
+  AppState state,
+  L10n l10n,
+  BuildContext context,
+) => [
   if (state.firewall case final firewall?)
     DeviceCheck(
       title: l10n.checkFirewall,
@@ -105,7 +110,7 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
         what: l10n.controllerDriverWhat,
         missing: 'ViGEmBus',
         why: l10n.controllerDriverWhy,
-        page: controllerDriverPage,
+        page: controllerDriverPage!,
         look: hasControllerDriver,
       ),
       DeviceCheck.ownerInstalls(
@@ -119,7 +124,7 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
       ),
     ],
     TargetPlatform.linux => _linux(l10n, Platform.environment),
-    TargetPlatform.android => _android(l10n),
+    TargetPlatform.android => _android(l10n, context),
     TargetPlatform.iOS => _ios(state, l10n),
     _ => const [],
   },
@@ -253,15 +258,29 @@ DeviceCheck _phone(L10n l10n, String title, String what, String name) =>
       fix: (l10n.checkOpen, () => _system.invokeMethod<void>('fix', name)),
     );
 
-List<DeviceCheck> _android(L10n l10n) => [
+List<DeviceCheck> _android(L10n l10n, BuildContext context) => [
   _phone(l10n, l10n.checkNotices, l10n.checkNoticesWhat, 'notifications'),
   _phone(l10n, l10n.checkBattery, l10n.checkBatteryWhat, 'battery'),
-  if (controllable)
+  if (hasService && controllable)
     DeviceCheck(
       title: l10n.checkControl,
       what: l10n.checkServiceWhat,
       look: AndroidSharing.canControl,
-      fix: (l10n.checkOpen, AndroidSharing.openControlSettings),
+      fix: (l10n.checkOpen, () => agreeToControl(context)),
+    )
+  else
+    DeviceCheck(
+      title: l10n.checkControl,
+      what: l10n.shellWhat,
+      look: AndroidSharing.canControl,
+      fix: (l10n.shellSetUp, AndroidSharing.setUpShell),
+    ),
+  if (readsNotices)
+    DeviceCheck(
+      title: l10n.checkReadNotices,
+      what: l10n.checkReadNoticesWhat,
+      look: AndroidSharing.canReadNotices,
+      fix: (l10n.checkOpen, () => agreeToNotices(context)),
     ),
   _phone(l10n, l10n.checkSound, l10n.checkSoundWhat, 'sound'),
   _phone(l10n, l10n.checkCamera, l10n.checkCameraWhat, 'camera'),

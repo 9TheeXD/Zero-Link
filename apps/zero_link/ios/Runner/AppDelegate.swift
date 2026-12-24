@@ -35,6 +35,25 @@ import UserNotifications
       result(nil)
     }
     FlutterMethodChannel(
+      name: "zero_link/sharing",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      switch call.method {
+      case "readPicture":
+        // Packing a photo takes a while.
+        DispatchQueue.global(qos: .userInitiated).async {
+          let png = copiedPicture()
+          DispatchQueue.main.async { result(png.map(FlutterStandardTypedData.init(bytes:))) }
+        }
+      case "writePicture":
+        guard let png = call.arguments as? FlutterStandardTypedData else { return result(nil) }
+        UIPasteboard.general.setData(png.data, forPasteboardType: "public.png")
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    FlutterMethodChannel(
       name: "zero_link/checks",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setMethodCallHandler { call, result in
@@ -82,5 +101,18 @@ import UserNotifications
       }
     default: open()
     }
+  }
+}
+
+/// As a PNG. Rust refuses one that is too large.
+private func copiedPicture() -> Data? {
+  if let png = UIPasteboard.general.data(forPasteboardType: "public.png") { return png }
+  guard let picture = UIPasteboard.general.image else { return nil }
+  if picture.imageOrientation == .up { return picture.pngData() }
+  // A PNG does not say which way is up.
+  let format = UIGraphicsImageRendererFormat()
+  format.scale = picture.scale
+  return UIGraphicsImageRenderer(size: picture.size, format: format).pngData { _ in
+    picture.draw(at: .zero)
   }
 }

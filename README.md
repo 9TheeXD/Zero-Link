@@ -17,8 +17,8 @@
 | Arch Linux | `ZeroLink-…-Arch.pkg.tar.zst` | `sudo pacman -U <ไฟล์>` |
 | Linux อื่น | `ZeroLink-…-Linux-x86_64.AppImage` | Ubuntu 24.04, Debian 13, Fedora 40 ขึ้นไป (ต้องมี GTK 3 และ glibc 2.39) `chmod +x <ไฟล์>` แล้วเปิดได้เลย จะให้เครื่องอื่นคุมต้อง[เปิดสิทธิ์ก่อน](#ให้เครื่องอื่นคุม-linux) |
 | Linux แบบไฟล์รวม | `ZeroLink-…-Linux.tar.gz` | ต้องมี GTK 3 และ GStreamer 1.22 ขึ้นไป (base, bad, ปลั๊กอิน PipeWire และ PulseAudio) ถ้าจะแชร์หน้าจอต้องใช้ Wayland |
-| Android 7+ (arm64) | `ZeroLink-…-Android.apk` | ต้องอนุญาตให้ติดตั้งแอปนอก Store ให้เครื่องอื่นดูจอได้ แต่คุมไม่ได้ |
-| Android แบบให้เครื่องอื่นคุมได้ | `ZeroLink-…-Android-Control.apk` | Google บล็อกถ้าเปิดไฟล์บนมือถือ ให้ลงจากคอมผ่านสาย USB: `adb install -r <ไฟล์>` |
+| Android 7+ (arm64) | `ZeroLink-…-Android.apk` | ต้องอนุญาตให้ติดตั้งแอปนอก Store ให้เครื่องอื่นดูจอได้ และคุมได้ผ่านแอปฟรี [Shizuku](#ดูและคุม-android) |
+| Android ตัวเต็ม | `ZeroLink-…-Android-Control.apk` | คุมได้โดยไม่ต้องใช้ Shizuku และส่งการแจ้งเตือนไปที่คอมได้ [ต้องลงจากคอมด้วย adb](#ลงไฟล์-android-control-ด้วย-adb) |
 | iOS | `ZeroLink-…-iOS.ipa` | เซ็นเองผ่าน SideStore, AltStore หรือ Sideloadly Apple ID แบบฟรีลงได้พร้อมกันแค่ 3 แอป นับตัว SideStore หรือ AltStore ด้วย ถ้าโปรแกรมถามเรื่อง App Extensions ให้เลือก **Keep App Extensions** ไม่อย่างนั้นแชร์จอไม่ได้ |
 
 จอเสริมบน Windows ใช้ [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) (MIT) เพิ่มและปิดได้ในหน้าตั้งค่าของแอป ครั้งละหนึ่งจอ สูงสุด 16 จอ แต่ละจอดูได้ครั้งละหนึ่งเครื่อง
@@ -40,6 +40,7 @@
 | Windows | ดูจอเครื่องอื่นด้วย HEVC (ถ้าไม่มี แอปใช้ H.264 แทน) | [HEVC Video Extensions](https://apps.microsoft.com/detail/9NMZLZ57R3T7) จาก Microsoft Store และการ์ดจอที่รองรับ |
 | Linux | เก็บรหัสผ่าน SSH | `gnome-keyring` หรือ `kwallet` |
 | Windows | ให้จอยเกมของเครื่องอื่นใช้กับเกมบนคอมนี้ | [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest) (BSD-3-Clause) ผู้พัฒนาเลิกดูแลแล้วแต่ยังใช้งานได้ |
+| Android | ให้เครื่องอื่นคุม (ไฟล์ `Android-Control` ไม่ต้องใช้) | [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) (Apache-2.0) |
 | Linux | อยู่ใน tray เมื่อปิดหน้าต่าง | `libayatana-appindicator` |
 | Windows | ต่อ iPhone หรือ iPad ด้วยสาย | แอป [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) หรือ iTunes (ของ Apple) |
 | ทุกระบบ | ลิงก์จากนอกบ้านเมื่อเราเตอร์เปิดพอร์ตไม่ได้ | VPN เช่น [Tailscale](https://tailscale.com/download) (BSD-3-Clause) หรือ [WireGuard](https://www.wireguard.com/install/) (GPL-2.0 และ MIT) |
@@ -80,7 +81,34 @@ Windows และ Android อัปเดตจากในแอปได้เ
 ### ดูและคุม Android
 
 - ดูหน้าจอ: อนุญาตเครื่องนั้นในแอปก่อน พอมีคนขอดู Android จะถามอีกครั้ง ต้องเปิด Zero Link ค้างหน้าจอไว้ตอนนั้น
-- คุมเครื่อง: ใช้ไฟล์ `Android-Control` แล้วเปิดสิทธิ์การช่วยเหลือพิเศษให้ Zero Link แอปจะบอกทีละขั้น Android 13 ขึ้นไปต้องกด "อนุญาตการตั้งค่าที่จำกัด" ในหน้าข้อมูลแอปก่อน
+- คุมเครื่อง: ลงแอปฟรี [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) แล้วเริ่มด้วย "Start via Wireless debugging" ไม่ต้อง root และ Android 11 ขึ้นไปไม่ต้องใช้คอม แอปจะบอกทีละขั้น ต้องเริ่ม Shizuku ใหม่ทุกครั้งที่ปิดเปิดมือถือ พิมพ์ภาษาไทยแบบนี้จะผ่านคลิปบอร์ดของมือถือ ของที่คัดลอกค้างไว้จะหาย มือถือบางยี่ห้อ เช่น Xiaomi ต้องเปิด "USB debugging (Security settings)" ด้วย
+- ไม่อยากใช้ Shizuku หรืออยากส่งการแจ้งเตือนไปที่คอม: ใช้ไฟล์ `Android-Control` ด้านล่าง คนส่วนใหญ่ไม่ต้องใช้แล้ว
+
+### ลงไฟล์ Android-Control ด้วย adb
+
+ตัวเต็มใช้การช่วยเหลือพิเศษของ Android ซึ่ง Google บล็อกถ้าเปิดไฟล์บนมือถือ จึงต้องลงจากคอม
+
+1. บนมือถือ เปิด การตั้งค่า > เกี่ยวกับโทรศัพท์ แตะ "หมายเลขบิลด์" 7 ครั้ง แล้วเปิด "การแก้ไขข้อบกพร่อง USB" ในตัวเลือกสำหรับนักพัฒนาซอฟต์แวร์
+2. บนคอม ลง adb แล้วเปิดเทอร์มินัลใหม่: Windows `winget install Google.PlatformTools`, Arch `sudo pacman -S android-tools`, Ubuntu หรือ Debian `sudo apt install adb`
+3. ต่อสาย USB พิมพ์ `adb devices` แล้วแตะ "อนุญาต" บนมือถือ
+4. โหลดไฟล์จาก [Releases](https://github.com/9TheeXD/Zero-Link/releases) แล้วในโฟลเดอร์นั้นพิมพ์ `adb install -r ZeroLink-X.Y.Z-Android-Control.apk` (ใส่เลขรุ่นจริง)
+5. เปิดแอป แล้วทำตามที่บอกเพื่อเปิดการช่วยเหลือพิเศษ Android 13 ขึ้นไปอาจต้องกด "อนุญาตการตั้งค่าที่จำกัด" ในหน้าข้อมูลแอปก่อน
+
+ลงทับแอปปกติได้และเครื่องที่จับคู่ไว้ยังอยู่ ถ้า adb ขึ้นว่า `INSTALL_FAILED_UPDATE_INCOMPATIBLE` ให้ถอนแอปเดิมก่อน
+
+<details><summary>In English</summary>
+
+The full version uses Android's accessibility service. Google blocks such a file when it is opened on the phone, so install it from a computer. Most people do not need it: the usual app is controlled through Shizuku.
+
+1. On the phone, open Settings > About phone and tap "Build number" 7 times. Then turn on "USB debugging" in Developer options.
+2. On the computer, install adb and open a new terminal: Windows `winget install Google.PlatformTools`, Arch `sudo pacman -S android-tools`, Ubuntu or Debian `sudo apt install adb`
+3. Connect the phone by USB, type `adb devices`, and tap "Allow" on the phone.
+4. Download the file from [Releases](https://github.com/9TheeXD/Zero-Link/releases) and type in its folder `adb install -r ZeroLink-X.Y.Z-Android-Control.apk` (with the real version).
+5. Open the app and follow what it says to turn on the accessibility service. Android 13 or newer may want "Allow restricted settings" in App info first.
+
+It replaces the usual app and keeps its devices. If adb says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, remove the app first.
+
+</details>
 
 ### ดูและคุม iPhone กับ iPad
 
@@ -110,6 +138,10 @@ echo uinput | sudo tee /etc/modules-load.d/zero-link.conf
 
 บน Linux การล็อกใช้โปรแกรมล็อกจอที่ฟัง logind เช่นของ KDE กับ GNOME หรือ hypridle
 
+### การแจ้งเตือนของมือถือบนคอม
+
+ใช้ไฟล์ `Android-Control` เปิดสิทธิ์ "การแจ้งเตือน" ให้เครื่องที่ต้องการ แล้วทำตามที่แอปบอก การแจ้งเตือนจะขึ้นบนคอม ปิดและตอบข้อความจากตรงนั้นได้ เลือกได้ว่าไม่ส่งของแอปไหน ถ้าเป็น Android 14 หรือเก่ากว่า แอป SMS จะปิดไว้ก่อนเพราะระบบไม่ซ่อนรหัส OTP การแจ้งเตือนของ iPhone ยังส่งไม่ได้
+
 ### แผงปุ่มลัด
 
 กด "แผงปุ่มลัด" ในหน้าของคอมที่ต่ออยู่ แล้วแตะรูปดินสอเพื่อจัดปุ่มเอง ปุ่มหนึ่งกดคีย์บอร์ด พิมพ์ข้อความ คุมเพลงและเสียง ล็อกหรือปิดเครื่อง เปิดโปรแกรม ไฟล์ หรือเว็บ หรือทำหลายอย่างต่อกันได้ แต่ละอย่างใช้สิทธิ์ที่เปิดไว้บนคอมเครื่องนั้น การเปิดโปรแกรมต้องเปิดสิทธิ์ "เปิดเทอร์มินัล"
@@ -125,6 +157,8 @@ echo uinput | sudo tee /etc/modules-load.d/zero-link.conf
 บน Windows และ Linux กด X แล้วแอปยังอยู่ใน tray ข้างนาฬิกา จะปิดจริงให้เลือก "ออก" จากเมนูของไอคอน ถ้าหน้าจอ Linux ที่ใช้ไม่มี tray (เช่น GNOME ที่ไม่ได้ลงส่วนเสริม) กด X คือปิดแอป
 
 ## พัฒนา
+
+วิธีลง Google Play อยู่ใน [packaging/android/play.md](packaging/android/play.md)
 
 ต้องมี Rust stable และ Flutter 3.50.4 โครงสร้าง กฎเลขเวอร์ชัน และข้อตกลงของโปรโตคอลอยู่ใน [CLAUDE.md](CLAUDE.md)
 

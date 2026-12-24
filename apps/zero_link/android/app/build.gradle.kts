@@ -40,6 +40,10 @@ android {
         }
     }
 
+    buildFeatures {
+        aidl = true
+    }
+
     buildTypes {
         release {
             signingConfig =
@@ -49,18 +53,32 @@ android {
 }
 
 // Plugins ship libraries for every ABI. Without this, an arm64 build installs on 32-bit phones and crashes there.
-if (findProperty("target-platform") == "android-arm64") {
+val abis = mapOf("android-arm" to "armeabi-v7a", "android-arm64" to "arm64-v8a", "android-x64" to "x86_64")
+(findProperty("target-platform") as String?)?.split(",")?.let { wanted ->
     androidComponents.onVariants {
-        it.packaging.jniLibs.excludes.addAll("lib/armeabi-v7a/**", "lib/x86_64/**")
+        it.packaging.jniLibs.excludes.addAll((abis - wanted.toSet()).values.map { abi -> "lib/$abi/**" })
     }
 }
 
-// The app reads the same flag, see `controllable` in lib/android.dart.
+// What only some builds have, each in a folder of its own. The app reads the same flags, see lib/android.dart.
 val defines = (findProperty("dart-defines") as String?).orEmpty().split(",")
-if (defines.any { String(Base64.getDecoder().decode(it)) == "CONTROLLABLE=true" }) {
+    .map { String(Base64.getDecoder().decode(it)) }
+val parts = mapOf(
+    "control" to ("CONTROLLABLE=true" in defines),
+    "notices" to ("NOTICES=true" in defines),
+    "updates" to ("PLAY=true" !in defines),
+).filterValues { it }.keys
+for (part in parts) {
+    android.sourceSets["main"].java.srcDir("src/$part/kotlin")
+    android.sourceSets["main"].res.srcDir("src/$part/res")
     androidComponents.onVariants {
-        it.sources.manifests.addStaticManifestFile("src/control/AndroidManifest.xml")
+        it.sources.manifests.addStaticManifestFile("src/$part/AndroidManifest.xml")
     }
+}
+
+dependencies {
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }
 
 kotlin {

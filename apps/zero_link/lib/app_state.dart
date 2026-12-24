@@ -9,11 +9,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
 import 'package:path_provider/path_provider.dart';
 
+import 'android.dart' show fromPlay, hasGitHub;
 import 'background.dart';
 import 'deck/deck.dart';
 import 'extra_display.dart';
 import 'firewall.dart';
 import 'l10n/l10n.dart';
+import 'notices.dart';
 import 'screen/input_prefs.dart';
 import 'share.dart';
 import 'src/rust/api/link.dart' as link;
@@ -50,7 +52,7 @@ class Peer {
   /// Its app knows files and clipboard text. Not known while it is not linked.
   bool shares = false;
 
-  /// The smaller half of its protocol's version: what it understands. 0 while it is not linked.
+  /// Which features its app knows, as `PROTOCOL_MINOR`. 0 while it is not linked.
   int minor = 0;
 
   /// A computer that told how to turn it on.
@@ -163,7 +165,8 @@ bool isPairingLink(String text) {
           uri.hasFragment &&
               const {
                 'zerolink.yumistack.net/pair/',
-                '9theexd.github.io/Zero-Link/pair/', // up to version 0.0.1
+                if (hasGitHub)
+                  '9theexd.github.io/Zero-Link/pair/', // up to version 0.0.1
               }.contains('${uri.host}${uri.path}'));
 }
 
@@ -240,6 +243,7 @@ class AppState extends ChangeNotifier {
   final DateTime Function() now;
 
   late final sharing = Sharing(this);
+  late final notices = Notices(this);
 
   bool ready = false;
   String? startError;
@@ -349,6 +353,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _ticker?.cancel();
     sharing.dispose();
+    notices.dispose();
     _stopSearch();
     _viewing?.cancel();
     _events?.cancel();
@@ -385,6 +390,7 @@ class AppState extends ChangeNotifier {
         await link.start(dataDir: dir, deviceName: deviceName, kind: _kind);
         _events = link.events().listen(_onLinkEvent);
         unawaited(sharing.start());
+        notices; // from now on
         _viewing = watchViewers().listen(_onViewers);
       }
       host = await link.startHost();
@@ -407,7 +413,7 @@ class AppState extends ChangeNotifier {
     unawaited(_checkFirewall());
     if (outside) link.setOutside(wanted: true).ignore();
     unawaited(_lookOutsideFirewall());
-    unawaited(checkForUpdate());
+    if (hasGitHub) unawaited(checkForUpdate());
   }
 
   Future<void> _checkFirewall() async {
@@ -1053,7 +1059,7 @@ class AppState extends ChangeNotifier {
 
   /// Runs quietly at launch, at most once a day; [manual] always runs and reports.
   Future<void> checkForUpdate({bool manual = false}) async {
-    if (updateStatus == UpdateStatus.checking) return;
+    if (fromPlay || updateStatus == UpdateStatus.checking) return;
     final current = parseVersion(appVersion);
     final saved = _readFile(_updates);
     if (!manual) {

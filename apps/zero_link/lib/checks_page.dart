@@ -50,7 +50,11 @@ class _ChecksPageState extends State<ChecksPage> {
                   constraints: const BoxConstraints(maxWidth: 640),
                   child: Column(
                     children: [
-                      for (final check in deviceChecks(widget.state, l10n))
+                      for (final check in deviceChecks(
+                        widget.state,
+                        l10n,
+                        context,
+                      ))
                         _Check(check, looked: _looked),
                     ],
                   ),

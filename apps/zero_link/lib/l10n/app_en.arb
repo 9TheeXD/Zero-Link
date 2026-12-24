@@ -338,7 +338,6 @@
   "controlSetupWhat": "Android calls this an accessibility service. It is a broad permission: an app that has it can read the screen, tap and type anywhere. Zero Link uses it only for the taps, swipes and text of devices you allow to control this one, and reads only the text field it types into. Without it, they can still see the screen but not touch it.\n\nIn the settings, choose Zero Link (it may be under “Downloaded apps”) and turn it on.",
   "controlSetupOpen": "Open Android's settings",
   "controlRestricted": "Does Android say “Restricted setting”? It does that with apps from outside the Play Store. Open App info, tap ⋮ in the corner, choose “Allow restricted settings”, then turn Zero Link on again.",
-  "controlNotInThisApp": "This version of Zero Link can only show its screen. To control this device too, install the file ending in “Android-Control.apk” from the same page over this one. Google blocks it when opened on the phone, so install it from a computer over USB with adb.",
   "openAppInfo": "Open App info",
   "stayConnected": "Stay connected in the background",
   "stayConnectedHow": "Links go on when you leave the app or turn off the screen, and a silent notification says so. This uses some battery. Swiping the app away ends them.",
@@ -1497,8 +1496,8 @@
     }
   },
   "clipboardTitle": "Share the clipboard",
-  "clipboardWhat": "Text you copy on one of the two devices can be pasted on the other, once both have this on. What a password manager marks as secret is never sent.",
-  "clipboardWhatPhone": "Text copied on the other device can be pasted here, once both have this on. This system hides from apps what you copy here, so tap “{button}” to send it.",
+  "clipboardWhat": "Text and pictures you copy on one of the two devices can be pasted on the other, once both have this on. What a password manager marks as secret is never sent.",
+  "clipboardWhatPhone": "Text and pictures copied on the other device can be pasted here, once both have this on. This system hides from apps what you copy here, so tap “{button}” to send it.",
   "@clipboardWhatPhone": {
     "placeholders": {
       "button": {
@@ -1632,9 +1631,9 @@
       }
     }
   },
-  "clipboardEmpty": "There is no text in the clipboard, or this system didn't let Zero Link read it.",
+  "clipboardEmpty": "There is no text or picture in the clipboard, or this system didn't let Zero Link read it.",
   "clipboardSecret": "This is marked as secret, so Zero Link doesn't send it.",
-  "clipboardTooLong": "This text is too long. Zero Link sends up to 1 MB.",
+  "clipboardTooLong": "This is too large. Zero Link sends text up to 1 MB and pictures up to 32 MB.",
   "sendFiles": "Send files",
   "sharingNeedsUpdate": "{name} has an older Zero Link. Update it there to send files and share the clipboard.",
   "@sharingNeedsUpdate": {
@@ -1902,7 +1901,7 @@
       }
     }
   },
-  "controllerNeeds": "Zero Link can be a game controller for {name}, but Windows needs the ViGEmBus driver for that. Install it on {name} from the page below, then turn the controller on again here.",
+  "controllerNeeds": "Zero Link can be a game controller for {name}, but Windows needs the ViGEmBus driver for that. Install it on {name}, then turn the controller on again here.",
   "@controllerNeeds": {
     "placeholders": {
       "name": {
@@ -2347,5 +2346,54 @@
         "type": "String"
       }
     }
-  }
+  },
+  "privacyPolicy": "Privacy policy",
+  "shellWhat": "The free app Shizuku lets Zero Link tap and type here, only while a device you allow controls this one. Android gives this right to no ordinary app. Shizuku passes it on, without root.",
+  "shellMissing": "It is not on this device yet. After installing it, open it and start it with “Start via Wireless debugging” (Android 11 or newer). It shows each step.",
+  "shellStopped": "It is not running. Open it and choose “Start via Wireless debugging”. It shows each step. Do this again whenever this device was restarted.",
+  "shellUnasked": "It is running. Now allow Zero Link to use it.",
+  "shellGet": "Get Shizuku",
+  "shellOpen": "Open Shizuku",
+  "shellAsk": "Allow Zero Link",
+  "shellSetUp": "Set up Shizuku",
+  "checkReadNotices": "Read notifications",
+  "checkReadNoticesWhat": "Notification access, so that devices you allow see the notifications of this one.",
+  "consentAgree": "Agree and open settings",
+  "controlConsentTitle": "Let Zero Link tap and type here?",
+  "controlConsentBody": "Zero Link uses Android's accessibility service only so that the linked devices you allow to control this one can tap, swipe and type here. For typing, it reads the text field that has the cursor. Nothing it reads is saved, and none of it goes to us or to anyone else.\n\nWithout it, everything else still works. You can turn it off in Android's settings at any time.",
+  "noticesSetupWhat": "Android calls this “notification access”. Until you allow it, no linked device sees anything.",
+  "noticesConsentTitle": "Let Zero Link read your notifications?",
+  "noticesConsentBody": "Zero Link reads the notifications of the apps on this device: the app's name, title, text and icon. It sends them, encrypted, only to the linked devices you allow this for, and only while they are linked. There they can be read, dismissed and answered.\n\nNothing is saved, and none of it goes to us or to anyone else. You choose which apps are left out, and you can turn it off in Android's settings at any time.",
+  "noticesApps": "Choose the apps",
+  "noticesAppsHow": "Notifications of an app that is off never leave this device. Music, notifications that always stay, and those an app marks as secret are never sent.",
+  "noticesSmsOff": "This Android does not hide one-time codes from apps, so {name} is off until you turn it on.",
+  "@noticesSmsOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticesOf": "Notifications of {name}",
+  "@noticesOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticesNone": "No notifications there. New ones show up here.",
+  "noticesHere": "This computer also shows new ones as its own while the two are linked.",
+  "noticeDismiss": "Dismiss there",
+  "noticeAnswer": "Answer",
+  "noticeAnswerTo": "Answer {name}",
+  "@noticeAnswerTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeSend": "Send",
+  "noticeFailed": "That did not work. It may be gone there already."
 }

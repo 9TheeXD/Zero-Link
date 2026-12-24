@@ -1,5 +1,5 @@
-<!-- Only in the APK that can be controlled: Google Play Protect stops people from installing an app
-     with such a service from a browser or a file manager. -->
+<!-- Only in the APK that is installed with adb: Google Play Protect stops people from installing an app with
+     such a service from a browser or a file manager, and Google Play wants it for people with disabilities. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <!-- Off until the owner turns it on in Android's settings. -->

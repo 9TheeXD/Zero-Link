@@ -252,6 +252,16 @@ class FirewallNotice extends StatelessWidget {
   }
 }
 
+Future<void> openPage(BuildContext context, Uri page) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final failed = L10n.of(context).openFailed;
+  final opened = await launchUrl(
+    page,
+    mode: LaunchMode.externalApplication,
+  ).catchError((_) => false);
+  if (!opened) messenger.showSnackBar(SnackBar(content: Text(failed)));
+}
+
 class UpdateNotice extends StatelessWidget {
   const UpdateNotice({super.key, required this.state, required this.release});
 
@@ -279,18 +289,7 @@ class UpdateNotice extends StatelessWidget {
               ),
             )
           : TextButton(
-              onPressed: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                final opened = await launchUrl(
-                  release.page,
-                  mode: LaunchMode.externalApplication,
-                ).catchError((_) => false);
-                if (!opened) {
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(l10n.openFailed)),
-                  );
-                }
-              },
+              onPressed: () => openPage(context, release.page),
               child: Text(l10n.viewRelease),
             ),
       onClose: state.dismissUpdate,
@@ -588,6 +587,7 @@ Future<bool> confirmDelete(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),
+      scrollable: true,
       content: Text(body),
       actions: [
         TextButton(

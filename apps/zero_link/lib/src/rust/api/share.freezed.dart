@@ -56,12 +56,13 @@ extension ShareEventPatterns on ShareEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ShareEvent_Transfer value)?  transfer,TResult Function( ShareEvent_Text value)?  text,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ShareEvent_Transfer value)?  transfer,TResult Function( ShareEvent_Text value)?  text,TResult Function( ShareEvent_Picture value)?  picture,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ShareEvent_Transfer() when transfer != null:
 return transfer(_that);case ShareEvent_Text() when text != null:
-return text(_that);case _:
+return text(_that);case ShareEvent_Picture() when picture != null:
+return picture(_that);case _:
   return orElse();
 
 }
@@ -79,12 +80,13 @@ return text(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ShareEvent_Transfer value)  transfer,required TResult Function( ShareEvent_Text value)  text,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ShareEvent_Transfer value)  transfer,required TResult Function( ShareEvent_Text value)  text,required TResult Function( ShareEvent_Picture value)  picture,}){
 final _that = this;
 switch (_that) {
 case ShareEvent_Transfer():
 return transfer(_that);case ShareEvent_Text():
-return text(_that);}
+return text(_that);case ShareEvent_Picture():
+return picture(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -98,12 +100,13 @@ return text(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ShareEvent_Transfer value)?  transfer,TResult? Function( ShareEvent_Text value)?  text,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ShareEvent_Transfer value)?  transfer,TResult? Function( ShareEvent_Text value)?  text,TResult? Function( ShareEvent_Picture value)?  picture,}){
 final _that = this;
 switch (_that) {
 case ShareEvent_Transfer() when transfer != null:
 return transfer(_that);case ShareEvent_Text() when text != null:
-return text(_that);case _:
+return text(_that);case ShareEvent_Picture() when picture != null:
+return picture(_that);case _:
   return null;
 
 }
@@ -120,11 +123,12 @@ return text(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( TransferInfo transfer)?  transfer,TResult Function( String fingerprint,  String text)?  text,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( TransferInfo transfer)?  transfer,TResult Function( String fingerprint,  String text)?  text,TResult Function( String fingerprint,  Uint8List png)?  picture,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ShareEvent_Transfer() when transfer != null:
 return transfer(_that.transfer);case ShareEvent_Text() when text != null:
-return text(_that.fingerprint,_that.text);case _:
+return text(_that.fingerprint,_that.text);case ShareEvent_Picture() when picture != null:
+return picture(_that.fingerprint,_that.png);case _:
   return orElse();
 
 }
@@ -142,11 +146,12 @@ return text(_that.fingerprint,_that.text);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( TransferInfo transfer)  transfer,required TResult Function( String fingerprint,  String text)  text,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( TransferInfo transfer)  transfer,required TResult Function( String fingerprint,  String text)  text,required TResult Function( String fingerprint,  Uint8List png)  picture,}) {final _that = this;
 switch (_that) {
 case ShareEvent_Transfer():
 return transfer(_that.transfer);case ShareEvent_Text():
-return text(_that.fingerprint,_that.text);}
+return text(_that.fingerprint,_that.text);case ShareEvent_Picture():
+return picture(_that.fingerprint,_that.png);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -160,11 +165,12 @@ return text(_that.fingerprint,_that.text);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( TransferInfo transfer)?  transfer,TResult? Function( String fingerprint,  String text)?  text,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( TransferInfo transfer)?  transfer,TResult? Function( String fingerprint,  String text)?  text,TResult? Function( String fingerprint,  Uint8List png)?  picture,}) {final _that = this;
 switch (_that) {
 case ShareEvent_Transfer() when transfer != null:
 return transfer(_that.transfer);case ShareEvent_Text() when text != null:
-return text(_that.fingerprint,_that.text);case _:
+return text(_that.fingerprint,_that.text);case ShareEvent_Picture() when picture != null:
+return picture(_that.fingerprint,_that.png);case _:
   return null;
 
 }
@@ -304,6 +310,76 @@ class _$ShareEvent_TextCopyWithImpl<$Res>
 fingerprint: null == fingerprint ? _self.fingerprint : fingerprint // ignore: cast_nullable_to_non_nullable
 as String,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ShareEvent_Picture extends ShareEvent {
+  const ShareEvent_Picture({required this.fingerprint, required this.png}): super._();
+  
+
+ final  String fingerprint;
+ final  Uint8List png;
+
+/// Create a copy of ShareEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ShareEvent_PictureCopyWith<ShareEvent_Picture> get copyWith => _$ShareEvent_PictureCopyWithImpl<ShareEvent_Picture>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ShareEvent_Picture&&(identical(other.fingerprint, fingerprint) || other.fingerprint == fingerprint)&&const DeepCollectionEquality().equals(other.png, png));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,fingerprint,const DeepCollectionEquality().hash(png));
+}
+
+@override
+String toString() {
+    return 'ShareEvent.picture(fingerprint: $fingerprint, png: $png)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ShareEvent_PictureCopyWith<$Res> implements $ShareEventCopyWith<$Res> {
+  factory $ShareEvent_PictureCopyWith(ShareEvent_Picture value, $Res Function(ShareEvent_Picture) _then) = _$ShareEvent_PictureCopyWithImpl;
+@useResult
+$Res call({
+ String fingerprint, Uint8List png
+});
+
+
+
+
+}
+/// @nodoc
+class _$ShareEvent_PictureCopyWithImpl<$Res>
+    implements $ShareEvent_PictureCopyWith<$Res> {
+  _$ShareEvent_PictureCopyWithImpl(this._self, this._then);
+
+  final ShareEvent_Picture _self;
+  final $Res Function(ShareEvent_Picture) _then;
+
+/// Create a copy of ShareEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? fingerprint = null,Object? png = null,}) {
+  return _then(ShareEvent_Picture(
+fingerprint: null == fingerprint ? _self.fingerprint : fingerprint // ignore: cast_nullable_to_non_nullable
+as String,png: null == png ? _self.png : png // ignore: cast_nullable_to_non_nullable
+as Uint8List,
   ));
 }
 

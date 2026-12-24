@@ -137,7 +137,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await state.pair(link(viewer));
     final pc = state.peers.singleWhere((p) => p.name == 'test-viewer');
-    await waitFor(tester, 'Android\'s accessibility service', () {
+    await waitFor(tester, 'what lets it tap and type', () {
       AndroidSharing.canControl().then((on) => _canControl = on);
       return _canControl;
     });

@@ -125,6 +125,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final android = defaultTargetPlatform == TargetPlatform.android;
       var allowed = false;
+      var asked = 0;
       final fixed = <Object?>[];
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(
@@ -142,13 +143,13 @@ void main() {
       messenger.setMockMethodCallHandler(
         const MethodChannel('zero_link/sharing'),
         (call) async {
-          if (call.method == 'canControl') return allowed;
+          if (call.method.startsWith('can')) return allowed;
           fixed.add(call.method);
           return null;
         },
       );
-      controllable = android;
-      addTearDown(() => controllable = false);
+      controllable = readsNotices = android;
+      addTearDown(() => controllable = readsNotices = false);
       rust.paired = [peer(fpA, 'desk')];
       final state = await pumpApp(tester, const Size(360, 740));
       state.setLanguage('th');
@@ -159,14 +160,23 @@ void main() {
         await tester.ensureVisible(open.at(i));
         await tester.tap(open.at(i));
         await tester.pumpAndSettle();
+        // Before some of them its owner has to agree to what is read.
+        final agree = find.text('ยอมรับและเปิดการตั้งค่า');
+        if (agree.evaluate().isEmpty) continue;
+        asked++;
+        await tester.ensureVisible(agree);
+        await tester.tap(agree);
+        await tester.pumpAndSettle();
       }
+      expect(asked, android ? 2 : 0);
       expect(
         fixed,
         android
             ? [
                 'notifications',
                 'battery',
-                'openControlSettings',
+                'openSettings',
+                'openNoticeSettings',
                 'sound',
                 'camera',
               ]
@@ -178,7 +188,7 @@ void main() {
       state.peers.single.status = PeerStatus.connected;
       hideAndShow(tester);
       await settle(tester);
-      expect(find.text('พร้อม'), findsNWidgets(android ? 5 : 4));
+      expect(find.text('พร้อม'), findsNWidgets(android ? 6 : 4));
       expect(open, findsNothing);
       await tester.pump(const Duration(seconds: 5));
     },

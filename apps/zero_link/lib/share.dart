@@ -23,12 +23,14 @@ String filesTitle(L10n l10n, TransferInfo transfer) => transfer.count == 1
     ? transfer.names.first
     : l10n.filesAndMore(transfer.names.first, transfer.count - 1);
 
-/// Files and clipboard text that linked devices give each other. Rust does the work.
+/// Files and what is copied, which linked devices give each other. Rust does the work.
 class Sharing extends ChangeNotifier {
   Sharing(this._state);
 
+  static const _channel = MethodChannel('zero_link/sharing');
+
   /// As many bytes as the other side takes.
-  static const _maxText = 1 << 20;
+  static const _maxText = 1 << 20, _maxPicture = 32 << 20;
 
   final AppState _state;
 
@@ -49,7 +51,7 @@ class Sharing extends ChangeNotifier {
   AppLifecycleListener? _lifecycle;
 
   /// Came while iOS did not let this app write it.
-  String? _held;
+  VoidCallback? _held;
   bool _noticed = false;
 
   static bool get _inFront => switch (WidgetsBinding.instance.lifecycleState) {
@@ -60,7 +62,7 @@ class Sharing extends ChangeNotifier {
   Future<void> start() async {
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        if (_held case final text?) _write(text);
+        _held?.call();
         _held = null;
       },
     );
@@ -127,15 +129,15 @@ class Sharing extends ChangeNotifier {
     switch (event) {
       case ShareEvent_Transfer(:final transfer):
         _onTransfer(transfer);
-      case ShareEvent_Text(:final text) when Platform.isIOS && !_inFront:
-        _held = text;
       case ShareEvent_Text(:final text):
-        _write(text);
+        _write(() => Clipboard.setData(ClipboardData(text: text)).ignore());
+      case ShareEvent_Picture(:final png):
+        _write(() => _channel.invokeMethod<void>('writePicture', png).ignore());
     }
   }
 
-  static void _write(String text) =>
-      Clipboard.setData(ClipboardData(text: text)).ignore();
+  void _write(VoidCallback write) =>
+      Platform.isIOS && !_inFront ? _held = write : write();
 
   void _onTransfer(TransferInfo transfer) {
     if (_closed.contains(transfer.id)) return;
@@ -215,17 +217,36 @@ class Sharing extends ChangeNotifier {
   /// Says how it went.
   Future<String> sendClipboard(L10n l10n, Peer peer) async {
     try {
-      final text = Platform.isAndroid
+      final copied = Platform.isAndroid
           ? await AndroidSharing.readClipboard()
-          : (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-      if (text == null || text.isEmpty) return l10n.clipboardEmpty;
-      if (utf8.encode(text).length > _maxText) return l10n.clipboardTooLong;
-      final sent = await sendText(fingerprint: peer.fingerprint, text: text);
+          : (await Clipboard.getData(Clipboard.kTextPlain))?.text ??
+                await _channel.invokeMethod<Object>('readPicture');
+      if (copied is Uint8List && peer.minor < 3) {
+        return l10n.sharingNeedsUpdate(peer.name);
+      }
+      if (copied is String && utf8.encode(copied).length > _maxText ||
+          copied is Uint8List && copied.length > _maxPicture) {
+        return l10n.clipboardTooLong;
+      }
+      final to = peer.fingerprint;
+      final bool sent;
+      switch (copied) {
+        case final String text when text.isNotEmpty:
+          sent = await sendText(fingerprint: to, text: text);
+        case final Uint8List png:
+          sent = await sendPicture(fingerprint: to, png: png);
+        default:
+          return l10n.clipboardEmpty;
+      }
       return sent
           ? l10n.clipboardSent(peer.name)
           : l10n.clipboardNotSent(peer.name);
     } on PlatformException catch (e) {
-      return e.code == 'secret' ? l10n.clipboardSecret : l10n.clipboardEmpty;
+      return switch (e.code) {
+        'secret' => l10n.clipboardSecret,
+        'large' => l10n.clipboardTooLong,
+        _ => l10n.clipboardEmpty,
+      };
     } catch (_) {
       return l10n.clipboardNotSent(peer.name);
     }

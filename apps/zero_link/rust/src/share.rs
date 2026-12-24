@@ -1,15 +1,17 @@
-//! Files and clipboard text that linked devices give each other. Both sides keep a transfer when
+//! Files and what is copied, which linked devices give each other. Both sides keep a transfer when
 //! the link is lost: the sender offers it again, and the receiver says how much it has.
+use crate::api::notices::notices;
 use crate::api::share::{ShareEvent, TransferInfo, TransferState};
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use crate::deck::{self, DECK};
+use crate::notices::NOTICES;
 use crate::screen::{Screen, DISPLAYS};
 use crate::ssh::LAST;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use crate::system::{self, Served, MEDIA, SYSTEM};
 use anyhow::{ensure, Context, Result};
 pub use call::call_owner;
-use core_input::clipboard::{Clipboard, MAX as MAX_TEXT};
+use core_input::clipboard::{is_picture, Clipboard, Copied, MAX as MAX_TEXT, MAX_PICTURE};
 use core_net::quinn::{RecvStream, SendStream};
 use core_net::{read_message, write_message, FileAnswer, FileOffer, FileVerdict, OfferedFile};
 use core_net::{Link, Node};
@@ -37,6 +39,10 @@ mod tests;
 const FILES: u8 = 3;
 /// The length in bytes (u32) and the text. One byte comes back once it is in the clipboard.
 const TEXT: u8 = 4;
+/// Like `TEXT`, for a PNG.
+const PICTURE: u8 = 11;
+/// The `PROTOCOL_MINOR` that brought it.
+const PICTURE_SINCE: u32 = 3;
 
 const MAX_FILES: usize = 1000;
 /// Enough for that many names of the longest kind.
@@ -47,11 +53,13 @@ const MAX_QUESTIONS: usize = 8;
 const SHOWN_NAMES: usize = 20;
 const CHUNK: usize = 256 << 10;
 const TIMEOUT: Duration = Duration::from_secs(10);
+/// For the largest picture on a slow Wi-Fi.
+const PICTURE_TIMEOUT: Duration = Duration::from_secs(60);
 const RETRY: Duration = Duration::from_millis(500);
 /// How long the other device can be away and still hear that a transfer was given up.
 const TELL_FOR: Duration = Duration::from_secs(60 * 60);
 
-type WriteText = Box<dyn Fn(&str) -> Result<()> + Send + Sync>;
+type WriteCopy = Box<dyn Fn(&Copied) -> Result<()> + Send + Sync>;
 type Listener = Box<dyn Fn(ShareEvent) + Send>;
 
 pub struct Share {
@@ -63,12 +71,16 @@ pub struct Share {
     /// By `TransferInfo::id`. Incoming ones stay, for a sender that did not hear how they ended.
     transfers: Mutex<BTreeMap<u32, Arc<Transfer>>>,
     /// Fails where only Dart can.
-    write_text: WriteText,
+    write_copy: WriteCopy,
     /// What came last from another device, so that it is not sent back, while it is in the
     /// clipboard.
-    taken: Mutex<Option<String>>,
+    taken: Mutex<Option<Arc<Copied>>>,
     /// Copied here last.
-    copied: watch::Sender<Option<Arc<str>>>,
+    copied: watch::Sender<Option<Arc<Copied>>>,
+    /// Pictures come one at a time, or they could fill the memory.
+    picture: tokio::sync::Mutex<()>,
+    /// What came last is written last, however long the one before takes.
+    writing: tokio::sync::Mutex<()>,
 }
 
 struct Transfer {
@@ -126,6 +138,11 @@ impl Share {
         let deck = deck::Served::new(node.clone(), deck::This::default());
         let others = move |peer, kind, send, recv| match kind {
             DISPLAYS => drop(tokio::spawn(screen.clone().take_ask(peer, send, recv))),
+            NOTICES => {
+                if let Ok(notices) = notices() {
+                    tokio::spawn(notices.clone().take(peer, send, recv));
+                }
+            }
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             MEDIA | SYSTEM => drop(tokio::spawn(system.clone().take(peer, kind, send, recv))),
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -134,12 +151,12 @@ impl Share {
         };
         let clipboard = Arc::new(OnceLock::<Clipboard>::new());
         let writer = clipboard.clone();
-        let write = move |text: &str| writer.get().context("no clipboard")?.write(text);
+        let write = move |copy: &Copied| writer.get().context("no clipboard")?.write(copy);
         let share = Self::new(node.clone(), Box::new(write), others);
         let (asked, told) = (share.clone(), share.clone());
         let opened = Clipboard::open(
             move || !asked.sharers().is_empty(),
-            move |text| told.copied(text),
+            move |copy| told.copied(copy),
         );
         if let Ok(opened) = opened {
             let _ = clipboard.set(opened);
@@ -150,7 +167,7 @@ impl Share {
     /// `others` gets the streams of a kind that is not for this.
     fn new(
         node: Node,
-        write_text: WriteText,
+        write_copy: WriteCopy,
         others: impl Fn(String, u8, SendStream, RecvStream) + Send + Sync + 'static,
     ) -> Arc<Self> {
         let share = Arc::new(Self {
@@ -159,16 +176,20 @@ impl Share {
             listener: Mutex::default(),
             folder: Mutex::default(),
             transfers: Mutex::default(),
-            write_text,
+            write_copy,
             taken: Mutex::default(),
             copied: watch::Sender::default(),
+            picture: tokio::sync::Mutex::default(),
+            writing: tokio::sync::Mutex::default(),
         });
         let handler = share.clone();
         share
             .node
             .on_bi_stream(move |peer, kind, send, recv| match kind {
                 FILES => drop(tokio::spawn(handler.clone().take_files(peer, send, recv))),
-                TEXT => drop(tokio::spawn(handler.clone().take_text(peer, send, recv))),
+                TEXT | PICTURE => {
+                    tokio::spawn(handler.clone().take_copy(peer, kind, send, recv));
+                }
                 _ => others(peer, kind, send, recv),
             });
         tokio::spawn(share.clone().send_copied());
@@ -696,7 +717,7 @@ fn not_saved(error: std::io::Error) -> Stop {
     Stop::End(state, error.to_string())
 }
 
-/// Clipboard text.
+/// What is copied.
 impl Share {
     /// Linked devices that share theirs with this one, and the other way round.
     fn sharers(&self) -> Vec<String> {
@@ -707,88 +728,138 @@ impl Share {
             .collect()
     }
 
-    /// `None` for anything that is not shared: no text, too long, or a secret.
-    fn copied(&self, text: Option<String>) {
+    /// `None` for anything that is not shared: no text or picture, too long, or a secret.
+    fn copied(&self, copy: Option<Copied>) {
         let mut taken = lock(&self.taken);
         // Clipboard managers offer again what they find, so more than our own copy comes back.
-        if text.is_some() && *taken == text {
+        if copy.is_some() && taken.as_deref() == copy.as_ref() {
             return;
         }
         *taken = None;
-        if let Some(text) = text.filter(|text| text.len() <= MAX_TEXT) {
-            self.copied.send_replace(Some(text.into()));
+        if let Some(copy) = copy.filter(fits) {
+            self.copied.send_replace(Some(copy.into()));
         }
     }
 
-    /// One text after the other, so that the last one copied is the last to arrive.
+    /// One after the other, so that the last one copied is the last to arrive.
     async fn send_copied(self: Arc<Self>) {
         let mut copied = self.copied.subscribe();
         while copied.changed().await.is_ok() {
-            let Some(text) = copied.borrow_and_update().clone() else {
+            let Some(copy) = copied.borrow_and_update().clone() else {
                 continue;
             };
             let mut sends = JoinSet::new();
             for peer in self.sharers() {
-                let (share, text) = (self.clone(), text.clone());
-                sends.spawn(async move { share.send_text(&peer, &text).await });
+                let (share, copy) = (self.clone(), copy.clone());
+                sends.spawn(async move { share.send_copy(&peer, &copy).await });
             }
-            sends.join_all().await;
+            let long = matches!(*copy, Copied::Picture(_));
+            tokio::select! {
+                _ = async { while sends.join_next().await.is_some() {} } => {}
+                // A new copy does not wait for a picture that nobody wants any more.
+                _ = copied.changed(), if long => copied.mark_changed(),
+            }
         }
     }
 
-    pub async fn send_text(&self, peer: &str, text: &str) -> bool {
+    pub async fn send_copy(&self, peer: &str, copy: &Copied) -> bool {
         let link = self.node.link(peer);
         let (Some(link), true) = (link, self.sharers().iter().any(|p| p == peer)) else {
             return false;
         };
-        if text.len() > MAX_TEXT {
+        if !fits(copy) {
             return false;
         }
+        let (kind, bytes, patience) = match copy {
+            Copied::Text(text) => (TEXT, text.as_bytes(), TIMEOUT),
+            Copied::Picture(_) if link.minor < PICTURE_SINCE => return false,
+            Copied::Picture(png) => (PICTURE, &png[..], PICTURE_TIMEOUT),
+        };
         let sent = async {
             // Copied and pasted at once, a short one has to win. A long one must not stop the
             // picture.
-            let priority = if text.len() <= 64 << 10 { 0 } else { LAST };
-            let (mut send, mut recv) = link.open_bi(TEXT, priority).await?;
-            send.write_u32(text.len() as u32).await?;
-            send.write_all(text.as_bytes()).await?;
+            let priority = if bytes.len() <= 64 << 10 { 0 } else { LAST };
+            let (mut send, mut recv) = link.open_bi(kind, priority).await?;
+            send.write_u32(bytes.len() as u32).await?;
+            send.write_all(bytes).await?;
             anyhow::Ok(recv.read_u8().await?)
         };
-        timeout(TIMEOUT, sent).await.is_ok_and(|sent| sent.is_ok())
+        timeout(patience, sent).await.is_ok_and(|sent| sent.is_ok())
     }
 
-    async fn take_text(self: Arc<Self>, peer: String, mut send: SendStream, mut recv: RecvStream) {
+    async fn take_copy(
+        self: Arc<Self>,
+        peer: String,
+        kind: u8,
+        mut send: SendStream,
+        mut recv: RecvStream,
+    ) {
         if !self.node.grants(&peer).clipboard {
             return;
         }
-        let text = async {
+        let picture = kind == PICTURE;
+        let copy = async {
+            let _alone = if picture {
+                Some(self.picture.lock().await)
+            } else {
+                None
+            };
             let len = recv.read_u32().await? as usize;
-            ensure!(len <= MAX_TEXT, "too long");
-            let mut text = vec![0; len];
-            recv.read_exact(&mut text).await?;
-            Ok(String::from_utf8(text)?)
+            let max = if picture { MAX_PICTURE } else { MAX_TEXT };
+            ensure!(len <= max, "too long");
+            let mut bytes = vec![0; len];
+            recv.read_exact(&mut bytes).await?;
+            if !picture {
+                return Ok(Copied::Text(String::from_utf8(bytes)?));
+            }
+            ensure!(is_picture(&bytes), "not a picture");
+            Ok(Copied::Picture(bytes))
         };
-        let Ok(Ok(text)) = timeout(TIMEOUT, text).await else {
+        let patience = if picture { PICTURE_TIMEOUT } else { TIMEOUT };
+        let Ok(Ok(copy)) = timeout(patience, copy).await else {
             return;
         };
+        let _in_turn = self.writing.lock().await;
+        // Turned off while a long one was on its way.
+        if !self.node.grants(&peer).clipboard {
+            return;
+        }
         let share = self.clone();
-        let written = tokio::task::spawn_blocking(move || share.write(peer, text));
+        let written = tokio::task::spawn_blocking(move || share.write(peer, copy.into()));
         if written.await.unwrap_or(false) {
             let _ = send.write_u8(1).await;
         }
     }
 
-    fn write(&self, fingerprint: String, text: String) -> bool {
+    fn write(&self, fingerprint: String, copy: Arc<Copied>) -> bool {
         // Before it is written, as the change is told at once.
-        let before = lock(&self.taken).replace(text.clone());
-        if before.as_ref() == Some(&text) || (self.write_text)(&text).is_ok() {
+        let before = lock(&self.taken).replace(copy.clone());
+        if before.as_ref() == Some(&copy) || (self.write_copy)(&copy).is_ok() {
             return true;
         }
         *lock(&self.taken) = None;
-        // Android takes at most a megabyte from an app, in UTF-16, and this is not alone in there.
-        if cfg!(target_os = "android") && text.encode_utf16().count() > 400_000 {
-            return false;
-        }
-        self.tell(ShareEvent::Text { fingerprint, text })
+        self.tell(match Arc::unwrap_or_clone(copy) {
+            // Android takes at most a megabyte from an app, in UTF-16, and this is not alone in
+            // there.
+            Copied::Text(text)
+                if cfg!(target_os = "android") && text.encode_utf16().count() > 400_000 =>
+            {
+                return false;
+            }
+            Copied::Text(text) => ShareEvent::Text { fingerprint, text },
+            // Dart has a way of its own for them only there.
+            Copied::Picture(_) if cfg!(not(any(target_os = "android", target_os = "ios"))) => {
+                return false;
+            }
+            Copied::Picture(png) => ShareEvent::Picture { fingerprint, png },
+        })
+    }
+}
+
+fn fits(copy: &Copied) -> bool {
+    match copy {
+        Copied::Text(text) => text.len() <= MAX_TEXT,
+        Copied::Picture(png) => is_picture(png),
     }
 }
 

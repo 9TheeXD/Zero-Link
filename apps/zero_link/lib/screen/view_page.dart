@@ -682,8 +682,11 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     final name = widget.peer.name;
     _explain(
       l10n.controllerMissing(name),
-      '${l10n.controllerNeeds(name)}\n\n${l10n.controllerDriverWhy}'
-      '\n\n$controllerDriverPage',
+      [
+        l10n.controllerNeeds(name),
+        l10n.controllerDriverWhy,
+        ?controllerDriverPage?.toString(),
+      ].join('\n\n'),
       // The page is of use on the PC that needs it, and a phone is not one.
       page: _onPc ? controllerDriverPage : null,
     );

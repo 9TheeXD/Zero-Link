@@ -1,5 +1,5 @@
 //! Over the data-control protocol, which KDE, Hyprland, Sway and others have.
-use super::{MAX, Watcher};
+use super::{Copied, MAX, MAX_PICTURE, Watcher, is_picture};
 use anyhow::{Context, Result, bail};
 use std::{
     collections::HashMap,
@@ -30,18 +30,24 @@ const TEXTS: [&str; 4] = [
     "text/plain",
     "TEXT",
 ];
+const PICTURE: &str = "image/png";
 const SECRET: &str = "x-kde-passwordManagerHint";
 /// Longest wait for the program that has the text.
 const PATIENCE: Duration = Duration::from_secs(2);
+/// Browsers pack a picture only when somebody asks for it.
+const PICTURE_PATIENCE: Duration = Duration::from_secs(10);
 
 pub fn supported() -> bool {
     let kinds = paste::get_mime_types(paste::ClipboardType::Regular, paste::Seat::Unspecified);
     matches!(kinds, Ok(_) | Err(paste::Error::ClipboardEmpty))
 }
 
-pub fn write(text: &str) -> Result<()> {
-    let text = Source::Bytes(text.as_bytes().into());
-    Ok(Options::new().copy(text, MimeType::Text)?)
+pub fn write(copy: &Copied) -> Result<()> {
+    let (bytes, kind) = match copy {
+        Copied::Text(text) => (text.as_bytes(), MimeType::Text),
+        Copied::Picture(png) => (&png[..], MimeType::Specific(PICTURE.into())),
+    };
+    Ok(Options::new().copy(Source::Bytes(bytes.into()), kind)?)
 }
 
 struct State {
@@ -87,29 +93,39 @@ impl State {
         let Some(watcher) = &self.watcher else {
             return;
         };
-        let read = || -> Result<String> {
+        let read = || -> Result<Copied> {
             let kinds = kinds.context("nothing is copied")?;
             if kinds.iter().any(|kind| kind == SECRET) {
                 bail!("a secret");
             }
-            let mut known = TEXTS.iter().filter(|text| kinds.iter().any(|k| k == *text));
-            let kind = known.next().context("no text")?;
+            let mut known = TEXTS.iter().chain([&PICTURE]);
+            let kind = known.find(|known| kinds.iter().any(|k| k == *known));
+            let kind = *kind.context("no text or picture")?;
+            let (max, patience) = match kind {
+                PICTURE => (MAX_PICTURE, PICTURE_PATIENCE),
+                _ => (MAX, PATIENCE),
+            };
             let (pipe, end) = std::io::pipe()?;
-            receive((*kind).into(), &end);
+            receive(kind.into(), &end);
             connection.flush()?;
             drop(end);
             let (sender, text) = mpsc::channel();
             // A thread, because a program that hangs would hang the read.
             thread::spawn(move || {
                 let mut bytes = Vec::new();
-                let read = pipe.take(MAX as u64 + 1).read_to_end(&mut bytes);
+                let read = pipe.take(max as u64 + 1).read_to_end(&mut bytes);
                 sender.send(read.map(|_| bytes))
             });
-            let bytes = text.recv_timeout(PATIENCE)??;
-            if bytes.len() > MAX {
+            let bytes = text.recv_timeout(patience)??;
+            if bytes.len() > max {
                 bail!("too long");
             }
-            Ok(String::from_utf8(bytes)?.replace("\r\n", "\n"))
+            if kind == PICTURE {
+                anyhow::ensure!(is_picture(&bytes), "not a picture");
+                return Ok(Copied::Picture(bytes));
+            }
+            let text = String::from_utf8(bytes)?.replace("\r\n", "\n");
+            Ok(Copied::Text(text))
         };
         let text = if (watcher.wanted)() {
             read().ok()

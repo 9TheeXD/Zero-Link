@@ -6,15 +6,17 @@ import 'package:flutter/widgets.dart';
 import 'package:gamepads/gamepads.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
+import '../android.dart' show fromPlay, hasGitHub;
 import '../src/rust/api/screen.dart' show ViewPad;
 import 'input_prefs.dart';
 import 'remote_screen.dart';
 
 /// Where the owner of a Windows PC gets the driver that a controller needs there. This app does not
-/// bring it: its maker has ended it. BSD-3-Clause.
-final controllerDriverPage = Uri.parse(
-  'https://github.com/nefarius/ViGEmBus/releases/latest',
-);
+/// bring it: its maker has ended it. BSD-3-Clause. Null in the app from Google Play, which shows no way
+/// to downloads.
+final controllerDriverPage = hasGitHub && !fromPlay
+    ? Uri.parse('https://github.com/nefarius/ViGEmBus/releases/latest')
+    : null;
 
 /// The bits of XInput.
 abstract final class PadButton {

@@ -7,6 +7,7 @@ import 'background.dart';
 import 'cards.dart';
 import 'deck/deck_page.dart';
 import 'l10n/l10n.dart';
+import 'notices.dart';
 import 'pairing.dart';
 import 'scan_page.dart';
 import 'screen/iphone.dart';
@@ -53,7 +54,7 @@ class DevicesPage extends StatelessWidget {
     final notices = [
       if (state.firewallStatus != FirewallStatus.ok)
         FirewallNotice(state: state),
-      if (state.update case final update?)
+      if (state.update case final update? when hasGitHub)
         UpdateNotice(state: state, release: update),
     ];
     if (!state.ready) {
@@ -359,6 +360,7 @@ class PeerDetails extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         ComputerSection(state: state, peer: peer),
+        NoticesButton(state: state, peer: peer),
         DeckSection(state: state, peer: peer),
         ShareSection(state: state, peer: peer),
         if (peer.dialable)
@@ -409,7 +411,7 @@ class PeerDetails extends StatelessWidget {
     final l10n = L10n.of(context);
     final text = Theme.of(context).textTheme;
     final allowed = [
-      for (final permission in state.permissions)
+      for (final permission in Permission.values)
         if (peer.allowed.has(permission)) _may(l10n, permission),
     ];
     return Column(
@@ -424,6 +426,7 @@ class PeerDetails extends StatelessWidget {
             const ExtensionMissing(),
         ],
         if (_isAndroid && peer.granted.control) const ControlSetup(),
+        if (_isAndroid && peer.granted.notices) const NoticesSetup(),
         if (peer.status == PeerStatus.connected) ...[
           const SizedBox(height: 12),
           Text(

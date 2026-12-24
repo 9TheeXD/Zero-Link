@@ -773,10 +773,6 @@ class L10nEn extends L10n {
       'Does Android say “Restricted setting”? It does that with apps from outside the Play Store. Open App info, tap ⋮ in the corner, choose “Allow restricted settings”, then turn Zero Link on again.';
 
   @override
-  String get controlNotInThisApp =>
-      'This version of Zero Link can only show its screen. To control this device too, install the file ending in “Android-Control.apk” from the same page over this one. Google blocks it when opened on the phone, so install it from a computer over USB with adb.';
-
-  @override
   String get openAppInfo => 'Open App info';
 
   @override
@@ -2542,11 +2538,11 @@ class L10nEn extends L10n {
 
   @override
   String get clipboardWhat =>
-      'Text you copy on one of the two devices can be pasted on the other, once both have this on. What a password manager marks as secret is never sent.';
+      'Text and pictures you copy on one of the two devices can be pasted on the other, once both have this on. What a password manager marks as secret is never sent.';
 
   @override
   String clipboardWhatPhone(String button) {
-    return 'Text copied on the other device can be pasted here, once both have this on. This system hides from apps what you copy here, so tap “$button” to send it.';
+    return 'Text and pictures copied on the other device can be pasted here, once both have this on. This system hides from apps what you copy here, so tap “$button” to send it.';
   }
 
   @override
@@ -2748,7 +2744,7 @@ class L10nEn extends L10n {
 
   @override
   String get clipboardEmpty =>
-      'There is no text in the clipboard, or this system didn\'t let Zero Link read it.';
+      'There is no text or picture in the clipboard, or this system didn\'t let Zero Link read it.';
 
   @override
   String get clipboardSecret =>
@@ -2756,7 +2752,7 @@ class L10nEn extends L10n {
 
   @override
   String get clipboardTooLong =>
-      'This text is too long. Zero Link sends up to 1 MB.';
+      'This is too large. Zero Link sends text up to 1 MB and pictures up to 32 MB.';
 
   @override
   String get sendFiles => 'Send files';
@@ -3115,7 +3111,7 @@ class L10nEn extends L10n {
 
   @override
   String controllerNeeds(String name) {
-    return 'Zero Link can be a game controller for $name, but Windows needs the ViGEmBus driver for that. Install it on $name from the page below, then turn the controller on again here.';
+    return 'Zero Link can be a game controller for $name, but Windows needs the ViGEmBus driver for that. Install it on $name, then turn the controller on again here.';
   }
 
   @override
@@ -3731,4 +3727,103 @@ class L10nEn extends L10n {
   String protectedUsed(String name) {
     return 'You are using a protected screen of $name';
   }
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get shellWhat =>
+      'The free app Shizuku lets Zero Link tap and type here, only while a device you allow controls this one. Android gives this right to no ordinary app. Shizuku passes it on, without root.';
+
+  @override
+  String get shellMissing =>
+      'It is not on this device yet. After installing it, open it and start it with “Start via Wireless debugging” (Android 11 or newer). It shows each step.';
+
+  @override
+  String get shellStopped =>
+      'It is not running. Open it and choose “Start via Wireless debugging”. It shows each step. Do this again whenever this device was restarted.';
+
+  @override
+  String get shellUnasked => 'It is running. Now allow Zero Link to use it.';
+
+  @override
+  String get shellGet => 'Get Shizuku';
+
+  @override
+  String get shellOpen => 'Open Shizuku';
+
+  @override
+  String get shellAsk => 'Allow Zero Link';
+
+  @override
+  String get shellSetUp => 'Set up Shizuku';
+
+  @override
+  String get checkReadNotices => 'Read notifications';
+
+  @override
+  String get checkReadNoticesWhat =>
+      'Notification access, so that devices you allow see the notifications of this one.';
+
+  @override
+  String get consentAgree => 'Agree and open settings';
+
+  @override
+  String get controlConsentTitle => 'Let Zero Link tap and type here?';
+
+  @override
+  String get controlConsentBody =>
+      'Zero Link uses Android\'s accessibility service only so that the linked devices you allow to control this one can tap, swipe and type here. For typing, it reads the text field that has the cursor. Nothing it reads is saved, and none of it goes to us or to anyone else.\n\nWithout it, everything else still works. You can turn it off in Android\'s settings at any time.';
+
+  @override
+  String get noticesSetupWhat =>
+      'Android calls this “notification access”. Until you allow it, no linked device sees anything.';
+
+  @override
+  String get noticesConsentTitle => 'Let Zero Link read your notifications?';
+
+  @override
+  String get noticesConsentBody =>
+      'Zero Link reads the notifications of the apps on this device: the app\'s name, title, text and icon. It sends them, encrypted, only to the linked devices you allow this for, and only while they are linked. There they can be read, dismissed and answered.\n\nNothing is saved, and none of it goes to us or to anyone else. You choose which apps are left out, and you can turn it off in Android\'s settings at any time.';
+
+  @override
+  String get noticesApps => 'Choose the apps';
+
+  @override
+  String get noticesAppsHow =>
+      'Notifications of an app that is off never leave this device. Music, notifications that always stay, and those an app marks as secret are never sent.';
+
+  @override
+  String noticesSmsOff(String name) {
+    return 'This Android does not hide one-time codes from apps, so $name is off until you turn it on.';
+  }
+
+  @override
+  String noticesOf(String name) {
+    return 'Notifications of $name';
+  }
+
+  @override
+  String get noticesNone => 'No notifications there. New ones show up here.';
+
+  @override
+  String get noticesHere =>
+      'This computer also shows new ones as its own while the two are linked.';
+
+  @override
+  String get noticeDismiss => 'Dismiss there';
+
+  @override
+  String get noticeAnswer => 'Answer';
+
+  @override
+  String noticeAnswerTo(String name) {
+    return 'Answer $name';
+  }
+
+  @override
+  String get noticeSend => 'Send';
+
+  @override
+  String get noticeFailed => 'That did not work. It may be gone there already.';
 }

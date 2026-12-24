@@ -15,6 +15,9 @@ class Tray {
   late VoidCallback onChange;
   late VoidCallback onStopSharing;
 
+  /// Puts the window in front, also from the tray.
+  void open() => _channel.invokeMethod<void>('open').ignore();
+
   Tray() {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'stopSharing') return onStopSharing();
