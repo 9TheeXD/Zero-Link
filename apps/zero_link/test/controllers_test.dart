@@ -1,5 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zero_link/screen/controllers.dart';
@@ -226,12 +225,12 @@ void main() {
       await tester.ensureVisible(find.byTooltip('เพิ่มเติม'));
       await tester.tap(find.byTooltip('เพิ่มเติม'));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(
-          CheckedPopupMenuItem<VoidCallback>,
-          'จอยเกมบนหน้าจอนี้',
-        ),
+      final item = find.widgetWithText(
+        CheckedPopupMenuItem<VoidCallback>,
+        'จอยเกมบนหน้าจอนี้',
       );
+      await tester.ensureVisible(item);
+      await tester.tap(item);
       await tester.pumpAndSettle();
       final room = tester.getRect(find.byType(OnScreenPad));
       final parts = [

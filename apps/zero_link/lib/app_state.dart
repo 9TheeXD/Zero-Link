@@ -49,6 +49,9 @@ class Peer {
 
   /// The smaller half of its protocol's version: what it understands. 0 while it is not linked.
   int minor = 0;
+
+  /// A computer that told how to turn it on.
+  bool wakes = false;
   String? connectError;
 }
 
@@ -534,7 +537,8 @@ class AppState extends ChangeNotifier {
     ..granted = info.granted
     ..allowed = info.allowed
     ..shares = info.shares
-    ..minor = info.minor;
+    ..minor = info.minor
+    ..wakes = info.wakes;
 
   /// Throws when it could not be saved; it holds until the app closes even then.
   Future<void> setPermission(Peer peer, Permission permission, bool on) async {
