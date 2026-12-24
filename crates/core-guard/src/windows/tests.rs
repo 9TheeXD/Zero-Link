@@ -1,6 +1,6 @@
 //! One test, because there is only one screen and one pointer. A desktop of our own stands in for the ones
 //! of Windows, which a test cannot bring up.
-use super::helper::{enter_desktop, is_open, run};
+use super::helper::{enter_desktop, run};
 use super::pipe::Pipe;
 use super::setup::Allowed;
 use super::{Ask, Tell};
@@ -272,7 +272,7 @@ fn only_the_device_that_agreed_uses_a_protected_screen() {
 
     for (number, wrong) in [(1, 0), (2, 1)] {
         desktops.show(true);
-        if is_open() {
+        if std::thread::spawn(enter_desktop).join().unwrap().unwrap() {
             println!("skipped: Wine has only one desktop");
             break;
         }

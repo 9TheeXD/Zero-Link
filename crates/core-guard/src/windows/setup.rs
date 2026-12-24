@@ -98,7 +98,9 @@ fn unhex(text: &str) -> Result<Vec<u8>> {
 /// so what the service runs.
 pub fn possible() -> bool {
     let own = own_path().unwrap_or_default();
-    program_files().is_some_and(|safe| own.starts_with(safe))
+    // Windows gives the path in the case that the app was started with.
+    let small = |path: &Path| PathBuf::from(path.to_string_lossy().to_lowercase());
+    program_files().is_some_and(|safe| small(&own).starts_with(small(&safe)))
         && own.with_file_name(PROGRAM).is_file()
 }
 

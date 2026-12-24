@@ -10,7 +10,7 @@
 //!   a file in Program Files, which takes administrator rights and a question of ours to write.
 //! - Nor may it trick whoever is at the other device: with a false picture, a harmless click could land
 //!   on a hidden "Yes". So input for a protected screen only counts when that person agreed there to use
-//!   this one appearance of it (`Order::agreed`).
+//!   this one question or lock screen (`Order::agreed`).
 //! - The service itself only listens on a pipe that no other computer can reach, checks which program
 //!   calls, and starts the helper. It reads nothing from the pipe, knows no network, and never runs a
 //!   command that it was given. Its program is in Program Files, or the feature is not there.
@@ -18,7 +18,8 @@
 //!
 //! What remains: a program that took over the app can see the protected screen while an allowed device
 //! looks at it, can show that device a false picture, and can stand between the two to read what is
-//! typed into it. It cannot send anything to the real screen.
+//! typed into it. It cannot send anything to the real screen. Where the owner told Windows to ask without
+//! its protected screen, that question is an ordinary window, and a false picture can get a click on it.
 use serde::{Deserialize, Serialize};
 
 pub mod seal;

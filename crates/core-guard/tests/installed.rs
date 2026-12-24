@@ -132,7 +132,11 @@ fn app() {
         let sealed = sealer.seal(&order(0xe1, down)).unwrap();
         asks.send(Ask::Order(sealed)).unwrap();
     }
-    assert!(told.recv_timeout(Duration::from_secs(1)).is_err());
+    let quiet = told.recv_timeout(Duration::from_secs(1));
+    assert!(
+        matches!(quiet, Err(mpsc::RecvTimeoutError::Timeout)),
+        "{quiet:?}"
+    );
     drop(asks);
     assert_eq!(
         told.recv_timeout(SOON).unwrap_err(),

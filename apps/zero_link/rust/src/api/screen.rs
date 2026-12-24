@@ -93,6 +93,9 @@ pub enum ViewEvent {
     /// The other device's system keeps input from Zero Link there, for example while a window that
     /// runs as administrator is in front. At most once a second.
     InputBlocked,
+    /// Its system shows a question for administrator rights or the lock screen, which takes input
+    /// after `use_protected_screen` with this number. 0 when it is gone.
+    Protected { number: u32 },
     /// Always the last one. `detail` is for finding errors, in English.
     Ended { reason: ViewEnd, detail: String },
 }
@@ -318,6 +321,14 @@ pub fn send_input(texture_id: i64, input: ViewInput) -> Result<()> {
     Ok(())
 }
 
+/// Only after the person here said so: whatever is on that screen, a click there may give a program
+/// administrator rights.
+#[frb(sync)]
+pub fn use_protected_screen(texture_id: i64, number: u32) -> Result<()> {
+    screen()?.use_protected(texture_id, number);
+    Ok(())
+}
+
 fn event_for_dart(event: screen::Update) -> ViewEvent {
     let event = match event {
         screen::Update::Stream(event) => event,
@@ -330,6 +341,7 @@ fn event_for_dart(event: screen::Update) -> ViewEvent {
             };
         }
         screen::Update::InputBlocked => return ViewEvent::InputBlocked,
+        screen::Update::Protected(number) => return ViewEvent::Protected { number },
     };
     match event {
         Event::Displays(displays) => ViewEvent::Displays {

@@ -95,6 +95,18 @@ class RemoteScreen extends ChangeNotifier {
 
   /// The system there just kept input from Zero Link.
   bool inputBlocked = false;
+
+  /// The number of the protected screen that is on there, or 0, and of the one that the person here
+  /// agreed to use.
+  int protected = 0, _used = 0;
+  bool get usesProtected => protected != 0 && protected == _used;
+
+  void useProtected() {
+    _used = protected;
+    useProtectedScreen(textureId: texture!.id, number: protected);
+    notifyListeners();
+  }
+
   final cursor = ValueNotifier<RemoteCursor?>(null);
 
   /// Modifiers that are not off. A locked one is held down on the other device.
@@ -137,6 +149,7 @@ class RemoteScreen extends ChangeNotifier {
     // Until it shows something again, a lost link stays lost for the user.
     if (phase != ViewPhase.lost) phase = ViewPhase.opening;
     _asked = false;
+    protected = _used = 0;
     _events = openView(
       textureId: texture.id,
       fingerprint: peer.fingerprint,
@@ -180,6 +193,8 @@ class RemoteScreen extends ChangeNotifier {
           inputBlocked = false;
           notifyListeners();
         });
+      case ViewEvent_Protected(:final number):
+        protected = number;
       case ViewEvent_Ended(reason: ViewEnd.linkLost):
         _stop();
         phase = ViewPhase.lost;

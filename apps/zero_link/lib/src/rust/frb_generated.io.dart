@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/checks.dart';
+import 'api/guard.dart';
 import 'api/link.dart';
 import 'api/screen.dart';
 import 'api/share.dart';
@@ -212,6 +213,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Group dco_decode_group(dynamic raw);
+
+  @protected
+  GuardState dco_decode_guard_state(dynamic raw);
 
   @protected
   Host dco_decode_host(dynamic raw);
@@ -695,6 +699,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Group sse_decode_group(SseDeserializer deserializer);
+
+  @protected
+  GuardState sse_decode_guard_state(SseDeserializer deserializer);
 
   @protected
   Host sse_decode_host(SseDeserializer deserializer);
@@ -1240,6 +1247,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_group(Group self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_guard_state(GuardState self, SseSerializer serializer);
 
   @protected
   void sse_encode_host(Host self, SseSerializer serializer);

@@ -4,6 +4,7 @@ import 'app_state.dart';
 import 'cards.dart';
 import 'checks_page.dart';
 import 'extra_display.dart';
+import 'guard.dart';
 import 'l10n/l10n.dart';
 import 'shortcuts_page.dart';
 import 'src/rust/api/screen.dart'
@@ -88,6 +89,9 @@ class SettingsPage extends StatelessWidget {
                     title: l10n.extraDisplay,
                     child: _ExtraDisplay(driver),
                   ),
+                // Also only on Windows.
+                if (state.extraDisplay != null)
+                  _Setting(title: l10n.guardTitle, child: GuardSetting(state)),
                 if (ssh case final ssh?) ...[
                   _Setting(title: l10n.terminal, child: _Terminal(ssh)),
                   _Setting(

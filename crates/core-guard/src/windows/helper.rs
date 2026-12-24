@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail};
 use core_input::{Blocked, Injector, Input};
 use core_media::windows::elsewhere;
 use std::cell::RefCell;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::*;
@@ -16,6 +16,7 @@ use windows::Win32::System::Pipes::GetNamedPipeClientProcessId;
 use windows::Win32::System::RemoteDesktop::{ProcessIdToSessionId, WTSGetActiveConsoleSessionId};
 use windows::Win32::System::StationsAndDesktops::*;
 use windows::Win32::System::Threading::*;
+use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 use windows::core::Owned;
 
 /// How long the device may take to say who it is.
@@ -66,6 +67,9 @@ struct State {
     over: AtomicBool,
     /// The number of the protected screen that is on, or 0.
     protected: AtomicU32,
+    /// The process in front on it. Two questions can follow each other without a look at the desktop
+    /// between them, but each has a process of its own.
+    front: AtomicU32,
     /// What the app cannot see.
     wanted: Mutex<Option<String>>,
 }
@@ -84,19 +88,23 @@ impl State {
 pub fn run(
     pipe: &Pipe,
     allowed: &Allowed,
-    go_on: impl Fn() -> bool + Send + Sync,
+    go_on: impl Fn() -> bool + Send,
     attend: impl Fn(),
 ) -> Result<()> {
     let state = State::default();
     let offer = Offer::new()?;
     pipe.send(&Tell::Offer(offer.bytes()))?;
     std::thread::scope(|threads| {
+        // Apart, because the app can hold up all that waits for the pipe, and with it would hold on to
+        // a number that somebody agreed to.
         threads.spawn(|| {
-            watch(pipe, &state, go_on);
+            watch(&state, go_on);
+            state.over.store(true, SeqCst);
             pipe.end();
         });
+        threads.spawn(|| tell(pipe, &state));
         let result = obey(pipe, &state, allowed, offer, attend);
-        state.over.store(true, Relaxed);
+        state.over.store(true, SeqCst);
         result
     })
 }
@@ -120,7 +128,7 @@ fn obey(
                     bail!("a second device");
                 };
                 device = Ok(offer.accept(&hello, &allowed.host, |by| allowed.has(by))?);
-                state.accepted.store(true, Relaxed);
+                state.accepted.store(true, SeqCst);
             }
             Ask::Order(sealed) => {
                 let Ok(device): &mut Result<Opener, _> = &mut device else {
@@ -152,10 +160,13 @@ impl Hands {
             order.input,
             Input::ReleaseAll | Input::Key { down: false, .. } | Input::Button { down: false, .. }
         );
-        let on = state.protected.load(Relaxed);
-        let agreed = order.agreed != 0 && order.agreed == on;
+        let agreed = |front| {
+            order.agreed != 0
+                && order.agreed == state.protected.load(SeqCst)
+                && front == state.front.load(SeqCst)
+        };
         match enter_desktop() {
-            Ok(open) if open || agreed || released => {}
+            Ok(open) if open || released || agreed(front()) => {}
             // Nobody at the device agreed to use this screen.
             Ok(_) => return true,
             Err(_) => return false,
@@ -189,29 +200,52 @@ impl Hands {
     }
 }
 
-/// Tells which screen is on, and shows it while the app cannot see it.
-fn watch(pipe: &Pipe, state: &State, go_on: impl Fn() -> bool + Send + Sync) {
+/// Until the helper has to end. Numbers the protected screens.
+fn watch(state: &State, go_on: impl Fn() -> bool) {
     let since = Instant::now();
     let mut count = 0;
-    let end = || {
-        let late = !state.accepted.load(Relaxed) && since.elapsed() > HELLO;
-        state.over.load(Relaxed) || late || !go_on()
-    };
-    while !end() {
+    // As on the screen where programs run.
+    let mut before = None;
+    loop {
         std::thread::sleep(LOOK);
-        if !state.accepted.load(Relaxed) {
+        let late = !state.accepted.load(SeqCst) && since.elapsed() > HELLO;
+        if state.over.load(SeqCst) || late || !go_on() {
+            return;
+        }
+        // Not known is no reason to show or do more.
+        let now = match enter_desktop() {
+            Ok(true) => None,
+            Ok(false) => Some(front()),
+            Err(_) => Some(0),
+        };
+        // Nothing is in front for a moment at times.
+        if now != before && !(now == Some(0) && before.is_some()) {
+            before = now;
+            count += u32::from(now.is_some());
+            state.protected.store(0, SeqCst);
+            state.front.store(now.unwrap_or_default(), SeqCst);
+            let number = if now.is_some() { count } else { 0 };
+            state.protected.store(number, SeqCst);
+        }
+    }
+}
+
+/// Tells which screen is on, and shows it while the app cannot see it.
+fn tell(pipe: &Pipe, state: &State) {
+    let mut told = 0;
+    while !state.over.load(SeqCst) {
+        std::thread::sleep(LOOK);
+        if !state.accepted.load(SeqCst) {
             continue;
         }
-        let protected = !is_open();
-        if protected != (state.protected.load(Relaxed) != 0) {
-            count += u32::from(protected);
-            let on = if protected { count } else { 0 };
-            state.protected.store(on, Relaxed);
-            if pipe.send(&Tell::Protected(on)).is_err() {
+        let number = state.protected.load(SeqCst);
+        if number != told {
+            told = number;
+            if pipe.send(&Tell::Protected(number)).is_err() {
                 return;
             }
         }
-        if let Some(display) = state.wanted().filter(|_| protected) {
+        if let Some(display) = state.wanted().filter(|_| number != 0) {
             // A thread of its own each time: Windows does not let one with a window change its desktop.
             let showing = || {
                 enter_desktop()?;
@@ -219,7 +253,11 @@ fn watch(pipe: &Pipe, state: &State, go_on: impl Fn() -> bool + Send + Sync) {
                     &display,
                     |handle| give(pipe, handle),
                     |news| pipe.send(&Tell::News(news)),
-                    || !end() && !is_open() && state.wanted().as_ref() == Some(&display),
+                    || {
+                        !state.over.load(SeqCst)
+                            && state.protected.load(SeqCst) == number
+                            && state.wanted().as_ref() == Some(&display)
+                    },
                 )
             };
             // It is tried again while this screen stays.
@@ -250,7 +288,9 @@ fn give(pipe: &Pipe, handle: HANDLE) -> Result<u64> {
 
 /// The desktop that is on the screen now, and whether it is the one where programs run. The others are
 /// Windows' own: questions for rights, the sign-in and lock screen, and a screen saver with a password.
-fn screen(access: DESKTOP_ACCESS_FLAGS) -> Result<(Desktop, bool)> {
+fn screen() -> Result<(Desktop, bool)> {
+    // Not the rights about its own access list.
+    let access = DESKTOP_ACCESS_FLAGS(0x1ff);
     let mut name = [0u16; 32];
     unsafe {
         let desktop = Desktop(OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, access)?);
@@ -265,9 +305,11 @@ fn screen(access: DESKTOP_ACCESS_FLAGS) -> Result<(Desktop, bool)> {
     }
 }
 
-pub(super) fn is_open() -> bool {
-    // Not known is not a reason to show or do more.
-    screen(DESKTOP_READOBJECTS).is_ok_and(|(_, open)| open)
+/// The process in front on the desktop of this thread, or 0.
+fn front() -> u32 {
+    let mut process = 0;
+    unsafe { GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut process)) };
+    process
 }
 
 struct Desktop(HDESK);
@@ -284,9 +326,7 @@ pub(super) fn enter_desktop() -> Result<bool> {
         /// Stays open for as long as the thread is there.
         static ENTERED: RefCell<Option<Desktop>> = const { RefCell::new(None) };
     }
-    // Not the ones about its own access list.
-    let access = DESKTOP_ACCESS_FLAGS(0x1ff);
-    let (desktop, open) = screen(access)?;
+    let (desktop, open) = screen()?;
     unsafe { SetThreadDesktop(desktop.0) }?;
     ENTERED.set(Some(desktop));
     Ok(open)

@@ -4,7 +4,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 ## Layout
 
-- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. `crates/core-system`: players, volumes, load and power of a computer. Add a crate only when there is code for it.
+- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. `crates/core-guard`: the Windows service for protected screens. `crates/core-system`: players, volumes, load and power of a computer. Add a crate only when there is code for it.
 - `apps/zero_link`: Flutter app. `rust/src/api/` is the only Rust surface Dart sees: `link.rs` forwards to `core-net`, `screen.rs` to `src/screen.rs`, `share.rs` to `src/share.rs`, `system.rs` to `src/system.rs`.
 - `docs/`: the website (GitHub Pages from `main` at `zerolink.yumistack.net`, plain HTML). `index.html` is Thai with the English in `data-en`; run `tools/site-en.py` after changing it. `docs/pair/` opens the app from a QR code. Its table of what each system can do must stay true.
 - Video frames never cross the FFI bridge. They go out as GPU texture handles.
@@ -56,6 +56,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - One device at a time views a display. On Windows several devices view different displays at once; elsewhere one device views at a time.
 - The extra displays on Windows, as many as wanted, are made by the signed Virtual Display Driver (MIT), fetched at build time by `tools/extra-display.sh`. Its owner installs it once, and agrees again when all of them are in use and more are wanted; the uninstaller removes it only when this app installed it.
 - A device always says who sees or controls it, every viewer by name, with a way to end it at once: a computer in the app and its tray, Android in a notification.
+- UAC questions, elevated windows and the lock screen of Windows go through the service `ZeroLinkGuard` (`crates/core-guard`, off until its owner turns it on, only in Program Files). It does not trust the app: input counts only when a device on its own list sealed it, and on a protected screen only after the person at that device agreed to this very one (one-way streams 12 and 13). Never give the service a network, a path, a command or an unsealed input.
 - An extra display that is lent to a viewer never comes back as the owner's.
 - Being paired is not permission. Viewing this screen and controlling this device are allowed per paired device, off until its owner turns them on.
 

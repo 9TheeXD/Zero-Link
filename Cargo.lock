@@ -2949,6 +2949,7 @@ version = "0.0.1"
 dependencies = [
  "anyhow",
  "bytes",
+ "core-guard",
  "core-input",
  "core-media",
  "core-net",

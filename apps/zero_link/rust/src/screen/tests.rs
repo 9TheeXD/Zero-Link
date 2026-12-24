@@ -6,7 +6,7 @@ use core_media::Output;
 use core_net::{DeviceKind, DisplayMode};
 use std::sync::atomic::{AtomicBool, AtomicU32};
 use tempfile::TempDir;
-use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use tokio::time::timeout;
 
 const SETTINGS: Settings = Settings {
@@ -44,6 +44,11 @@ struct Fake {
     /// Which extra displays are on.
     extras: Mutex<Vec<String>>,
     lent: Mutex<Vec<String>>,
+    /// The fingerprint of this device, once it has a helper.
+    guard: Mutex<Option<String>>,
+    helpers: AtomicU32,
+    told: Mutex<Option<UnboundedSender<crate::guard::Told>>>,
+    orders: Mutex<Vec<core_guard::seal::Order>>,
 }
 
 const fn mode(width: u32, height: u32) -> Mode {
@@ -170,6 +175,7 @@ impl Fake {
                 Box::new(move |heard| fake.play(heard))
             },
             arranger: Some(Box::new(Displays(self.clone()))),
+            guard: Some(Box::new(self.clone())),
         }
     }
 
@@ -1048,4 +1054,89 @@ async fn several_devices_are_extra_displays_at_once() {
     pc.screen.stop_viewer("nobody");
     pc.screen.stop_viewer(&phone.fingerprint);
     assert_eq!(view.end().await, End::Stopped);
+}
+
+/// Starts the helper of the PC with this fingerprint.
+struct FakeDoor(Arc<Fake>, String);
+
+impl crate::guard::Guard for Arc<Fake> {
+    fn door(&self, _: &str, _: &Shown) -> Option<Arc<dyn crate::guard::Door>> {
+        let host = lock(&self.guard).clone()?;
+        Some(Arc::new(FakeDoor(self.clone(), host)))
+    }
+}
+
+impl crate::guard::Door for FakeDoor {
+    fn open(
+        &self,
+        _: mpsc::WeakSender<core_guard::Ask>,
+        mut asked: mpsc::Receiver<core_guard::Ask>,
+        told: UnboundedSender<crate::guard::Told>,
+    ) -> Result<()> {
+        use crate::guard::Told;
+        use core_guard::{seal::Offer, Ask};
+        let offer = Offer::new()?;
+        told.send(Told::Offer(offer.bytes()))?;
+        *lock(&self.0.told) = Some(told);
+        let running = Counted::new(&self.0, |f| &f.helpers);
+        let host = self.1.clone();
+        std::thread::spawn(move || {
+            let Some(Ask::Hello(hello)) = asked.blocking_recv() else {
+                return;
+            };
+            let mut opener = offer.accept(&hello, &host, |_| true).unwrap();
+            while let Some(Ask::Order(sealed)) = asked.blocking_recv() {
+                lock(&running.0.orders).push(opener.open(&sealed).unwrap());
+            }
+            *lock(&running.0.told) = None;
+        });
+        Ok(())
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sealed_input_reaches_the_helper_while_control_is_allowed() {
+    let (pc, phone) = pc_and_phone().await;
+    *lock(&pc.fake.guard) = Some(pc.fingerprint.clone());
+    pc.allow(&phone, true, false).await;
+    let mut view = phone.watch(1, &pc).await;
+    assert_eq!(pc.fake.helpers.load(Relaxed), 0);
+
+    pc.allow(&phone, true, true).await;
+    eventually(|| pc.fake.helpers.load(Relaxed) == 1).await;
+    let tell = |number| {
+        let told = lock(&pc.fake.told).clone().unwrap();
+        told.send(crate::guard::Told::Protected(number)).unwrap();
+    };
+    let mut protected = async || loop {
+        let event = timeout(Duration::from_secs(5), view.events.recv()).await;
+        if let Update::Protected(number) = event.unwrap().unwrap() {
+            return number;
+        }
+    };
+    tell(1);
+    assert_eq!(protected().await, 1);
+    phone.screen.input(1, A);
+    eventually(|| lock(&pc.fake.orders).len() == 1).await;
+    phone.screen.use_protected(1, 1);
+    phone.screen.input(1, A);
+    eventually(|| lock(&pc.fake.orders).len() == 2).await;
+    let orders = lock(&pc.fake.orders).clone();
+    let agreed: Vec<_> = orders.iter().map(|order| order.agreed).collect();
+    assert_eq!(agreed, [0, 1]);
+    assert!(orders.iter().all(|o| o.input == A && o.display == "one"));
+    assert_eq!(pc.fake.applied(), [], "it went both ways");
+
+    // Without the helper it goes the way of old.
+    *lock(&pc.fake.guard) = None;
+    pc.allow(&phone, true, false).await;
+    assert_eq!(protected().await, 0);
+    eventually(|| pc.fake.helpers.load(Relaxed) == 0).await;
+    pc.allow(&phone, true, true).await;
+    eventually(|| {
+        phone.screen.input(1, A);
+        pc.fake.applied().contains(&A)
+    })
+    .await;
+    assert_eq!(lock(&pc.fake.orders).len(), 2);
 }

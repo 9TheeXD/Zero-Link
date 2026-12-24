@@ -1313,8 +1313,8 @@ class L10nEn extends L10n {
   }
 
   @override
-  String inputBlocked(String name) {
-    return '$name does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator.';
+  String inputBlocked(String setting, String name) {
+    return '$name does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator. The settings of Zero Link there can allow it: “$setting”.';
   }
 
   @override
@@ -3094,5 +3094,54 @@ class L10nEn extends L10n {
   @override
   String displayNotChanged(String error) {
     return 'The display was not changed: $error';
+  }
+
+  @override
+  String get guardTitle => 'Administrator questions and sign-in screen';
+
+  @override
+  String get guardHow =>
+      'Lets the devices that control this PC also confirm Windows\' administrator questions, use programs that run as administrator, and use the lock and sign-in screen. Whoever holds such a device can then do everything here that an administrator can. Installs a small Windows service; turning this off removes it.';
+
+  @override
+  String get guardWhat =>
+      'For controlling administrator questions, programs that run as administrator, and the lock screen from another device. Leave it off if you do not need that.';
+
+  @override
+  String get guardOn => 'Turn on';
+
+  @override
+  String get guardPlace =>
+      'Only possible when Zero Link is installed in Program Files, where other programs cannot change it. Run the installer again and keep the folder that it suggests.';
+
+  @override
+  String get guardNobody =>
+      'First allow a linked device to see and control this PC.';
+
+  @override
+  String guardMay(String names) {
+    return 'Allowed: $names';
+  }
+
+  @override
+  String guardAlso(String names) {
+    return 'Also allow $names';
+  }
+
+  @override
+  String get guardNotChanged =>
+      'Nothing was changed. Windows, or Zero Link after it, was answered with No.';
+
+  @override
+  String protectedAsk(String name) {
+    return '$name shows a protected screen: an administrator question, or the lock screen. A click there can give a program full rights on that PC. Go on only if you expected it.';
+  }
+
+  @override
+  String get protectedUse => 'Use this screen';
+
+  @override
+  String protectedUsed(String name) {
+    return 'You are using a protected screen of $name';
   }
 }

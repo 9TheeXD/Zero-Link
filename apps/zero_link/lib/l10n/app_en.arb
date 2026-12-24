@@ -772,9 +772,12 @@
       }
     }
   },
-  "inputBlocked": "{name} does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator.",
+  "inputBlocked": "{name} does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator. The settings of Zero Link there can allow it: “{setting}”.",
   "@inputBlocked": {
     "placeholders": {
+      "setting": {
+        "type": "String"
+      },
       "name": {
         "type": "String"
       }
@@ -1934,6 +1937,46 @@
   "@displayNotChanged": {
     "placeholders": {
       "error": {
+        "type": "String"
+      }
+    }
+  },
+  "guardTitle": "Administrator questions and sign-in screen",
+  "guardHow": "Lets the devices that control this PC also confirm Windows' administrator questions, use programs that run as administrator, and use the lock and sign-in screen. Whoever holds such a device can then do everything here that an administrator can. Installs a small Windows service; turning this off removes it.",
+  "guardWhat": "For controlling administrator questions, programs that run as administrator, and the lock screen from another device. Leave it off if you do not need that.",
+  "guardOn": "Turn on",
+  "guardPlace": "Only possible when Zero Link is installed in Program Files, where other programs cannot change it. Run the installer again and keep the folder that it suggests.",
+  "guardNobody": "First allow a linked device to see and control this PC.",
+  "guardMay": "Allowed: {names}",
+  "@guardMay": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "guardAlso": "Also allow {names}",
+  "@guardAlso": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "guardNotChanged": "Nothing was changed. Windows, or Zero Link after it, was answered with No.",
+  "protectedAsk": "{name} shows a protected screen: an administrator question, or the lock screen. A click there can give a program full rights on that PC. Go on only if you expected it.",
+  "@protectedAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "protectedUse": "Use this screen",
+  "protectedUsed": "You are using a protected screen of {name}",
+  "@protectedUsed": {
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }

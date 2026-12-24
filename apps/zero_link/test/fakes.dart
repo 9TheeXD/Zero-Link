@@ -15,6 +15,7 @@ import 'package:zero_link/extra_display.dart';
 import 'package:zero_link/firewall.dart';
 import 'package:zero_link/main.dart';
 import 'package:zero_link/src/rust/api/checks.dart';
+import 'package:zero_link/src/rust/api/guard.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
 import 'package:zero_link/src/rust/api/share.dart';
@@ -354,6 +355,35 @@ class FakeRust extends RustLibApi {
       lent: lentExtras,
     );
   }
+
+  /// The service for protected screens of this device.
+  GuardState guard = const GuardState(
+    possible: true,
+    installed: false,
+    devices: [],
+  );
+  bool guardAgreed = true;
+
+  @override
+  Future<GuardState> crateApiGuardGuardState() async => guard;
+
+  @override
+  Future<bool> crateApiGuardSetGuard({required bool wanted}) async {
+    if (!guardAgreed) return false;
+    final may = paired.where((p) => p.granted.view && p.granted.control);
+    guard = GuardState(
+      possible: true,
+      installed: wanted,
+      devices: [if (wanted) ...may.map((peer) => peer.fingerprint)],
+    );
+    return true;
+  }
+
+  @override
+  void crateApiScreenUseProtectedScreen({
+    required int textureId,
+    required int number,
+  }) => calls.add('useProtected $number');
 
   @override
   void crateApiScreenListDisplays({required int textureId}) =>

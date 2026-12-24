@@ -1301,8 +1301,8 @@ class L10nTh extends L10n {
   }
 
   @override
-  String inputBlocked(String name) {
-    return 'ตอนนี้ $name ไม่รับการแตะและการพิมพ์สำหรับสิ่งที่อยู่ด้านหน้า มักเกิดกับหน้าจอล็อก และโปรแกรมที่เปิดด้วยสิทธิ์ผู้ดูแลระบบ';
+  String inputBlocked(String setting, String name) {
+    return 'ตอนนี้ $name ไม่รับการแตะและการพิมพ์สำหรับสิ่งที่อยู่ด้านหน้า มักเกิดกับหน้าจอล็อก และโปรแกรมที่เปิดด้วยสิทธิ์ผู้ดูแลระบบ เปิดให้ใช้ได้ที่ตั้งค่าของ Zero Link บนเครื่องนั้น หัวข้อ “$setting”';
   }
 
   @override
@@ -3045,5 +3045,54 @@ class L10nTh extends L10n {
   @override
   String displayNotChanged(String error) {
     return 'เปลี่ยนจอไม่สำเร็จ: $error';
+  }
+
+  @override
+  String get guardTitle => 'คำถามผู้ดูแลระบบและหน้าจอลงชื่อเข้าใช้';
+
+  @override
+  String get guardHow =>
+      'ให้อุปกรณ์ที่ควบคุมพีซีเครื่องนี้ กดยืนยันคำถามขอสิทธิ์ผู้ดูแลระบบของ Windows ใช้โปรแกรมที่เปิดด้วยสิทธิ์ผู้ดูแลระบบ และใช้หน้าจอล็อกกับหน้าจอลงชื่อเข้าใช้ได้ด้วย ใครที่ถืออุปกรณ์นั้นจะทำได้ทุกอย่างเหมือนผู้ดูแลเครื่องนี้ เมื่อเปิดจะติดตั้งบริการเล็ก ๆ ของ Windows เมื่อปิดจะลบออกให้';
+
+  @override
+  String get guardWhat =>
+      'ใช้เมื่ออยากควบคุมคำถามขอสิทธิ์ผู้ดูแลระบบ โปรแกรมที่เปิดด้วยสิทธิ์ผู้ดูแลระบบ และหน้าจอล็อกจากอุปกรณ์อื่น ถ้าไม่ได้ใช้ ปิดไว้ดีกว่า';
+
+  @override
+  String get guardOn => 'เปิดใช้';
+
+  @override
+  String get guardPlace =>
+      'ใช้ได้เมื่อติดตั้ง Zero Link ไว้ใน Program Files ซึ่งโปรแกรมอื่นแก้ไขไม่ได้ ให้เปิดตัวติดตั้งอีกครั้งแล้วใช้โฟลเดอร์ที่ตัวติดตั้งเลือกให้';
+
+  @override
+  String get guardNobody =>
+      'ต้องอนุญาตให้อุปกรณ์ที่เชื่อมต่อดูและควบคุมพีซีเครื่องนี้ก่อน';
+
+  @override
+  String guardMay(String names) {
+    return 'อนุญาตแล้ว: $names';
+  }
+
+  @override
+  String guardAlso(String names) {
+    return 'อนุญาต $names ด้วย';
+  }
+
+  @override
+  String get guardNotChanged =>
+      'ไม่มีอะไรเปลี่ยน เพราะคำถามของ Windows หรือของ Zero Link ถูกตอบว่าไม่';
+
+  @override
+  String protectedAsk(String name) {
+    return '$name กำลังแสดงหน้าจอที่ Windows ป้องกันไว้ เช่น คำถามขอสิทธิ์ผู้ดูแลระบบ หรือหน้าจอล็อก การกดในหน้านี้อาจให้สิทธิ์เต็มที่กับโปรแกรมบนเครื่องนั้น ไปต่อเฉพาะเมื่อคุณรู้ว่ามันขึ้นมาเพราะอะไร';
+  }
+
+  @override
+  String get protectedUse => 'ใช้หน้าจอนี้';
+
+  @override
+  String protectedUsed(String name) {
+    return 'คุณกำลังใช้หน้าจอที่ Windows ป้องกันไว้ของ $name';
   }
 }

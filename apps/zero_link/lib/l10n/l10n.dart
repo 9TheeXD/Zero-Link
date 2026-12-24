@@ -2251,8 +2251,8 @@ abstract class L10n {
   /// No description provided for @inputBlocked.
   ///
   /// In en, this message translates to:
-  /// **'{name} does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator.'**
-  String inputBlocked(String name);
+  /// **'{name} does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator. The settings of Zero Link there can allow it: “{setting}”.'**
+  String inputBlocked(String setting, String name);
 
   /// No description provided for @viewOnly.
   ///
@@ -5132,6 +5132,78 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The display was not changed: {error}'**
   String displayNotChanged(String error);
+
+  /// No description provided for @guardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator questions and sign-in screen'**
+  String get guardTitle;
+
+  /// No description provided for @guardHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets the devices that control this PC also confirm Windows\' administrator questions, use programs that run as administrator, and use the lock and sign-in screen. Whoever holds such a device can then do everything here that an administrator can. Installs a small Windows service; turning this off removes it.'**
+  String get guardHow;
+
+  /// No description provided for @guardWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'For controlling administrator questions, programs that run as administrator, and the lock screen from another device. Leave it off if you do not need that.'**
+  String get guardWhat;
+
+  /// No description provided for @guardOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get guardOn;
+
+  /// No description provided for @guardPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Only possible when Zero Link is installed in Program Files, where other programs cannot change it. Run the installer again and keep the folder that it suggests.'**
+  String get guardPlace;
+
+  /// No description provided for @guardNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'First allow a linked device to see and control this PC.'**
+  String get guardNobody;
+
+  /// No description provided for @guardMay.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed: {names}'**
+  String guardMay(String names);
+
+  /// No description provided for @guardAlso.
+  ///
+  /// In en, this message translates to:
+  /// **'Also allow {names}'**
+  String guardAlso(String names);
+
+  /// No description provided for @guardNotChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. Windows, or Zero Link after it, was answered with No.'**
+  String get guardNotChanged;
+
+  /// No description provided for @protectedAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} shows a protected screen: an administrator question, or the lock screen. A click there can give a program full rights on that PC. Go on only if you expected it.'**
+  String protectedAsk(String name);
+
+  /// No description provided for @protectedUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this screen'**
+  String get protectedUse;
+
+  /// No description provided for @protectedUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'You are using a protected screen of {name}'**
+  String protectedUsed(String name);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
