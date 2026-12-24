@@ -68,7 +68,11 @@ class ShellHands(private val context: Context, private val shell: IShell) : Hand
             setAxisValue(MotionEvent.AXIS_HSCROLL, dx)
             setAxisValue(MotionEvent.AXIS_VSCROLL, -dy)
         }
-        val mouse = MotionEvent.PointerProperties().apply { toolType = MotionEvent.TOOL_TYPE_MOUSE }
+        val mouse = MotionEvent.PointerProperties().apply {
+            // Android refuses the one it has at first.
+            id = 0
+            toolType = MotionEvent.TOOL_TYPE_MOUSE
+        }
         send(
             MotionEvent.obtain(
                 now, now, MotionEvent.ACTION_SCROLL, 1, arrayOf(mouse), arrayOf(at),

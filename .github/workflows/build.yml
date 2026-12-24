@@ -219,9 +219,8 @@ jobs:
       - run: cargo test -p core-media -p virtual-camera --locked -- --nocapture --test-threads=1
       - run: cargo test -p core-guard --locked -- --nocapture
       - run: cargo test -p core-guard --test installed --locked -- --ignored --nocapture
-      # Through the service of Windows. A runner may lack it, being a server, so this only tells.
+      # Through the service of Windows.
       - name: A program sees the camera
-        continue-on-error: true
         shell: pwsh
         run: |
           cargo build -p virtual-camera --locked
