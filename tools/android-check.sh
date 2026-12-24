@@ -52,7 +52,11 @@ def found(path):
         text: name
         for text in SERVICE + UPDATES + ["Android-Control", ".apk"]
         for name, data in files
-        if any(text.encode(code) in data for code in ("utf-8", "utf-16-le"))
+        # Google's own library for its services names such files, too, and the core still reads the QR
+        # codes of version 0.0.1, but opens none.
+        if not (text == ".apk" and name.endswith(".dex"))
+        and not (text == "9theexd" and "librust_lib_zero_link.so" in name)
+        and any(text.encode(code) in data for code in ("utf-8", "utf-16-le"))
     }
 
 
@@ -61,7 +65,7 @@ wrong = [f"{sys.argv[2]} lacks {text}" for text in SERVICE if text not in contro
 wrong += [f"{sys.argv[1]} lacks {text}" for text in UPDATES if text not in plain]
 wrong += [f"{sys.argv[1]} has {text} in {plain[text]}" for text in SERVICE if text in plain]
 wrong += [f"{sys.argv[3]} has {text} in {name}" for text, name in play.items()]
-sys.exit("\n".join(f"::error::{line}" for line in wrong))
+sys.exit("\n".join(f"::error::{line}" for line in wrong) or None)
 END
 
 for app in "$plain" "$control" "$play"; do
