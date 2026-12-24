@@ -23,6 +23,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 ## Rules
 
+- The licence is MIT. Nothing under the GPL is linked, bundled or needed; x264 is only used where its owner installed it.
 - No store accounts: Android ships as a sideloaded `.apk`, iOS as an unsigned `.ipa`, all from GitHub Releases.
 - Google Play Protect stops people from installing an APK with an accessibility service, a notification listener or SMS permissions from a browser or file manager. So `-Android.apk` never has one, and only `-Android-Control.apk` (`--dart-define=CONTROLLABLE=true`) can be controlled.
 - Everything from the network is untrusted until the peer's certificate fingerprint is pinned.

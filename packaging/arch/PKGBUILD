@@ -6,7 +6,7 @@ pkgrel=1
 pkgdesc='Low-latency screen and control link between PC and mobile'
 arch=('x86_64')
 url='https://github.com/9TheeXD/Zero-Link'
-license=('custom:unlicensed')
+license=('MIT')
 depends=('gtk3' 'glibc' 'libstdc++' 'gst-plugins-base-libs' 'gst-plugins-good' 'gst-plugins-bad' 'gst-plugin-va'
          'gst-plugin-pipewire' 'gst-libav' 'xdg-desktop-portal' 'libayatana-appindicator')
 optdepends=('xdg-desktop-portal-kde: share the screen on KDE'

@@ -56,3 +56,7 @@ cargo test --workspace
 ```bash
 cd apps/zero_link && flutter run
 ```
+
+## สัญญาอนุญาต
+
+[MIT](LICENSE)
