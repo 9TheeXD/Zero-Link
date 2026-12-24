@@ -20,7 +20,14 @@ socket2 = { version = "0.6", features = ["all"] }
 spake2 = "0.4"
 subtle = "2.6"
 tempfile = "3"
-tokio = { version = "1", features = ["io-util", "macros", "rt", "sync", "time"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "sync", "time"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
+] }
 
 # Phones use the OS service for mDNS, from Dart.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]

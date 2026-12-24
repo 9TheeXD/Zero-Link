@@ -7,6 +7,7 @@ pub const WRONG_DEVICE: &str = "The device at this address is not the one you pa
 pub const OWN_DEVICE: &str = "This code or address belongs to this device";
 pub const NO_ADDRESS: &str = "No address is known for the other device";
 pub const NO_ANSWER: &str = "No answer from the other device";
+pub const NO_ANSWER_OUTSIDE: &str = "The other device does not answer over the internet";
 pub const UNREACHABLE: &str = "The other device cannot be reached from this network";
 pub const NOT_OPEN: &str = "Zero Link is not open on the other device";
 pub const CANNOT_CONNECT: &str = "Could not connect to the other device";

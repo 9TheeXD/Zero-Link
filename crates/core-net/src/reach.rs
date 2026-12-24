@@ -1,4 +1,5 @@
 //! Finds out which address of a device answers, or why none does.
+use crate::lan::{self, Way};
 use crate::messages::{self, detailed};
 use crate::node::{Node, bind, endpoint};
 use crate::tls::{self, Expected};
@@ -7,13 +8,13 @@ use quinn::{Connection, ConnectionError};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::time::Duration;
 use std::{collections::BTreeSet, io, io::ErrorKind};
-use tokio::{task::JoinSet, time::Instant, time::timeout_at};
+use tokio::{task::JoinSet, time::Instant, time::sleep, time::timeout_at};
 
 const TIMEOUT: Duration = Duration::from_secs(5);
-const MAX_CANDIDATES: usize = 16;
+const MAX_CANDIDATES: usize = 24;
 
 impl Node {
-    /// Tries all addresses at once; the first that proves to be `expected` wins.
+    /// Tries all addresses, nearly at once; the first that proves to be `expected` wins.
     pub(crate) async fn reach(
         &self,
         expected: Expected,
@@ -32,12 +33,19 @@ impl Node {
         let v4 = client(Ipv4Addr::UNSPECIFIED.into());
         let v6 = client(Ipv6Addr::UNSPECIFIED.into());
         let mut attempts = JoinSet::new();
-        for address in addresses.iter().copied() {
+        let ways: Vec<_> = addresses.iter().map(|a| lan::way(a.ip())).collect();
+        let nearest = ways.iter().min().copied().unwrap_or_default();
+        for (address, way) in addresses.iter().copied().zip(ways) {
+            let wait = head_start(way, nearest);
             let endpoint = if address.is_ipv4() { &v4 } else { &v6 };
             // Without one, the probe tells why.
             if let Ok(endpoint) = endpoint {
-                let connecting = endpoint.connect_with(config.clone(), address, "zerolink");
-                attempts.spawn(async move { anyhow::Ok((connecting?.await?, address)) });
+                let (endpoint, config) = (endpoint.clone(), config.clone());
+                attempts.spawn(async move {
+                    sleep(wait).await;
+                    let connecting = endpoint.connect_with(config, address, "zerolink")?;
+                    anyhow::Ok((connecting.await?, address))
+                });
             }
         }
         let probes: Vec<_> = addresses.iter().map(|a| (*a, probe(*a))).collect();
@@ -70,6 +78,17 @@ impl Node {
             _ => Err(diagnose(probes)),
         }
     }
+}
+
+/// How long an address waits for the `nearest` way to answer, so that the cable wins over the
+/// Wi-Fi, and both over the internet.
+fn head_start(way: Way, nearest: Way) -> Duration {
+    Duration::from_millis(match way {
+        _ if way == nearest => 0,
+        Way::Internet => 300,
+        _ if nearest == Way::Cable => 150,
+        _ => 0,
+    })
 }
 
 /// quinn hides what the OS says about unreachable addresses, so a plain socket asks as well. The
@@ -120,9 +139,20 @@ fn diagnose(probes: Vec<(SocketAddr, io::Result<UdpSocket>)>) -> Error {
     } else if unreachable + refused == probes.len() {
         let why = "If it is open there, a firewall on that device refuses it.";
         detailed(messages::NOT_OPEN, format!("Tried {tried}. {why}"))
+    } else if is_away(&probes) {
+        let why = "It may be off, or its address may have changed.";
+        detailed(messages::NO_ANSWER_OUTSIDE, format!("Tried {tried}. {why}"))
     } else {
         let why = "The firewall of the other device may be blocking Zero Link, or the Wi-Fi may \
                    be keeping devices apart.";
         detailed(messages::NO_ANSWER, format!("Tried {tried}. {why}"))
     }
+}
+
+/// We are not in a network of the other device, but know its address on the internet.
+fn is_away(probes: &[(SocketAddr, io::Result<UdpSocket>)]) -> bool {
+    let mut addresses = probes.iter().map(|(address, _)| address.ip());
+    let networks = lan::networks();
+    let is_here = |ip| lan::is_local(ip, None) && networks.iter().any(|n| n.holds(ip));
+    addresses.clone().any(|ip| lan::way(ip) == Way::Internet) && !addresses.any(is_here)
 }

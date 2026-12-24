@@ -11,7 +11,7 @@ pub const PROTOCOL_MINOR: u32 = 3;
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct Envelope {
-    #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9")]
+    #[prost(oneof = "Body", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10")]
     pub body: Option<Body>,
 }
 
@@ -41,6 +41,22 @@ pub enum Body {
     /// The sender has a new name.
     #[prost(string, tag = "9")]
     Renamed(String),
+    /// After the handshake and on every change. Only for peers from minor 3 on: older ones end the
+    /// link at a message they do not know.
+    #[prost(message, tag = "10")]
+    Reach(Reach),
+}
+
+/// How the sender can be reached.
+#[derive(Clone, PartialEq, prost::Message)]
+pub struct Reach {
+    /// "ip:port" in other networks: of a VPN and, if its owner wants that, on the internet. They
+    /// replace the ones of before.
+    #[prost(string, repeated, tag = "1")]
+    pub addresses: Vec<String>,
+    /// This link goes over a USB cable, which not every system sees.
+    #[prost(bool, tag = "2")]
+    pub cable: bool,
 }
 
 /// What one device lets another do. Also stored with the peer; anything missing there is off.
