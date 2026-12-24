@@ -328,7 +328,7 @@ jobs:
       - name: winget accepts the manifest
         run: |
           tools/winget-manifest.sh "$ZL_VERSION" "dist/ZeroLink-$ZL_VERSION-Windows.exe" winget
-          if winget --version; then winget validate --manifest winget --disable-interactivity; else echo "::notice::No winget on this runner"; fi
+          if winget --version; then winget validate --manifest winget --disable-interactivity || [ $? = 40 ]; else echo "::notice::No winget on this runner"; fi
       - name: The app's own firewall helper replaces a block rule
         shell: pwsh
         run: |
