@@ -988,6 +988,18 @@ abstract class L10n {
   /// **'The system does not say'**
   String get checkUnknown;
 
+  /// No description provided for @checkPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open official page'**
+  String get checkPage;
+
+  /// No description provided for @checkSystemBrings.
+  ///
+  /// In en, this message translates to:
+  /// **'It has to fit your system, so it comes from there, where its name can differ. Still not ready? Sign in to this PC again.'**
+  String get checkSystemBrings;
+
   /// No description provided for @checkOpen.
   ///
   /// In en, this message translates to:
@@ -1006,11 +1018,11 @@ abstract class L10n {
   /// **'That did not work: {error}'**
   String checkFailed(String error);
 
-  /// No description provided for @checkPackages.
+  /// No description provided for @checkNeeds.
   ///
   /// In en, this message translates to:
-  /// **'{what} Install these packages, or what this system calls them: {names}'**
-  String checkPackages(String what, String names);
+  /// **'Needs: {names}'**
+  String checkNeeds(String names);
 
   /// No description provided for @checkFirewall.
   ///

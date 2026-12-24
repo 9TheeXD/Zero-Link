@@ -396,13 +396,22 @@ class _Choice extends StatelessWidget {
   final ValueChanged<String?> onChanged;
 
   @override
-  Widget build(BuildContext context) => SegmentedButton<String?>(
-    showSelectedIcon: false,
-    segments: [
-      for (final MapEntry(:key, :value) in options.entries)
-        ButtonSegment(value: key, label: Text(value)),
-    ],
-    selected: {value},
-    onSelectionChanged: (selected) => onChanged(selected.single),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      // Large text needs the whole width for each.
+      final fits =
+          box.maxWidth / options.length >=
+          MediaQuery.textScalerOf(context).scale(72);
+      return SegmentedButton<String?>(
+        direction: fits ? Axis.horizontal : Axis.vertical,
+        showSelectedIcon: false,
+        segments: [
+          for (final MapEntry(:key, :value) in options.entries)
+            ButtonSegment(value: key, label: Text(value)),
+        ],
+        selected: {value},
+        onSelectionChanged: (selected) => onChanged(selected.single),
+      );
+    },
   );
 }

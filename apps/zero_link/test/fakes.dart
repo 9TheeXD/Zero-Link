@@ -79,7 +79,7 @@ class FakeRust extends RustLibApi {
 
   void reset() {
     events = StreamController();
-    viewers = StreamController();
+    viewers = StreamController.broadcast();
     share = StreamController();
     paired = [];
     calls = [];

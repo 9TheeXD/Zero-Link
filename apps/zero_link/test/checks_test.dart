@@ -54,6 +54,27 @@ void main() {
     await _open(tester, 'Settings', 'Check now');
     expect(find.text('Ready'), findsNWidgets(2));
     expect(find.text('Not ready'), findsNWidgets(2));
+    // What the owner installs: its name, and the official page.
+    expect(find.textContaining('Needs: gnome-keyring'), findsOneWidget);
+    final opened = <Object?>[];
+    var works = true;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/url_launcher'),
+      (call) async {
+        opened.add((call.arguments as Map)['url']);
+        return works;
+      },
+    );
+    final button = find.text('Open official page').last;
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(opened, ['https://gitlab.gnome.org/GNOME/gnome-keyring']);
+    works = false;
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('That did not work'), findsOneWidget);
     // It is gone, or there, when the owner comes back.
     rust.linux.addAll(LinuxNeed.values);
     hideAndShow(tester);
@@ -147,8 +168,8 @@ void main() {
     final rule = File('../../packaging/arch/70-zero-link-uinput.rules');
     expect(rule.readAsStringSync().trim(), inputRule);
     expect(allowInput, contains("echo '$inputRule' >"));
-    expect(portalFor('KDE'), 'xdg-desktop-portal-kde');
-    expect(portalFor('ubuntu:GNOME'), 'xdg-desktop-portal-gnome');
-    expect(portalFor('sway'), 'xdg-desktop-portal-wlr');
+    expect(partsOf('KDE'), ('xdg-desktop-portal-kde', 'kwallet'));
+    expect(partsOf('ubuntu:GNOME').$1, 'xdg-desktop-portal-gnome');
+    expect(partsOf('sway').$1, 'xdg-desktop-portal-wlr');
   });
 }

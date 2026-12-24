@@ -254,6 +254,8 @@
   "checkReady": "Ready",
   "checkMissing": "Not ready",
   "checkUnknown": "The system does not say",
+  "checkPage": "Open official page",
+  "checkSystemBrings": "It has to fit your system, so it comes from there, where its name can differ. Still not ready? Sign in to this PC again.",
   "checkOpen": "Open settings",
   "checkInstall": "Install",
   "checkFailed": "That did not work: {error}",
@@ -264,12 +266,9 @@
       }
     }
   },
-  "checkPackages": "{what} Install these packages, or what this system calls them: {names}",
-  "@checkPackages": {
+  "checkNeeds": "Needs: {names}",
+  "@checkNeeds": {
     "placeholders": {
-      "what": {
-        "type": "String"
-      },
       "names": {
         "type": "String"
       }

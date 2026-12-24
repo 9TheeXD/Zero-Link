@@ -541,6 +541,13 @@ class L10nTh extends L10n {
   String get checkUnknown => 'ระบบไม่บอก';
 
   @override
+  String get checkPage => 'เปิดเว็บทางการ';
+
+  @override
+  String get checkSystemBrings =>
+      'ต้องตรงกับระบบของเครื่อง จึงไม่ได้แถมมากับแอป บางระบบอาจใช้ชื่ออื่น ลงแล้วยังไม่พร้อมให้ออกจากระบบแล้วเข้าใหม่';
+
+  @override
   String get checkOpen => 'เปิดการตั้งค่า';
 
   @override
@@ -552,8 +559,8 @@ class L10nTh extends L10n {
   }
 
   @override
-  String checkPackages(String what, String names) {
-    return '$what ติดตั้งแพ็กเกจเหล่านี้ ซึ่งบางระบบอาจใช้ชื่ออื่น: $names';
+  String checkNeeds(String names) {
+    return 'ต้องลงเพิ่ม: $names';
   }
 
   @override

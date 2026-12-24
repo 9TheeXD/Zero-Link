@@ -164,6 +164,9 @@ class _CheckState extends State<_Check> {
                     ),
                     const SizedBox(height: 4),
                     Text(widget.check.what, style: theme.textTheme.bodyMedium),
+                    if (widget.check.hint case final hint?
+                        when _known && _there != true)
+                      Text(hint, style: theme.textTheme.bodySmall),
                     if (_error case final error?)
                       ErrorLine(l10n.checkFailed(error)),
                     if (widget.check.fix case (final label, final fix)

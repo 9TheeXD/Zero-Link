@@ -65,7 +65,7 @@ void main() {
     const both = [ipad, 'phone sees this screen'];
     expect(menu, ['Open', 'Quit', 'Stop sharing', ...both]);
     for (final line in both) {
-      expect(find.text(line), findsOneWidget);
+      expect(find.textContaining(line), findsOneWidget);
     }
     // Once for each, as the window may be hidden.
     expect(rust.calls, ['call Zero Link', 'call Zero Link']);

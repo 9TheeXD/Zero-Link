@@ -548,6 +548,13 @@ class L10nEn extends L10n {
   String get checkUnknown => 'The system does not say';
 
   @override
+  String get checkPage => 'Open official page';
+
+  @override
+  String get checkSystemBrings =>
+      'It has to fit your system, so it comes from there, where its name can differ. Still not ready? Sign in to this PC again.';
+
+  @override
   String get checkOpen => 'Open settings';
 
   @override
@@ -559,8 +566,8 @@ class L10nEn extends L10n {
   }
 
   @override
-  String checkPackages(String what, String names) {
-    return '$what Install these packages, or what this system calls them: $names';
+  String checkNeeds(String names) {
+    return 'Needs: $names';
   }
 
   @override

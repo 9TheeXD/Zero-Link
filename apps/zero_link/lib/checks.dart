@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'android.dart';
 import 'app_state.dart';
@@ -15,8 +16,22 @@ class DeviceCheck {
     required this.title,
     required this.what,
     required this.look,
+    this.hint,
     this.fix,
   });
+
+  /// Of a feature that is in this app but needs [missing], which its owner installs from the
+  /// official [page]. [why] says in one line why this app does not bring it.
+  DeviceCheck.ownerInstalls(
+    L10n l10n, {
+    required this.title,
+    required this.what,
+    required String missing,
+    required String why,
+    required Uri page,
+    required this.look,
+  }) : hint = '${l10n.checkNeeds(missing)}\n$why',
+       fix = (l10n.checkPage, () => _openPage(l10n, page));
 
   final String title;
 
@@ -25,6 +40,9 @@ class DeviceCheck {
 
   /// Whether it is there. Null when the system does not say.
   final Future<bool?> Function() look;
+
+  /// What its owner can do while it is not there.
+  final String? hint;
 
   /// What its button says and does: it puts the thing there, or opens the page of the system where its
   /// owner can. Null when this app can do neither.
@@ -57,36 +75,23 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
 ];
 
 List<DeviceCheck> _linux(L10n l10n, Map<String, String> environment) {
-  /// Installs [packages] of Arch, or names them elsewhere.
+  final desktop = environment['XDG_CURRENT_DESKTOP'] ?? '';
+  final (portal, keyring) = partsOf(desktop);
   DeviceCheck packaged(
     String title,
     String what,
     LinuxNeed need,
-    List<String> packages, [
-    Future<void> Function()? after,
-  ]) {
-    final arch = File('/usr/bin/pacman').existsSync();
-    return DeviceCheck(
-      title: title,
-      what: arch ? what : l10n.checkPackages(what, packages.join(', ')),
-      look: () => linuxHas(need: need),
-      fix: !arch
-          ? null
-          : (
-              l10n.checkInstall,
-              () async {
-                await _asRoot([
-                  'pacman',
-                  '-S',
-                  '--needed',
-                  '--noconfirm',
-                  ...packages,
-                ]);
-                await after?.call();
-              },
-            ),
-    );
-  }
+    List<String> packages,
+    String page,
+  ) => DeviceCheck.ownerInstalls(
+    l10n,
+    title: title,
+    what: what,
+    missing: packages.join(', '),
+    why: l10n.checkSystemBrings,
+    page: Uri.parse(page),
+    look: () => linuxHas(need: need),
+  );
 
   return [
     if (environment['WAYLAND_DISPLAY'] == null)
@@ -96,49 +101,50 @@ List<DeviceCheck> _linux(L10n l10n, Map<String, String> environment) {
         look: () async => false,
       )
     else
-      packaged(
-        l10n.checkScreen,
-        l10n.checkScreenWhat,
-        LinuxNeed.screen,
-        [
-          'gst-plugin-pipewire',
-          'xdg-desktop-portal',
-          portalFor(environment['XDG_CURRENT_DESKTOP'] ?? ''),
-        ],
-        // It looks for what can do the work only when it starts.
-        () => Process.run('systemctl', [
-          '--user',
-          'try-restart',
-          'xdg-desktop-portal.service',
-        ]),
-      ),
+      packaged(l10n.checkScreen, l10n.checkScreenWhat, LinuxNeed.screen, [
+        'gst-plugin-pipewire',
+        'xdg-desktop-portal',
+        portal,
+      ], 'https://flatpak.github.io/xdg-desktop-portal/'),
     DeviceCheck(
       title: l10n.checkControl,
       what: l10n.checkInputWhat,
       look: () => linuxHas(need: LinuxNeed.input),
       fix: (l10n.firewallAllow, () => _asRoot(['sh', '-c', allowInput])),
     ),
-    packaged(l10n.checkCodecs, l10n.checkCodecsWhat, LinuxNeed.codecs, const [
-      'gst-plugins-bad',
-      'gst-plugin-va',
-      'gst-libav',
-    ]),
+    packaged(
+      l10n.checkCodecs,
+      l10n.checkCodecsWhat,
+      LinuxNeed.codecs,
+      const ['gst-plugins-bad', 'gst-plugin-va', 'gst-libav'],
+      'https://gstreamer.freedesktop.org/documentation/installing/on-linux.html',
+    ),
     packaged(
       l10n.checkSecrets,
       l10n.checkSecretsWhat,
       LinuxNeed.secrets,
-      const ['gnome-keyring'],
+      [keyring],
+      keyring == 'kwallet'
+          ? 'https://invent.kde.org/frameworks/kwallet'
+          : 'https://gitlab.gnome.org/GNOME/gnome-keyring',
     ),
   ];
 }
 
-/// The package that shares the screen of [desktop].
-String portalFor(String desktop) => switch (desktop.toLowerCase()) {
-  final d when d.contains('kde') => 'xdg-desktop-portal-kde',
-  final d when d.contains('gnome') => 'xdg-desktop-portal-gnome',
-  final d when d.contains('hyprland') => 'xdg-desktop-portal-hyprland',
-  _ => 'xdg-desktop-portal-wlr',
-};
+/// The packages, as Arch names them, that share the screen of [desktop] and keep its secrets.
+(String portal, String keyring) partsOf(String desktop) =>
+    switch (desktop.toLowerCase()) {
+      final d when d.contains('kde') => ('xdg-desktop-portal-kde', 'kwallet'),
+      final d when d.contains('gnome') => (
+        'xdg-desktop-portal-gnome',
+        'gnome-keyring',
+      ),
+      final d when d.contains('hyprland') => (
+        'xdg-desktop-portal-hyprland',
+        'gnome-keyring',
+      ),
+      _ => ('xdg-desktop-portal-wlr', 'gnome-keyring'),
+    };
 
 /// The rule that the Arch package brings.
 const inputRule =
@@ -162,6 +168,14 @@ Future<void> _asRoot(List<String> command) async {
   if (done.exitCode == 0 || done.exitCode == 126) return;
   // It names the command, for whoever wants to run it in a terminal.
   throw ProcessException('pkexec', command, '${done.stderr}', done.exitCode);
+}
+
+Future<void> _openPage(L10n l10n, Uri page) async {
+  final opened = await launchUrl(
+    page,
+    mode: LaunchMode.externalApplication,
+  ).catchError((_) => false);
+  if (!opened) throw l10n.openFailed;
 }
 
 const _system = MethodChannel('zero_link/checks');
