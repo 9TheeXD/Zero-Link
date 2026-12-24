@@ -147,7 +147,7 @@ impl Machine {
                 Ok(Box::new(move |control| capture.control(control)))
             }),
             // iOS lets no app do that. The other device controls it over Bluetooth, see `hid.rs`.
-            injector: Box::new(|| bail!("iOS has no input for apps")),
+            injector: Box::new(|_| bail!("iOS has no input for apps")),
             sound: Box::new(|heard| Ok(Box::new(broadcast()?.listen(heard)))),
             arranger: None,
         })
