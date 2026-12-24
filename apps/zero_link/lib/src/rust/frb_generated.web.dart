@@ -6,6 +6,7 @@
 // Static analysis wrongly picks the IO variant, thus ignore this
 // ignore_for_file: argument_type_not_assignable
 
+import 'api/camera.dart';
 import 'api/checks.dart';
 import 'api/link.dart';
 import 'api/screen.dart';
@@ -54,6 +55,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<String> dco_decode_StreamSink_String_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<CameraEvent> dco_decode_StreamSink_camera_event_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<LinkEvent> dco_decode_StreamSink_link_event_Sse(dynamic raw);
 
   @protected
@@ -94,6 +103,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool dco_decode_box_autoadd_bool(dynamic raw);
+
+  @protected
+  CameraLens dco_decode_box_autoadd_camera_lens(dynamic raw);
 
   @protected
   CursorImage dco_decode_box_autoadd_cursor_image(dynamic raw);
@@ -168,6 +180,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
+  ViewEvent dco_decode_box_autoadd_view_event(dynamic raw);
+
+  @protected
   ViewInput dco_decode_box_autoadd_view_input(dynamic raw);
 
   @protected
@@ -178,6 +193,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VolumeChange dco_decode_box_autoadd_volume_change(dynamic raw);
+
+  @protected
+  CameraEvent dco_decode_camera_event(dynamic raw);
+
+  @protected
+  CameraLens dco_decode_camera_lens(dynamic raw);
+
+  @protected
+  CameraOutlets dco_decode_camera_outlets(dynamic raw);
 
   @protected
   Config dco_decode_config(dynamic raw);
@@ -328,6 +352,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
+  CameraLens? dco_decode_opt_box_autoadd_camera_lens(dynamic raw);
 
   @protected
   CursorImage? dco_decode_opt_box_autoadd_cursor_image(dynamic raw);
@@ -519,6 +546,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<String> sse_decode_StreamSink_String_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<CameraEvent> sse_decode_StreamSink_camera_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<LinkEvent> sse_decode_StreamSink_link_event_Sse(
     SseDeserializer deserializer,
   );
@@ -567,6 +604,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  CameraLens sse_decode_box_autoadd_camera_lens(SseDeserializer deserializer);
 
   @protected
   CursorImage sse_decode_box_autoadd_cursor_image(SseDeserializer deserializer);
@@ -647,6 +687,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  ViewEvent sse_decode_box_autoadd_view_event(SseDeserializer deserializer);
+
+  @protected
   ViewInput sse_decode_box_autoadd_view_input(SseDeserializer deserializer);
 
   @protected
@@ -661,6 +704,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VolumeChange sse_decode_box_autoadd_volume_change(
     SseDeserializer deserializer,
   );
+
+  @protected
+  CameraEvent sse_decode_camera_event(SseDeserializer deserializer);
+
+  @protected
+  CameraLens sse_decode_camera_lens(SseDeserializer deserializer);
+
+  @protected
+  CameraOutlets sse_decode_camera_outlets(SseDeserializer deserializer);
 
   @protected
   Config sse_decode_config(SseDeserializer deserializer);
@@ -819,6 +871,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  CameraLens? sse_decode_opt_box_autoadd_camera_lens(
+    SseDeserializer deserializer,
+  );
 
   @protected
   CursorImage? sse_decode_opt_box_autoadd_cursor_image(
@@ -1028,6 +1085,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_String_Sse(
+    RustStreamSink<String> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_camera_event_Sse(
+    RustStreamSink<CameraEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_link_event_Sse(
     RustStreamSink<LinkEvent> self,
     SseSerializer serializer,
@@ -1083,6 +1152,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_camera_lens(
+    CameraLens self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_cursor_image(
@@ -1187,6 +1262,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_view_event(
+    ViewEvent self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_view_input(
     ViewInput self,
     SseSerializer serializer,
@@ -1206,6 +1287,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     VolumeChange self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_camera_event(CameraEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_camera_lens(CameraLens self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_camera_outlets(CameraOutlets self, SseSerializer serializer);
 
   @protected
   void sse_encode_config(Config self, SseSerializer serializer);
@@ -1383,6 +1473,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_camera_lens(
+    CameraLens? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_cursor_image(

@@ -1,3 +1,4 @@
+pub mod camera;
 pub mod checks;
 pub mod link;
 pub mod screen;

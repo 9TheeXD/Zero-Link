@@ -3,11 +3,12 @@ use crate::sound::{Fill, Heard, RATE};
 use anyhow::{Context, Result, bail};
 use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
+use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Foundation::{HANDLE, WAIT_FAILED};
 use windows::Win32::Media::Audio::*;
 use windows::Win32::System::Com::*;
 use windows::Win32::System::Threading::*;
-use windows::core::{Owned, PWSTR};
+use windows::core::{HSTRING, Owned, PWSTR};
 
 /// Hears what this device plays until dropped. While nothing plays it hears nothing.
 pub struct Listener {
@@ -32,9 +33,16 @@ pub struct Speaker {
 }
 
 impl Speaker {
-    pub fn start(mut fill: Fill) -> Result<Self> {
+    pub fn start(fill: Fill) -> Result<Self> {
+        Self::on(None, fill)
+    }
+
+    /// `output` is the id of a device, None the default one.
+    pub fn on(output: Option<String>, mut fill: Fill) -> Result<Self> {
         let running = spawn(move |running| {
-            let _ = follow(running, |running| play(running, &mut fill));
+            let _ = follow(running, |running| {
+                play(running, output.as_deref(), &mut fill)
+            });
         })?;
         Ok(Self { _running: running })
     }
@@ -69,17 +77,18 @@ fn follow(running: &Weak<()>, mut work: impl FnMut(&Weak<()>) -> Result<()>) -> 
     Ok(())
 }
 
-/// The default output.
+/// The default output, or a certain one.
 struct Output {
     devices: IMMDeviceEnumerator,
-    id: String,
+    /// Of the default one.
+    id: Option<String>,
     checked: Instant,
     client: IAudioClient,
     ready: Owned<HANDLE>,
 }
 
 impl Output {
-    fn open(flags: u32, buffer: Duration) -> Result<Self> {
+    fn open(output: Option<&str>, flags: u32, buffer: Duration) -> Result<Self> {
         let format = WAVEFORMATEX {
             wFormatTag: 3, // WAVE_FORMAT_IEEE_FLOAT
             nChannels: 2,
@@ -96,7 +105,10 @@ impl Output {
         unsafe {
             let devices: IMMDeviceEnumerator =
                 CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
-            let device = devices.GetDefaultAudioEndpoint(eRender, eConsole);
+            let device = match output {
+                Some(id) => devices.GetDevice(&HSTRING::from(id)),
+                None => devices.GetDefaultAudioEndpoint(eRender, eConsole),
+            };
             let device = device.context("no sound output")?;
             let client: IAudioClient = device.Activate(CLSCTX_ALL, None)?;
             let buffer = (buffer.as_nanos() / 100) as i64;
@@ -105,7 +117,7 @@ impl Output {
             client.SetEventHandle(*ready)?;
             Ok(Self {
                 devices,
-                id: id(&device)?,
+                id: output.is_none().then(|| id(&device)).transpose()?,
                 checked: Instant::now(),
                 client,
                 ready,
@@ -119,12 +131,15 @@ impl Output {
             if WaitForSingleObject(*self.ready, 100) == WAIT_FAILED {
                 bail!(windows::core::Error::from_thread());
             }
+            let Some(before) = &self.id else {
+                return Ok(true);
+            };
             if self.checked.elapsed() < Duration::from_millis(500) {
                 return Ok(true);
             }
             self.checked = Instant::now();
             let default = self.devices.GetDefaultAudioEndpoint(eRender, eConsole)?;
-            Ok(id(&default)? == self.id)
+            Ok(id(&default)? == *before)
         }
     }
 }
@@ -138,8 +153,38 @@ fn id(device: &IMMDevice) -> Result<String> {
     }
 }
 
+/// The id of the output that VB-CABLE makes. What plays there comes out of its microphone.
+pub fn cable() -> Result<String> {
+    unsafe {
+        // Until the end of this function on this thread, which may have it already.
+        let ready = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
+        let found = || -> Result<String> {
+            let devices: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+            let outputs = devices.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)?;
+            for i in 0..outputs.GetCount()? {
+                let device = outputs.Item(i)?;
+                let about = device.OpenPropertyStore(STGM_READ)?;
+                let name = about.GetValue(&PKEY_Device_FriendlyName)?;
+                if name.to_string().starts_with("CABLE Input") {
+                    return id(&device);
+                }
+            }
+            bail!("VB-CABLE is not installed")
+        }();
+        if ready {
+            CoUninitialize();
+        }
+        found
+    }
+}
+
 fn listen(running: &Weak<()>, heard: &mut Heard) -> Result<()> {
-    let mut output = Output::open(AUDCLNT_STREAMFLAGS_LOOPBACK, Duration::from_millis(200))?;
+    let mut output = Output::open(
+        None,
+        AUDCLNT_STREAMFLAGS_LOOPBACK,
+        Duration::from_millis(200),
+    )?;
     unsafe {
         let capture: IAudioCaptureClient = output.client.GetService()?;
         output.client.Start()?;
@@ -160,9 +205,9 @@ fn listen(running: &Weak<()>, heard: &mut Heard) -> Result<()> {
     Ok(())
 }
 
-fn play(running: &Weak<()>, fill: &mut Fill) -> Result<()> {
+fn play(running: &Weak<()>, output: Option<&str>, fill: &mut Fill) -> Result<()> {
     // Windows takes the shortest buffer that works.
-    let mut output = Output::open(0, Duration::ZERO)?;
+    let mut output = Output::open(output, 0, Duration::ZERO)?;
     unsafe {
         let size = output.client.GetBufferSize()?;
         let render: IAudioRenderClient = output.client.GetService()?;

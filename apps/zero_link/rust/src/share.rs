@@ -1,6 +1,8 @@
 //! Files and clipboard text that linked devices give each other. Both sides keep a transfer when
 //! the link is lost: the sender offers it again, and the receiver says how much it has.
 use crate::api::share::{ShareEvent, TransferInfo, TransferState};
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+use crate::camera::{self, CAMERA};
 use crate::screen::{Screen, DISPLAYS};
 use crate::ssh::LAST;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -120,10 +122,19 @@ impl Share {
         let ssh = |_: String, _: u8, _: SendStream, _: RecvStream| {};
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let system = Served::new(node.clone(), system::This);
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let computer = node.clone();
         let others = move |peer, kind, send, recv| match kind {
             DISPLAYS => drop(tokio::spawn(screen.clone().take_ask(peer, send, recv))),
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             MEDIA | SYSTEM => drop(tokio::spawn(system.clone().take(peer, kind, send, recv))),
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            CAMERA => drop(tokio::spawn(camera::take(
+                computer.clone(),
+                peer,
+                send,
+                recv,
+            ))),
             _ => ssh(peer, kind, send, recv),
         };
         let clipboard = Arc::new(OnceLock::<Clipboard>::new());

@@ -1,11 +1,15 @@
 //! What a view on a PC draws to. The plugin `zl_video` adds its Flutter textures here under their
 //! ids, a decoder puts pictures on them, and the plugin takes the newest one when Flutter draws.
 #[cfg(target_os = "linux")]
-use crate::linux_decode::{Session, Surface};
+use crate::linux_decode::Session;
+#[cfg(target_os = "linux")]
+pub use crate::linux_decode::Surface;
 #[cfg(target_os = "linux")]
 use crate::nal::{References, Sps, access_unit, split};
 #[cfg(windows)]
-use crate::windows::decode::{Session, Surface};
+use crate::windows::decode::Session;
+#[cfg(windows)]
+pub use crate::windows::decode::Surface;
 #[cfg(windows)]
 use crate::windows::nal::{References, Sps, access_unit, split};
 use crate::{Decoded, DecoderEvents, Frame};
@@ -96,6 +100,9 @@ pub unsafe extern "C" fn zl_video_picture(texture: i64, picture: *mut Picture) -
     true
 }
 
+/// Gets every picture, too.
+pub type Tap = Box<dyn FnMut(&Surface) + Send>;
+
 /// Decodes on the thread that pushes.
 pub struct Decoder {
     texture: i64,
@@ -110,6 +117,7 @@ pub struct Decoder {
     references: References,
     broken: bool,
     events: DecoderEvents,
+    tap: Option<Tap>,
 }
 
 impl Decoder {
@@ -135,7 +143,14 @@ impl Decoder {
             // Nothing can be shown before a keyframe.
             broken: true,
             events,
+            tap: None,
         })
+    }
+
+    pub fn tapped(texture: i64, events: DecoderEvents, tap: Tap) -> Result<Self> {
+        let decoder = Self::new(texture, events)?;
+        let tap = Some(tap);
+        Ok(Self { tap, ..decoder })
     }
 
     /// Shows the frame, or reports that a keyframe is needed and ignores the rest until it comes.
@@ -158,6 +173,9 @@ impl Decoder {
                 Ok(Some(surface)) => {
                     self.chances = PATIENCE;
                     self.swallowed = 0;
+                    if let Some(tap) = &mut self.tap {
+                        tap(&surface);
+                    }
                     if self.show(surface) {
                         (self.events)(Decoded::Shown(start.elapsed()));
                     }

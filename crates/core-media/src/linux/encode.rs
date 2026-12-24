@@ -141,6 +141,12 @@ impl Pipeline {
         }
     }
 
+    /// Why it stopped, if it did.
+    pub fn has_failed(&self) -> Option<Error> {
+        let cause = self.failed.borrow().clone();
+        cause.map(|cause| anyhow!("GStreamer: {cause}"))
+    }
+
     pub async fn failure(&self) -> Error {
         let mut failed = self.failed.clone();
         let cause = failed.wait_for(Option::is_some).await;

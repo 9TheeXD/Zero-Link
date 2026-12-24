@@ -24,6 +24,8 @@ mod pipeline;
 pub mod sound;
 #[cfg(all(windows, test))]
 pub(crate) mod tests;
+#[cfg(windows)]
+pub mod webcam;
 
 #[cfg(windows)]
 pub use api::*;

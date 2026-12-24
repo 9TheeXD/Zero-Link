@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -420593226;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 210204084;
 
 // Section: executor
 
@@ -438,6 +438,41 @@ fn wire__crate__api__share__call_owner_impl(
         },
     )
 }
+fn wire__crate__api__camera__camera_outlets_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "camera_outlets",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Ok::<_, ()>(crate::api::camera::camera_outlets().await)?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__share__cancel_files_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -508,6 +543,42 @@ fn wire__crate__api__system__change_volume_impl(
                             api_change,
                         )
                         .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__camera__close_camera_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "close_camera",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_texture_id = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::camera::close_camera(api_texture_id).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -1377,6 +1448,80 @@ fn wire__crate__api__ssh__next_event_impl(
         },
     )
 }
+fn wire__crate__api__camera__offer_camera_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "offer_camera",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_fingerprint = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::camera::offer_camera(api_fingerprint).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__camera__open_camera_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "open_camera",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_texture_id = <i64>::sse_decode(&mut deserializer);
+            let api_fingerprint = <String>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::camera::CameraEvent,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok =
+                        crate::api::camera::open_camera(api_texture_id, api_fingerprint, api_sink)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__ssh__open_session_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2219,6 +2364,38 @@ fn wire__crate__api__share__send_text_impl(
         },
     )
 }
+fn wire__crate__api__camera__set_camera_in_front_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_camera_in_front",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_is = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::camera::set_camera_in_front(api_is)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__link__set_grants_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2360,6 +2537,51 @@ fn wire__crate__api__share__share_events_impl(
                         let output_ok = crate::api::share::share_events(api_folder, api_sink)?;
                         std::result::Result::Ok(output_ok)
                     })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__camera__show_camera_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "show_camera",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_texture_id = <i64>::sse_decode(&mut deserializer);
+            let api_lens = <Option<crate::api::camera::CameraLens>>::sse_decode(&mut deserializer);
+            let api_large = <bool>::sse_decode(&mut deserializer);
+            let api_sound = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::camera::show_camera(
+                            api_texture_id,
+                            api_lens,
+                            api_large,
+                            api_sound,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
                 )
             }
         },
@@ -2511,6 +2733,38 @@ fn wire__crate__api__ssh__start_ssh_impl(
                     .await,
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__camera__stop_camera_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "stop_camera",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_fingerprint = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::camera::stop_camera(api_fingerprint)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -2677,6 +2931,86 @@ fn wire__crate__api__ssh__wake_sessions_impl(
                 })?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__camera__watch_camera_offers_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "watch_camera_offers",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_sink =
+                <StreamSink<String, flutter_rust_bridge::for_generated::SseCodec>>::sse_decode(
+                    &mut deserializer,
+                );
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Ok::<_, ()>({
+                            crate::api::camera::watch_camera_offers(api_sink).await;
+                        })?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__camera__watch_camera_users_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "watch_camera_users",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_sink =
+                <StreamSink<Vec<String>, flutter_rust_bridge::for_generated::SseCodec>>::sse_decode(
+                    &mut deserializer,
+                );
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::camera::watch_camera_users(api_sink).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
         },
     )
 }
@@ -3045,6 +3379,24 @@ impl SseDecode for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpa
     }
 }
 
+impl SseDecode for StreamSink<String, flutter_rust_bridge::for_generated::SseCodec> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<crate::api::camera::CameraEvent, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
 impl SseDecode
     for StreamSink<crate::api::link::LinkEvent, flutter_rust_bridge::for_generated::SseCodec>
 {
@@ -3137,6 +3489,58 @@ impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u8().unwrap() != 0
+    }
+}
+
+impl SseDecode for crate::api::camera::CameraEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_event = <crate::api::screen::ViewEvent>::sse_decode(deserializer);
+                return crate::api::camera::CameraEvent::View { event: var_event };
+            }
+            1 => {
+                let mut var_error = <String>::sse_decode(deserializer);
+                return crate::api::camera::CameraEvent::Camera { error: var_error };
+            }
+            2 => {
+                let mut var_error = <String>::sse_decode(deserializer);
+                return crate::api::camera::CameraEvent::Microphone { error: var_error };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::camera::CameraLens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_front = <bool>::sse_decode(deserializer);
+        let mut var_torch = <bool>::sse_decode(deserializer);
+        let mut var_turns = <u8>::sse_decode(deserializer);
+        return crate::api::camera::CameraLens {
+            front: var_front,
+            torch: var_torch,
+            turns: var_turns,
+        };
+    }
+}
+
+impl SseDecode for crate::api::camera::CameraOutlets {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_camera = <bool>::sse_decode(deserializer);
+        let mut var_loopback = <bool>::sse_decode(deserializer);
+        let mut var_microphone = <bool>::sse_decode(deserializer);
+        return crate::api::camera::CameraOutlets {
+            camera: var_camera,
+            loopback: var_loopback,
+            microphone: var_microphone,
+        };
     }
 }
 
@@ -3849,6 +4253,17 @@ impl SseDecode for Option<bool> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<bool>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::camera::CameraLens> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::camera::CameraLens>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -4895,60 +5310,66 @@ fn pde_ffi_dispatcher_primary_impl(
         6 => wire__crate__api__share__answer_files_impl(port, ptr, rust_vec_len, data_len),
         8 => wire__crate__api__screen__arrange_display_impl(port, ptr, rust_vec_len, data_len),
         9 => wire__crate__api__share__call_owner_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__share__cancel_files_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__system__change_volume_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__link__connect_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__ssh__create_folder_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__ssh__create_key_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__ssh__delete_forward_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__ssh__delete_group_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__ssh__delete_host_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__ssh__delete_key_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__ssh__delete_snippet_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__link__disconnect_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__link__events_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__link__forget_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__ssh__forget_history_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__ssh__forget_host_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__ssh__home_folder_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__ssh__import_hosts_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__ssh__import_key_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__ssh__known_hosts_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__checks__linux_has_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__ssh__list_folder_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__link__new_pairing_code_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__ssh__next_event_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__ssh__open_session_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__ssh__open_vault_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__screen__own_extra_displays_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__link__pair_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__link__pair_with_digits_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__link__peers_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__system__press_player_key_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__ssh__read_config_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__ssh__remove_file_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__link__rename_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__ssh__rename_file_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__ssh__save_forward_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__ssh__save_group_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__ssh__save_host_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__ssh__save_snippet_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__ssh__saved_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__ssh__seen_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__share__send_files_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__share__send_text_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__link__set_grants_impl(port, ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__system__set_power_impl(port, ptr, rust_vec_len, data_len),
-        62 => wire__crate__api__share__share_events_impl(port, ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__link__start_impl(port, ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__link__start_host_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__ssh__start_ssh_impl(port, ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__link__stop_host_impl(port, ptr, rust_vec_len, data_len),
-        70 => wire__crate__api__system__wake_impl(port, ptr, rust_vec_len, data_len),
-        72 => wire__crate__api__system__watch_media_impl(port, ptr, rust_vec_len, data_len),
-        73 => wire__crate__api__system__watch_system_impl(port, ptr, rust_vec_len, data_len),
-        74 => wire__crate__api__screen__watch_viewers_impl(port, ptr, rust_vec_len, data_len),
-        75 => wire__crate__api__ssh__write_session_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__camera__camera_outlets_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__share__cancel_files_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__system__change_volume_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__camera__close_camera_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__link__connect_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__ssh__create_folder_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__ssh__create_key_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__ssh__delete_forward_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__ssh__delete_group_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__ssh__delete_host_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__ssh__delete_key_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__ssh__delete_snippet_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__link__disconnect_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__link__events_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__link__forget_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__ssh__forget_history_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__ssh__forget_host_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__ssh__home_folder_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__ssh__import_hosts_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__ssh__import_key_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__ssh__known_hosts_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__checks__linux_has_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__ssh__list_folder_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__link__new_pairing_code_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__ssh__next_event_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__camera__offer_camera_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__ssh__open_session_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__ssh__open_vault_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__screen__own_extra_displays_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__link__pair_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__link__pair_with_digits_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__link__peers_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__system__press_player_key_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__ssh__read_config_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__ssh__remove_file_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__link__rename_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__ssh__rename_file_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__ssh__save_forward_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__ssh__save_group_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__ssh__save_host_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__ssh__save_snippet_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__ssh__saved_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__ssh__seen_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__share__send_files_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__share__send_text_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__link__set_grants_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__system__set_power_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__share__share_events_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__camera__show_camera_impl(port, ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__link__start_impl(port, ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__link__start_host_impl(port, ptr, rust_vec_len, data_len),
+        72 => wire__crate__api__ssh__start_ssh_impl(port, ptr, rust_vec_len, data_len),
+        74 => wire__crate__api__link__stop_host_impl(port, ptr, rust_vec_len, data_len),
+        77 => wire__crate__api__system__wake_impl(port, ptr, rust_vec_len, data_len),
+        79 => wire__crate__api__camera__watch_camera_offers_impl(port, ptr, rust_vec_len, data_len),
+        80 => wire__crate__api__camera__watch_camera_users_impl(port, ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__system__watch_media_impl(port, ptr, rust_vec_len, data_len),
+        82 => wire__crate__api__system__watch_system_impl(port, ptr, rust_vec_len, data_len),
+        83 => wire__crate__api__screen__watch_viewers_impl(port, ptr, rust_vec_len, data_len),
+        84 => wire__crate__api__ssh__write_session_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4964,18 +5385,21 @@ fn pde_ffi_dispatcher_sync_impl(
         2 => wire__crate__api__ssh__SshCopy_new_impl(ptr, rust_vec_len, data_len),
         4 => wire__crate__api__ssh__SshCopy_run_impl(ptr, rust_vec_len, data_len),
         7 => wire__crate__api__ssh__answer_server_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__ssh__close_session_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__screen__close_view_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__screen__list_displays_impl(ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__screen__open_view_impl(ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__ssh__resize_session_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__ssh__retry_session_impl(ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__screen__send_input_impl(ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__screen__set_sound_impl(ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__screen__show_display_impl(ptr, rust_vec_len, data_len),
-        68 => wire__crate__api__screen__stop_viewer_impl(ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__ssh__trust_server_impl(ptr, rust_vec_len, data_len),
-        71 => wire__crate__api__ssh__wake_sessions_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__ssh__close_session_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__screen__close_view_impl(ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__screen__list_displays_impl(ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__camera__open_camera_impl(ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__screen__open_view_impl(ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__ssh__resize_session_impl(ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__ssh__retry_session_impl(ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__screen__send_input_impl(ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__camera__set_camera_in_front_impl(ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__screen__set_sound_impl(ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__screen__show_display_impl(ptr, rust_vec_len, data_len),
+        73 => wire__crate__api__camera__stop_camera_impl(ptr, rust_vec_len, data_len),
+        75 => wire__crate__api__screen__stop_viewer_impl(ptr, rust_vec_len, data_len),
+        76 => wire__crate__api__ssh__trust_server_impl(ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__ssh__wake_sessions_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5016,6 +5440,80 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::ssh::Address>>
 {
     fn into_into_dart(self) -> FrbWrapper<crate::api::ssh::Address> {
         self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::camera::CameraEvent {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::camera::CameraEvent::View { event } => {
+                [0.into_dart(), event.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::camera::CameraEvent::Camera { error } => {
+                [1.into_dart(), error.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::camera::CameraEvent::Microphone { error } => {
+                [2.into_dart(), error.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::camera::CameraEvent
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::camera::CameraEvent>
+    for crate::api::camera::CameraEvent
+{
+    fn into_into_dart(self) -> crate::api::camera::CameraEvent {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::camera::CameraLens {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.front.into_into_dart().into_dart(),
+            self.torch.into_into_dart().into_dart(),
+            self.turns.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::camera::CameraLens
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::camera::CameraLens>
+    for crate::api::camera::CameraLens
+{
+    fn into_into_dart(self) -> crate::api::camera::CameraLens {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::camera::CameraOutlets {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.camera.into_into_dart().into_dart(),
+            self.loopback.into_into_dart().into_dart(),
+            self.microphone.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::camera::CameraOutlets
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::camera::CameraOutlets>
+    for crate::api::camera::CameraOutlets
+{
+    fn into_into_dart(self) -> crate::api::camera::CameraOutlets {
+        self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -6455,6 +6953,22 @@ impl SseEncode for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpa
     }
 }
 
+impl SseEncode for StreamSink<String, flutter_rust_bridge::for_generated::SseCodec> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<crate::api::camera::CameraEvent, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
 impl SseEncode
     for StreamSink<crate::api::link::LinkEvent, flutter_rust_bridge::for_generated::SseCodec>
 {
@@ -6535,6 +7049,47 @@ impl SseEncode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u8(self as _).unwrap();
+    }
+}
+
+impl SseEncode for crate::api::camera::CameraEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::camera::CameraEvent::View { event } => {
+                <i32>::sse_encode(0, serializer);
+                <crate::api::screen::ViewEvent>::sse_encode(event, serializer);
+            }
+            crate::api::camera::CameraEvent::Camera { error } => {
+                <i32>::sse_encode(1, serializer);
+                <String>::sse_encode(error, serializer);
+            }
+            crate::api::camera::CameraEvent::Microphone { error } => {
+                <i32>::sse_encode(2, serializer);
+                <String>::sse_encode(error, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::camera::CameraLens {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.front, serializer);
+        <bool>::sse_encode(self.torch, serializer);
+        <u8>::sse_encode(self.turns, serializer);
+    }
+}
+
+impl SseEncode for crate::api::camera::CameraOutlets {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.camera, serializer);
+        <bool>::sse_encode(self.loopback, serializer);
+        <bool>::sse_encode(self.microphone, serializer);
     }
 }
 
@@ -7145,6 +7700,16 @@ impl SseEncode for Option<bool> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <bool>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::camera::CameraLens> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::camera::CameraLens>::sse_encode(value, serializer);
         }
     }
 }

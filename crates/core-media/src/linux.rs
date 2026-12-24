@@ -15,6 +15,7 @@ mod portal;
 pub mod sound;
 #[cfg(test)]
 mod tests;
+pub mod webcam;
 
 use crate::stream::{Control, Ready, Sink};
 use crate::{Display, Frame, Output, Settings};

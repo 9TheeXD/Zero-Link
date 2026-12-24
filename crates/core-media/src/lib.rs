@@ -28,8 +28,12 @@ mod nal;
 pub use nal::access_unit;
 #[cfg(any(windows, target_os = "linux"))]
 mod texture;
+#[cfg(target_os = "linux")]
+pub use linux::webcam;
 #[cfg(any(windows, target_os = "linux"))]
-pub use texture::Decoder;
+pub use texture::{Decoder, Surface, Tap};
+#[cfg(windows)]
+pub use windows::webcam;
 #[cfg(any(target_os = "android", test))]
 #[path = "android/sps.rs"]
 mod sps;
