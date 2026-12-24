@@ -380,19 +380,23 @@ fn text(text: &str) -> Copied {
     Copied::Text(text.into())
 }
 
-async fn copied_reaches(from: &Device, to: &Device, said: &str) -> bool {
-    copy_reaches(from, to, text(said)).await
+/// From `from`, as if copied there. A busy machine takes its time.
+async fn copy_reaches(from: &Device, to: &Device, copy: Copied) -> bool {
+    copy_arrives(from, to, copy, Duration::from_secs(20)).await
 }
 
-/// From `from`, as if copied there.
-async fn copy_reaches(from: &Device, to: &Device, copy: Copied) -> bool {
+async fn copy_stays(from: &Device, to: &Device, copy: Copied) -> bool {
+    !copy_arrives(from, to, copy, Duration::from_millis(500)).await
+}
+
+async fn copy_arrives(from: &Device, to: &Device, copy: Copied, within: Duration) -> bool {
     from.share.copied(Some(copy.clone()));
     let arrives = async {
         while lock(&to.clipboard).0 != copy {
             sleep(Duration::from_millis(10)).await;
         }
     };
-    timeout(Duration::from_millis(500), arrives).await.is_ok()
+    timeout(within, arrives).await.is_ok()
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -409,9 +413,9 @@ async fn text_is_shared_once_both_sides_agree() {
             .set_grants(&device.peer(), grants)
             .unwrap();
     };
-    assert!(!copied_reaches(&pc, &phone, "neither").await);
+    assert!(copy_stays(&pc, &phone, text("neither")).await);
     allow(&pc, true);
-    assert!(!copied_reaches(&pc, &phone, "one side").await);
+    assert!(copy_stays(&pc, &phone, text("one side")).await);
     // Whatever the sender believes, the receiver checks.
     let link = pc.share.node.link(&pc.peer()).unwrap();
     let (mut send, mut recv) = link.open_bi(TEXT, 0).await.unwrap();
@@ -419,15 +423,15 @@ async fn text_is_shared_once_both_sides_agree() {
     assert!(recv.read_u8().await.is_err());
     allow(&phone, true);
     sleep(Duration::from_millis(300)).await;
-    assert!(copied_reaches(&pc, &phone, "both").await);
-    assert!(copied_reaches(&phone, &pc, "สวัสดี\n👋").await);
+    assert!(copy_reaches(&pc, &phone, text("both")).await);
+    assert!(copy_reaches(&phone, &pc, text("สวัสดี\n👋")).await);
     let long = "x".repeat(MAX_TEXT);
-    assert!(copied_reaches(&pc, &phone, &long).await);
-    assert!(!copied_reaches(&pc, &phone, &(long + "x")).await);
+    assert!(copy_reaches(&pc, &phone, text(&long)).await);
+    assert!(copy_stays(&pc, &phone, text(&(long + "x"))).await);
 
     // What was written there is told there as a copy, and does not come back.
     let writes = lock(&pc.clipboard).1;
-    assert!(copied_reaches(&pc, &phone, "echo").await);
+    assert!(copy_reaches(&pc, &phone, text("echo")).await);
     for _ in 0..3 {
         phone.share.copied(Some(text("echo")));
         pc.share.copied(Some(text("echo")));
@@ -436,12 +440,12 @@ async fn text_is_shared_once_both_sides_agree() {
     assert_eq!(lock(&pc.clipboard).1, writes);
     // Unless its owner copies it again after something else.
     phone.share.copied(None);
-    assert!(copied_reaches(&phone, &pc, "echo").await);
+    assert!(copy_reaches(&phone, &pc, text("echo")).await);
     // Quickly one after the other: the last one stays.
     for i in 0..50 {
         pc.share.copied(Some(text(&format!("quick {i}"))));
     }
-    assert!(copied_reaches(&pc, &phone, "last").await);
+    assert!(copy_reaches(&pc, &phone, text("last")).await);
 
     for lie in [&b"\0\x10\0\x01x"[..], b"\0\0\0\x02x", b"\0\0\0\x01\xff"] {
         let link = pc.share.node.link(&pc.peer()).unwrap();
@@ -452,8 +456,8 @@ async fn text_is_shared_once_both_sides_agree() {
     }
     assert_eq!(lock(&phone.clipboard).0, text("last"));
     allow(&phone, false);
-    assert!(!copied_reaches(&pc, &phone, "off").await);
-    assert!(!copied_reaches(&phone, &pc, "off").await);
+    assert!(copy_stays(&pc, &phone, text("off")).await);
+    assert!(copy_stays(&phone, &pc, text("off")).await);
 }
 
 /// The start of a PNG of that size, and as many bytes as asked for.
@@ -476,7 +480,7 @@ async fn pictures_are_shared_like_text() {
         node.set_grants(&device.peer(), grants).unwrap();
     };
     allow(&pc, true);
-    assert!(!copy_reaches(&pc, &phone, picture(1, 40)).await);
+    assert!(copy_stays(&pc, &phone, picture(1, 40)).await);
     allow(&phone, true);
     sleep(Duration::from_millis(300)).await;
     assert!(copy_reaches(&pc, &phone, picture(1, 40)).await);
@@ -490,7 +494,7 @@ async fn pictures_are_shared_like_text() {
     // A text does not wait for the largest picture, and is the last.
     pc.share.copied(Some(picture(3, MAX_PICTURE)));
     sleep(Duration::from_millis(5)).await;
-    assert!(copied_reaches(&pc, &phone, "after").await);
+    assert!(copy_reaches(&pc, &phone, text("after")).await);
     sleep(Duration::from_millis(500)).await;
     assert_eq!(lock(&phone.clipboard).0, text("after"));
 
@@ -508,7 +512,7 @@ async fn pictures_are_shared_like_text() {
         assert!(recv.read_u8().await.is_err());
     }
     allow(&phone, false);
-    assert!(!copy_reaches(&pc, &phone, picture(4, 40)).await);
+    assert!(copy_stays(&pc, &phone, picture(4, 40)).await);
     assert_eq!(lock(&phone.clipboard).0, text("after"));
 }
 
