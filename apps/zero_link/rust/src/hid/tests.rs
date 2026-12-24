@@ -124,9 +124,9 @@ fn a_mouse_moves_by_points_and_finds_the_edge() {
     assert_eq!(moved(&step[0]), (0, 100, 0));
     // The pointer there may be anywhere, so it is pushed all the way.
     let step = hands.take(to(0.0, 0.5), &MOUSE, now);
-    assert!(moved(&step[0]).1 <= -399, "{step:?}");
+    assert_eq!(moved(&step[0]), (0, -400, 0));
     // Parts of a point add up.
-    let little = Input::Move { dx: 1.5, dy: 0.0 };
+    let little = Input::Move { dx: 0.9, dy: 0.0 };
     assert_eq!(hands.take(little.clone(), &MOUSE, now), []);
     assert_eq!(hands.take(little, &MOUSE, now).len(), 1);
     let down = hands.take(button(Button::Right, true), &MOUSE, now);

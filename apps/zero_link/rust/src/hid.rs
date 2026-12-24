@@ -1,6 +1,10 @@
 //! Taps and types on an iPhone or iPad, which lets no app do that but takes a Bluetooth mouse,
 //! keyboard and touch screen: this device becomes one. This file makes the reports out of the input
 //! that the link would carry elsewhere, and each system has its own way to send them.
+#![cfg_attr(
+    not(any(windows, target_os = "linux")),
+    allow(dead_code, reason = "Android and iOS need less of it")
+)]
 use anyhow::Result;
 use core_input::{Button, Coalescer, Input};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard, PoisonError};
@@ -313,7 +317,7 @@ impl Hands {
         }
         loop {
             let [x, y, wheel, pan] = self.left;
-            let (x, y) = (x.trunc(), y.trunc());
+            let (x, y) = (x.round(), y.round());
             let (wheel, pan) = (
                 wheel.trunc().clamp(-127.0, 127.0),
                 pan.trunc().clamp(-127.0, 127.0),
