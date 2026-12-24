@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>net.yumistack.zerolink</id>
+  <name>Zero Link</name>
+  <summary>See and control your devices from each other</summary>
+  <summary xml:lang="th">ดูและควบคุมอุปกรณ์ของคุณข้ามเครื่องกัน</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="net.yumistack">
+    <name>9TheeXD</name>
+  </developer>
+  <description>
+    <p>Zero Link links your computers, phones and tablets directly over your own network. There is no account and no server in between, and every link is encrypted.</p>
+    <p xml:lang="th">Zero Link เชื่อมคอม มือถือ และแท็บเล็ตของคุณเข้าหากันโดยตรงในเครือข่ายของคุณเอง ไม่ต้องสมัครบัญชี ไม่ผ่านเซิร์ฟเวอร์กลาง และเข้ารหัสทุกการเชื่อมต่อ</p>
+    <ul>
+      <li>See and control the screen of another device, with its sound</li>
+      <li xml:lang="th">ดูและคุมหน้าจอของเครื่องอื่น พร้อมเสียง</li>
+      <li>Send files and share what you copy</li>
+      <li xml:lang="th">ส่งไฟล์ และแชร์ข้อความที่คัดลอก</li>
+      <li>SSH and SFTP to any server, with sessions that reconnect by themselves</li>
+      <li xml:lang="th">SSH และ SFTP ไปเซิร์ฟเวอร์ไหนก็ได้ ต่อกลับเองเมื่อเน็ตหลุด</li>
+      <li>Every paired device may only do what you turned on for it</li>
+      <li xml:lang="th">เครื่องที่จับคู่ไว้ทำได้เฉพาะสิ่งที่คุณเปิดสิทธิ์ให้</li>
+    </ul>
+    <p>Other devices see this screen on a Wayland desktop. To let them control it, the system has to give the app access to /dev/uinput. The packages for Arch Linux do that. How to do it elsewhere is in the README of the project.</p>
+    <p xml:lang="th">เครื่องอื่นดูจอเครื่องนี้ได้เมื่อใช้ Wayland ถ้าจะให้คุมได้ด้วย ระบบต้องเปิดสิทธิ์ /dev/uinput ให้แอป แพ็กเกจของ Arch Linux เปิดให้แล้ว ระบบอื่นดูวิธีได้ใน README ของโปรเจกต์</p>
+  </description>
+  <launchable type="desktop-id">net.yumistack.zerolink.desktop</launchable>
+  <url type="homepage">https://zerolink.yumistack.net/en/</url>
+  <url type="bugtracker">https://github.com/9TheeXD/Zero-Link/issues</url>
+  <url type="vcs-browser">https://github.com/9TheeXD/Zero-Link</url>
+  <categories>
+    <category>Network</category>
+    <category>RemoteAccess</category>
+  </categories>
+  <keywords>
+    <keyword>remote desktop</keyword>
+    <keyword>screen sharing</keyword>
+    <keyword>ssh</keyword>
+    <keyword>sftp</keyword>
+    <keyword>terminal</keyword>
+  </keywords>
+  <branding>
+    <color type="primary" scheme_preference="light">#d6e9df</color>
+    <color type="primary" scheme_preference="dark">#10201b</color>
+  </branding>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>touch</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <content_rating type="oars-1.1" />
+  <screenshots>
+    <screenshot type="default">
+      <image>https://zerolink.yumistack.net/img/screen.webp</image>
+      <caption>The screen of another computer, with a row of keys below</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://zerolink.yumistack.net/img/files.webp</image>
+      <caption>Files of this device and of a server, side by side</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://zerolink.yumistack.net/img/term-zero-link.webp</image>
+      <caption>A terminal on a server</caption>
+    </screenshot>
+  </screenshots>
+  <!-- tools/linux-share.sh puts the version it packs on top. -->
+  <releases>
+    <release version="0.2.0" date="2026-12-23">
+      <url type="details">https://github.com/9TheeXD/Zero-Link/releases/tag/v0.2.0</url>
+    </release>
+  </releases>
+</component>

@@ -66,8 +66,8 @@ void AddIcon() {
   g_autofree gchar* file = g_build_filename(
       dir, "data", "flutter_assets", "assets", "icon", "icon.png", nullptr);
   const char* icon_name =
-      gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "zero-link")
-          ? "zero-link"
+      gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), APPLICATION_ID)
+          ? APPLICATION_ID
           : file;
   GObject* icon = create("zero-link", icon_name, 1 /* communications */);
   g_signal_connect(icon, "connection-changed", G_CALLBACK(OnConnection),
