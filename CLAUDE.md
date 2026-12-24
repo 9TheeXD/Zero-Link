@@ -29,10 +29,12 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Never write or change a Flathub manifest or open its pull request: Flathub forbids AI in both. Its owner does that by hand.
 - The licence is MIT. Nothing under the GPL is linked, bundled or needed; x264 is only used where its owner installed it.
 - Everything is on GitHub Releases, Android as a sideloaded `.apk` and iOS as an unsigned `.ipa`. Google Play, the Microsoft Store and package managers come beside it, never instead.
-- Google Play gets `-Android-Play.aab`, which the owner uploads by hand (`packaging/android/play.md`). That build (`--dart-define=PLAY=true`) can do what `-Android-Control.apk` can, but never updates itself or asks GitHub.
-- Before Android's page for accessibility or notification access opens, the app says what it reads and why, and its owner agrees. Google Play demands it. `tools/android-check.sh` checks what each of the three files may have.
+- Android has three builds. `-Android.apk`: no accessibility service, no notification listener. `-Android-Control.apk` (`CONTROLLABLE`, `NOTICES`): both, installed with adb. `GooglePlay-ZeroLink-<version>.aab` (`PLAY`, `NOTICES`): no accessibility service, only an artifact of the action that its owner uploads (`packaging/android/play.md`), never in a release.
+- The Play build says nothing of accessibility, GitHub, an `.apk`, a driver download or another version of the app, and does not update itself. Put such code behind `hasService` or `hasGitHub` of `lib/android.dart`, or in `android/app/src/control` or `src/updates`. `tools/android-check.sh` proves it in CI.
+- Without the accessibility service a phone is controlled through Shizuku (Apache-2.0, its owner installs it). `Shell.kt` is all that runs with the rights of the shell: it injects one event, for this app only, and ends with the control.
+- Before Android's page for accessibility or notification access opens, the app says what it reads and why, and its owner agrees. Google Play demands it.
 - Nobody is told how the app is used. The library that reads QR codes would tell Google, so the manifest takes its sender out.
-- Google Play Protect stops people from installing an APK with an accessibility service, a notification listener or SMS permissions from a browser or file manager. So `-Android.apk` never has one, and only `-Android-Control.apk` (`--dart-define=CONTROLLABLE=true`) can be controlled and give its notifications.
+- Google Play Protect stops people from installing an APK with an accessibility service, a notification listener or SMS permissions from a browser or file manager, so `-Android.apk` never has one.
 - Everything from the network is untrusted until the peer's certificate fingerprint is pinned.
 - Inbound UDP is allowed on Windows by a rule named `Zero Link (<full exe path>)`: this program only, any profile (Windows calls most home networks Public), local subnet only.
 - Drop video frames before the encoder, never after: later frames reference them.

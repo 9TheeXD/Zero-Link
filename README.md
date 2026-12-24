@@ -17,8 +17,8 @@
 | Arch Linux | `ZeroLink-…-Arch.pkg.tar.zst` | `sudo pacman -U <ไฟล์>` |
 | Linux อื่น | `ZeroLink-…-Linux-x86_64.AppImage` | Ubuntu 24.04, Debian 13, Fedora 40 ขึ้นไป (ต้องมี GTK 3 และ glibc 2.39) `chmod +x <ไฟล์>` แล้วเปิดได้เลย จะให้เครื่องอื่นคุมต้อง[เปิดสิทธิ์ก่อน](#ให้เครื่องอื่นคุม-linux) |
 | Linux แบบไฟล์รวม | `ZeroLink-…-Linux.tar.gz` | ต้องมี GTK 3 และ GStreamer 1.22 ขึ้นไป (base, bad, ปลั๊กอิน PipeWire และ PulseAudio) ถ้าจะแชร์หน้าจอต้องใช้ Wayland |
-| Android 7+ (arm64) | `ZeroLink-…-Android.apk` | ต้องอนุญาตให้ติดตั้งแอปนอก Store ให้เครื่องอื่นดูจอได้ แต่คุมไม่ได้ |
-| Android แบบให้เครื่องอื่นคุมได้ | `ZeroLink-…-Android-Control.apk` | Google บล็อกถ้าเปิดไฟล์บนมือถือ ให้ลงจากคอมผ่านสาย USB: `adb install -r <ไฟล์>` |
+| Android 7+ (arm64) | `ZeroLink-…-Android.apk` | ต้องอนุญาตให้ติดตั้งแอปนอก Store ให้เครื่องอื่นดูจอได้ และคุมได้ผ่านแอปฟรี [Shizuku](#ดูและคุม-android) |
+| Android ตัวเต็ม | `ZeroLink-…-Android-Control.apk` | คุมได้โดยไม่ต้องใช้ Shizuku และส่งการแจ้งเตือนไปที่คอมได้ [ต้องลงจากคอมด้วย adb](#ลงไฟล์-android-control-ด้วย-adb) |
 | iOS | `ZeroLink-…-iOS.ipa` | เซ็นเองผ่าน SideStore, AltStore หรือ Sideloadly Apple ID แบบฟรีลงได้พร้อมกันแค่ 3 แอป นับตัว SideStore หรือ AltStore ด้วย |
 
 จอเสริมบน Windows ใช้ [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) (MIT) เพิ่มและปิดได้ในหน้าตั้งค่าของแอป ครั้งละหนึ่งจอ สูงสุด 16 จอ แต่ละจอดูได้ครั้งละหนึ่งเครื่อง
@@ -35,6 +35,7 @@
 | Linux | ดูและแชร์วิดีโอ (AppImage มีให้แล้ว) | ปลั๊กอิน H.264 ของ GStreamer เช่น `gst-plugins-bad`, `gst-plugin-va`, `gst-libav` |
 | Linux | เก็บรหัสผ่าน SSH | `gnome-keyring` หรือ `kwallet` |
 | Windows | ให้จอยเกมของเครื่องอื่นใช้กับเกมบนคอมนี้ | [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest) (BSD-3-Clause) ผู้พัฒนาเลิกดูแลแล้วแต่ยังใช้งานได้ |
+| Android | ให้เครื่องอื่นคุม (ไฟล์ `Android-Control` ไม่ต้องใช้) | [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) (Apache-2.0) |
 | Linux | อยู่ใน tray เมื่อปิดหน้าต่าง | `libayatana-appindicator` |
 | Linux | ให้เครื่องอื่นปรับเสียง | `pactl` (แพ็กเกจ `libpulse` บน Arch) |
 
@@ -53,7 +54,34 @@ Windows และ Android อัปเดตจากในแอปได้เ
 ### ดูและคุม Android
 
 - ดูหน้าจอ: อนุญาตเครื่องนั้นในแอปก่อน พอมีคนขอดู Android จะถามอีกครั้ง ต้องเปิด Zero Link ค้างหน้าจอไว้ตอนนั้น
-- คุมเครื่อง: ใช้ไฟล์ `Android-Control` แล้วเปิดสิทธิ์การช่วยเหลือพิเศษให้ Zero Link แอปจะบอกทีละขั้น Android 13 ขึ้นไปต้องกด "อนุญาตการตั้งค่าที่จำกัด" ในหน้าข้อมูลแอปก่อน
+- คุมเครื่อง: ลงแอปฟรี [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) แล้วเริ่มด้วย "Start via Wireless debugging" ไม่ต้อง root และ Android 11 ขึ้นไปไม่ต้องใช้คอม แอปจะบอกทีละขั้น ต้องเริ่ม Shizuku ใหม่ทุกครั้งที่ปิดเปิดมือถือ พิมพ์ภาษาไทยแบบนี้จะผ่านคลิปบอร์ดของมือถือ ของที่คัดลอกค้างไว้จะหาย มือถือบางยี่ห้อ เช่น Xiaomi ต้องเปิด "USB debugging (Security settings)" ด้วย
+- ไม่อยากใช้ Shizuku หรืออยากส่งการแจ้งเตือนไปที่คอม: ใช้ไฟล์ `Android-Control` ด้านล่าง คนส่วนใหญ่ไม่ต้องใช้แล้ว
+
+### ลงไฟล์ Android-Control ด้วย adb
+
+ตัวเต็มใช้การช่วยเหลือพิเศษของ Android ซึ่ง Google บล็อกถ้าเปิดไฟล์บนมือถือ จึงต้องลงจากคอม
+
+1. บนมือถือ เปิด การตั้งค่า > เกี่ยวกับโทรศัพท์ แตะ "หมายเลขบิลด์" 7 ครั้ง แล้วเปิด "การแก้ไขข้อบกพร่อง USB" ในตัวเลือกสำหรับนักพัฒนาซอฟต์แวร์
+2. บนคอม ลง adb แล้วเปิดเทอร์มินัลใหม่: Windows `winget install Google.PlatformTools`, Arch `sudo pacman -S android-tools`, Ubuntu หรือ Debian `sudo apt install adb`
+3. ต่อสาย USB พิมพ์ `adb devices` แล้วแตะ "อนุญาต" บนมือถือ
+4. โหลดไฟล์จาก [Releases](https://github.com/9TheeXD/Zero-Link/releases) แล้วในโฟลเดอร์นั้นพิมพ์ `adb install -r ZeroLink-X.Y.Z-Android-Control.apk` (ใส่เลขรุ่นจริง)
+5. เปิดแอป แล้วทำตามที่บอกเพื่อเปิดการช่วยเหลือพิเศษ Android 13 ขึ้นไปอาจต้องกด "อนุญาตการตั้งค่าที่จำกัด" ในหน้าข้อมูลแอปก่อน
+
+ลงทับแอปปกติได้และเครื่องที่จับคู่ไว้ยังอยู่ ถ้า adb ขึ้นว่า `INSTALL_FAILED_UPDATE_INCOMPATIBLE` ให้ถอนแอปเดิมก่อน
+
+<details><summary>In English</summary>
+
+The full version uses Android's accessibility service. Google blocks such a file when it is opened on the phone, so install it from a computer. Most people do not need it: the usual app is controlled through Shizuku.
+
+1. On the phone, open Settings > About phone and tap "Build number" 7 times. Then turn on "USB debugging" in Developer options.
+2. On the computer, install adb and open a new terminal: Windows `winget install Google.PlatformTools`, Arch `sudo pacman -S android-tools`, Ubuntu or Debian `sudo apt install adb`
+3. Connect the phone by USB, type `adb devices`, and tap "Allow" on the phone.
+4. Download the file from [Releases](https://github.com/9TheeXD/Zero-Link/releases) and type in its folder `adb install -r ZeroLink-X.Y.Z-Android-Control.apk` (with the real version).
+5. Open the app and follow what it says to turn on the accessibility service. Android 13 or newer may want "Allow restricted settings" in App info first.
+
+It replaces the usual app and keeps its devices. If adb says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, remove the app first.
+
+</details>
 
 เมื่อมีเครื่องอื่นดูหรือคุมจอนี้อยู่ แอปจะบอกชื่อทุกเครื่องและมีปุ่มหยุดทันที บนคอมดูได้ที่ไอคอนใน tray ด้วย
 

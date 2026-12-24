@@ -160,14 +160,19 @@ class ShellHands(private val context: Context, private val shell: IShell) : Hand
         sendKey(action, code, if (down) times else 0)
     }
 
-    private fun press(code: Int, wait: Boolean = false) {
-        sendKey(KeyEvent.ACTION_DOWN, code, 0, wait)
-        sendKey(KeyEvent.ACTION_UP, code, 0, wait)
+    private fun press(code: Int) {
+        sendKey(KeyEvent.ACTION_DOWN, code)
+        sendKey(KeyEvent.ACTION_UP, code)
     }
 
-    private fun sendKey(action: Int, code: Int, repeat: Int, wait: Boolean = false) {
+    private fun sendKey(
+        action: Int,
+        code: Int,
+        repeat: Int = 0,
+        meta: Int = metaState(modifiers),
+        wait: Boolean = false,
+    ) {
         val now = SystemClock.uptimeMillis()
-        val meta = metaState(modifiers)
         val keyboard = KeyCharacterMap.VIRTUAL_KEYBOARD
         send(KeyEvent(now, now, action, code, repeat, meta, keyboard, 0, 0, InputDevice.SOURCE_KEYBOARD), wait)
     }
@@ -182,8 +187,13 @@ class ShellHands(private val context: Context, private val shell: IShell) : Hand
         clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         clipboard.setPrimaryClip(clip)
         pasted = true
-        // The next text must not be there before this one was read.
-        press(KeyEvent.KEYCODE_PASTE, wait = true)
+        // More apps know this than the key for pasting. The next text must not be there before this one was
+        // read, so it waits.
+        val ctrl = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
+        sendKey(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_CTRL_LEFT, meta = ctrl)
+        sendKey(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_V, meta = ctrl, wait = true)
+        sendKey(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_V, meta = ctrl)
+        sendKey(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_CTRL_LEFT, meta = 0)
     }
 
     private val clipboard get() = context.getSystemService(ClipboardManager::class.java)

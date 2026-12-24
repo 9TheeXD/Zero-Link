@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$1"
 tools=$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-plain=$(echo *-Android.apk) control=$(echo *-Android-Control.apk) play=$(echo *-Android-Play.aab)
+plain=$(echo *-Android.apk) control=$(echo *-Android-Control.apk) play=$(echo GooglePlay-*.aab)
 fail() { echo "::error::$1"; exit 1; }
 
 manifest() {
@@ -17,22 +17,52 @@ hasnt() { manifest "$1" > manifest.txt; ! grep -q "$2" manifest.txt || fail "$1 
 
 for app in "$plain" "$control" "$play"; do
   has "$app" net.yumistack.zerolink
+  has "$app" ShizukuProvider
   hasnt "$app" _SMS
   # The privacy policy says that nobody is told how the app is used.
   hasnt "$app" TransportBackendDiscovery
 done
-# Google Play Protect stops people from installing an app with these from a browser or a file manager.
-for permission in BIND_ACCESSIBILITY_SERVICE BIND_NOTIFICATION_LISTENER_SERVICE; do
-  hasnt "$plain" "$permission"
-  has "$control" "$permission"
-  has "$play" "$permission"
-done
+# Google Play Protect stops people from installing an app with one of these from a browser or a file
+# manager. Google Play wants the first only in what helps people with disabilities.
+has "$control" BIND_ACCESSIBILITY_SERVICE
+hasnt "$plain" BIND_ACCESSIBILITY_SERVICE
+hasnt "$play" BIND_ACCESSIBILITY_SERVICE
+has "$control" BIND_NOTIFICATION_LISTENER_SERVICE
+hasnt "$plain" BIND_NOTIFICATION_LISTENER_SERVICE
 # Google Play allows no app to update itself.
 for part in REQUEST_INSTALL_PACKAGES UpdateProvider; do
   has "$plain" "$part"
   has "$control" "$part"
   hasnt "$play" "$part"
 done
+
+# Nor may the one for Google Play say or know anything of that. What the others have proves that this finds it.
+python3 -I - "$plain" "$control" "$play" <<'END'
+import re, sys, zipfile
+
+SERVICE = ["accessibility service", "การช่วยเหลือพิเศษ", "android.settings.ACCESSIBILITY_SETTINGS", "ControlService"]
+UPDATES = ["9TheeXD", "9theexd", "github.com/nefarius", "-Android.apk", "package-archive"]
+
+
+def found(path):
+    """Which of these any file in it has, as Dart, Java or a resource writes it."""
+    with zipfile.ZipFile(path) as app:
+        files = [(name, app.read(name)) for name in app.namelist()]
+    return {
+        text: name
+        for text in SERVICE + UPDATES + ["Android-Control", ".apk"]
+        for name, data in files
+        if any(text.encode(code) in data for code in ("utf-8", "utf-16-le"))
+    }
+
+
+plain, control, play = map(found, sys.argv[1:])
+wrong = [f"{sys.argv[2]} lacks {text}" for text in SERVICE if text not in control]
+wrong += [f"{sys.argv[1]} lacks {text}" for text in UPDATES if text not in plain]
+wrong += [f"{sys.argv[1]} has {text} in {plain[text]}" for text in SERVICE if text in plain]
+wrong += [f"{sys.argv[3]} has {text} in {name}" for text, name in play.items()]
+sys.exit("\n".join(f"::error::{line}" for line in wrong))
+END
 
 for app in "$plain" "$control" "$play"; do
   unzip -qo "$app" '*.so' -d libraries

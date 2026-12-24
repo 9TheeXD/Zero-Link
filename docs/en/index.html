@@ -79,7 +79,7 @@
       <tbody>
         <tr><th scope="row">Windows</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
         <tr><th scope="row">Linux</th><td>Yes</td><td>Yes, on Wayland</td><td>Yes</td></tr>
-        <tr><th scope="row">Android</th><td>Yes</td><td>Yes</td><td>Yes, with the Android-Control file</td></tr>
+        <tr><th scope="row">Android</th><td>Yes</td><td>Yes</td><td>Yes, with the free app Shizuku</td></tr>
         <tr><th scope="row">iOS</th><td>Yes</td><td class="not">Not yet</td><td class="not">Apple does not allow it</td></tr>
       </tbody>
     </table>
@@ -155,7 +155,19 @@
       <details><summary>Does it work away from home?</summary><p>Seeing and controlling a screen needs the same network. SSH and SFTP reach a server anywhere.</p></details>
       <details><summary>Do I install anything on my server?</summary><p>No. If it already has tmux or screen, what you run survives a dropped line.</p></details>
       <details><summary>How do I put it on iOS?</summary><p>Sign the .ipa with your own Apple ID in SideStore, AltStore or Sideloadly. A free account holds 3 apps on a device.</p></details>
-      <details><summary>How do I control an Android phone?</summary><p>Install the Android-Control file from GitHub over USB with adb. Google blocks it when opened on the phone. The usual file shows the screen only.</p></details>
+      <details><summary>How do I control an Android phone?</summary><p>Allow it for that device in Zero Link. The app then asks for Shizuku, a free app on Google Play that passes the right to tap and type on to it. Start Shizuku through Wireless debugging: Android 11 or newer needs neither a computer nor root. Do that again after each restart of the phone.</p></details>
+      <details id="adb"><summary>What is the Android-Control file, and how do I install it?</summary>
+        <p>The full version for Android: it is controlled without Shizuku, through Android’s accessibility service, and shows its notifications on your PC. Google blocks such a file when it is opened on the phone, so install it from a computer:</p>
+        <p>1. On the phone, open Settings > About phone and tap Build number 7 times. Then turn on USB debugging in Developer options.</p>
+        <p>2. On the computer, install adb and open a new terminal. Windows, Arch, Ubuntu or Debian:</p>
+        <pre>winget install Google.PlatformTools
+sudo pacman -S android-tools
+sudo apt install adb</pre>
+        <p>3. Connect the phone by USB, type adb devices, and tap Allow on the phone.</p>
+        <p><a data-end="-Android-Control.apk" href="https://github.com/9TheeXD/Zero-Link/releases">4. Download the Android-Control file</a></p>
+        <p>5. Install it from the folder it is in, with its full name:</p>
+        <pre>adb install -r ZeroLink-X.Y.Z-Android-Control.apk</pre>
+        <p>It replaces the usual app and keeps its devices. If adb says INSTALL_FAILED_UPDATE_INCOMPATIBLE, remove the app first. Afterwards you can turn USB debugging off again.</p></details>
       <details><summary>Can I see my phone’s notifications on my PC?</summary><p>Yes, from an Android phone with the Android-Control file. You can answer messages there too, and choose which apps are left out. Not from an iPhone.</p></details>
       <details><summary>Is it really free?</summary><p>Yes. No ads, and all the code is on GitHub to read.</p></details>
       <details><summary>Is there a Mac app?</summary><p>Not yet. There are Windows, Linux, Android and iOS.</p></details>

@@ -156,9 +156,9 @@ jobs:
           path: ~/.gradle/caches
           key: gradle-${{ hashFiles('apps/zero_link/android/**/*.gradle.kts', 'apps/zero_link/pubspec.lock') }}
           restore-keys: gradle-
-      # Google Play Protect stops people from installing an app that can control the phone, so that is
-      # an APK of its own. The other one must stay without it. Google Play takes a bundle, which has
-      # all of it but does not update itself.
+      # Google Play Protect stops people from installing an app with an accessibility service, so that is
+      # an APK of its own, for adb. The bundle is for Google Play, which its owner uploads from here. Its
+      # name keeps it out of the release, which takes ZeroLink-*.
       - name: Build, once more if Maven rate-limits the runner
         run: |
           build() { (cd "$APP" && flutter build "$1" --release ${{ needs.version.outputs.flags }} "${@:2}"); }
@@ -166,26 +166,29 @@ jobs:
           out=$APP/build/app/outputs
           build apk --target-platform android-arm64 || { sleep 60; build apk --target-platform android-arm64; }
           cp "$out/flutter-apk/app-release.apk" "dist/ZeroLink-$ZL_VERSION-Android.apk"
-          build apk --target-platform android-arm64 --dart-define=CONTROLLABLE=true
+          build apk --target-platform android-arm64 --dart-define=CONTROLLABLE=true --dart-define=NOTICES=true
           cp "$out/flutter-apk/app-release.apk" "dist/ZeroLink-$ZL_VERSION-Android-Control.apk"
-          build appbundle --target-platform android-arm64,android-x64 --dart-define=CONTROLLABLE=true --dart-define=PLAY=true
-          cp "$out/bundle/release/app-release.aab" "dist/ZeroLink-$ZL_VERSION-Android-Play.aab"
+          build appbundle --target-platform android-arm64,android-x64 --dart-define=PLAY=true --dart-define=NOTICES=true
+          cp "$out/bundle/release/app-release.aab" "dist/GooglePlay-ZeroLink-$ZL_VERSION.aab"
           tools/android-check.sh dist
       - uses: actions/upload-artifact@v7
         with: { path: dist/*-Android.apk, archive: false, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
         with: { path: dist/*-Android-Control.apk, archive: false, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
-        with: { path: dist/*-Android-Play.aab, archive: false, if-no-files-found: error }
+        with: { path: dist/GooglePlay-*.aab, archive: false, if-no-files-found: error }
 
   android-link:
+    strategy:
+      fail-fast: false
+      matrix: { control: [service, shizuku] }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
       - run: tools/apt-update.sh && sudo apt-get install -y libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-bad gstreamer1.0-libav
       - run: sudo chmod 666 /dev/kvm
-      - run: tools/android-link-test.sh
+      - run: tools/android-link-test.sh ${{ matrix.control }}
 
   linux-ssh:
     runs-on: ubuntu-latest
@@ -473,6 +476,7 @@ jobs:
       - id: publish
         run: |
           cd dist
+          if ls | grep -E 'aab$|^GooglePlay'; then echo "::error::The file for Google Play does not belong here"; exit 1; fi
           sha256sum -- * > SHA256SUMS.txt
           beta=() title="Zero Link $ZL_VERSION"
           if [[ $ZL_VERSION == 0.* ]]; then beta=(--prerelease) title+=" Beta"; fi
