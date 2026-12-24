@@ -144,6 +144,7 @@ impl Fake {
                         if !fake.asking.load(Relaxed) && ready() {
                             sink(Ok(Output::Frame(Frame {
                                 keyframe: true,
+                                hevc: false,
                                 time: 0,
                                 width: 1920,
                                 height: 1080,
@@ -688,6 +689,7 @@ fn capture_bars(_: Settings, ready: Ready, mut sink: Sink) -> Result<Capturing> 
             if ready() {
                 sink(Ok(Output::Frame(Frame {
                     keyframe: true,
+                    hevc: false,
                     time: begun.elapsed().as_micros() as u64,
                     width: 640,
                     height: 360,
