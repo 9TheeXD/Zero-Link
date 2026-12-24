@@ -3,6 +3,7 @@ use super::pipe::Pipe;
 use super::{Ask, PIPE, Tell, setup};
 use anyhow::{Result, ensure};
 use core_media::windows::elsewhere::{Elsewhere, News};
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -76,16 +77,24 @@ pub struct Seen {
     /// Came right behind an image.
     waiting: Option<News>,
     news: Arc<Mutex<Receiver<News>>>,
-    asks: Box<dyn Fn(Ask) + Send>,
+    asks: Box<dyn Fn(Ask) -> bool + Send>,
+    time: u32,
+    /// The helper that is there knows what to show.
+    asked: bool,
 }
 
 impl Seen {
-    /// `asks` reaches the helper that is there at that time, if there is one.
-    pub fn new(news: Arc<Mutex<Receiver<News>>>, asks: impl Fn(Ask) + Send + 'static) -> Self {
+    /// `asks` tells the helper that is there at that time, and whether it could.
+    pub fn new(
+        news: Arc<Mutex<Receiver<News>>>,
+        asks: impl Fn(Ask) -> bool + Send + 'static,
+    ) -> Self {
         let mut this = Self {
             waiting: None,
             news,
             asks: Box::new(asks),
+            time: 0,
+            asked: false,
         };
         this.forget();
         this
@@ -93,6 +102,9 @@ impl Seen {
 
     /// What is left is about an earlier time.
     fn forget(&mut self) {
+        static TIMES: AtomicU32 = AtomicU32::new(0);
+        self.time = TIMES.fetch_add(1, Relaxed);
+        self.asked = false;
         self.waiting.take().into_iter().for_each(News::discard);
         let news = self.news.lock().unwrap_or_else(PoisonError::into_inner);
         news.try_iter().for_each(News::discard);
@@ -104,12 +116,15 @@ impl Elsewhere for Seen {
         if let Some(waiting) = self.waiting.take() {
             return Some(waiting);
         }
+        if !self.asked {
+            self.asked = (self.asks)(Ask::Show(Some((display.into(), self.time))));
+        }
         let news = self.news.lock().unwrap_or_else(PoisonError::into_inner);
         let mut next = match news.recv_timeout(timeout) {
             Ok(next) => next,
             Err(_) => {
-                // Said again and again, as another helper may be there by now.
-                (self.asks)(Ask::Show(Some(display.into())));
+                // Another helper may be there by now.
+                self.asked = false;
                 return None;
             }
         };

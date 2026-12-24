@@ -1,7 +1,7 @@
 //! Shares this screen with peers and shows theirs: joins the link, the media and the input.
 use crate::guard::{self, Guard, Sealing, PROTECTED, SEALED};
 use anyhow::{bail, Context, Result};
-use core_input::{Coalescer, Input, MAX_TEXT};
+use core_input::{Coalescer, Input, MAX_PADS, MAX_TEXT};
 use core_media::sound::{Ear, Fill, Heard, Packer};
 use core_media::stream::{
     self, Control, End, Ready, Sink, Stats, Viewer, CONTROL_PRIORITY, CURSOR, FRAME, REPLIES,
@@ -35,6 +35,10 @@ const INPUT_PRIORITY: i32 = 30;
 /// From the viewer: the view it belongs to (u64), then the bits per second (u32) at every change. It
 /// gets the sound until the stream ends. A device without sound refuses it.
 const LISTEN: u8 = 10;
+/// From the sharer, once there is something to say: three bytes each time, the controller and how
+/// strong its heavy and its light motor run. `NO_PAD` as the controller: there cannot be one yet.
+const FEEL: u8 = 11;
+const NO_PAD: u8 = 255;
 /// The first byte of a two-way stream with a `DisplayAsk`. SSH, files and text have those before.
 pub const DISPLAYS: u8 = 5;
 const MAX_ASK: usize = 4 << 10;
@@ -49,6 +53,8 @@ type StartCapture = dyn Fn(&str, Settings, Ready, Sink) -> Result<Capturing> + S
 /// Gets the display that the viewer sees, too. False when the OS keeps the input from this app.
 /// Dropping it releases what is held.
 type Injecting = Box<dyn FnMut(&str, Input) -> bool>;
+/// What the controllers of the viewer get to feel, from any thread.
+type Feel = Arc<dyn Fn(Feedback) + Send + Sync>;
 /// Dropping it stops the sound, in both directions.
 type Sounding = Box<dyn std::any::Any + Send>;
 
@@ -56,7 +62,7 @@ type Sounding = Box<dyn std::any::Any + Send>;
 pub struct Machine {
     pub(crate) displays: Box<dyn Fn() -> Result<Vec<Display>> + Send + Sync>,
     pub(crate) capture: Box<StartCapture>,
-    pub(crate) injector: Box<dyn Fn() -> Result<Injecting> + Send + Sync>,
+    pub(crate) injector: Box<dyn Fn(Feel) -> Result<Injecting> + Send + Sync>,
     pub(crate) sound: Box<dyn Fn(Heard) -> Result<Sounding> + Send + Sync>,
     /// None where displays stay as they are.
     pub(crate) arranger: Option<Box<dyn Arranger>>,
@@ -68,7 +74,7 @@ impl Machine {
     /// None where a screen cannot be shared yet.
     #[cfg(windows)]
     pub fn this(data_dir: &Path) -> Option<Self> {
-        use core_input::{Blocked, Injector};
+        use core_input::{Blocked, Injector, NoController};
         use core_media::windows::{displays, Capture};
         let guard = Arc::<guard::Windows>::default();
         let doors = guard.clone();
@@ -82,11 +88,17 @@ impl Machine {
                     Control::Bitrate(bits) => capture.set_bitrate(bits),
                 }))
             }),
-            injector: Box::new(|| {
-                let mut injector = Injector::new()?;
+            injector: Box::new(|feel| {
+                let mut injector = Injector::new(rumbles(&feel))?;
                 Ok(Box::new(move |display, input| {
                     injector.show(display);
-                    !injector.apply(input).is_err_and(|e| e.is::<Blocked>())
+                    let Err(error) = injector.apply(input) else {
+                        return true;
+                    };
+                    if error.is::<NoController>() {
+                        feel(Feedback::NoController);
+                    }
+                    !error.is::<Blocked>()
                 }))
             }),
             sound: Box::new(|heard| {
@@ -113,8 +125,8 @@ impl Machine {
                 let capture = Capture::start(memory.clone(), display, settings, ready, sink)?;
                 Ok(Box::new(move |control| capture.control(control)))
             }),
-            injector: Box::new(|| {
-                let mut injector = Injector::new()?;
+            injector: Box::new(|feel| {
+                let mut injector = Injector::new(rumbles(&feel))?;
                 Ok(Box::new(move |display, input| {
                     injector.show(display);
                     injector.apply(input).is_ok()
@@ -138,6 +150,12 @@ impl Machine {
     pub fn this(_: &Path) -> Option<Self> {
         None
     }
+}
+
+#[cfg(any(windows, target_os = "linux"))]
+fn rumbles(feel: &Feel) -> core_input::Rumble {
+    let feel = feel.clone();
+    Arc::new(move |pad, heavy, light| feel(Feedback::Rumble { pad, heavy, light }))
 }
 
 /// The view that a peer has of this screen.
@@ -202,6 +220,15 @@ pub enum Update {
     /// Its system shows a protected screen: a question for administrator rights or the lock screen. It
     /// takes input once the owner of this device agreed to use this one. 0 when it is gone.
     Protected(u32),
+    Feedback(Feedback),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Feedback {
+    /// Until told otherwise. Zeros stop it.
+    Rumble { pad: u8, heavy: u8, light: u8 },
+    /// The other device needs its owner to install something first.
+    NoController,
 }
 
 pub struct Screen {
@@ -276,7 +303,7 @@ impl Screen {
                     let _ = view.offers.try_send(stream);
                 }
             }
-            REPLIES | FRAME | CURSOR | BLOCKED => {
+            REPLIES | FRAME | CURSOR | BLOCKED | FEEL => {
                 if let Some(view) = lock(&self.views).values().find(|v| v.peer == peer) {
                     let _ = view.streams.send((kind, stream));
                 }
@@ -559,6 +586,7 @@ impl Screen {
         let mut grants = self.node.watch_grants(&link.peer);
         let (sender, mut inputs) = mpsc::channel::<Input>(64);
         let blocked = Arc::new(Notify::new());
+        let (feel, felt) = mpsc::unbounded_channel();
         let running = Arc::new(());
         let inject = {
             let (screen, blocked, grants) = (self.clone(), blocked.clone(), grants.clone());
@@ -568,7 +596,10 @@ impl Screen {
                 let Some(machine) = &screen.machine else {
                     return;
                 };
-                let mut apply = (machine.injector)().unwrap_or_else(|_| Box::new(|_, _| false));
+                let feel = Arc::new(move |feedback| {
+                    let _ = feel.send(feedback);
+                });
+                let mut apply = (machine.injector)(feel).unwrap_or_else(|_| Box::new(|_, _| false));
                 while let Some(input) = inputs.blocking_recv() {
                     // What is still queued when it ends must not be typed.
                     let allowed = seen.load(Relaxed) && may_control(&grants.borrow());
@@ -598,6 +629,7 @@ impl Screen {
             _ = grants.wait_for(|g| !may_control(g)) => {}
             _ = read_inputs(stream, sender) => {}
             () = tell_blocked => {}
+            () = tell_feedback(link, felt) => {}
         }
     }
 
@@ -751,6 +783,62 @@ async fn refuse(link: Link, requests: RecvStream, end: End) {
     let _ = stream::share(requests, opener(&link), displays, start, end).await;
 }
 
+/// Never ends, like what it tells about.
+async fn tell_feedback(link: &Link, mut felt: mpsc::UnboundedReceiver<Feedback>) {
+    let mut stream: Option<SendStream> = None;
+    while let Some(first) = felt.recv().await {
+        // Only the newest counts, if the link was slower than the game.
+        let mut news = vec![first];
+        while let Ok(next) = felt.try_recv() {
+            news.retain(|earlier| match (earlier, next) {
+                (Feedback::Rumble { pad: a, .. }, Feedback::Rumble { pad: b, .. }) => *a != b,
+                _ => *earlier != next,
+            });
+            news.push(next);
+        }
+        let bytes: Vec<u8> = news
+            .into_iter()
+            .flat_map(|feedback| match feedback {
+                Feedback::Rumble { pad, heavy, light } => [pad, heavy, light],
+                Feedback::NoController => [NO_PAD, 0, 0],
+            })
+            .collect();
+        if stream.is_none() {
+            stream = link.open(FEEL, INPUT_PRIORITY).await.ok();
+        }
+        if let Some(open) = &mut stream {
+            if open.write_all(&bytes).await.is_err() {
+                stream = None;
+            }
+        }
+    }
+    std::future::pending().await
+}
+
+/// When the stream ends, so does what still rumbles.
+async fn read_feedback(mut stream: RecvStream, news: mpsc::Sender<Feedback>) {
+    let mut running = [false; MAX_PADS];
+    let mut bytes = [0; 3];
+    while stream.read_exact(&mut bytes).await.is_ok() {
+        let [pad, heavy, light] = bytes;
+        let feedback = match running.get_mut(usize::from(pad)) {
+            Some(running) => {
+                *running = heavy > 0 || light > 0;
+                Feedback::Rumble { pad, heavy, light }
+            }
+            None if pad == NO_PAD => Feedback::NoController,
+            None => return,
+        };
+        if news.send(feedback).await.is_err() {
+            return;
+        }
+    }
+    for (pad, _) in (0..).zip(running).filter(|(_, running)| *running) {
+        let (heavy, light) = (0, 0);
+        let _ = news.send(Feedback::Rumble { pad, heavy, light }).await;
+    }
+}
+
 async fn read_inputs(mut stream: RecvStream, inputs: mpsc::Sender<Input>) -> Result<()> {
     let mut buffer = Vec::new();
     loop {
@@ -774,6 +862,8 @@ async fn watch(
     viewer.list_displays();
     let second = Duration::from_secs(1);
     let mut ticks = tokio::time::interval_at(tokio::time::Instant::now() + second, second);
+    let (feeling, mut felt) = mpsc::channel(16);
+    let mut feelings = JoinSet::new();
     loop {
         let event = tokio::select! {
             command = commands.recv() => {
@@ -784,13 +874,19 @@ async fn watch(
                 }
                 continue;
             }
-            Some((kind, stream)) = streams.recv() => {
-                if kind != BLOCKED {
+            Some((kind, stream)) = streams.recv() => match kind {
+                BLOCKED => Update::InputBlocked,
+                FEEL => {
+                    while feelings.try_join_next().is_some() {}
+                    feelings.spawn(read_feedback(stream, feeling.clone()));
+                    continue;
+                }
+                _ => {
                     viewer.stream(kind, stream);
                     continue;
                 }
-                Update::InputBlocked
-            }
+            },
+            Some(feedback) = felt.recv() => Update::Feedback(feedback),
             Some(event) = events.recv() => Update::Stream(event),
             _ = ticks.tick() => Update::Stats(viewer.stats()),
         };
@@ -826,6 +922,8 @@ async fn send_inputs(
         let deadline = coalescer.deadline();
         let due = tokio::select! {
             input = inputs.recv() => match input {
+                // An older device would end the stream over it.
+                Some(input) if input.minor() > link.minor => continue,
                 Some(input) => coalescer.push(input, Instant::now()),
                 None => return,
             },

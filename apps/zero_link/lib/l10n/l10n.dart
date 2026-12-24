@@ -4935,6 +4935,186 @@ abstract class L10n {
   /// **'This picture can\'t be shown.'**
   String get previewBroken;
 
+  /// No description provided for @everyFinger.
+  ///
+  /// In en, this message translates to:
+  /// **'Send every finger'**
+  String get everyFinger;
+
+  /// No description provided for @screenGesturesEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, turn this off first'**
+  String get screenGesturesEvery;
+
+  /// No description provided for @screenGesturesPen.
+  ///
+  /// In en, this message translates to:
+  /// **'A pen draws there with its pressure, tilt and eraser'**
+  String get screenGesturesPen;
+
+  /// No description provided for @captureMouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture the mouse, for games'**
+  String get captureMouse;
+
+  /// No description provided for @mouseCaptured.
+  ///
+  /// In en, this message translates to:
+  /// **'The mouse works only on {name} now. Ctrl+Alt+Shift+Q gives it back.'**
+  String mouseCaptured(String name);
+
+  /// No description provided for @captureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The desktop of this device does not let apps capture the mouse. On Linux it has to be a Wayland desktop.'**
+  String get captureFailed;
+
+  /// No description provided for @inputOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Pointer and controller'**
+  String get inputOptions;
+
+  /// No description provided for @pointerSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Pointer speed'**
+  String get pointerSpeed;
+
+  /// No description provided for @pointerAcceleration.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster when you move fast'**
+  String get pointerAcceleration;
+
+  /// No description provided for @pointerCurve.
+  ///
+  /// In en, this message translates to:
+  /// **'To the right: how fast your hand moves. Up: how fast the pointer goes. For touchpad mode and a captured mouse.'**
+  String get pointerCurve;
+
+  /// No description provided for @showController.
+  ///
+  /// In en, this message translates to:
+  /// **'Game controller on this screen'**
+  String get showController;
+
+  /// No description provided for @controllerSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size of the on-screen controller'**
+  String get controllerSize;
+
+  /// No description provided for @controllerHow.
+  ///
+  /// In en, this message translates to:
+  /// **'A game controller connected to this device also works there'**
+  String get controllerHow;
+
+  /// No description provided for @controllerHowPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'A game controller connected to this device also works there, and so does the one on this screen\nTap a stick, then hold it: press the stick in'**
+  String get controllerHowPhone;
+
+  /// No description provided for @leftStick.
+  ///
+  /// In en, this message translates to:
+  /// **'Left stick'**
+  String get leftStick;
+
+  /// No description provided for @rightStick.
+  ///
+  /// In en, this message translates to:
+  /// **'Right stick'**
+  String get rightStick;
+
+  /// No description provided for @padUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get padUp;
+
+  /// No description provided for @padDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get padDown;
+
+  /// No description provided for @padLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get padLeft;
+
+  /// No description provided for @padRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get padRight;
+
+  /// No description provided for @gyro.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn this device to steer, while a controller is in use'**
+  String get gyro;
+
+  /// No description provided for @gyroStick.
+  ///
+  /// In en, this message translates to:
+  /// **'Right stick'**
+  String get gyroStick;
+
+  /// No description provided for @gyroMouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Mouse'**
+  String get gyroMouse;
+
+  /// No description provided for @gyroSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'How much turning steers'**
+  String get gyroSpeed;
+
+  /// No description provided for @gyroMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This device cannot tell how it is turned.'**
+  String get gyroMissing;
+
+  /// No description provided for @controllerMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs a driver for controllers'**
+  String controllerMissing(String name);
+
+  /// No description provided for @controllerNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero Link can be a game controller for {name}, but Windows needs the ViGEmBus driver for that. Install it on {name} from the page below, then turn the controller on again here.'**
+  String controllerNeeds(String name);
+
+  /// No description provided for @controllerDriverWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Its maker no longer looks after it, though it still works. So Zero Link does not bring it, and you decide.'**
+  String get controllerDriverWhy;
+
+  /// No description provided for @controllerCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Game controllers'**
+  String get controllerCheck;
+
+  /// No description provided for @controllerDriverWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets controllers of linked devices work in the games on this PC'**
+  String get controllerDriverWhat;
+
   /// No description provided for @viewOptions.
   ///
   /// In en, this message translates to:

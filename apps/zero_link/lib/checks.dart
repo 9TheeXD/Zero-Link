@@ -8,9 +8,11 @@ import 'android.dart';
 import 'app_state.dart';
 import 'guard.dart';
 import 'l10n/l10n.dart';
+import 'screen/controllers.dart' show controllerDriverPage;
 import 'src/rust/api/checks.dart';
 import 'src/rust/api/guard.dart';
-import 'src/rust/api/screen.dart' show ExtraDisplay, ownExtraDisplays;
+import 'src/rust/api/screen.dart'
+    show ExtraDisplay, hasControllerDriver, ownExtraDisplays;
 
 /// One thing that a feature needs from the system.
 class DeviceCheck {
@@ -76,6 +78,17 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
     ),
   ],
   ...switch (defaultTargetPlatform) {
+    TargetPlatform.windows => [
+      DeviceCheck.ownerInstalls(
+        l10n,
+        title: l10n.controllerCheck,
+        what: l10n.controllerDriverWhat,
+        missing: 'ViGEmBus',
+        why: l10n.controllerDriverWhy,
+        page: controllerDriverPage,
+        look: hasControllerDriver,
+      ),
+    ],
     TargetPlatform.linux => _linux(l10n, Platform.environment),
     TargetPlatform.android => _android(l10n),
     TargetPlatform.iOS => _ios(state, l10n),

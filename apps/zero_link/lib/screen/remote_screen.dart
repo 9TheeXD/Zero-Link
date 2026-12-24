@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:zl_video/zl_video.dart';
 
 import '../app_state.dart';
+import '../src/rust/api/link.dart' show DeviceOs;
 import '../src/rust/api/screen.dart';
 import '../ssh/key_bar.dart' show latinKey;
 import '../ssh/terminal.dart' show Sticky;
@@ -124,6 +127,23 @@ class RemoteScreen extends ChangeNotifier {
 
   bool get canControl => phase == ViewPhase.showing && peer.allowed.control;
 
+  /// Devices before 0.3 cannot read these.
+  bool get takesFingers =>
+      canControl &&
+      peer.minor >= 3 &&
+      const {
+        DeviceOs.windows,
+        DeviceOs.linux,
+        DeviceOs.android,
+      }.contains(peer.os);
+  bool get takesPens => takesFingers && peer.os != DeviceOs.android;
+  bool get takesControllers => takesPens;
+
+  void Function(int pad, int heavy, int light)? onRumble;
+
+  /// The other device needs something before it can have a controller.
+  VoidCallback? onNoController;
+
   Future<void> _start() async {
     try {
       final created = await VideoTexture.create();
@@ -195,6 +215,12 @@ class RemoteScreen extends ChangeNotifier {
         });
       case ViewEvent_Protected(:final number):
         protected = number;
+      case ViewEvent_Rumble(:final pad, :final heavy, :final light):
+        onRumble?.call(pad, heavy, light);
+        return;
+      case ViewEvent_NoController():
+        onNoController?.call();
+        return;
       case ViewEvent_Ended(reason: ViewEnd.linkLost):
         _stop();
         phase = ViewPhase.lost;
@@ -519,15 +545,60 @@ class RemoteScreen extends ChangeNotifier {
   void moveTo(ui.Offset place) {
     final display = this.display;
     if (display == null) return;
+    final (x, y) = _parts(place, display);
+    _send(ViewInput.moveTo(display: display.id, x: x, y: y));
+  }
+
+  static (int, int) _parts(ui.Offset place, ViewDisplay display) {
     int part(double at, int whole) =>
         (at / whole * 65535).round().clamp(0, 65535);
+    return (part(place.dx, display.width), part(place.dy, display.height));
+  }
+
+  /// All fingers that are down, by their number below 10. One that is missing was lifted.
+  void touch(Map<int, ui.Offset> places) {
+    final display = this.display;
+    if (display == null || !takesFingers) return;
     _send(
-      ViewInput.moveTo(
+      ViewInput.touch(
         display: display.id,
-        x: part(place.dx, display.width),
-        y: part(place.dy, display.height),
+        fingers: [
+          for (final MapEntry(key: id, value: place) in places.entries)
+            if (_parts(place, display) case (final x, final y))
+              ViewFinger(id: id, x: x, y: y),
+        ],
       ),
     );
+  }
+
+  /// Null once the pen is away. [at] is in pixels of the display.
+  void pen(PointerEvent? event, [ui.Offset at = ui.Offset.zero]) {
+    final display = this.display;
+    if (display == null || !takesPens) return;
+    ViewPen? pen;
+    if (event != null) {
+      final (x, y) = _parts(at, display);
+      final range = event.pressureMax - event.pressureMin;
+      final pressure = range > 0
+          ? (event.pressure - event.pressureMin) / range
+          : 1.0;
+      final (tiltX, tiltY) = penTilt(event.tilt, event.orientation);
+      pen = ViewPen(
+        x: x,
+        y: y,
+        pressure: event.down ? (pressure * 1024).round().clamp(1, 1024) : 0,
+        tiltX: tiltX,
+        tiltY: tiltY,
+        eraser: event.kind == PointerDeviceKind.invertedStylus,
+        button: event.buttons & kPrimaryStylusButton != 0,
+      );
+    }
+    _send(ViewInput.pen(display: display.id, pen: pen));
+  }
+
+  /// All of a controller. Null once it is gone.
+  void pad(int id, ViewPad? pad) {
+    if (takesControllers) _send(ViewInput.pad(id: id, pad: pad));
   }
 
   void scroll(ui.Offset notches) =>
@@ -537,6 +608,22 @@ class RemoteScreen extends ChangeNotifier {
   void press(MouseButton button, bool down) {
     if (down ? _pressed.add(button) : _pressed.remove(button)) {
       _send(ViewInput.button(button: button, down: down));
+    }
+  }
+
+  static const _mouseButtons = {
+    kPrimaryButton: MouseButton.left,
+    kSecondaryButton: MouseButton.right,
+    kMiddleMouseButton: MouseButton.middle,
+    kBackMouseButton: MouseButton.back,
+    kForwardMouseButton: MouseButton.forward,
+  };
+
+  /// The buttons of a mouse, as Flutter had them and has them now: of several held ones, only the
+  /// first and the last make their own down and up events.
+  void changeButtons(int before, int now) {
+    for (final MapEntry(key: bit, value: button) in _mouseButtons.entries) {
+      if ((before ^ now) & bit != 0) press(button, now & bit != 0);
     }
   }
 
@@ -643,4 +730,15 @@ class RemoteScreen extends ChangeNotifier {
     _heldKeys.clear();
     _send(const ViewInput.releaseAll());
   }
+}
+
+/// Degrees from upright, to the right and towards the user, of a pen that leans by [tilt] to
+/// [orientation], both as Flutter has them.
+(int, int) penTilt(double tilt, double orientation) {
+  int degrees(double side) =>
+      (atan2(side * sin(tilt), max(cos(tilt), 1e-6)) * 180 / pi).round().clamp(
+        -90,
+        90,
+      );
+  return (degrees(-sin(orientation)), degrees(cos(orientation)));
 }

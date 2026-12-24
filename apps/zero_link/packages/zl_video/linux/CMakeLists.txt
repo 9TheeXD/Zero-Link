@@ -1,9 +1,25 @@
 cmake_minimum_required(VERSION 3.13)
 project(zl_video LANGUAGES CXX)
 
-add_library(zl_video_plugin SHARED "zl_video_plugin.cc")
+enable_language(C)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(WAYLAND REQUIRED IMPORTED_TARGET wayland-client)
+find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
+pkg_get_variable(PROTOCOLS wayland-protocols pkgdatadir)
+set(WAYLAND_SOURCES)
+foreach(PROTOCOL pointer-constraints relative-pointer)
+  set(XML "${PROTOCOLS}/unstable/${PROTOCOL}/${PROTOCOL}-unstable-v1.xml")
+  set(MADE "${CMAKE_CURRENT_BINARY_DIR}/${PROTOCOL}")
+  add_custom_command(OUTPUT "${MADE}.h" "${MADE}.c" DEPENDS "${XML}"
+    COMMAND "${WAYLAND_SCANNER}" client-header "${XML}" "${MADE}.h"
+    COMMAND "${WAYLAND_SCANNER}" private-code "${XML}" "${MADE}.c")
+  list(APPEND WAYLAND_SOURCES "${MADE}.h" "${MADE}.c")
+endforeach()
+
+add_library(zl_video_plugin SHARED "zl_video_plugin.cc" ${WAYLAND_SOURCES})
 apply_standard_settings(zl_video_plugin)
 set_target_properties(zl_video_plugin PROPERTIES CXX_VISIBILITY_PRESET hidden)
 target_compile_definitions(zl_video_plugin PRIVATE FLUTTER_PLUGIN_IMPL)
 target_include_directories(zl_video_plugin INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_link_libraries(zl_video_plugin PRIVATE flutter PkgConfig::GTK ${CMAKE_DL_LIBS})
+target_include_directories(zl_video_plugin PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(zl_video_plugin PRIVATE flutter PkgConfig::GTK PkgConfig::WAYLAND ${CMAKE_DL_LIBS})

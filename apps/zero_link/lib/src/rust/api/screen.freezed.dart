@@ -56,7 +56,7 @@ extension ViewEventPatterns on ViewEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ViewEvent_Displays value)?  displays,TResult Function( ViewEvent_Resized value)?  resized,TResult Function( ViewEvent_Cursor value)?  cursor,TResult Function( ViewEvent_Stats value)?  stats,TResult Function( ViewEvent_InputBlocked value)?  inputBlocked,TResult Function( ViewEvent_Protected value)?  protected,TResult Function( ViewEvent_Ended value)?  ended,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ViewEvent_Displays value)?  displays,TResult Function( ViewEvent_Resized value)?  resized,TResult Function( ViewEvent_Cursor value)?  cursor,TResult Function( ViewEvent_Stats value)?  stats,TResult Function( ViewEvent_InputBlocked value)?  inputBlocked,TResult Function( ViewEvent_Protected value)?  protected,TResult Function( ViewEvent_Rumble value)?  rumble,TResult Function( ViewEvent_NoController value)?  noController,TResult Function( ViewEvent_Ended value)?  ended,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ViewEvent_Displays() when displays != null:
@@ -65,7 +65,9 @@ return resized(_that);case ViewEvent_Cursor() when cursor != null:
 return cursor(_that);case ViewEvent_Stats() when stats != null:
 return stats(_that);case ViewEvent_InputBlocked() when inputBlocked != null:
 return inputBlocked(_that);case ViewEvent_Protected() when protected != null:
-return protected(_that);case ViewEvent_Ended() when ended != null:
+return protected(_that);case ViewEvent_Rumble() when rumble != null:
+return rumble(_that);case ViewEvent_NoController() when noController != null:
+return noController(_that);case ViewEvent_Ended() when ended != null:
 return ended(_that);case _:
   return orElse();
 
@@ -84,7 +86,7 @@ return ended(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ViewEvent_Displays value)  displays,required TResult Function( ViewEvent_Resized value)  resized,required TResult Function( ViewEvent_Cursor value)  cursor,required TResult Function( ViewEvent_Stats value)  stats,required TResult Function( ViewEvent_InputBlocked value)  inputBlocked,required TResult Function( ViewEvent_Protected value)  protected,required TResult Function( ViewEvent_Ended value)  ended,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ViewEvent_Displays value)  displays,required TResult Function( ViewEvent_Resized value)  resized,required TResult Function( ViewEvent_Cursor value)  cursor,required TResult Function( ViewEvent_Stats value)  stats,required TResult Function( ViewEvent_InputBlocked value)  inputBlocked,required TResult Function( ViewEvent_Protected value)  protected,required TResult Function( ViewEvent_Rumble value)  rumble,required TResult Function( ViewEvent_NoController value)  noController,required TResult Function( ViewEvent_Ended value)  ended,}){
 final _that = this;
 switch (_that) {
 case ViewEvent_Displays():
@@ -93,7 +95,9 @@ return resized(_that);case ViewEvent_Cursor():
 return cursor(_that);case ViewEvent_Stats():
 return stats(_that);case ViewEvent_InputBlocked():
 return inputBlocked(_that);case ViewEvent_Protected():
-return protected(_that);case ViewEvent_Ended():
+return protected(_that);case ViewEvent_Rumble():
+return rumble(_that);case ViewEvent_NoController():
+return noController(_that);case ViewEvent_Ended():
 return ended(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -108,7 +112,7 @@ return ended(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ViewEvent_Displays value)?  displays,TResult? Function( ViewEvent_Resized value)?  resized,TResult? Function( ViewEvent_Cursor value)?  cursor,TResult? Function( ViewEvent_Stats value)?  stats,TResult? Function( ViewEvent_InputBlocked value)?  inputBlocked,TResult? Function( ViewEvent_Protected value)?  protected,TResult? Function( ViewEvent_Ended value)?  ended,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ViewEvent_Displays value)?  displays,TResult? Function( ViewEvent_Resized value)?  resized,TResult? Function( ViewEvent_Cursor value)?  cursor,TResult? Function( ViewEvent_Stats value)?  stats,TResult? Function( ViewEvent_InputBlocked value)?  inputBlocked,TResult? Function( ViewEvent_Protected value)?  protected,TResult? Function( ViewEvent_Rumble value)?  rumble,TResult? Function( ViewEvent_NoController value)?  noController,TResult? Function( ViewEvent_Ended value)?  ended,}){
 final _that = this;
 switch (_that) {
 case ViewEvent_Displays() when displays != null:
@@ -117,7 +121,9 @@ return resized(_that);case ViewEvent_Cursor() when cursor != null:
 return cursor(_that);case ViewEvent_Stats() when stats != null:
 return stats(_that);case ViewEvent_InputBlocked() when inputBlocked != null:
 return inputBlocked(_that);case ViewEvent_Protected() when protected != null:
-return protected(_that);case ViewEvent_Ended() when ended != null:
+return protected(_that);case ViewEvent_Rumble() when rumble != null:
+return rumble(_that);case ViewEvent_NoController() when noController != null:
+return noController(_that);case ViewEvent_Ended() when ended != null:
 return ended(_that);case _:
   return null;
 
@@ -135,7 +141,7 @@ return ended(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<ViewDisplay> displays)?  displays,TResult Function( int width,  int height)?  resized,TResult Function( int x,  int y,  bool visible,  CursorImage? image)?  cursor,TResult Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros)?  stats,TResult Function()?  inputBlocked,TResult Function( int number)?  protected,TResult Function( ViewEnd reason,  String detail)?  ended,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<ViewDisplay> displays)?  displays,TResult Function( int width,  int height)?  resized,TResult Function( int x,  int y,  bool visible,  CursorImage? image)?  cursor,TResult Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros)?  stats,TResult Function()?  inputBlocked,TResult Function( int number)?  protected,TResult Function( int pad,  int heavy,  int light)?  rumble,TResult Function()?  noController,TResult Function( ViewEnd reason,  String detail)?  ended,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ViewEvent_Displays() when displays != null:
 return displays(_that.displays);case ViewEvent_Resized() when resized != null:
@@ -143,7 +149,9 @@ return resized(_that.width,_that.height);case ViewEvent_Cursor() when cursor != 
 return cursor(_that.x,_that.y,_that.visible,_that.image);case ViewEvent_Stats() when stats != null:
 return stats(_that.fps,_that.bitsPerSecond,_that.transferMicros,_that.decodeMicros);case ViewEvent_InputBlocked() when inputBlocked != null:
 return inputBlocked();case ViewEvent_Protected() when protected != null:
-return protected(_that.number);case ViewEvent_Ended() when ended != null:
+return protected(_that.number);case ViewEvent_Rumble() when rumble != null:
+return rumble(_that.pad,_that.heavy,_that.light);case ViewEvent_NoController() when noController != null:
+return noController();case ViewEvent_Ended() when ended != null:
 return ended(_that.reason,_that.detail);case _:
   return orElse();
 
@@ -162,7 +170,7 @@ return ended(_that.reason,_that.detail);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<ViewDisplay> displays)  displays,required TResult Function( int width,  int height)  resized,required TResult Function( int x,  int y,  bool visible,  CursorImage? image)  cursor,required TResult Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros)  stats,required TResult Function()  inputBlocked,required TResult Function( int number)  protected,required TResult Function( ViewEnd reason,  String detail)  ended,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<ViewDisplay> displays)  displays,required TResult Function( int width,  int height)  resized,required TResult Function( int x,  int y,  bool visible,  CursorImage? image)  cursor,required TResult Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros)  stats,required TResult Function()  inputBlocked,required TResult Function( int number)  protected,required TResult Function( int pad,  int heavy,  int light)  rumble,required TResult Function()  noController,required TResult Function( ViewEnd reason,  String detail)  ended,}) {final _that = this;
 switch (_that) {
 case ViewEvent_Displays():
 return displays(_that.displays);case ViewEvent_Resized():
@@ -170,7 +178,9 @@ return resized(_that.width,_that.height);case ViewEvent_Cursor():
 return cursor(_that.x,_that.y,_that.visible,_that.image);case ViewEvent_Stats():
 return stats(_that.fps,_that.bitsPerSecond,_that.transferMicros,_that.decodeMicros);case ViewEvent_InputBlocked():
 return inputBlocked();case ViewEvent_Protected():
-return protected(_that.number);case ViewEvent_Ended():
+return protected(_that.number);case ViewEvent_Rumble():
+return rumble(_that.pad,_that.heavy,_that.light);case ViewEvent_NoController():
+return noController();case ViewEvent_Ended():
 return ended(_that.reason,_that.detail);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -185,7 +195,7 @@ return ended(_that.reason,_that.detail);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<ViewDisplay> displays)?  displays,TResult? Function( int width,  int height)?  resized,TResult? Function( int x,  int y,  bool visible,  CursorImage? image)?  cursor,TResult? Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros)?  stats,TResult? Function()?  inputBlocked,TResult? Function( int number)?  protected,TResult? Function( ViewEnd reason,  String detail)?  ended,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<ViewDisplay> displays)?  displays,TResult? Function( int width,  int height)?  resized,TResult? Function( int x,  int y,  bool visible,  CursorImage? image)?  cursor,TResult? Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros)?  stats,TResult? Function()?  inputBlocked,TResult? Function( int number)?  protected,TResult? Function( int pad,  int heavy,  int light)?  rumble,TResult? Function()?  noController,TResult? Function( ViewEnd reason,  String detail)?  ended,}) {final _that = this;
 switch (_that) {
 case ViewEvent_Displays() when displays != null:
 return displays(_that.displays);case ViewEvent_Resized() when resized != null:
@@ -193,7 +203,9 @@ return resized(_that.width,_that.height);case ViewEvent_Cursor() when cursor != 
 return cursor(_that.x,_that.y,_that.visible,_that.image);case ViewEvent_Stats() when stats != null:
 return stats(_that.fps,_that.bitsPerSecond,_that.transferMicros,_that.decodeMicros);case ViewEvent_InputBlocked() when inputBlocked != null:
 return inputBlocked();case ViewEvent_Protected() when protected != null:
-return protected(_that.number);case ViewEvent_Ended() when ended != null:
+return protected(_that.number);case ViewEvent_Rumble() when rumble != null:
+return rumble(_that.pad,_that.heavy,_that.light);case ViewEvent_NoController() when noController != null:
+return noController();case ViewEvent_Ended() when ended != null:
 return ended(_that.reason,_that.detail);case _:
   return null;
 
@@ -599,6 +611,110 @@ as int,
 /// @nodoc
 
 
+class ViewEvent_Rumble extends ViewEvent {
+  const ViewEvent_Rumble({required this.pad, required this.heavy, required this.light}): super._();
+  
+
+ final  int pad;
+ final  int heavy;
+ final  int light;
+
+/// Create a copy of ViewEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ViewEvent_RumbleCopyWith<ViewEvent_Rumble> get copyWith => _$ViewEvent_RumbleCopyWithImpl<ViewEvent_Rumble>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ViewEvent_Rumble&&(identical(other.pad, pad) || other.pad == pad)&&(identical(other.heavy, heavy) || other.heavy == heavy)&&(identical(other.light, light) || other.light == light));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,pad,heavy,light);
+}
+
+@override
+String toString() {
+    return 'ViewEvent.rumble(pad: $pad, heavy: $heavy, light: $light)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ViewEvent_RumbleCopyWith<$Res> implements $ViewEventCopyWith<$Res> {
+  factory $ViewEvent_RumbleCopyWith(ViewEvent_Rumble value, $Res Function(ViewEvent_Rumble) _then) = _$ViewEvent_RumbleCopyWithImpl;
+@useResult
+$Res call({
+ int pad, int heavy, int light
+});
+
+
+
+
+}
+/// @nodoc
+class _$ViewEvent_RumbleCopyWithImpl<$Res>
+    implements $ViewEvent_RumbleCopyWith<$Res> {
+  _$ViewEvent_RumbleCopyWithImpl(this._self, this._then);
+
+  final ViewEvent_Rumble _self;
+  final $Res Function(ViewEvent_Rumble) _then;
+
+/// Create a copy of ViewEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? pad = null,Object? heavy = null,Object? light = null,}) {
+  return _then(ViewEvent_Rumble(
+pad: null == pad ? _self.pad : pad // ignore: cast_nullable_to_non_nullable
+as int,heavy: null == heavy ? _self.heavy : heavy // ignore: cast_nullable_to_non_nullable
+as int,light: null == light ? _self.light : light // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ViewEvent_NoController extends ViewEvent {
+  const ViewEvent_NoController(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ViewEvent_NoController);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'ViewEvent.noController()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
 class ViewEvent_Ended extends ViewEvent {
   const ViewEvent_Ended({required this.reason, required this.detail}): super._();
   
@@ -710,7 +826,7 @@ extension ViewInputPatterns on ViewInput {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ViewInput_Move value)?  move,TResult Function( ViewInput_MoveTo value)?  moveTo,TResult Function( ViewInput_Button value)?  button,TResult Function( ViewInput_Scroll value)?  scroll,TResult Function( ViewInput_Key value)?  key,TResult Function( ViewInput_Text value)?  text,TResult Function( ViewInput_ReleaseAll value)?  releaseAll,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ViewInput_Move value)?  move,TResult Function( ViewInput_MoveTo value)?  moveTo,TResult Function( ViewInput_Button value)?  button,TResult Function( ViewInput_Scroll value)?  scroll,TResult Function( ViewInput_Key value)?  key,TResult Function( ViewInput_Text value)?  text,TResult Function( ViewInput_ReleaseAll value)?  releaseAll,TResult Function( ViewInput_Touch value)?  touch,TResult Function( ViewInput_Pen value)?  pen,TResult Function( ViewInput_Pad value)?  pad,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ViewInput_Move() when move != null:
@@ -720,7 +836,10 @@ return button(_that);case ViewInput_Scroll() when scroll != null:
 return scroll(_that);case ViewInput_Key() when key != null:
 return key(_that);case ViewInput_Text() when text != null:
 return text(_that);case ViewInput_ReleaseAll() when releaseAll != null:
-return releaseAll(_that);case _:
+return releaseAll(_that);case ViewInput_Touch() when touch != null:
+return touch(_that);case ViewInput_Pen() when pen != null:
+return pen(_that);case ViewInput_Pad() when pad != null:
+return pad(_that);case _:
   return orElse();
 
 }
@@ -738,7 +857,7 @@ return releaseAll(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ViewInput_Move value)  move,required TResult Function( ViewInput_MoveTo value)  moveTo,required TResult Function( ViewInput_Button value)  button,required TResult Function( ViewInput_Scroll value)  scroll,required TResult Function( ViewInput_Key value)  key,required TResult Function( ViewInput_Text value)  text,required TResult Function( ViewInput_ReleaseAll value)  releaseAll,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ViewInput_Move value)  move,required TResult Function( ViewInput_MoveTo value)  moveTo,required TResult Function( ViewInput_Button value)  button,required TResult Function( ViewInput_Scroll value)  scroll,required TResult Function( ViewInput_Key value)  key,required TResult Function( ViewInput_Text value)  text,required TResult Function( ViewInput_ReleaseAll value)  releaseAll,required TResult Function( ViewInput_Touch value)  touch,required TResult Function( ViewInput_Pen value)  pen,required TResult Function( ViewInput_Pad value)  pad,}){
 final _that = this;
 switch (_that) {
 case ViewInput_Move():
@@ -748,7 +867,10 @@ return button(_that);case ViewInput_Scroll():
 return scroll(_that);case ViewInput_Key():
 return key(_that);case ViewInput_Text():
 return text(_that);case ViewInput_ReleaseAll():
-return releaseAll(_that);}
+return releaseAll(_that);case ViewInput_Touch():
+return touch(_that);case ViewInput_Pen():
+return pen(_that);case ViewInput_Pad():
+return pad(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -762,7 +884,7 @@ return releaseAll(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ViewInput_Move value)?  move,TResult? Function( ViewInput_MoveTo value)?  moveTo,TResult? Function( ViewInput_Button value)?  button,TResult? Function( ViewInput_Scroll value)?  scroll,TResult? Function( ViewInput_Key value)?  key,TResult? Function( ViewInput_Text value)?  text,TResult? Function( ViewInput_ReleaseAll value)?  releaseAll,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ViewInput_Move value)?  move,TResult? Function( ViewInput_MoveTo value)?  moveTo,TResult? Function( ViewInput_Button value)?  button,TResult? Function( ViewInput_Scroll value)?  scroll,TResult? Function( ViewInput_Key value)?  key,TResult? Function( ViewInput_Text value)?  text,TResult? Function( ViewInput_ReleaseAll value)?  releaseAll,TResult? Function( ViewInput_Touch value)?  touch,TResult? Function( ViewInput_Pen value)?  pen,TResult? Function( ViewInput_Pad value)?  pad,}){
 final _that = this;
 switch (_that) {
 case ViewInput_Move() when move != null:
@@ -772,7 +894,10 @@ return button(_that);case ViewInput_Scroll() when scroll != null:
 return scroll(_that);case ViewInput_Key() when key != null:
 return key(_that);case ViewInput_Text() when text != null:
 return text(_that);case ViewInput_ReleaseAll() when releaseAll != null:
-return releaseAll(_that);case _:
+return releaseAll(_that);case ViewInput_Touch() when touch != null:
+return touch(_that);case ViewInput_Pen() when pen != null:
+return pen(_that);case ViewInput_Pad() when pad != null:
+return pad(_that);case _:
   return null;
 
 }
@@ -789,7 +914,7 @@ return releaseAll(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( double dx,  double dy)?  move,TResult Function( String display,  int x,  int y)?  moveTo,TResult Function( MouseButton button,  bool down)?  button,TResult Function( double dx,  double dy)?  scroll,TResult Function( int usage,  bool down)?  key,TResult Function( String text)?  text,TResult Function()?  releaseAll,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( double dx,  double dy)?  move,TResult Function( String display,  int x,  int y)?  moveTo,TResult Function( MouseButton button,  bool down)?  button,TResult Function( double dx,  double dy)?  scroll,TResult Function( int usage,  bool down)?  key,TResult Function( String text)?  text,TResult Function()?  releaseAll,TResult Function( String display,  List<ViewFinger> fingers)?  touch,TResult Function( String display,  ViewPen? pen)?  pen,TResult Function( int id,  ViewPad? pad)?  pad,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ViewInput_Move() when move != null:
 return move(_that.dx,_that.dy);case ViewInput_MoveTo() when moveTo != null:
@@ -798,7 +923,10 @@ return button(_that.button,_that.down);case ViewInput_Scroll() when scroll != nu
 return scroll(_that.dx,_that.dy);case ViewInput_Key() when key != null:
 return key(_that.usage,_that.down);case ViewInput_Text() when text != null:
 return text(_that.text);case ViewInput_ReleaseAll() when releaseAll != null:
-return releaseAll();case _:
+return releaseAll();case ViewInput_Touch() when touch != null:
+return touch(_that.display,_that.fingers);case ViewInput_Pen() when pen != null:
+return pen(_that.display,_that.pen);case ViewInput_Pad() when pad != null:
+return pad(_that.id,_that.pad);case _:
   return orElse();
 
 }
@@ -816,7 +944,7 @@ return releaseAll();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( double dx,  double dy)  move,required TResult Function( String display,  int x,  int y)  moveTo,required TResult Function( MouseButton button,  bool down)  button,required TResult Function( double dx,  double dy)  scroll,required TResult Function( int usage,  bool down)  key,required TResult Function( String text)  text,required TResult Function()  releaseAll,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( double dx,  double dy)  move,required TResult Function( String display,  int x,  int y)  moveTo,required TResult Function( MouseButton button,  bool down)  button,required TResult Function( double dx,  double dy)  scroll,required TResult Function( int usage,  bool down)  key,required TResult Function( String text)  text,required TResult Function()  releaseAll,required TResult Function( String display,  List<ViewFinger> fingers)  touch,required TResult Function( String display,  ViewPen? pen)  pen,required TResult Function( int id,  ViewPad? pad)  pad,}) {final _that = this;
 switch (_that) {
 case ViewInput_Move():
 return move(_that.dx,_that.dy);case ViewInput_MoveTo():
@@ -825,7 +953,10 @@ return button(_that.button,_that.down);case ViewInput_Scroll():
 return scroll(_that.dx,_that.dy);case ViewInput_Key():
 return key(_that.usage,_that.down);case ViewInput_Text():
 return text(_that.text);case ViewInput_ReleaseAll():
-return releaseAll();}
+return releaseAll();case ViewInput_Touch():
+return touch(_that.display,_that.fingers);case ViewInput_Pen():
+return pen(_that.display,_that.pen);case ViewInput_Pad():
+return pad(_that.id,_that.pad);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -839,7 +970,7 @@ return releaseAll();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( double dx,  double dy)?  move,TResult? Function( String display,  int x,  int y)?  moveTo,TResult? Function( MouseButton button,  bool down)?  button,TResult? Function( double dx,  double dy)?  scroll,TResult? Function( int usage,  bool down)?  key,TResult? Function( String text)?  text,TResult? Function()?  releaseAll,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( double dx,  double dy)?  move,TResult? Function( String display,  int x,  int y)?  moveTo,TResult? Function( MouseButton button,  bool down)?  button,TResult? Function( double dx,  double dy)?  scroll,TResult? Function( int usage,  bool down)?  key,TResult? Function( String text)?  text,TResult? Function()?  releaseAll,TResult? Function( String display,  List<ViewFinger> fingers)?  touch,TResult? Function( String display,  ViewPen? pen)?  pen,TResult? Function( int id,  ViewPad? pad)?  pad,}) {final _that = this;
 switch (_that) {
 case ViewInput_Move() when move != null:
 return move(_that.dx,_that.dy);case ViewInput_MoveTo() when moveTo != null:
@@ -848,7 +979,10 @@ return button(_that.button,_that.down);case ViewInput_Scroll() when scroll != nu
 return scroll(_that.dx,_that.dy);case ViewInput_Key() when key != null:
 return key(_that.usage,_that.down);case ViewInput_Text() when text != null:
 return text(_that.text);case ViewInput_ReleaseAll() when releaseAll != null:
-return releaseAll();case _:
+return releaseAll();case ViewInput_Touch() when touch != null:
+return touch(_that.display,_that.fingers);case ViewInput_Pen() when pen != null:
+return pen(_that.display,_that.pen);case ViewInput_Pad() when pad != null:
+return pad(_that.id,_that.pad);case _:
   return null;
 
 }
@@ -1307,5 +1441,221 @@ String toString() {
 
 
 
+
+/// @nodoc
+
+
+class ViewInput_Touch extends ViewInput {
+  const ViewInput_Touch({required this.display, required  List<ViewFinger> fingers}): _fingers = fingers,super._();
+  
+
+ final  String display;
+ final  List<ViewFinger> _fingers;
+ List<ViewFinger> get fingers {
+  if (_fingers is EqualUnmodifiableListView) return _fingers;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_fingers);
+}
+
+
+/// Create a copy of ViewInput
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ViewInput_TouchCopyWith<ViewInput_Touch> get copyWith => _$ViewInput_TouchCopyWithImpl<ViewInput_Touch>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ViewInput_Touch&&(identical(other.display, display) || other.display == display)&&const DeepCollectionEquality().equals(other.fingers, _fingers));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,display,const DeepCollectionEquality().hash(_fingers));
+}
+
+@override
+String toString() {
+    return 'ViewInput.touch(display: $display, fingers: $fingers)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ViewInput_TouchCopyWith<$Res> implements $ViewInputCopyWith<$Res> {
+  factory $ViewInput_TouchCopyWith(ViewInput_Touch value, $Res Function(ViewInput_Touch) _then) = _$ViewInput_TouchCopyWithImpl;
+@useResult
+$Res call({
+ String display, List<ViewFinger> fingers
+});
+
+
+
+
+}
+/// @nodoc
+class _$ViewInput_TouchCopyWithImpl<$Res>
+    implements $ViewInput_TouchCopyWith<$Res> {
+  _$ViewInput_TouchCopyWithImpl(this._self, this._then);
+
+  final ViewInput_Touch _self;
+  final $Res Function(ViewInput_Touch) _then;
+
+/// Create a copy of ViewInput
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? display = null,Object? fingers = null,}) {
+  return _then(ViewInput_Touch(
+display: null == display ? _self.display : display // ignore: cast_nullable_to_non_nullable
+as String,fingers: null == fingers ? _self._fingers : fingers // ignore: cast_nullable_to_non_nullable
+as List<ViewFinger>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ViewInput_Pen extends ViewInput {
+  const ViewInput_Pen({required this.display, this.pen}): super._();
+  
+
+ final  String display;
+ final  ViewPen? pen;
+
+/// Create a copy of ViewInput
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ViewInput_PenCopyWith<ViewInput_Pen> get copyWith => _$ViewInput_PenCopyWithImpl<ViewInput_Pen>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ViewInput_Pen&&(identical(other.display, display) || other.display == display)&&(identical(other.pen, pen) || other.pen == pen));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,display,pen);
+}
+
+@override
+String toString() {
+    return 'ViewInput.pen(display: $display, pen: $pen)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ViewInput_PenCopyWith<$Res> implements $ViewInputCopyWith<$Res> {
+  factory $ViewInput_PenCopyWith(ViewInput_Pen value, $Res Function(ViewInput_Pen) _then) = _$ViewInput_PenCopyWithImpl;
+@useResult
+$Res call({
+ String display, ViewPen? pen
+});
+
+
+
+
+}
+/// @nodoc
+class _$ViewInput_PenCopyWithImpl<$Res>
+    implements $ViewInput_PenCopyWith<$Res> {
+  _$ViewInput_PenCopyWithImpl(this._self, this._then);
+
+  final ViewInput_Pen _self;
+  final $Res Function(ViewInput_Pen) _then;
+
+/// Create a copy of ViewInput
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? display = null,Object? pen = freezed,}) {
+  return _then(ViewInput_Pen(
+display: null == display ? _self.display : display // ignore: cast_nullable_to_non_nullable
+as String,pen: freezed == pen ? _self.pen : pen // ignore: cast_nullable_to_non_nullable
+as ViewPen?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ViewInput_Pad extends ViewInput {
+  const ViewInput_Pad({required this.id, this.pad}): super._();
+  
+
+ final  int id;
+ final  ViewPad? pad;
+
+/// Create a copy of ViewInput
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ViewInput_PadCopyWith<ViewInput_Pad> get copyWith => _$ViewInput_PadCopyWithImpl<ViewInput_Pad>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ViewInput_Pad&&(identical(other.id, id) || other.id == id)&&(identical(other.pad, pad) || other.pad == pad));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,pad);
+}
+
+@override
+String toString() {
+    return 'ViewInput.pad(id: $id, pad: $pad)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ViewInput_PadCopyWith<$Res> implements $ViewInputCopyWith<$Res> {
+  factory $ViewInput_PadCopyWith(ViewInput_Pad value, $Res Function(ViewInput_Pad) _then) = _$ViewInput_PadCopyWithImpl;
+@useResult
+$Res call({
+ int id, ViewPad? pad
+});
+
+
+
+
+}
+/// @nodoc
+class _$ViewInput_PadCopyWithImpl<$Res>
+    implements $ViewInput_PadCopyWith<$Res> {
+  _$ViewInput_PadCopyWithImpl(this._self, this._then);
+
+  final ViewInput_Pad _self;
+  final $Res Function(ViewInput_Pad) _then;
+
+/// Create a copy of ViewInput
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? id = null,Object? pad = freezed,}) {
+  return _then(ViewInput_Pad(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as int,pad: freezed == pad ? _self.pad : pad // ignore: cast_nullable_to_non_nullable
+as ViewPad?,
+  ));
+}
+
+
+}
 
 // dart format on

@@ -1,13 +1,28 @@
 #[cfg(target_os = "linux")]
-use crate::linux::Os;
+use crate::linux::{Os, pad::Controller};
 #[cfg(windows)]
-use crate::windows::Os;
+use crate::windows::{Os, pad::Controller};
 use crate::{
-    Button, Input,
+    Button, Input, MAX_PADS, Pad,
     keys::{self, Key},
 };
 use anyhow::Result;
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, sync::Arc};
+
+/// What a game asks the motors of a controller for: its id, the heavy one and the light one.
+pub type Rumble = Arc<dyn Fn(u8, u8, u8) + Send + Sync>;
+
+/// This computer cannot have a controller. Find it with `error.is::<NoController>()`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NoController;
+
+impl std::fmt::Display for NoController {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("a controller is not possible on this computer yet")
+    }
+}
+
+impl std::error::Error for NoController {}
 
 /// Replays input on this machine. Use it from one dedicated thread: typing text can block briefly.
 /// An error is about that one event; the next one may work.
@@ -17,11 +32,24 @@ pub struct Injector {
     moved: Rest,
     /// In 1/120 of a notch.
     scrolled: Rest,
+    rumble: Rumble,
+    pub(crate) pads: [Slot; MAX_PADS],
+}
+
+#[derive(Default)]
+pub enum Slot {
+    #[default]
+    Empty,
+    Plugged(Controller),
+    /// Asked for once, not with every move of a stick.
+    Failed,
 }
 
 impl Injector {
-    pub fn new() -> Result<Self> {
+    pub fn new(rumble: Rumble) -> Result<Self> {
         Ok(Self {
+            rumble,
+            pads: Default::default(),
             os: Os::new()?,
             held: Held::default(),
             moved: Rest::default(),
@@ -69,7 +97,36 @@ impl Injector {
             }
             Input::Text(text) if text.is_empty() => Ok(()),
             Input::Text(text) => os.text(&text),
-            Input::ReleaseAll => self.held.release(|p, d| os.press(p, d)),
+            Input::Touch { display, fingers } => os.touch(&display, &fingers),
+            Input::Pen { display, pen } => os.pen(&display, pen),
+            Input::Pad { id, pad } => self.pad(id, pad),
+            Input::ReleaseAll => {
+                let mut result = self.held.release(|p, d| os.press(p, d));
+                result = result.and(os.touch("", &[])).and(os.pen("", None));
+                for slot in &mut self.pads {
+                    if let Slot::Plugged(controller) = slot {
+                        result = result.and(controller.update(Pad::default()));
+                    }
+                }
+                result
+            }
+        }
+    }
+
+    fn pad(&mut self, id: u8, pad: Option<Pad>) -> Result<()> {
+        let slot = &mut self.pads[usize::from(id)];
+        let Some(pad) = pad else {
+            *slot = Slot::Empty;
+            return Ok(());
+        };
+        if matches!(slot, Slot::Empty) {
+            *slot = Slot::Failed;
+            let rumble = self.rumble.clone();
+            *slot = Slot::Plugged(Controller::new(move |low, high| rumble(id, low, high))?);
+        }
+        match slot {
+            Slot::Plugged(controller) => controller.update(pad),
+            _ => Ok(()),
         }
     }
 }

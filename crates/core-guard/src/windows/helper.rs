@@ -9,7 +9,7 @@ use core_input::{Blocked, Injector, Input};
 use core_media::windows::elsewhere;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::*;
 use windows::Win32::System::Pipes::GetNamedPipeClientProcessId;
@@ -71,11 +71,11 @@ struct State {
     /// between them, but each has a process of its own.
     front: AtomicU32,
     /// What the app cannot see.
-    wanted: Mutex<Option<String>>,
+    wanted: Mutex<Option<(String, u32)>>,
 }
 
 impl State {
-    fn wanted(&self) -> Option<String> {
+    fn wanted(&self) -> Option<(String, u32)> {
         self.wanted
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -118,7 +118,7 @@ fn obey(
 ) -> Result<()> {
     let mut device = Err(offer);
     let mut hands = Hands {
-        injector: Injector::new()?,
+        injector: Injector::new(Arc::new(|_, _, _| {}))?,
         held: Vec::new(),
     };
     loop {
@@ -245,18 +245,18 @@ fn tell(pipe: &Pipe, state: &State) {
                 return;
             }
         }
-        if let Some(display) = state.wanted().filter(|_| number != 0) {
+        if let Some(wanted) = state.wanted().filter(|_| number != 0) {
             // A thread of its own each time: Windows does not let one with a window change its desktop.
             let showing = || {
                 enter_desktop()?;
                 elsewhere::show(
-                    &display,
+                    &wanted.0,
                     |handle| give(pipe, handle),
                     |news| pipe.send(&Tell::News(news)),
                     || {
                         !state.over.load(SeqCst)
                             && state.protected.load(SeqCst) == number
-                            && state.wanted().as_ref() == Some(&display)
+                            && state.wanted().as_ref() == Some(&wanted)
                     },
                 )
             };

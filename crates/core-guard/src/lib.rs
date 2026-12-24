@@ -31,8 +31,8 @@ pub enum Ask {
     Hello(Vec<u8>),
     /// A sealed `Order`.
     Order(Vec<u8>),
-    /// Which display the app cannot see.
-    Show(Option<String>),
+    /// Which display the app cannot see, with another number for every time that it needs all anew.
+    Show(Option<(String, u32)>),
     End,
 }
 

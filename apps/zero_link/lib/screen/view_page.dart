@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:zl_video/zl_video.dart';
 
 import '../app_state.dart';
@@ -13,6 +14,11 @@ import '../src/rust/api/screen.dart'
     show DisplaySize, ExtraDisplay, ViewEnd, ViewEvent_Stats;
 import '../theme.dart';
 import '../widgets.dart';
+import 'captured_mouse.dart';
+import 'controllers.dart';
+import 'input_options.dart';
+import 'input_prefs.dart';
+import 'on_screen_pad.dart';
 import 'remote_screen.dart';
 import 'touch_area.dart';
 import 'typing.dart';
@@ -44,6 +50,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     onHide: _screen.onHide,
     onShow: _screen.onShow,
   );
+  late final _controllers = Controllers(_screen)..onMissing = _explainDriver;
   final _focus = FocusNode();
 
   /// On the picture, for a real keyboard, and on the button that leaves it.
@@ -56,12 +63,20 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
 
   /// A phone draws no pointer, so there a touchpad would be blind.
   late bool _direct = _onPc || _toAndroid;
+
+  /// The other device gets every finger as it is.
+  bool _every = false;
   bool _typing = false, _stats = false;
   bool _keyboardUp = false;
   bool _fullScreen = false;
 
   /// Whether the keys of the system should go to the other device too, and whether they do now.
   bool _systemKeys = false, _grabbing = false;
+
+  /// The same for the mouse, which then only says how far it goes, as games want it.
+  bool _capture = false, _capturing = false;
+  late final _pace = PointerPace(widget.state.input);
+  final _since = Stopwatch()..start();
   Timer? _hint;
 
   @override
@@ -69,6 +84,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     super.initState();
     _screen;
     _lifecycle;
+    _controllers;
     _screen.addListener(_onScreen);
     _keys.addListener(_onFocus);
     WidgetsBinding.instance.addObserver(this);
@@ -100,6 +116,8 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     _hint?.cancel();
     if (_fullScreen) PcWindow.fullScreen(false).ignore();
     if (_grabbing) PcWindow.releaseKeys().ignore();
+    if (_capturing) PcWindow.releaseMouse().ignore();
+    _controllers.dispose();
     _screen.dispose();
     _focus.dispose();
     _keys.dispose();
@@ -135,7 +153,29 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     _grab();
   }
 
+  void _setCapture(bool on) {
+    setState(() => _capture = on);
+    if (on) _showHint();
+    _keys.requestFocus();
+    _grab();
+  }
+
+  Future<void> _grabMouse() async {
+    final wanted = _capture && _keys.hasFocus && _screen.canControl;
+    if (wanted == _capturing) return;
+    setState(() => _capturing = wanted);
+    if (!wanted) return PcWindow.releaseMouse();
+    final granted = await PcWindow.captureMouse(
+      (by) => _screen.moveBy(_pace.move(by, _since.elapsed)),
+    );
+    if (granted || !mounted) return;
+    setState(() => _capture = _capturing = false);
+    final l10n = L10n.of(context);
+    _explain(l10n.captureMouse, l10n.captureFailed);
+  }
+
   Future<void> _grab() async {
+    _grabMouse().ignore();
     final wanted = _systemKeys && _keys.hasFocus && _screen.canControl;
     if (wanted == _grabbing) return;
     _grabbing = wanted;
@@ -196,7 +236,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   /// The way out for whoever has only a keyboard: every other key goes to the other device.
   void _leaveKeys() {
     if (_fullScreen) _setFullScreen(false);
-    setState(() => _systemKeys = false);
+    setState(() => _systemKeys = _capture = false);
     _back.requestFocus();
   }
 
@@ -207,30 +247,39 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       listenable: _screen,
       builder: (context, _) => Scaffold(
         body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // Beside the picture on a phone held sideways, where height is scarce.
-              final beside = constraints.maxWidth > constraints.maxHeight * 1.2;
-              return Flex(
-                direction: beside ? Axis.horizontal : Axis.vertical,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Expanded(child: _picture(context)),
-                        if (_typing && _screen.canControl) ScreenKeys(_screen),
-                      ],
+          child: _captured(
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // Beside the picture on a phone held sideways, where height is scarce.
+                final beside =
+                    constraints.maxWidth > constraints.maxHeight * 1.2;
+                return Flex(
+                  direction: beside ? Axis.horizontal : Axis.vertical,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Expanded(child: _picture(context)),
+                          if (_typing && _screen.canControl)
+                            ScreenKeys(_screen),
+                        ],
+                      ),
                     ),
-                  ),
-                  _toolbar(context, beside),
-                ],
-              );
-            },
+                    _toolbar(context, beside),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
     ),
+  );
+
+  Widget _captured(Widget page) => Stack(
+    fit: StackFit.expand,
+    children: [page, if (_capturing) CapturedMouse(_screen)],
   );
 
   Widget _picture(BuildContext context) {
@@ -246,6 +295,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           child: TouchArea(
             screen: _screen,
             direct: _direct,
+            every: _every,
             label: l10n.screenOf(widget.peer.name),
             onMouseDown: _keys.requestFocus,
           ),
@@ -256,6 +306,23 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
             bottom: 0,
             child: TypingField(screen: _screen, focus: _focus),
           ),
+        ListenableBuilder(
+          listenable: _controllers,
+          builder: (context, _) => Stack(
+            children: [
+              if (_controllers.shown && _screen.canControl)
+                Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: OnScreenPad(_controllers, widget.state.input),
+                ),
+              if (_controllers.noGyro)
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: IgnorePointer(child: _Note(l10n.gyroMissing)),
+                ),
+            ],
+          ),
+        ),
         if (!showing) _Phase(screen: _screen),
         if (showing && _stats && _screen.stats != null)
           Align(
@@ -275,7 +342,11 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
                 padding: const EdgeInsets.all(12),
                 child: Semantics(
                   liveRegion: true,
-                  child: _Note(l10n.keysGoThere(widget.peer.name)),
+                  child: _Note(
+                    _capture
+                        ? l10n.mouseCaptured(widget.peer.name)
+                        : l10n.keysGoThere(widget.peer.name),
+                  ),
                 ),
               ),
             ),
@@ -376,15 +447,23 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           color: colors.onSurface,
           icon: Icon(_fullScreen ? Icons.fullscreen_exit : Icons.fullscreen),
         ),
-      if (_screen.canControl && _onPc)
+      if (_screen.canControl && _onPc) ...[
         IconButton(
           onPressed: () => _setSystemKeys(!_systemKeys),
           tooltip: _systemKeys ? l10n.keepSystemKeys : l10n.sendSystemKeys,
           isSelected: _systemKeys,
           color: _systemKeys ? colors.primary : colors.onSurface,
           icon: const Icon(Icons.keyboard),
-        )
-      else if (_screen.canControl) ...[
+        ),
+        // Android has no pointer that goes by steps.
+        if (!_toAndroid)
+          IconButton(
+            onPressed: () => _setCapture(true),
+            tooltip: l10n.captureMouse,
+            color: colors.onSurface,
+            icon: const Icon(Icons.mouse),
+          ),
+      ] else if (_screen.canControl) ...[
         IconButton(
           onPressed: () => _setTyping(!_typing),
           tooltip: l10n.keyboard,
@@ -394,7 +473,10 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
         ),
         if (!_toAndroid)
           IconButton(
-            onPressed: () => setState(() => _direct = !_direct),
+            onPressed: () => setState(() {
+              _direct = !_direct;
+              _every = false;
+            }),
             tooltip: _direct ? l10n.useTouchpad : l10n.useTouch,
             color: colors.onSurface,
             icon: Icon(_direct ? Icons.touch_app : Icons.mouse),
@@ -471,6 +553,33 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
               checked: _stats,
               child: Text(l10n.showSpeed),
             ),
+            if (_screen.takesFingers)
+              CheckedPopupMenuItem(
+                value: () => setState(() => _every = !_every),
+                checked: _every,
+                child: Text(l10n.everyFinger),
+              ),
+            if (_screen.takesControllers && !_onPc)
+              CheckedPopupMenuItem(
+                value: () => _controllers.show(!_controllers.shown),
+                checked: _controllers.shown,
+                child: Text(l10n.showController),
+              ),
+            if (_screen.canControl && !_toAndroid)
+              PopupMenuItem(
+                value: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => Theme(
+                    data: darkTheme,
+                    child: InputOptions(
+                      widget.state.input,
+                      pointer: true,
+                      controller: !_onPc && _screen.takesControllers,
+                    ),
+                  ),
+                ),
+                child: Text(l10n.inputOptions),
+              ),
             PopupMenuItem(
               value: () => _explain(
                 _onPc ? l10n.mouseAndKeys : l10n.gestures,
@@ -522,9 +631,23 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     }
   }
 
+  void _explainDriver() {
+    final l10n = L10n.of(context);
+    final name = widget.peer.name;
+    _explain(
+      l10n.controllerMissing(name),
+      '${l10n.controllerNeeds(name)}\n\n${l10n.controllerDriverWhy}'
+      '\n\n$controllerDriverPage',
+      // The page is of use on the PC that needs it, and a phone is not one.
+      page: _onPc ? controllerDriverPage : null,
+    );
+  }
+
   String _gestures(L10n l10n) => [
     if (!_screen.canControl)
       l10n.screenGesturesView
+    else if (_every)
+      l10n.screenGesturesEvery
     else if (_onPc)
       l10n.screenGesturesMouse
     else if (_toAndroid)
@@ -534,16 +657,27 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     else
       l10n.screenGesturesTouchpad,
     if (_screen.canControl && !_onPc && !_toAndroid) l10n.screenGesturesKeys,
+    if (_screen.takesPens) l10n.screenGesturesPen,
+    if (_screen.takesControllers)
+      _onPc ? l10n.controllerHow : l10n.controllerHowPhone,
   ].join('\n');
 
-  void _explain(String title, String body) => showDialog<void>(
+  void _explain(String title, String body, {Uri? page}) => showDialog<void>(
     context: context,
     builder: (context) => Theme(
       data: darkThemeOf(context),
       child: AlertDialog(
         title: Text(title),
-        content: SingleChildScrollView(child: Text(body)),
+        content: SingleChildScrollView(child: SelectableText(body)),
         actions: [
+          if (page != null)
+            TextButton(
+              onPressed: () => launchUrl(
+                page,
+                mode: LaunchMode.externalApplication,
+              ).ignore(),
+              child: Text(L10n.of(context).checkPage),
+            ),
           TextButton(
             autofocus: byKeyboard,
             onPressed: () => Navigator.pop(context),

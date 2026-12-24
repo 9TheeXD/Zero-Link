@@ -475,7 +475,8 @@ impl Loop<'_> {
             let Err(e) = result else {
                 self.recovered = Some(Instant::now());
                 if let Some(away) = &mut self.away
-                    && self.duplication.frames.is_some()
+                    // A new GPU device cannot read what the one before opened.
+                    && (everything || self.duplication.frames.is_some())
                 {
                     away.over();
                 }

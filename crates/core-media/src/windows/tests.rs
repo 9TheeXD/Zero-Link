@@ -719,7 +719,7 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
         unsafe { GetCursorPos(&mut at) }.unwrap();
         (at.x, at.y)
     };
-    let mut injector = Injector::new()?;
+    let mut injector = Injector::new(std::sync::Arc::new(|_, _, _| {}))?;
     let home = Input::MoveTo {
         display: before[0].id.clone(),
         x: 0,
@@ -792,8 +792,8 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
     assert_eq!(on_and_off(), (4, 3));
     let some = desktop::extra().on()[1..3].to_vec();
     desktop::remove_extras(&some)?;
-    assert_eq!(on_and_off(), (3, 4));
-    assert_eq!(displays()?.len(), before.len() + 3);
+    assert_eq!(on_and_off(), (2, 5));
+    assert_eq!(displays()?.len(), before.len() + 2);
     desktop::remove_extras(desktop::extra().on())?;
     assert_eq!(displays()?, before);
     driver::uninstall(&folder)?;

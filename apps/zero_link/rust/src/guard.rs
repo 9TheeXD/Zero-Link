@@ -194,10 +194,7 @@ impl Windows {
         let news = door.news.clone();
         let ask = move |ask| {
             let helper = lock(&door.ask).as_ref().and_then(mpsc::WeakSender::upgrade);
-            if let Some(helper) = helper {
-                // One that is lost for want of room is said again.
-                let _ = helper.try_send(ask);
-            }
+            helper.is_some_and(|helper| helper.try_send(ask).is_ok())
         };
         Some(Box::new(core_guard::door::Seen::new(news, ask)))
     }

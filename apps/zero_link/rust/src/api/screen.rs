@@ -2,7 +2,7 @@
 #[cfg(target_os = "android")]
 use crate::android::Speaker;
 use crate::frb_generated::StreamSink;
-use crate::screen::{self, Machine, Screen};
+use crate::screen::{self, Feedback, Machine, Screen};
 use anyhow::{Context, Result};
 use core_input::Input;
 use core_media::mode::Extra;
@@ -96,6 +96,10 @@ pub enum ViewEvent {
     /// Its system shows a question for administrator rights or the lock screen, which takes input
     /// after `use_protected_screen` with this number. 0 when it is gone.
     Protected { number: u32 },
+    /// How strong the motors of that controller run from now on, 0 to 255.
+    Rumble { pad: u8, heavy: u8, light: u8 },
+    /// The other device cannot have a controller until its owner installs the driver there.
+    NoController,
     /// Always the last one. `detail` is for finding errors, in English.
     Ended { reason: ViewEnd, detail: String },
 }
@@ -140,6 +144,54 @@ pub enum ViewInput {
     },
     /// Lets go of everything held.
     ReleaseAll,
+    /// Every finger on the display. One that is not in it any more was lifted. This and what follows
+    /// only for devices whose `minor` is 3 or more; others never get it.
+    Touch {
+        display: String,
+        fingers: Vec<ViewFinger>,
+    },
+    /// None once it is away from the display.
+    Pen {
+        display: String,
+        pen: Option<ViewPen>,
+    },
+    /// All of a controller, every time. None once it is unplugged. Its id is below 4.
+    Pad {
+        id: u8,
+        pad: Option<ViewPad>,
+    },
+}
+
+pub struct ViewFinger {
+    /// Its own until it is lifted, below 10.
+    pub id: u8,
+    pub x: u16,
+    pub y: u16,
+}
+
+pub struct ViewPen {
+    pub x: u16,
+    pub y: u16,
+    /// 0 while it hovers, up to 1024.
+    pub pressure: u16,
+    /// Degrees from upright, to the right and towards the user.
+    pub tilt_x: i8,
+    pub tilt_y: i8,
+    pub eraser: bool,
+    /// The one on its side.
+    pub button: bool,
+}
+
+pub struct ViewPad {
+    /// The bits of XInput.
+    pub buttons: u16,
+    pub left_trigger: u8,
+    pub right_trigger: u8,
+    /// Right and up are positive.
+    pub left_x: i16,
+    pub left_y: i16,
+    pub right_x: i16,
+    pub right_y: i16,
 }
 
 /// Opens a view of a linked device's screen on a texture, in place of any other view of that
@@ -314,6 +366,16 @@ pub async fn own_extra_displays(add: Option<bool>) -> Result<OwnExtras> {
     })
 }
 
+/// Whether controllers of other devices can appear on this computer. Only Windows needs a driver.
+pub async fn has_controller_driver() -> bool {
+    #[cfg(windows)]
+    return tokio::task::spawn_blocking(core_input::controller_driver)
+        .await
+        .unwrap_or(false);
+    #[cfg(not(windows))]
+    true
+}
+
 /// Ignored while the other device does not allow control.
 #[frb(sync)]
 pub fn send_input(texture_id: i64, input: ViewInput) -> Result<()> {
@@ -342,6 +404,10 @@ fn event_for_dart(event: screen::Update) -> ViewEvent {
         }
         screen::Update::InputBlocked => return ViewEvent::InputBlocked,
         screen::Update::Protected(number) => return ViewEvent::Protected { number },
+        screen::Update::Feedback(Feedback::NoController) => return ViewEvent::NoController,
+        screen::Update::Feedback(Feedback::Rumble { pad, heavy, light }) => {
+            return ViewEvent::Rumble { pad, heavy, light };
+        }
     };
     match event {
         Event::Displays(displays) => ViewEvent::Displays {
@@ -409,6 +475,35 @@ impl From<ViewInput> for Input {
             ViewInput::Key { usage, down } => Self::Key { usage, down },
             ViewInput::Text { text } => Self::Text(text),
             ViewInput::ReleaseAll => Self::ReleaseAll,
+            ViewInput::Touch { display, fingers } => Self::Touch {
+                display,
+                fingers: fingers
+                    .into_iter()
+                    .map(|ViewFinger { id, x, y }| core_input::Finger { id, x, y })
+                    .collect(),
+            },
+            ViewInput::Pen { display, pen } => Self::Pen {
+                display,
+                pen: pen.map(|pen| core_input::Pen {
+                    x: pen.x,
+                    y: pen.y,
+                    pressure: pen.pressure,
+                    tilt_x: pen.tilt_x,
+                    tilt_y: pen.tilt_y,
+                    eraser: pen.eraser,
+                    button: pen.button,
+                }),
+            },
+            ViewInput::Pad { id, pad } => Self::Pad {
+                id,
+                pad: pad.map(|pad| core_input::Pad {
+                    buttons: pad.buttons,
+                    left_trigger: pad.left_trigger,
+                    right_trigger: pad.right_trigger,
+                    left: (pad.left_x, pad.left_y),
+                    right: (pad.right_x, pad.right_y),
+                }),
+            },
         }
     }
 }

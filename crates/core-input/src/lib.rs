@@ -11,10 +11,10 @@ mod linux;
 mod windows;
 
 #[cfg(windows)]
-pub use self::windows::Blocked;
+pub use self::windows::{Blocked, pad::installed as controller_driver};
 pub use coalesce::Coalescer;
 #[cfg(any(windows, target_os = "linux"))]
-pub use inject::Injector;
+pub use inject::{Injector, NoController, Rumble};
 #[cfg(target_os = "linux")]
 pub use linux::outputs::{Output, list as outputs};
 
@@ -26,6 +26,12 @@ pub const MAX_TEXT: usize = 4096;
 /// `MAX_TEXT` after its variant index and its two-byte length.
 const MAX_BODY: usize = MAX_TEXT + 3;
 const PREFIX: usize = 2;
+/// Fingers on the screen at once. Their ids are below it.
+pub const MAX_FINGERS: usize = 10;
+/// Of a pen.
+pub const MAX_PRESSURE: u16 = 1024;
+/// Controllers at once, as many as a game on Windows sees.
+pub const MAX_PADS: usize = 4;
 
 /// Sent as postcard. Append variants only: the index is the wire format.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -59,6 +65,55 @@ pub enum Input {
     Text(String),
     /// Lets go of everything held. Also done when the link ends.
     ReleaseAll,
+    /// Every finger on the display. One that is not in it any more was lifted.
+    Touch {
+        display: String,
+        fingers: Vec<Finger>,
+    },
+    /// None once it is away from the display.
+    Pen {
+        display: String,
+        pen: Option<Pen>,
+    },
+    /// All of a controller, every time. None once it is unplugged.
+    Pad {
+        id: u8,
+        pad: Option<Pad>,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Finger {
+    /// Its own until it is lifted.
+    pub id: u8,
+    /// As in `MoveTo`.
+    pub x: u16,
+    pub y: u16,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Pen {
+    /// As in `MoveTo`.
+    pub x: u16,
+    pub y: u16,
+    /// 0 while it hovers, up to `MAX_PRESSURE`.
+    pub pressure: u16,
+    /// Degrees from upright, to the right and towards the user.
+    pub tilt_x: i8,
+    pub tilt_y: i8,
+    pub eraser: bool,
+    /// The one on its side.
+    pub button: bool,
+}
+
+/// Laid out as XInput does, so up is positive.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Pad {
+    pub buttons: u16,
+    pub left_trigger: u8,
+    pub right_trigger: u8,
+    pub left: (i16, i16),
+    pub right: (i16, i16),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -71,6 +126,14 @@ pub enum Button {
 }
 
 impl Input {
+    /// The first protocol minor whose devices can read it. An older one ends the stream.
+    pub fn minor(&self) -> u32 {
+        match self {
+            Self::Touch { .. } | Self::Pen { .. } | Self::Pad { .. } => 3,
+            _ => 0,
+        }
+    }
+
     /// One length-prefixed (u16, big endian) message for a stream.
     pub fn encode(&self) -> Result<Vec<u8>> {
         self.check()?;
@@ -108,6 +171,21 @@ impl Input {
                 "text of {} bytes is too long",
                 text.len()
             ),
+            Self::Touch { fingers, .. } => {
+                let mut ids = [false; MAX_FINGERS];
+                for finger in fingers {
+                    let id = ids.get_mut(usize::from(finger.id));
+                    let seen = id.is_none_or(|id| std::mem::replace(id, true));
+                    ensure!(!seen, "finger {} is not possible", finger.id);
+                }
+            }
+            Self::Pen { pen: Some(pen), .. } => ensure!(
+                pen.pressure <= MAX_PRESSURE
+                    && pen.tilt_x.unsigned_abs() <= 90
+                    && pen.tilt_y.unsigned_abs() <= 90,
+                "a pen that is not possible"
+            ),
+            Self::Pad { id, .. } => ensure!(usize::from(*id) < MAX_PADS, "no controller {id}"),
             _ => {}
         }
         Ok(())
@@ -138,7 +216,45 @@ mod tests {
             Input::Text("สวัสดี 👋".into()),
             Input::Text("a".repeat(MAX_TEXT)),
             Input::ReleaseAll,
+            touch(&[0, 9, 3]),
+            touch(&[]),
+            pen(MAX_PRESSURE, -90),
+            Input::Pen {
+                display: String::new(),
+                pen: None,
+            },
+            Input::Pad {
+                id: 3,
+                pad: Some(Pad {
+                    buttons: 0x9001,
+                    left_trigger: 255,
+                    right_trigger: 1,
+                    left: (i16::MIN, i16::MAX),
+                    right: (0, -1),
+                }),
+            },
+            Input::Pad { id: 0, pad: None },
         ]
+    }
+
+    fn touch(ids: &[u8]) -> Input {
+        let finger = |&id| Finger { id, x: 1, y: 65535 };
+        Input::Touch {
+            display: "a".into(),
+            fingers: ids.iter().map(finger).collect(),
+        }
+    }
+
+    fn pen(pressure: u16, tilt_x: i8) -> Input {
+        Input::Pen {
+            display: "a".into(),
+            pen: Some(Pen {
+                pressure,
+                tilt_x,
+                eraser: true,
+                ..Pen::default()
+            }),
+        }
     }
 
     #[test]
@@ -165,6 +281,19 @@ mod tests {
         };
         assert_eq!(key.encode().unwrap(), [0, 3, 4, 4, 1]);
         assert_eq!(Input::ReleaseAll.encode().unwrap(), [0, 1, 6]);
+        let one = [0, 9, 7, 1, b'a', 1, 2, 1, 0xff, 0xff, 3];
+        assert_eq!(touch(&[2]).encode().unwrap(), one);
+        let hover = [0, 11, 8, 1, b'a', 1, 0, 0, 0, 0xfb, 0, 1, 0];
+        assert_eq!(pen(0, -5).encode().unwrap(), hover);
+        let pad = Input::Pad {
+            id: 1,
+            pad: Some(Pad {
+                buttons: 1,
+                left: (-1, 1),
+                ..Pad::default()
+            }),
+        };
+        assert_eq!(pad.encode().unwrap(), [0, 10, 9, 1, 1, 1, 0, 0, 1, 2, 0, 0]);
     }
 
     #[test]
@@ -184,7 +313,7 @@ mod tests {
         let too_large = ((MAX_BODY + 1) as u16).to_be_bytes();
         assert!(Input::decode(&too_large).is_err());
         assert!(Input::decode(&[0, 2, 6, 0]).is_err(), "trailing byte");
-        assert!(Input::decode(&[0, 1, 7]).is_err(), "unknown event");
+        assert!(Input::decode(&[0, 1, 10]).is_err(), "unknown event");
         assert!(Input::decode(&[0, 3, 5, 1, 0xff]).is_err(), "not UTF-8");
         let huge_text = [0, 6, 5, 0xff, 0xff, 0xff, 0xff, 0x0f];
         assert!(Input::decode(&huge_text).is_err());
@@ -205,6 +334,16 @@ mod tests {
             y: 0,
         };
         assert!(long_name.encode().is_err());
+
+        for input in [
+            touch(&[10]),
+            touch(&[1, 1]),
+            pen(MAX_PRESSURE + 1, 0),
+            pen(0, i8::MIN),
+            Input::Pad { id: 4, pad: None },
+        ] {
+            assert!(input.encode().is_err(), "{input:?}");
+        }
     }
 
     #[test]
@@ -217,7 +356,7 @@ mod tests {
                 *byte = (state >> 56) as u8;
             }
             bytes[1] %= 22;
-            bytes[2] %= 8;
+            bytes[2] %= 11;
             let _ = Input::decode(&bytes);
         }
     }

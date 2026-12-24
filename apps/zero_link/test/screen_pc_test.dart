@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zero_link/app_state.dart';
+import 'package:zero_link/screen/input_prefs.dart';
 import 'package:zero_link/screen/touch_area.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
@@ -36,7 +37,7 @@ Future<AppState> _open(
     }
     return switch (call.method) {
       'create' => 1,
-      'grabKeys' => _grants,
+      'grabKeys' || 'captureMouse' => _grants,
       _ => null,
     };
   });
@@ -346,6 +347,73 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(TouchArea), findsNothing);
+  }, variant: _onPc);
+
+  testWidgets('a captured mouse goes by its own steps, until it is let go', (
+    tester,
+  ) async {
+    final state = await _open(tester);
+    state.input.set(InputPref.speed, 200);
+    await tester.tap(find.byTooltip('Capture the mouse, for games'));
+    await tester.pump();
+    expect(_window, ['captureMouse true']);
+    expect(find.textContaining('Ctrl+Alt+Shift+Q'), findsOneWidget);
+    rust.inputs.clear();
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      _channel.name,
+      _channel.codec.encodeMethodCall(
+        MethodCall('moved', Float64List.fromList([3, -4])),
+      ),
+      null,
+    );
+    expect(rust.inputs, [const ViewInput.move(dx: 6, dy: -8)]);
+    rust.inputs.clear();
+    // The pointer stopped where the button is, which must not be pressed again.
+    final at = tester.getCenter(find.byTooltip('Capture the mouse, for games'));
+    final press = await tester.startGesture(
+      at,
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    await press.up();
+    expect(rust.inputs, [
+      _button(MouseButton.right, true),
+      _button(MouseButton.right, false),
+    ]);
+    // Another window comes to the front, and this one again.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(_window.last, 'captureMouse false');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(_window.last, 'captureMouse true');
+
+    for (final held in [
+      LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.altLeft,
+      LogicalKeyboardKey.shiftLeft,
+      LogicalKeyboardKey.keyQ,
+    ]) {
+      await tester.sendKeyDownEvent(held);
+    }
+    await settle(tester);
+    expect(_window.last, 'captureMouse false');
+    for (final held in [
+      LogicalKeyboardKey.keyQ,
+      LogicalKeyboardKey.shiftLeft,
+      LogicalKeyboardKey.altLeft,
+      LogicalKeyboardKey.controlLeft,
+    ]) {
+      await tester.sendKeyUpEvent(held);
+    }
+
+    _grants = false;
+    await tester.tap(find.byTooltip('Capture the mouse, for games'));
+    await settle(tester);
+    expect(find.textContaining('does not let apps capture'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await settle(tester);
+    await leave(tester);
   }, variant: _onPc);
 
   testWidgets('without permission the mouse and keyboard do nothing', (

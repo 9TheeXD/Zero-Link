@@ -286,7 +286,9 @@ fn only_the_device_that_agreed_uses_a_protected_screen() {
         order(number, to(65535, 65535));
         arrives((right, bottom));
 
-        app.pipe.send(&Ask::Show(Some(display.id.clone()))).unwrap();
+        app.pipe
+            .send(&Ask::Show(Some((display.id.clone(), number))))
+            .unwrap();
         println!("shown: {}", app.is_shown(Duration::from_secs(3)));
         app.pipe.send(&Ask::Show(None)).unwrap();
         desktops.show(false);
