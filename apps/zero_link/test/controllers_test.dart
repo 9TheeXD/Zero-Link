@@ -176,7 +176,7 @@ void main() {
     expect(find.text('desk needs a driver for controllers'), findsOneWidget);
     expect(find.textContaining('$controllerDriverPage'), findsOneWidget);
     // It would open here, but belongs on the PC.
-    expect(find.text('Open its page'), findsNothing);
+    expect(find.text('Open official page'), findsNothing);
     expect(_last.pad, isNull);
     await tester.tap(find.text('Close'));
     await settle(tester);

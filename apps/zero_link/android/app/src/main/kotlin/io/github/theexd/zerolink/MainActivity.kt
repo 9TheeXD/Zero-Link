@@ -60,6 +60,7 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
         super.configureFlutterEngine(flutterEngine)
         ScreenShare.attach(this)
         handleBackground(flutterEngine.dartExecutor.binaryMessenger)
+        handleChecks(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zero_link/screen")
             .setMethodCallHandler { call, result ->
                 viewing = call.arguments == true
