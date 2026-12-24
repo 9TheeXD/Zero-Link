@@ -599,9 +599,13 @@ dependencies = [
  "core-proto",
  "libc",
  "serde_json",
+ "shlex",
  "tempfile",
  "tokio",
+ "wayland-client",
+ "wayland-protocols-wlr",
  "windows 0.101.0",
+ "x11rb",
  "zbus",
 ]
 
