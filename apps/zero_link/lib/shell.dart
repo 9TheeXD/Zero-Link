@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'android.dart' show fromPlay;
 import 'app_state.dart';
 import 'cards.dart';
 import 'devices_page.dart';
@@ -395,9 +396,10 @@ class _ShellState extends State<Shell> {
             () => _push((_) => const ShortcutsPage()),
           ),
         ],
-        action(Icons.update, l10n.checkUpdate, () async {
-          if (await _go(Section.settings)) state.checkForUpdate(manual: true);
-        }),
+        if (!fromPlay)
+          action(Icons.update, l10n.checkUpdate, () async {
+            if (await _go(Section.settings)) state.checkForUpdate(manual: true);
+          }),
       ],
       hint: ssh == null ? l10n.paletteHint : l10n.paletteHintSsh,
       fallback: ssh == null

@@ -17,6 +17,9 @@ class Tray {
         changed();
       });
 
+  /// Puts the window in front, also from the tray.
+  void open() => _channel.invokeMethod<void>('open').ignore();
+
   /// The runner puts the icon up once it knows what its menu says.
   void update(L10n l10n) {
     final told = (l10n.open, l10n.quit);

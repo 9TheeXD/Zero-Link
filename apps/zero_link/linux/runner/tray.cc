@@ -78,6 +78,11 @@ void AddIcon() {
 }
 
 void OnMethod(FlMethodChannel*, FlMethodCall* call, gpointer) {
+  if (g_str_equal(fl_method_call_get_name(call), "open")) {
+    gtk_window_present(window);
+    fl_method_call_respond_success(call, nullptr, nullptr);
+    return;
+  }
   FlValue* labels = fl_method_call_get_args(call);
   if (open_item == nullptr) AddIcon();
   if (open_item != nullptr) {

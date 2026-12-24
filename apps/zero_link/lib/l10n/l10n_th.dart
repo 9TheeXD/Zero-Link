@@ -2320,16 +2320,16 @@ class L10nTh extends L10n {
 
   @override
   String get clipboardWhat =>
-      'ข้อความที่คัดลอกบนเครื่องหนึ่งจะวางบนอีกเครื่องได้ เมื่อเปิดสิทธิ์นี้ทั้งสองเครื่อง ข้อความที่โปรแกรมจัดการรหัสผ่านระบุว่าเป็นความลับจะไม่ถูกส่ง';
+      'ข้อความและรูปที่คัดลอกบนเครื่องหนึ่งจะวางบนอีกเครื่องได้ เมื่อเปิดสิทธิ์นี้ทั้งสองเครื่อง สิ่งที่โปรแกรมจัดการรหัสผ่านระบุว่าเป็นความลับจะไม่ถูกส่ง';
 
   @override
   String clipboardWhatPhone(String button) {
-    return 'ข้อความที่คัดลอกบนอีกเครื่องจะวางบนเครื่องนี้ได้ เมื่อเปิดสิทธิ์นี้ทั้งสองเครื่อง แต่ระบบของเครื่องนี้ไม่ให้แอปเห็นสิ่งที่คุณคัดลอก ถ้าต้องการส่งให้แตะ “$button”';
+    return 'ข้อความและรูปที่คัดลอกบนอีกเครื่องจะวางบนเครื่องนี้ได้ เมื่อเปิดสิทธิ์นี้ทั้งสองเครื่อง แต่ระบบของเครื่องนี้ไม่ให้แอปเห็นสิ่งที่คุณคัดลอก ถ้าต้องการส่งให้แตะ “$button”';
   }
 
   @override
   String get clipboardWhenOpen =>
-      'ข้อความที่มาถึงขณะ Zero Link อยู่เบื้องหลังจะวางได้หลังเปิดแอป';
+      'สิ่งที่มาถึงขณะ Zero Link อยู่เบื้องหลังจะวางได้หลังเปิดแอป';
 
   @override
   String get mayClipboard => 'แชร์คลิปบอร์ด';
@@ -2388,15 +2388,15 @@ class L10nTh extends L10n {
 
   @override
   String get clipboardEmpty =>
-      'ไม่มีข้อความในคลิปบอร์ด หรือระบบไม่ให้ Zero Link อ่าน';
+      'ไม่มีข้อความหรือรูปในคลิปบอร์ด หรือระบบไม่ให้ Zero Link อ่าน';
 
   @override
   String get clipboardSecret =>
-      'ข้อความนี้ถูกระบุว่าเป็นความลับ Zero Link จึงไม่ส่ง';
+      'สิ่งนี้ถูกระบุว่าเป็นความลับ Zero Link จึงไม่ส่ง';
 
   @override
   String get clipboardTooLong =>
-      'ข้อความยาวเกินไป Zero Link ส่งได้ไม่เกิน 1 MB';
+      'ใหญ่เกินไป Zero Link ส่งข้อความได้ไม่เกิน 1 MB และรูปไม่เกิน 32 MB';
 
   @override
   String get sendFiles => 'ส่งไฟล์';
@@ -2783,4 +2783,66 @@ class L10nTh extends L10n {
   String displayNotChanged(String error) {
     return 'เปลี่ยนจอไม่สำเร็จ: $error';
   }
+
+  @override
+  String get consentAgree => 'ยอมรับและเปิดการตั้งค่า';
+
+  @override
+  String get controlConsentTitle => 'ให้ Zero Link แตะและพิมพ์ที่เครื่องนี้ไหม';
+
+  @override
+  String get controlConsentBody =>
+      'Zero Link ใช้บริการการช่วยเหลือพิเศษของ Android เพื่อให้เครื่องที่คุณอนุญาตควบคุมเครื่องนี้ แตะ ปัด และพิมพ์ที่นี่ได้เท่านั้น ตอนพิมพ์จะอ่านช่องข้อความที่มีเคอร์เซอร์อยู่ สิ่งที่อ่านไม่ถูกบันทึก และไม่ถูกส่งให้เราหรือใครทั้งนั้น\n\nถ้าไม่เปิด อย่างอื่นยังใช้ได้ตามปกติ และปิดได้ทุกเมื่อในการตั้งค่าของ Android';
+
+  @override
+  String get noticesSetupWhat =>
+      'Android เรียกสิ่งนี้ว่า “การเข้าถึงการแจ้งเตือน” ถ้ายังไม่อนุญาต เครื่องอื่นจะไม่เห็นอะไรเลย';
+
+  @override
+  String get noticesConsentTitle => 'ให้ Zero Link อ่านการแจ้งเตือนไหม';
+
+  @override
+  String get noticesConsentBody =>
+      'Zero Link จะอ่านการแจ้งเตือนของแอปในเครื่องนี้ ได้แก่ ชื่อแอป หัวข้อ ข้อความ และไอคอน แล้วส่งแบบเข้ารหัสไปยังเครื่องที่คุณอนุญาตเรื่องนี้เท่านั้น และเฉพาะตอนที่เชื่อมต่อกันอยู่ เครื่องนั้นอ่าน ปิด และตอบข้อความได้\n\nไม่มีการบันทึก และไม่ส่งให้เราหรือใครทั้งนั้น คุณเลือกได้ว่าไม่ส่งของแอปไหน และปิดได้ทุกเมื่อในการตั้งค่าของ Android';
+
+  @override
+  String get noticesApps => 'เลือกแอป';
+
+  @override
+  String get noticesAppsHow =>
+      'การแจ้งเตือนของแอปที่ปิดไว้จะไม่ออกจากเครื่องนี้ ส่วนเพลง การแจ้งเตือนที่ค้างอยู่ตลอด และที่แอปทำเครื่องหมายว่าเป็นความลับ จะไม่ถูกส่งเลย';
+
+  @override
+  String noticesSmsOff(String name) {
+    return 'Android รุ่นนี้ไม่ซ่อนรหัส OTP จากแอป $name จึงปิดไว้จนกว่าคุณจะเปิดเอง';
+  }
+
+  @override
+  String noticesOf(String name) {
+    return 'การแจ้งเตือนของ $name';
+  }
+
+  @override
+  String get noticesNone => 'ยังไม่มีการแจ้งเตือน ถ้ามีจะขึ้นที่นี่';
+
+  @override
+  String get noticesHere =>
+      'ตอนที่เชื่อมต่อกันอยู่ คอมเครื่องนี้จะแสดงอันใหม่เป็นการแจ้งเตือนของตัวเองด้วย';
+
+  @override
+  String get noticeDismiss => 'ปิดที่เครื่องนั้น';
+
+  @override
+  String get noticeAnswer => 'ตอบ';
+
+  @override
+  String noticeAnswerTo(String name) {
+    return 'ตอบ $name';
+  }
+
+  @override
+  String get noticeSend => 'ส่ง';
+
+  @override
+  String get noticeFailed => 'ทำไม่สำเร็จ การแจ้งเตือนนี้อาจหายไปแล้ว';
 }

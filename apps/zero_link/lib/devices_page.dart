@@ -6,6 +6,7 @@ import 'app_state.dart';
 import 'background.dart';
 import 'cards.dart';
 import 'l10n/l10n.dart';
+import 'notices.dart';
 import 'pairing.dart';
 import 'scan_page.dart';
 import 'screen/view_page.dart';
@@ -343,6 +344,7 @@ class PeerDetails extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
+        NoticesButton(state: state, peer: peer),
         ShareSection(state: state, peer: peer),
         if (peer.dialable)
           connected
@@ -389,7 +391,7 @@ class PeerDetails extends StatelessWidget {
     final l10n = L10n.of(context);
     final text = Theme.of(context).textTheme;
     final allowed = [
-      for (final permission in state.permissions)
+      for (final permission in Permission.values)
         if (peer.allowed.has(permission)) _may(l10n, permission),
     ];
     return Column(
@@ -401,6 +403,7 @@ class PeerDetails extends StatelessWidget {
         for (final permission in state.permissions)
           _switch(context, l10n, permission),
         if (_isAndroid && peer.granted.control) const ControlSetup(),
+        if (_isAndroid && peer.granted.notices) const NoticesSetup(),
         if (peer.status == PeerStatus.connected) ...[
           const SizedBox(height: 12),
           Text(

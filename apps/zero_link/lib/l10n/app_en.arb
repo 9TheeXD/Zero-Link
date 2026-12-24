@@ -1427,8 +1427,8 @@
     }
   },
   "clipboardTitle": "Share the clipboard",
-  "clipboardWhat": "Text you copy on one of the two devices can be pasted on the other, once both have this on. What a password manager marks as secret is never sent.",
-  "clipboardWhatPhone": "Text copied on the other device can be pasted here, once both have this on. This system hides from apps what you copy here, so tap “{button}” to send it.",
+  "clipboardWhat": "Text and pictures you copy on one of the two devices can be pasted on the other, once both have this on. What a password manager marks as secret is never sent.",
+  "clipboardWhatPhone": "Text and pictures copied on the other device can be pasted here, once both have this on. This system hides from apps what you copy here, so tap “{button}” to send it.",
   "@clipboardWhatPhone": {
     "placeholders": {
       "button": {
@@ -1467,9 +1467,9 @@
       }
     }
   },
-  "clipboardEmpty": "There is no text in the clipboard, or this system didn't let Zero Link read it.",
+  "clipboardEmpty": "There is no text or picture in the clipboard, or this system didn't let Zero Link read it.",
   "clipboardSecret": "This is marked as secret, so Zero Link doesn't send it.",
-  "clipboardTooLong": "This text is too long. Zero Link sends up to 1 MB.",
+  "clipboardTooLong": "This is too large. Zero Link sends text up to 1 MB and pictures up to 32 MB.",
   "sendFiles": "Send files",
   "sharingNeedsUpdate": "{name} has an older Zero Link. Update it there to send files and share the clipboard.",
   "@sharingNeedsUpdate": {
@@ -1791,5 +1791,43 @@
         "type": "String"
       }
     }
-  }
+  },
+  "consentAgree": "Agree and open settings",
+  "controlConsentTitle": "Let Zero Link tap and type here?",
+  "controlConsentBody": "Zero Link uses Android's accessibility service only so that the linked devices you allow to control this one can tap, swipe and type here. For typing, it reads the text field that has the cursor. Nothing it reads is saved, and none of it goes to us or to anyone else.\n\nWithout it, everything else still works. You can turn it off in Android's settings at any time.",
+  "noticesSetupWhat": "Android calls this “notification access”. Until you allow it, no linked device sees anything.",
+  "noticesConsentTitle": "Let Zero Link read your notifications?",
+  "noticesConsentBody": "Zero Link reads the notifications of the apps on this device: the app's name, title, text and icon. It sends them, encrypted, only to the linked devices you allow this for, and only while they are linked. There they can be read, dismissed and answered.\n\nNothing is saved, and none of it goes to us or to anyone else. You choose which apps are left out, and you can turn it off in Android's settings at any time.",
+  "noticesApps": "Choose the apps",
+  "noticesAppsHow": "Notifications of an app that is off never leave this device. Music, notifications that always stay, and those an app marks as secret are never sent.",
+  "noticesSmsOff": "This Android does not hide one-time codes from apps, so {name} is off until you turn it on.",
+  "@noticesSmsOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticesOf": "Notifications of {name}",
+  "@noticesOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticesNone": "No notifications there. New ones show up here.",
+  "noticesHere": "This computer also shows new ones as its own while the two are linked.",
+  "noticeDismiss": "Dismiss there",
+  "noticeAnswer": "Answer",
+  "noticeAnswerTo": "Answer {name}",
+  "@noticeAnswerTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeSend": "Send",
+  "noticeFailed": "That did not work. It may be gone there already."
 }

@@ -564,6 +564,7 @@ Future<bool> confirmDelete(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),
+      scrollable: true,
       content: Text(body),
       actions: [
         TextButton(

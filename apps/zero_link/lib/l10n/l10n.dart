@@ -3948,13 +3948,13 @@ abstract class L10n {
   /// No description provided for @clipboardWhat.
   ///
   /// In en, this message translates to:
-  /// **'Text you copy on one of the two devices can be pasted on the other, once both have this on. What a password manager marks as secret is never sent.'**
+  /// **'Text and pictures you copy on one of the two devices can be pasted on the other, once both have this on. What a password manager marks as secret is never sent.'**
   String get clipboardWhat;
 
   /// No description provided for @clipboardWhatPhone.
   ///
   /// In en, this message translates to:
-  /// **'Text copied on the other device can be pasted here, once both have this on. This system hides from apps what you copy here, so tap “{button}” to send it.'**
+  /// **'Text and pictures copied on the other device can be pasted here, once both have this on. This system hides from apps what you copy here, so tap “{button}” to send it.'**
   String clipboardWhatPhone(String button);
 
   /// No description provided for @clipboardWhenOpen.
@@ -4062,7 +4062,7 @@ abstract class L10n {
   /// No description provided for @clipboardEmpty.
   ///
   /// In en, this message translates to:
-  /// **'There is no text in the clipboard, or this system didn\'t let Zero Link read it.'**
+  /// **'There is no text or picture in the clipboard, or this system didn\'t let Zero Link read it.'**
   String get clipboardEmpty;
 
   /// No description provided for @clipboardSecret.
@@ -4074,7 +4074,7 @@ abstract class L10n {
   /// No description provided for @clipboardTooLong.
   ///
   /// In en, this message translates to:
-  /// **'This text is too long. Zero Link sends up to 1 MB.'**
+  /// **'This is too large. Zero Link sends text up to 1 MB and pictures up to 32 MB.'**
   String get clipboardTooLong;
 
   /// No description provided for @sendFiles.
@@ -4676,6 +4676,108 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The display was not changed: {error}'**
   String displayNotChanged(String error);
+
+  /// No description provided for @consentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and open settings'**
+  String get consentAgree;
+
+  /// No description provided for @controlConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Zero Link tap and type here?'**
+  String get controlConsentTitle;
+
+  /// No description provided for @controlConsentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero Link uses Android\'s accessibility service only so that the linked devices you allow to control this one can tap, swipe and type here. For typing, it reads the text field that has the cursor. Nothing it reads is saved, and none of it goes to us or to anyone else.\n\nWithout it, everything else still works. You can turn it off in Android\'s settings at any time.'**
+  String get controlConsentBody;
+
+  /// No description provided for @noticesSetupWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Android calls this “notification access”. Until you allow it, no linked device sees anything.'**
+  String get noticesSetupWhat;
+
+  /// No description provided for @noticesConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Zero Link read your notifications?'**
+  String get noticesConsentTitle;
+
+  /// No description provided for @noticesConsentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero Link reads the notifications of the apps on this device: the app\'s name, title, text and icon. It sends them, encrypted, only to the linked devices you allow this for, and only while they are linked. There they can be read, dismissed and answered.\n\nNothing is saved, and none of it goes to us or to anyone else. You choose which apps are left out, and you can turn it off in Android\'s settings at any time.'**
+  String get noticesConsentBody;
+
+  /// No description provided for @noticesApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the apps'**
+  String get noticesApps;
+
+  /// No description provided for @noticesAppsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications of an app that is off never leave this device. Music, notifications that always stay, and those an app marks as secret are never sent.'**
+  String get noticesAppsHow;
+
+  /// No description provided for @noticesSmsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'This Android does not hide one-time codes from apps, so {name} is off until you turn it on.'**
+  String noticesSmsOff(String name);
+
+  /// No description provided for @noticesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications of {name}'**
+  String noticesOf(String name);
+
+  /// No description provided for @noticesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications there. New ones show up here.'**
+  String get noticesNone;
+
+  /// No description provided for @noticesHere.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer also shows new ones as its own while the two are linked.'**
+  String get noticesHere;
+
+  /// No description provided for @noticeDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss there'**
+  String get noticeDismiss;
+
+  /// No description provided for @noticeAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get noticeAnswer;
+
+  /// No description provided for @noticeAnswerTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer {name}'**
+  String noticeAnswerTo(String name);
+
+  /// No description provided for @noticeSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get noticeSend;
+
+  /// No description provided for @noticeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. It may be gone there already.'**
+  String get noticeFailed;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

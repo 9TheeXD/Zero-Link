@@ -15,6 +15,7 @@ import 'package:zero_link/extra_display.dart';
 import 'package:zero_link/firewall.dart';
 import 'package:zero_link/main.dart';
 import 'package:zero_link/src/rust/api/link.dart';
+import 'package:zero_link/src/rust/api/notices.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
 import 'package:zero_link/src/rust/api/share.dart';
 import 'package:zero_link/src/rust/frb_generated.dart';
@@ -139,6 +140,42 @@ class FakeRust extends RustLibApi {
     required String text,
   }) async {
     calls.add('text ${fingerprint[0]} $text');
+    return true;
+  }
+
+  @override
+  Future<bool> crateApiShareSendPicture({
+    required String fingerprint,
+    required List<int> png,
+  }) async {
+    calls.add('picture ${fingerprint[0]} $png');
+    return true;
+  }
+
+  /// What a linked phone tells, by its fingerprint.
+  final notices = <String, StreamController<NoticeEvent>>{};
+
+  @override
+  Stream<NoticeEvent> crateApiNoticesWatchNotices({
+    required String fingerprint,
+  }) => (notices[fingerprint] = StreamController()).stream;
+
+  @override
+  Future<bool> crateApiNoticesDismissNotice({
+    required String fingerprint,
+    required String id,
+  }) async {
+    calls.add('dismiss ${fingerprint[0]} $id');
+    return id != 'gone';
+  }
+
+  @override
+  Future<bool> crateApiNoticesAnswerNotice({
+    required String fingerprint,
+    required String id,
+    required String text,
+  }) async {
+    calls.add('answer ${fingerprint[0]} $id $text');
     return true;
   }
 

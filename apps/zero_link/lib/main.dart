@@ -10,6 +10,7 @@ import 'background.dart';
 import 'extra_display.dart';
 import 'firewall.dart';
 import 'l10n/l10n.dart';
+import 'notices.dart';
 import 'pairing.dart';
 import 'share.dart';
 import 'share_widgets.dart';
@@ -60,6 +61,7 @@ void main() {
         Permission.forward,
       },
       Permission.clipboard,
+      if (Platform.isAndroid && controllable) Permission.notices,
     },
     background: Platform.isAndroid || Platform.isIOS ? Background() : null,
     tray: Platform.isWindows || Platform.isLinux ? Tray() : null,
@@ -110,6 +112,12 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
     state.sharing
       ..addListener(_ask)
       ..onEnded = _onEnded;
+    state.notices.onOpened = (peer) {
+      state.tray?.open();
+      if (_navigator.currentState case final navigator?) {
+        NoticesPage.open(navigator, state, peer);
+      }
+    };
     if (Platform.isAndroid) AndroidSharing.onShared = _lookForShared;
     if (state.isMobile) {
       _lifecycle = AppLifecycleListener(

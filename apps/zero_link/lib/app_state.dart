@@ -9,9 +9,11 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
 import 'package:path_provider/path_provider.dart';
 
+import 'android.dart' show fromPlay;
 import 'background.dart';
 import 'extra_display.dart';
 import 'firewall.dart';
+import 'notices.dart';
 import 'share.dart';
 import 'src/rust/api/link.dart' as link;
 import 'src/rust/api/screen.dart' show watchViewer;
@@ -45,6 +47,9 @@ class Peer {
 
   /// Its app knows files and clipboard text. Not known while it is not linked.
   bool shares = false;
+
+  /// Which features its app knows, as `PROTOCOL_MINOR`. 0 while it is not linked.
+  int minor = 0;
   String? connectError;
 }
 
@@ -222,6 +227,7 @@ class AppState extends ChangeNotifier {
   final DateTime Function() now;
 
   late final sharing = Sharing(this);
+  late final notices = Notices(this);
 
   bool ready = false;
   String? startError;
@@ -317,6 +323,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _ticker?.cancel();
     sharing.dispose();
+    notices.dispose();
     _stopSearch();
     _viewers?.cancel();
     _events?.cancel();
@@ -348,6 +355,7 @@ class AppState extends ChangeNotifier {
         await link.start(dataDir: dir, deviceName: deviceName, kind: _kind);
         _events = link.events().listen(_onLinkEvent);
         unawaited(sharing.start());
+        notices; // from now on
         if (background != null) {
           _viewers = watchViewer().listen((viewer) {
             _viewer = viewer;
@@ -524,7 +532,8 @@ class AppState extends ChangeNotifier {
     ..dialedByUs = info.dialedByUs
     ..granted = info.granted
     ..allowed = info.allowed
-    ..shares = info.shares;
+    ..shares = info.shares
+    ..minor = info.minor;
 
   /// Throws when it could not be saved; it holds until the app closes even then.
   Future<void> setPermission(Peer peer, Permission permission, bool on) async {
@@ -959,7 +968,7 @@ class AppState extends ChangeNotifier {
 
   /// Runs quietly at launch, at most once a day; [manual] always runs and reports.
   Future<void> checkForUpdate({bool manual = false}) async {
-    if (updateStatus == UpdateStatus.checking) return;
+    if (fromPlay || updateStatus == UpdateStatus.checking) return;
     final current = parseVersion(appVersion);
     final saved = _readFile(_updates);
     if (!manual) {

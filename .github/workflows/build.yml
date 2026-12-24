@@ -123,24 +123,26 @@ jobs:
           key: gradle-${{ hashFiles('apps/zero_link/android/**/*.gradle.kts', 'apps/zero_link/pubspec.lock') }}
           restore-keys: gradle-
       # Google Play Protect stops people from installing an app that can control the phone, so that is
-      # an APK of its own. The other one must stay without it.
+      # an APK of its own. The other one must stay without it. Google Play takes a bundle, which has
+      # all of it but does not update itself.
       - name: Build, once more if Maven rate-limits the runner
         run: |
-          build() { (cd "$APP" && flutter build apk --release --target-platform android-arm64 ${{ needs.version.outputs.flags }} "$@"); }
+          build() { (cd "$APP" && flutter build "$1" --release ${{ needs.version.outputs.flags }} "${@:2}"); }
           mkdir dist
-          apk=$APP/build/app/outputs/flutter-apk/app-release.apk
-          build || { sleep 60; build; }
-          cp "$apk" "dist/ZeroLink-$ZL_VERSION-Android.apk"
-          build --dart-define=CONTROLLABLE=true
-          cp "$apk" "dist/ZeroLink-$ZL_VERSION-Android-Control.apk"
-          aapt2=$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          services() { "$aapt2" dump xmltree --file AndroidManifest.xml "$1" | grep -c BIND_ACCESSIBILITY_SERVICE || true; }
-          [ "$(services dist/*-Android.apk)" = 0 ]
-          [ "$(services dist/*-Android-Control.apk)" != 0 ]
+          out=$APP/build/app/outputs
+          build apk --target-platform android-arm64 || { sleep 60; build apk --target-platform android-arm64; }
+          cp "$out/flutter-apk/app-release.apk" "dist/ZeroLink-$ZL_VERSION-Android.apk"
+          build apk --target-platform android-arm64 --dart-define=CONTROLLABLE=true
+          cp "$out/flutter-apk/app-release.apk" "dist/ZeroLink-$ZL_VERSION-Android-Control.apk"
+          build appbundle --target-platform android-arm64,android-x64 --dart-define=CONTROLLABLE=true --dart-define=PLAY=true
+          cp "$out/bundle/release/app-release.aab" "dist/ZeroLink-$ZL_VERSION-Android-Play.aab"
+          tools/android-check.sh dist
       - uses: actions/upload-artifact@v7
         with: { path: dist/*-Android.apk, archive: false, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
         with: { path: dist/*-Android-Control.apk, archive: false, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { path: dist/*-Android-Play.aab, archive: false, if-no-files-found: error }
 
   android-link:
     runs-on: ubuntu-latest

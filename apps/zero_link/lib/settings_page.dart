@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'android.dart';
 import 'app_state.dart';
 import 'cards.dart';
 import 'extra_display.dart';
@@ -131,13 +132,14 @@ class SettingsPage extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 4,
                         children: [
-                          FilledButton.tonal(
-                            onPressed:
-                                state.updateStatus == UpdateStatus.checking
-                                ? null
-                                : () => state.checkForUpdate(manual: true),
-                            child: Text(l10n.checkUpdate),
-                          ),
+                          if (!fromPlay)
+                            FilledButton.tonal(
+                              onPressed:
+                                  state.updateStatus == UpdateStatus.checking
+                                  ? null
+                                  : () => state.checkForUpdate(manual: true),
+                              child: Text(l10n.checkUpdate),
+                            ),
                           FilledButton.tonal(
                             onPressed: () => showLicensePage(
                               context: context,

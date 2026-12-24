@@ -5,7 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'android.dart' show controllable;
+import 'android.dart' show controllable, fromPlay;
 
 const appVersion = String.fromEnvironment(
   'APP_VERSION',
@@ -19,8 +19,10 @@ typedef Download = ({Uri url, int size, String sha256});
 typedef Release = ({Version version, String tag, Uri page, Download? file});
 
 /// The end of the name of the file this app can install by itself. Null where the system leaves
-/// that to a package manager or a sideloading tool, and for the portable Windows version.
-final String? installableSuffix = Platform.isAndroid
+/// that to a store, a package manager or a sideloading tool, and for the portable Windows version.
+final String? installableSuffix = fromPlay
+    ? null
+    : Platform.isAndroid
     ? (controllable ? '-Android-Control.apk' : '-Android.apk')
     : Platform.isWindows &&
           File(

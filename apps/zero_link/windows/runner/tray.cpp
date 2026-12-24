@@ -50,6 +50,10 @@ Tray::Tray(HWND window, flutter::FlutterEngine* engine)
           engine->messenger(), "zero_link/tray",
           &flutter::StandardMethodCodec::GetInstance())) {
   channel_->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() == "open") {
+      ShowWindow();
+      return result->Success();
+    }
     const auto& labels =
         std::get<flutter::EncodableList>(*call.arguments());
     open_ = Utf16(std::get<std::string>(labels[0]));

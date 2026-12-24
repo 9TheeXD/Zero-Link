@@ -2,12 +2,19 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/l10n.dart';
+import 'widgets.dart';
 
 /// Whether this is the APK that other devices can control. The usual one leaves that out, as Google
 /// Play Protect stops people from installing an app that can do it.
 bool controllable = const bool.fromEnvironment(
   'CONTROLLABLE',
 ); // tests change it
+
+/// Whether this is the one from Google Play, which updates it and allows no app to do so itself.
+bool fromPlay = const bool.fromEnvironment('PLAY'); // tests change it
+
+/// [codes] is the one that gets one-time codes, on an Android that does not hide them.
+typedef NoticeApp = ({String id, String name, bool on, bool codes});
 
 /// What Android itself has to allow before other devices can use this one.
 abstract final class AndroidSharing {
@@ -18,11 +25,34 @@ abstract final class AndroidSharing {
 
   /// Whether the switch for control may be locked, as this app is from outside a store.
   static Future<bool> isRestricted() async =>
-      await _channel.invokeMethod<bool>('isRestricted') ?? false;
+      !fromPlay && await _channel.invokeMethod<bool>('isRestricted') == true;
 
-  /// Fails with the code `secret` for what a password manager put there.
-  static Future<String?> readClipboard() =>
-      _channel.invokeMethod<String>('readClipboard');
+  /// A text, a PNG as [Uint8List], or null for neither. Fails with the code `secret` for what a
+  /// password manager put there, and `large` for a picture that is too large to send.
+  static Future<Object?> readClipboard() =>
+      _channel.invokeMethod<Object>('readClipboard');
+
+  static Future<bool> canReadNotices() async =>
+      await _channel.invokeMethod<bool>('canReadNotices') ?? false;
+  static Future<void> openNoticeSettings() =>
+      _channel.invokeMethod<void>('openNoticeSettings');
+
+  /// Whose notifications may leave this device.
+  static Future<List<NoticeApp>> noticeApps() async => [
+    for (final app
+        in await _channel.invokeListMethod<Map<Object?, Object?>>(
+              'noticeApps',
+            ) ??
+            const [])
+      (
+        id: app['id']! as String,
+        name: app['name']! as String,
+        on: app['on']! as bool,
+        codes: app['codes']! as bool,
+      ),
+  ];
+  static Future<void> chooseNoticeApp(String id, bool on) =>
+      _channel.invokeMethod<void>('chooseNoticeApp', {'id': id, 'on': on});
 
   /// What another app shared to this one: `files`, `other`, or null for nothing.
   static Future<String?> shared() => _channel.invokeMethod<String>('shared');
@@ -77,6 +107,18 @@ class _ControlSetupState extends State<ControlSetup> {
     });
   }
 
+  /// Google Play wants its owner to agree here before Android's page opens.
+  Future<void> _open() async {
+    final l10n = L10n.of(context);
+    final agreed = await confirmDelete(
+      context,
+      l10n.controlConsentTitle,
+      l10n.controlConsentBody,
+      action: l10n.consentAgree,
+    );
+    if (agreed) await AndroidSharing.openControlSettings();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_done) return const SizedBox.shrink();
@@ -98,7 +140,7 @@ class _ControlSetupState extends State<ControlSetup> {
           Text(l10n.controlSetupWhat, style: text.bodyMedium),
           const SizedBox(height: 8),
           FilledButton.tonal(
-            onPressed: AndroidSharing.openControlSettings,
+            onPressed: _open,
             child: Text(l10n.controlSetupOpen),
           ),
           if (_restricted) ...[

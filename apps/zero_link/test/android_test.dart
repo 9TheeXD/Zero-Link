@@ -58,7 +58,17 @@ void main() {
     expect(find.textContaining('read the screen'), findsOneWidget);
     expect(find.textContaining('Allow restricted settings'), findsOneWidget);
     await tester.ensureVisible(open);
+    // Not before its owner agreed to what it is for.
     await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('reads the text field'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(calls, isNot(contains('openControlSettings')));
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Agree and open settings'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Open App info'));
     await tester.tap(find.text('Open App info'));
     expect(calls, containsAllInOrder(['openControlSettings', 'openAppInfo']));

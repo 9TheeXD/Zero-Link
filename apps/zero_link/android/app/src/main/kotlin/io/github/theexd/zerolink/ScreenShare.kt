@@ -79,6 +79,7 @@ object ScreenShare {
         Control.attach()
         Downloads.attach(this.context)
         Sound.register()
+        Notices.attach(this.context)
     }
 
     fun onStart(activity: Activity) {

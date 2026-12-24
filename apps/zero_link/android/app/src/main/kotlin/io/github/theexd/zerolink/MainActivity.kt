@@ -16,6 +16,8 @@ import java.io.File
 
 class UpdateProvider : FileProvider()
 
+class ClipboardProvider : FileProvider()
+
 class MainActivity : FlutterActivity() {
     private var sharing: MethodChannel? = null
 
@@ -68,14 +70,18 @@ class MainActivity : FlutterActivity() {
                     "canControl" -> return@setMethodCallHandler result.success(Control.service != null)
                     // From Android 13, apps from outside a store have to be unlocked first.
                     "isRestricted" -> return@setMethodCallHandler result.success(Build.VERSION.SDK_INT >= 33)
-                    "readClipboard" -> return@setMethodCallHandler try {
-                        result.success(readClipboard(this@MainActivity))
-                    } catch (_: SecurityException) {
-                        result.error("secret", null, null)
-                    }
+                    "readClipboard" -> return@setMethodCallHandler readClipboard(this@MainActivity, result)
+                    "writePicture" -> writePicture(this@MainActivity, call.arguments as ByteArray)
                     "shared" -> return@setMethodCallHandler result.success(Shared.kind())
                     "takeShared" -> return@setMethodCallHandler Shared.copy(applicationContext, result)
                     "openControlSettings" -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    "canReadNotices" -> return@setMethodCallHandler result.success(Notices.canRead())
+                    "openNoticeSettings" -> Notices.openSettings(this@MainActivity)
+                    "noticeApps" -> {
+                        Notices.list(result)
+                        return@setMethodCallHandler
+                    }
+                    "chooseNoticeApp" -> Notices.choose(call.argument("id")!!, call.argument("on")!!)
                     "openAppInfo" -> {
                         val app = Uri.fromParts("package", packageName, null)
                         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))

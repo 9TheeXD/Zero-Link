@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zero_link/android.dart';
+import 'package:zero_link/app_state.dart';
 import 'package:zero_link/update_check.dart';
 
 import 'fakes.dart';
@@ -125,6 +127,18 @@ void main() {
     await tester.tap(find.text('Check for updates'));
     await tester.pumpAndSettle();
     expect(find.textContaining("Couldn't check for updates"), findsOneWidget);
+  });
+
+  testWidgets('the one from Google Play leaves updates to it', (tester) async {
+    fromPlay = true;
+    addTearDown(() => fromPlay = false);
+    final state = await pumpApp(tester, desktop);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Licences'), findsOneWidget);
+    expect(find.text('Check for updates'), findsNothing);
+    await state.checkForUpdate(manual: true);
+    expect(state.updateStatus, UpdateStatus.idle, reason: 'it asked GitHub');
   });
 
   testWidgets('a failed update leads to the release page', (tester) async {
