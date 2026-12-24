@@ -397,6 +397,7 @@ pub enum Status {
     /// The other device can find this one in its settings, under this name.
     Waiting(String),
     /// It wants to pair and shows this number, if any. `answer` says whether it may.
+    #[cfg_attr(windows, allow(dead_code))] // Windows asks by itself
     Asks(Option<String>),
     /// With the device of this name.
     Connected(String),
