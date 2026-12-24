@@ -14,6 +14,7 @@ use std::io::Write;
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::{Duration, Instant};
 
 /// What programs call it.
 const NAME: &str = "Zero Link";
@@ -96,70 +97,118 @@ fn write_to(sink: &AppSink, mut device: File) {
     sink.set_callbacks(AppSinkCallbacks::builder().new_sample(new_sample).build());
 }
 
+/// Where programs find the pictures.
+enum Way {
+    PipeWire,
+    Loopback(PathBuf),
+}
+
+struct Output {
+    pipeline: Pipeline,
+    source: AppSrc,
+    way: Way,
+    started: Instant,
+    /// How often it had to start again right away.
+    failures: u32,
+}
+
+impl Output {
+    fn start(size: (u32, u32), way: Way) -> Result<Self> {
+        let (width, height) = size;
+        // Without a pool PipeWire's own memory is used for a moment only: it takes that away when a program
+        // leaves, whatever is still being written there.
+        // shortcut: a crash when that moment is hit, as the element copies without a lock; give PipeWire
+        // the pictures without GStreamer if that is ever seen.
+        let sink = match way {
+            Way::PipeWire => "identity drop-allocation=true ! pipewiresink mode=provide",
+            Way::Loopback(_) => "appsink",
+        };
+        // Always live and never late: a program that is slow or absent misses pictures.
+        let pipeline = Pipeline::new(&format!(
+            "appsrc name=in format=time is-live=true do-timestamp=true max-buffers=1 leaky-type=downstream \
+             ! videoconvertscale add-borders=true n-threads=2 \
+             ! video/x-raw,format=YUY2,width={width},height={height},pixel-aspect-ratio=1/1 \
+             ! queue max-size-buffers=1 max-size-bytes=0 max-size-time=0 leaky=downstream \
+             ! {sink} name=out sync=false"
+        ))?;
+        match &way {
+            Way::PipeWire => {
+                let properties = gst::Structure::builder("properties")
+                    .field("media.class", "Video/Source")
+                    .field("media.role", "Camera")
+                    .field("node.name", "zero-link-camera")
+                    .field("node.description", NAME)
+                    .build();
+                let sink: gst::Element = pipeline.element("out")?;
+                sink.set_property("stream-properties", properties);
+            }
+            Way::Loopback(device) => {
+                write_to(&pipeline.element("out")?, open_loopback(device, size)?);
+            }
+        }
+        pipeline.play()?;
+        let source = pipeline.element("in")?;
+        Ok(Self {
+            pipeline,
+            source,
+            way,
+            started: Instant::now(),
+            failures: 0,
+        })
+    }
+}
+
 /// A camera until dropped. It keeps its size, whatever the pictures have: programs ask only once.
 pub struct Webcam {
-    outputs: Vec<(Pipeline, AppSrc)>,
+    outputs: Vec<Output>,
+    size: (u32, u32),
     seen: (u32, u32),
 }
 
 impl Webcam {
     pub fn start(size: (u32, u32)) -> Result<Self> {
         gst::init().context("GStreamer does not work here")?;
-        let mut outputs = Vec::new();
-        // Always live and never late: a program that is slow or absent misses pictures.
-        let (width, height) = size;
-        let describe = |sink: &str| {
-            format!(
-                "appsrc name=in format=time is-live=true do-timestamp=true max-buffers=1 leaky-type=downstream \
-                 ! videoconvertscale add-borders=true n-threads=2 \
-                 ! video/x-raw,format=YUY2,width={width},height={height},pixel-aspect-ratio=1/1 \
-                 ! queue max-size-buffers=1 max-size-bytes=0 max-size-time=0 leaky=downstream \
-                 ! {sink} name=out sync=false"
-            )
-        };
-        let start = |sink: &str, prepare: &dyn Fn(&Pipeline) -> Result<()>| -> Result<_> {
-            let pipeline = Pipeline::new(&describe(sink))?;
-            prepare(&pipeline)?;
-            pipeline.play()?;
-            let source = pipeline.element("in")?;
-            Ok((pipeline, source))
-        };
-        let shared = start("pipewiresink mode=provide", &|pipeline| {
-            let properties = gst::Structure::builder("properties")
-                .field("media.class", "Video/Source")
-                .field("media.role", "Camera")
-                .field("node.name", "zero-link-camera")
-                .field("node.description", NAME)
-                .build();
-            let sink: gst::Element = pipeline.element("out")?;
-            sink.set_property("stream-properties", properties);
-            Ok(())
-        });
+        let shared = Output::start(size, Way::PipeWire);
         // The first that takes it: another program may have the others.
-        let looped = loopbacks().into_iter().find_map(|device| {
-            let set = |pipeline: &Pipeline| {
-                write_to(&pipeline.element("out")?, open_loopback(&device, size)?);
-                Ok(())
-            };
-            start("appsink", &set).ok()
-        });
-        match (shared, looped) {
+        let mut looped = loopbacks().into_iter();
+        let looped = looped.find_map(|device| Output::start(size, Way::Loopback(device)).ok());
+        let outputs = match (shared, looped) {
             (Err(error), None) => return Err(error),
-            (shared, looped) => outputs.extend(shared.ok().into_iter().chain(looped)),
-        }
-        let seen = (0, 0);
-        Ok(Self { outputs, seen })
+            (shared, looped) => shared.ok().into_iter().chain(looped).collect(),
+        };
+        Ok(Self {
+            outputs,
+            size,
+            seen: (0, 0),
+        })
     }
 
     /// Fails once nothing here takes pictures any more.
     pub fn push(&mut self, surface: &Surface) -> Result<()> {
         let mut last = None;
-        self.outputs.retain(|(pipeline, _)| {
-            let failed = pipeline.has_failed();
-            let works = failed.is_none();
-            last = failed.or(last.take());
-            works
-        });
+        for output in std::mem::take(&mut self.outputs) {
+            let Some(error) = output.pipeline.has_failed() else {
+                self.outputs.push(output);
+                continue;
+            };
+            last = Some(error);
+            // PipeWire 1.4 calls it a failure when the last program leaves. The next one finds it again.
+            let failures = match output.started.elapsed() > Duration::from_secs(10) {
+                true => 0,
+                false => output.failures + 1,
+            };
+            if failures > 20 {
+                continue;
+            }
+            let Output { way, pipeline, .. } = output;
+            // The next one has the same name.
+            drop(pipeline);
+            match Output::start(self.size, way) {
+                Ok(again) => self.outputs.push(Output { failures, ..again }),
+                Err(error) => last = Some(error),
+            }
+            self.seen = (0, 0);
+        }
         if self.outputs.is_empty() {
             return Err(last.unwrap_or_else(|| anyhow!("no camera")));
         }
@@ -173,12 +222,12 @@ impl Webcam {
                 .field("height", i32::try_from(size.1)?)
                 .field("framerate", gst::Fraction::new(30, 1))
                 .build();
-            for (_, source) in &self.outputs {
+            for Output { source, .. } in &self.outputs {
                 source.set_caps(Some(&caps));
             }
         }
         let buffer = surface.buffer();
-        for (_, source) in &self.outputs {
+        for Output { source, .. } in &self.outputs {
             // Only refused while it stops.
             let _ = source.push_buffer(buffer.clone());
         }
@@ -298,12 +347,21 @@ mod tests {
             Err(error) => return eprintln!("skipped: {error:#}"),
         };
         // It appears with the first picture, and PipeWire tells everybody.
-        for _ in 0..20 {
-            webcam.push(&picture(1920, 1080)).unwrap();
-            std::thread::sleep(Duration::from_millis(50));
-        }
-        // Twice: a program that left must not have broken it for the next one.
-        for (width, height) in [(1920, 1080), (720, 1280)] {
+        let appear = |webcam: &mut Webcam| {
+            for _ in 0..20 {
+                webcam.push(&picture(1920, 1080)).unwrap();
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        };
+        appear(&mut webcam);
+        // Again and again: a program that left must not have broken it for the next one.
+        for (width, height) in [(1920, 1080), (720, 1280), (1280, 720)] {
+            if (width, height) == (1280, 720) {
+                // As PipeWire 1.4 does it.
+                let sink: gst::Element = webcam.outputs[0].pipeline.element("out").unwrap();
+                gst::element_error!(sink, gst::ResourceError::NotFound, ["all buffers are gone"]);
+                appear(&mut webcam);
+            }
             let surface = picture(width, height);
             let program = gst::parse::launch(
                 "pipewiresrc target-object=zero-link-camera ! videoconvert \
