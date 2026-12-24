@@ -538,6 +538,9 @@ dependencies = [
  "rustls",
  "serde",
  "tokio",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-scanner",
  "windows 0.101.0",
  "windows-core 0.101.0",
 ]

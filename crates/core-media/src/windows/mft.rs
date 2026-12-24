@@ -4,7 +4,9 @@ use anyhow::{Context, Result};
 use std::mem::ManuallyDrop;
 use windows::Win32::Graphics::Direct3D11::ID3D11Texture2D;
 use windows::Win32::Media::MediaFoundation::*;
-use windows::Win32::System::Com::{CO_MTA_USAGE_COOKIE, CoDecrementMTAUsage, CoIncrementMTAUsage};
+use windows::Win32::System::Com::{
+    CO_MTA_USAGE_COOKIE, CoDecrementMTAUsage, CoIncrementMTAUsage, CoTaskMemFree,
+};
 use windows::core::{GUID, Interface};
 
 /// Keeps COM and Media Foundation running. It does not depend on a thread, so the owner may move
@@ -28,6 +30,38 @@ impl Drop for MediaFoundation {
             let _ = MFShutdown();
             let _ = CoDecrementMTAUsage(self.0);
         }
+    }
+}
+
+/// The transforms that turn the first format into the second one.
+pub fn list(
+    category: GUID,
+    kind: MFT_ENUM_FLAG,
+    (from, to): (&GUID, &GUID),
+    attributes: Option<&IMFAttributes>,
+) -> Result<Vec<IMFActivate>> {
+    let video = |subtype: &GUID| MFT_REGISTER_TYPE_INFO {
+        guidMajorType: MFMediaType_Video,
+        guidSubtype: *subtype,
+    };
+    let (mut list, mut count) = (std::ptr::null_mut(), 0);
+    unsafe {
+        MFTEnum2(
+            category,
+            kind | MFT_ENUM_FLAG_SORTANDFILTER,
+            Some(&video(from)),
+            Some(&video(to)),
+            attributes,
+            &mut list,
+            &mut count,
+        )
+        .context("list codecs")?;
+        // Reading moves each reference out, so only the array itself is left to free.
+        let found = (0..count as usize)
+            .filter_map(|i| list.add(i).read())
+            .collect();
+        CoTaskMemFree(Some(list.cast()));
+        Ok(found)
     }
 }
 

@@ -32,6 +32,7 @@ pub struct Duplication {
     frames: Option<IDXGIOutputDuplication>,
     quarter_turns: i32,
     white: f32,
+    peak: f32,
 }
 
 struct Update {
@@ -57,6 +58,7 @@ impl Duplication {
             frames: Some(frames),
             quarter_turns: 0,
             white: 1.0,
+            peak: 1.0,
         };
         this.inspect(display);
         Ok(this)
@@ -83,6 +85,8 @@ impl Duplication {
             .into_iter()
             .find(|m| m.device == display)
             .map_or(1.0, |m| m.white);
+        let nits = peak(display).unwrap_or_default();
+        self.peak = (nits / 80.0 / self.white).max(1.0);
     }
 
     /// `want_image` also takes an image that Windows does not call new.
@@ -179,6 +183,21 @@ enum Acquired {
     Something,
     Nothing,
     Lost,
+}
+
+/// How bright an HDR display goes, in nits. `None` when it is not in HDR.
+fn peak(display: &str) -> Option<f32> {
+    // Only a new factory knows about a change.
+    let factory: IDXGIFactory1 = unsafe { CreateDXGIFactory1() }.ok()?;
+    let mut all = super::outputs(&factory)
+        .filter_map(|(_, output)| unsafe { output.cast::<IDXGIOutput6>().ok()?.GetDesc1() }.ok());
+    let desc = all.find(|desc| super::text(&desc.DeviceName) == display)?;
+    let hdr = desc.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
+    hdr.then_some(match desc.MaxLuminance {
+        // Not told, so what most content is made for.
+        0.0 => 1000.0,
+        nits => nits,
+    })
 }
 
 fn duplicate(gpu: &Gpu, output: &IDXGIOutput) -> windows::core::Result<IDXGIOutputDuplication> {
@@ -374,6 +393,7 @@ impl Loop<'_> {
                     format: desc.Format,
                     quarter_turns: duplication.quarter_turns,
                     white: duplication.white,
+                    peak: duplication.peak,
                 };
                 if pipeline.as_ref().is_none_or(|p| p.layout != layout) {
                     // The old encoder first, since some GPUs run only a few at once.

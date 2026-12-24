@@ -47,16 +47,18 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 ## Media and input contract
 
-- H.264 everywhere, through the OS encoder and decoder (Media Foundation, GStreamer, MediaCodec, VideoToolbox), so one path covers every GPU vendor.
+- H.264 everywhere, through the OS encoder and decoder (Media Foundation, GStreamer, MediaCodec, VideoToolbox), so one path covers every GPU vendor. HEVC only where the hardware of both sides has it; anything that fails goes on in H.264 by itself. HEVC on Windows needs an extension from its store, which the owner installs.
+- Pictures reach the viewer in SDR: Flutter's textures show no HDR. An HDR desktop on Windows is captured as FP16 and tone-mapped on the GPU.
 - Each frame is one QUIC unidirectional stream. The sender skips frames before encoding while earlier ones are still in flight; a lost reference asks for a keyframe.
 - Input goes on its own reliable stream with a higher priority than video. Anything held is released when the link ends.
 - Sound is part of viewing: Opus in QUIC datagrams, 10 ms each, never sent again. It flows only while the viewer keeps a stream open that asks for it, so older versions still work. Never wait for it, and never let it wait in a queue.
-- The viewer chooses size, rate and quality of what it receives. With control it also changes the shared display (Windows), until the view ends: then everything there is as before.
+- The viewer chooses size, rate and quality of what it receives. With control it also changes the shared display (on Linux only an extra one), until the view ends: then everything there is as before.
 - Pens, every finger as it is, and controllers came with minor 3; `Input::minor` says so, and an older peer never gets them. Controllers are uinput on Linux and ViGEmBus on Windows, which its owner installs: it is unmaintained, so never bundle or fetch it, and say what is missing. Rumble and that a controller is not possible come back on the one-way stream 11.
 - The speed and acceleration of the pointer are computed where the hand is, and only for steps: a touchpad and a captured mouse.
 - Input stays on the display that is viewed, wherever the pointer was before.
-- One device at a time views a display. On Windows several devices view different displays at once; elsewhere one device views at a time.
+- One device at a time views a display. On Windows and Linux several devices view different displays at once; on a phone one device views at a time.
 - The extra displays on Windows, as many as wanted, are made by the signed Virtual Display Driver (MIT), fetched at build time by `tools/extra-display.sh`. Its owner installs it once, and agrees again when all of them are in use and more are wanted; the uninstaller removes it only when this app installed it.
+- On Linux the desktop makes them (`core-media/src/linux/extra.rs`: KDE, GNOME, sway, Hyprland), only for a viewer, and they go when the view or this app ends, also after a crash. KDE up to Plasma 6.7 allows it only to an app whose desktop file asks for it with its full path.
 - A device always says who sees or controls it, every viewer by name, with a way to end it at once: a computer in the app and its tray, Android in a notification.
 - An extra display that is lent to a viewer never comes back as the owner's.
 - Being paired is not permission. Viewing this screen and controlling this device are allowed per paired device, off until its owner turns them on.

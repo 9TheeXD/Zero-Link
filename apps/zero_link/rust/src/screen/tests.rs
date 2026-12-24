@@ -13,6 +13,7 @@ const SETTINGS: Settings = Settings {
     max_size: 1920,
     fps: 60,
     bits_per_second: 8_000_000,
+    hevc: false,
 };
 const A: Input = Input::Key {
     usage: 4,
@@ -44,6 +45,8 @@ struct Fake {
     /// Which extra displays are on.
     extras: Mutex<Vec<String>>,
     lent: Mutex<Vec<String>>,
+    /// As on Linux, where a new display gets its name from the desktop.
+    names_itself: AtomicBool,
 }
 
 const fn mode(width: u32, height: u32) -> Mode {
@@ -84,10 +87,14 @@ impl Arranger for Displays {
         Extra::Installed { on, off }
     }
 
-    fn add_extra(&self, display: &str, _: Mode) -> Result<()> {
+    fn add_extra(&self, display: &str, _: Mode) -> Result<String> {
         anyhow::ensure!(display != "broken", "this output has no display");
-        lock(&self.0.extras).push(display.into());
-        Ok(())
+        let name = match self.0.names_itself.load(Relaxed) {
+            true => format!("own {display}"),
+            false => display.into(),
+        };
+        lock(&self.0.extras).push(name.clone());
+        Ok(name)
     }
 
     fn remove_extras(&self, displays: &[String]) -> Result<()> {
@@ -143,6 +150,7 @@ impl Fake {
                         if !fake.asking.load(Relaxed) && ready() {
                             sink(Ok(Output::Frame(Frame {
                                 keyframe: true,
+                                hevc: false,
                                 time: 0,
                                 width: 1920,
                                 height: 1080,
@@ -726,6 +734,25 @@ async fn one_device_views_at_a_time_where_displays_stay_as_they_are() {
     assert_eq!(tablet.view(1, &pc).end().await, End::Busy);
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn an_extra_display_that_names_itself_goes_with_its_view() {
+    let (pc, phone) = pc_and_phone().await;
+    pc.fake.names_itself.store(true, Relaxed);
+    pc.allow(&phone, true, true).await;
+    let _view = phone.watch(1, &pc).await;
+    let ask = DisplayAsk {
+        display: "one".into(),
+        mode: None,
+        extra: Some(true),
+    };
+    let answer = phone.screen.ask(1, ask).await.unwrap();
+    assert_eq!(answer.display, "own extra1");
+    assert_eq!(*lock(&pc.fake.lent), ["own extra1"]);
+    phone.screen.close(1);
+    eventually(|| lock(&pc.fake.extras).is_empty()).await;
+    assert!(lock(&pc.fake.lent).is_empty());
+}
+
 /// Seven bars, with noise in the lower right corner.
 #[cfg(target_os = "linux")]
 fn capture_bars(settings: Settings, ready: Ready, sink: Sink) -> Result<Capturing> {
@@ -754,6 +781,7 @@ fn capture_bars(_: Settings, ready: Ready, mut sink: Sink) -> Result<Capturing> 
             if ready() {
                 sink(Ok(Output::Frame(Frame {
                     keyframe: true,
+                    hevc: false,
                     time: begun.elapsed().as_micros() as u64,
                     width: 640,
                     height: 360,

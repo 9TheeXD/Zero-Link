@@ -13,8 +13,8 @@ pub(crate) trait Arranger: Send + Sync {
     fn change(&self, display: &str, wanted: Mode) -> Result<bool>;
     fn restore(&self, display: &str) -> Result<()>;
     fn extra(&self) -> Extra;
-    /// Turns on one that is off.
-    fn add_extra(&self, display: &str, wanted: Mode) -> Result<()>;
+    /// Turns on one that is off. Returns its id, which some systems choose only then.
+    fn add_extra(&self, display: &str, wanted: Mode) -> Result<String>;
     fn remove_extras(&self, displays: &[String]) -> Result<()>;
     /// The extra displays that are only there for a viewer. If this app is ended meanwhile, the next
     /// start takes them away.
@@ -194,12 +194,19 @@ impl Changed {
                 self.extras.insert(display.clone(), over.clone());
                 self.lend(arranger);
             }
-            result = arranger.add_extra(display, mode).map(|()| display.clone());
-            if result.is_ok() {
+            result = arranger.add_extra(display, mode);
+            let there = result.as_ref().ok();
+            if there == Some(display) {
                 break;
             }
             self.extras.remove(display);
+            if let (Some(there), Some(over)) = (there, view) {
+                self.extras.insert(there.clone(), over.clone());
+            }
             self.lend(arranger);
+            if there.is_some() {
+                break;
+            }
         }
         result
     }
@@ -336,8 +343,9 @@ impl Arranger for Windows {
         core_media::windows::desktop::extra()
     }
 
-    fn add_extra(&self, display: &str, wanted: Mode) -> Result<()> {
-        core_media::windows::desktop::add_extra(display, wanted)
+    fn add_extra(&self, display: &str, wanted: Mode) -> Result<String> {
+        core_media::windows::desktop::add_extra(display, wanted)?;
+        Ok(display.into())
     }
 
     fn remove_extras(&self, displays: &[String]) -> Result<()> {
@@ -351,4 +359,46 @@ impl Arranger for Windows {
             std::fs::write(&self.lent, lent.join("\n"))
         };
     }
+}
+
+#[cfg(target_os = "linux")]
+pub(super) struct Linux;
+
+#[cfg(target_os = "linux")]
+use core_media::linux::extra;
+
+#[cfg(target_os = "linux")]
+impl Arranger for Linux {
+    fn modes(&self, display: &str) -> Vec<Mode> {
+        extra::modes(display)
+    }
+
+    fn current(&self, display: &str) -> Option<Mode> {
+        extra::current(display)
+    }
+
+    fn change(&self, display: &str, wanted: Mode) -> Result<bool> {
+        extra::change(display, wanted)
+    }
+
+    /// Only extra displays change, and those go.
+    fn restore(&self, _: &str) -> Result<()> {
+        Ok(())
+    }
+
+    fn extra(&self) -> Extra {
+        extra::extra()
+    }
+
+    fn add_extra(&self, _: &str, wanted: Mode) -> Result<String> {
+        extra::add(wanted)
+    }
+
+    fn remove_extras(&self, displays: &[String]) -> Result<()> {
+        extra::remove(displays);
+        Ok(())
+    }
+
+    /// They go with this app by themselves.
+    fn lend_extras(&self, _: &[String]) {}
 }

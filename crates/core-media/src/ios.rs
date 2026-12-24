@@ -1,4 +1,4 @@
-//! H.264 through VideoToolbox, to a Flutter texture. The plugin `zl_video` puts the callbacks that
+//! H.264 and HEVC through VideoToolbox, to a Flutter texture. The plugin `zl_video` puts the callbacks that
 //! show a picture into the registry here, under the id of their texture.
 #[allow(dead_code, clippy::duplicate_mod)]
 #[path = "windows/nal.rs"]
@@ -14,7 +14,9 @@ use objc2_core_foundation::{
 };
 use objc2_core_media::{
     CMBlockBuffer, CMFormatDescription, CMSampleBuffer, CMTime,
-    CMVideoFormatDescriptionCreateFromH264ParameterSets, kCMBlockBufferAssureMemoryNowFlag,
+    CMVideoFormatDescriptionCreateFromH264ParameterSets,
+    CMVideoFormatDescriptionCreateFromHEVCParameterSets, kCMBlockBufferAssureMemoryNowFlag,
+    kCMVideoCodecType_HEVC,
 };
 use objc2_core_video::{
     CVImageBuffer, kCVPixelBufferIOSurfacePropertiesKey, kCVPixelBufferMetalCompatibilityKey,
@@ -22,7 +24,7 @@ use objc2_core_video::{
 };
 use objc2_video_toolbox::{
     VTDecodeFrameFlags, VTDecodeInfoFlags, VTDecompressionOutputCallbackRecord,
-    VTDecompressionSession,
+    VTDecompressionSession, VTIsHardwareDecodeSupported,
 };
 use std::collections::BTreeMap;
 use std::ffi::c_void;
@@ -36,6 +38,11 @@ pub type Show = extern "C" fn(texture: i64, picture: NonNull<CVImageBuffer>);
 /// So many keyframes in a row may fail. The system takes the decoder away when the app leaves the
 /// screen, which can be before the app hears of it.
 const FAILURES: u32 = 5;
+
+/// The system decodes it by itself where the chip does not.
+pub fn hevc_decoder(by_hardware: bool) -> bool {
+    !by_hardware || unsafe { VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC) }
+}
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -85,6 +92,7 @@ impl Decoder {
             texture: id,
             show: texture.show,
             session: None,
+            hevc: false,
             failures: 0,
             events,
         }));
@@ -101,6 +109,7 @@ struct State {
     texture: i64,
     show: Option<Show>,
     session: Option<Session>,
+    hevc: bool,
     failures: u32,
     events: DecoderEvents,
 }
@@ -119,6 +128,9 @@ impl State {
             return Ok(());
         };
         let begun = Instant::now();
+        if frame.hevc != self.hevc {
+            (self.session, self.hevc, self.failures) = (None, frame.hevc, 0);
+        }
         match self.decode(frame) {
             Ok(Some(picture)) => {
                 self.failures = 0;
@@ -140,12 +152,22 @@ impl State {
 
     /// None when there is no picture to show for it.
     fn decode(&mut self, frame: &Frame) -> Result<Option<CFRetained<CVImageBuffer>>> {
-        let (sets, picture): (Vec<_>, Vec<_>) = nal::split(&frame.data)
-            .into_iter()
-            .partition(|nal| matches!(nal.first().map(|b| b & 0x1f), Some(7 | 8)));
+        let cut;
+        let data = if frame.hevc && frame.keyframe {
+            let shown = (frame.width.into(), frame.height.into());
+            cut = nal::hevc::prepare(&frame.data, Some(shown)).context("malformed keyframe")?;
+            &cut.0[..]
+        } else {
+            &frame.data
+        };
+        let is_set = |nal: &&[u8]| match frame.hevc {
+            true => nal::hevc::is_set(nal),
+            false => matches!(nal.first().map(|b| b & 0x1f), Some(7 | 8)),
+        };
+        let (sets, picture): (Vec<_>, Vec<_>) = nal::split(data).into_iter().partition(is_set);
         if frame.keyframe && self.session.as_ref().is_none_or(|s| s.sets != sets) {
             self.session = None;
-            self.session = Some(Session::new(sets)?);
+            self.session = Some(Session::new(sets, frame.hevc)?);
         }
         match &self.session {
             Some(session) => session.decode(&picture),
@@ -171,21 +193,25 @@ impl Drop for Session {
 }
 
 impl Session {
-    fn new(sets: Vec<&[u8]>) -> Result<Self> {
+    fn new(sets: Vec<&[u8]>, hevc: bool) -> Result<Self> {
         let first = |set: &&[u8]| NonNull::from(&set[0]);
         let mut pointers: Vec<_> = sets.iter().map(first).collect();
         let mut sizes: Vec<_> = sets.iter().map(|set| set.len()).collect();
         ensure!(!sets.is_empty(), "a keyframe without parameter sets");
         let mut format = null();
+        let (count, format_of) = (sets.len(), NonNull::from(&mut format));
+        let pointers = NonNull::from(&mut pointers[0]);
+        let sizes = NonNull::from(&mut sizes[0]);
         let made = unsafe {
-            CMVideoFormatDescriptionCreateFromH264ParameterSets(
-                None,
-                sets.len(),
-                NonNull::from(&mut pointers[0]),
-                NonNull::from(&mut sizes[0]),
-                4,
-                NonNull::from(&mut format),
-            )
+            if hevc {
+                CMVideoFormatDescriptionCreateFromHEVCParameterSets(
+                    None, count, pointers, sizes, 4, None, format_of,
+                )
+            } else {
+                CMVideoFormatDescriptionCreateFromH264ParameterSets(
+                    None, count, pointers, sizes, 4, format_of,
+                )
+            }
         };
         let format = created(made, format.cast_mut(), "read the parameter sets")?;
 

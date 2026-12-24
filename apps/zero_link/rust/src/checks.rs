@@ -67,3 +67,14 @@ async fn keeps_secrets() -> zbus::Result<bool> {
 pub async fn has(_: LinuxNeed) -> bool {
     false
 }
+
+#[cfg(windows)]
+pub async fn has_hevc_extension() -> bool {
+    let has = core_media::windows::has_hevc_extension;
+    tokio::task::spawn_blocking(has).await.unwrap_or(false)
+}
+
+#[cfg(not(windows))]
+pub async fn has_hevc_extension() -> bool {
+    false
+}

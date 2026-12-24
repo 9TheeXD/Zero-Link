@@ -611,6 +611,17 @@ class L10nEn extends L10n {
       'The H.264 plugins of GStreamer, to see other screens and to share this one.';
 
   @override
+  String get checkHevc => 'HEVC video';
+
+  @override
+  String get checkHevcWhat =>
+      'Sees other screens with less data. Without it H.264 is used, and everything works.';
+
+  @override
+  String get checkHevcWhy =>
+      'Microsoft sells it in its store, so this app cannot bring it. The graphics chip has to know HEVC too.';
+
+  @override
   String get checkSecrets => 'Keyring';
 
   @override
@@ -3089,6 +3100,16 @@ class L10nEn extends L10n {
 
   @override
   String get pictureQuality => 'Picture quality';
+
+  @override
+  String get videoFormat => 'Video format';
+
+  @override
+  String get videoAutomatic => 'Automatic';
+
+  @override
+  String get videoFormatHow =>
+      'HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.';
 
   @override
   String get soundQuality => 'Sound quality';

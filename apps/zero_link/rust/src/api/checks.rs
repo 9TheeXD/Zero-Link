@@ -13,6 +13,11 @@ pub enum LinuxNeed {
     Volumes,
 }
 
+/// Whether this Windows can decode HEVC, which is an extension from its store. False on other systems.
+pub async fn has_hevc_extension() -> bool {
+    crate::checks::has_hevc_extension().await
+}
+
 /// Asks nobody anything. False on other systems.
 pub async fn linux_has(need: LinuxNeed) -> bool {
     crate::checks::has(need).await

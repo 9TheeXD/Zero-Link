@@ -25,7 +25,7 @@ const val FAILED = 2
 /** Agreed once, a viewer that comes back this soon does not make Android ask again. */
 private const val STAY_MILLIS = 60_000L
 
-class Wish(val id: Long, val maxSize: Int, val fps: Int, var bits: Int)
+class Wish(val id: Long, val maxSize: Int, val fps: Int, var bits: Int, val hevc: Boolean)
 
 fun screenMetrics(context: Context): DisplayMetrics {
     val display = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
@@ -67,7 +67,9 @@ object ScreenShare {
 
     external fun ready(id: Long): Boolean
 
-    external fun encoded(id: Long, buffer: ByteBuffer, offset: Int, size: Int, width: Int, height: Int, time: Long)
+    external fun encoded(
+        id: Long, hevc: Boolean, buffer: ByteBuffer, offset: Int, size: Int, width: Int, height: Int, time: Long,
+    )
 
     external fun ended(id: Long, why: Int, detail: String)
 
@@ -91,8 +93,8 @@ object ScreenShare {
 
     fun size(): Long = screenMetrics(context).run { widthPixels.toLong() shl 32 or heightPixels.toLong() }
 
-    fun start(id: Long, maxSize: Int, fps: Int, bits: Int) = onMain {
-        val wish = Wish(id, maxSize, fps, bits)
+    fun start(id: Long, maxSize: Int, fps: Int, bits: Int, hevc: Boolean) = onMain {
+        val wish = Wish(id, maxSize, fps, bits, hevc)
         this.wish = wish
         main.removeCallbacks(idle)
         recorder?.let { return@onMain it.record(wish) }

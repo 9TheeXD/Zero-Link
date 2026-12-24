@@ -1090,6 +1090,24 @@ abstract class L10n {
   /// **'The H.264 plugins of GStreamer, to see other screens and to share this one.'**
   String get checkCodecsWhat;
 
+  /// No description provided for @checkHevc.
+  ///
+  /// In en, this message translates to:
+  /// **'HEVC video'**
+  String get checkHevc;
+
+  /// No description provided for @checkHevcWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sees other screens with less data. Without it H.264 is used, and everything works.'**
+  String get checkHevcWhat;
+
+  /// No description provided for @checkHevcWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft sells it in its store, so this app cannot bring it. The graphics chip has to know HEVC too.'**
+  String get checkHevcWhy;
+
   /// No description provided for @checkSecrets.
   ///
   /// In en, this message translates to:
@@ -5150,6 +5168,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Picture quality'**
   String get pictureQuality;
+
+  /// No description provided for @videoFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Video format'**
+  String get videoFormat;
+
+  /// No description provided for @videoAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get videoAutomatic;
+
+  /// No description provided for @videoFormatHow.
+  ///
+  /// In en, this message translates to:
+  /// **'HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.'**
+  String get videoFormatHow;
 
   /// No description provided for @soundQuality.
   ///

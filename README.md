@@ -23,6 +23,8 @@
 
 จอเสริมบน Windows ใช้ [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) (MIT) เพิ่มและปิดได้ในหน้าตั้งค่าของแอป ครั้งละหนึ่งจอ สูงสุด 16 จอ แต่ละจอดูได้ครั้งละหนึ่งเครื่อง
 
+จอเสริมบน Linux ไม่ต้องลงไดรเวอร์ ให้เครื่องที่ดูจอกดเพิ่มเอง ใช้ได้บน KDE Plasma 6, GNOME, Sway และ Hyprland จอจะหายไปเองเมื่อเลิกดู บน Sway และ Hyprland เจ้าของคอมต้องกดยอมให้แชร์จอนั้นก่อน ส่วน KDE ที่เก่ากว่า Plasma 6.8 ใช้ได้กับแพ็กเกจ Arch เท่านั้น
+
 ใน **การตั้งค่า > ตรวจเครื่องนี้** แอปจะบอกว่าระบบยังขาดอะไร พร้อมปุ่มแก้หรือเปิดหน้าที่ต้องไปตั้งค่า
 
 ### ส่วนที่ต้องลงเอง
@@ -33,6 +35,7 @@
 |---|---|---|
 | Linux | แชร์หน้าจอ | `xdg-desktop-portal` กับตัวที่ตรงกับเดสก์ท็อป (`-kde`, `-gnome`, `-hyprland`, `-wlr`) และ `gst-plugin-pipewire` |
 | Linux | ดูและแชร์วิดีโอ (AppImage มีให้แล้ว) | ปลั๊กอิน H.264 ของ GStreamer เช่น `gst-plugins-bad`, `gst-plugin-va`, `gst-libav` |
+| Windows | ดูจอเครื่องอื่นด้วย HEVC (ถ้าไม่มี แอปใช้ H.264 แทน) | [HEVC Video Extensions](https://apps.microsoft.com/detail/9NMZLZ57R3T7) จาก Microsoft Store และการ์ดจอที่รองรับ |
 | Linux | เก็บรหัสผ่าน SSH | `gnome-keyring` หรือ `kwallet` |
 | Windows | ให้จอยเกมของเครื่องอื่นใช้กับเกมบนคอมนี้ | [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest) (BSD-3-Clause) ผู้พัฒนาเลิกดูแลแล้วแต่ยังใช้งานได้ |
 | Linux | อยู่ใน tray เมื่อปิดหน้าต่าง | `libayatana-appindicator` |

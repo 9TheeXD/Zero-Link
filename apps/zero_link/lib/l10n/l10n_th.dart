@@ -604,6 +604,17 @@ class L10nTh extends L10n {
       'ปลั๊กอิน H.264 ของ GStreamer ใช้ดูจอเครื่องอื่นและแชร์จอนี้';
 
   @override
+  String get checkHevc => 'วิดีโอ HEVC';
+
+  @override
+  String get checkHevcWhat =>
+      'ดูจอเครื่องอื่นโดยใช้เน็ตน้อยลง ถ้าไม่มีก็ใช้ H.264 แทน ทุกอย่างยังใช้ได้';
+
+  @override
+  String get checkHevcWhy =>
+      'Microsoft ขายอยู่ในสโตร์ จึงแถมมากับแอปไม่ได้ และการ์ดจอต้องรองรับ HEVC ด้วย';
+
+  @override
   String get checkSecrets => 'พวงกุญแจ';
 
   @override
@@ -3043,6 +3054,16 @@ class L10nTh extends L10n {
 
   @override
   String get pictureQuality => 'คุณภาพภาพ';
+
+  @override
+  String get videoFormat => 'รูปแบบวิดีโอ';
+
+  @override
+  String get videoAutomatic => 'อัตโนมัติ';
+
+  @override
+  String get videoFormatHow =>
+      'HEVC ให้ภาพเท่าเดิมโดยใช้ข้อมูลน้อยลง แบบอัตโนมัติจะใช้เมื่อชิปของทั้งสองเครื่องรองรับ ไม่อย่างนั้นใช้ H.264';
 
   @override
   String get soundQuality => 'คุณภาพเสียง';

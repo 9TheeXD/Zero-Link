@@ -339,6 +339,12 @@ class FakeRust extends RustLibApi {
   /// What a Linux desktop has.
   final linux = <LinuxNeed>{};
 
+  /// Of a Windows PC.
+  bool hevcExtension = true;
+
+  @override
+  Future<bool> crateApiChecksHasHevcExtension() async => hevcExtension;
+
   @override
   Future<bool> crateApiChecksLinuxHas({required LinuxNeed need}) async =>
       linux.contains(need);
@@ -373,7 +379,8 @@ class FakeRust extends RustLibApi {
     required ViewSettings settings,
   }) => calls.add(
     'showDisplay $display ${settings.maxSize} ${settings.fps} '
-    '${settings.bitsPerSecond ~/ 1000000}',
+    '${settings.bitsPerSecond ~/ 1000000}'
+    '${settings.codec == ViewCodec.automatic ? '' : ' ${settings.codec.name}'}',
   );
 
   @override

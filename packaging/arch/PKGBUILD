@@ -29,6 +29,8 @@ package() {
   cp -r zero-link "$pkgdir/usr/lib/zero-link"
   cd "$pkgdir/usr/lib/zero-link"
   mv share "$pkgdir/usr/share"
+  # KWin compares the whole path before it lets the app make extra displays.
+  sed -i 's|^Exec=.*|Exec=/usr/bin/zero-link|' "$pkgdir"/usr/share/applications/*.desktop
   install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
   # Lets the person at this PC, and so the app, control it from another device.
   install -Dm644 70-zero-link-uinput.rules -t "$pkgdir/usr/lib/udev/rules.d"
