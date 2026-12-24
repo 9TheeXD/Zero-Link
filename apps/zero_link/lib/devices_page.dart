@@ -12,6 +12,7 @@ import 'scan_page.dart';
 import 'screen/view_page.dart';
 import 'share_widgets.dart';
 import 'src/rust/api/link.dart' show DeviceOs;
+import 'system/computer_page.dart';
 import 'widgets.dart';
 
 /// What the devices section can show beside its cards, or on a page of its own on phones.
@@ -344,6 +345,7 @@ class PeerDetails extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
+        ComputerSection(state: state, peer: peer),
         NoticesButton(state: state, peer: peer),
         ShareSection(state: state, peer: peer),
         if (peer.dialable)

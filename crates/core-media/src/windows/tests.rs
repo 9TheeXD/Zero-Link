@@ -685,7 +685,7 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
     println!("{before:?}");
     assert_eq!(desktop::extra(), Extra::NotInstalled);
     let on_and_off = || (desktop::extra().on().len(), desktop::extra().off().len());
-    driver::install(&folder)?;
+    driver::install(&folder, &[])?;
     assert_eq!(on_and_off(), (0, 4), "{:?}", desktop::extra());
     assert_eq!(displays()?, before);
 
@@ -773,7 +773,7 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
         }
     }
 
-    // As many as there are, then more. Those that are on keep their size.
+    // As many as there are, then more. Those that are on keep their size, but for one that is lent.
     desktop::remove_extras(&[name])?;
     let sizes = [(1920, 1080), (720, 1600), (1280, 800), (2048, 1536)];
     for (width, height) in sizes {
@@ -781,13 +781,15 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
     }
     println!("{:?}", displays()?);
     assert_eq!(on_and_off(), (4, 0));
-    driver::install(&folder)?;
+    driver::install(&folder, &desktop::extra().on()[1..2])?;
     println!("{:?}", displays()?);
-    assert_eq!(on_and_off(), (4, 3));
+    assert_eq!(on_and_off(), (3, 4));
+    let sizes = [sizes[0], sizes[2], sizes[3]];
     let shown = desktop::extra();
     let shown = shown.on().iter().filter_map(|on| desktop::current(on));
     assert!(shown.map(|m| (m.width, m.height)).eq(sizes));
     add(mode(1920, 1080, 60))?;
+    assert_eq!(on_and_off(), (4, 3));
     let some = desktop::extra().on()[1..3].to_vec();
     desktop::remove_extras(&some)?;
     assert_eq!(on_and_off(), (3, 4));

@@ -158,7 +158,7 @@ class _LookPageState extends State<LookPage> {
   Widget _themeBar(L10n l10n, TermLook look) {
     final theme = terminalPrefs.colors(
       look.theme,
-      Theme.of(context).brightness,
+      Theme.of(context).colorScheme,
     );
     final isOwn = terminalPrefs.ownThemes.containsKey(look.theme);
     return Row(
@@ -198,7 +198,7 @@ class _LookPageState extends State<LookPage> {
       _Tiles(l10n.ownThemes, [
         tile(
           likeApp,
-          terminalPrefs.colors(likeApp, Theme.of(context).brightness),
+          terminalPrefs.colors(likeApp, Theme.of(context).colorScheme),
           l10n.themeLikeApp,
         ),
         for (final MapEntry(:key, :value) in own.entries) tile(key, value),
@@ -519,7 +519,7 @@ class PreviewScaffold extends StatelessWidget {
     final l10n = L10n.of(context);
     final colors = terminalPrefs.colors(
       look.theme,
-      Theme.of(context).brightness,
+      Theme.of(context).colorScheme,
     );
     final preview = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

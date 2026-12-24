@@ -4,8 +4,8 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 ## Layout
 
-- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. Add a crate only when there is code for it.
-- `apps/zero_link`: Flutter app. `rust/src/api/` is the only Rust surface Dart sees: `link.rs` forwards to `core-net`, `screen.rs` to `src/screen.rs`, `share.rs` to `src/share.rs`.
+- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. `crates/core-system`: players, volumes, load and power of a computer. Add a crate only when there is code for it.
+- `apps/zero_link`: Flutter app. `rust/src/api/` is the only Rust surface Dart sees: `link.rs` forwards to `core-net`, `screen.rs` to `src/screen.rs`, `share.rs` to `src/share.rs`, `system.rs` to `src/system.rs`.
 - `docs/`: the website (GitHub Pages from `main` at `zerolink.yumistack.net`, plain HTML). `index.html` is Thai with the English in `data-en`; run `tools/site-en.py` after changing it. `docs/pair/` opens the app from a QR code. Its table of what each system can do must stay true.
 - Video frames never cross the FFI bridge. They go out as GPU texture handles.
 - After changing `rust/src/api`, run `flutter_rust_bridge_codegen generate` (2.13.0) in `apps/zero_link` and commit the output.
@@ -23,6 +23,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 ## Rules
 
+- The licence is MIT. Nothing under the GPL is linked, bundled or needed; x264 is only used where its owner installed it.
 - All files come from GitHub Releases: Android as sideloaded `.apk`s, iOS as an unsigned `.ipa`. The owner puts `-Android-Play.aab` on Google Play by hand (`packaging/android/play.md`). That build (`--dart-define=PLAY=true`) can do what `-Android-Control.apk` can, but never updates itself or asks GitHub.
 - Before Android's page for accessibility or notification access opens, the app says what it reads and why, and its owner agrees. Google Play demands it. `tools/android-check.sh` checks what each of the three files may have.
 - Nobody is told how the app is used. The library that reads QR codes would tell Google, so the manifest takes its sender out.
@@ -31,6 +32,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Inbound UDP is allowed on Windows by a rule named `Zero Link (<full exe path>)`: this program only, any profile (Windows calls most home networks Public), local subnet only.
 - Drop video frames before the encoder, never after: later frames reference them.
 - On a computer, closing the window hides the app in the tray, so a polite close never ends it. Where there is no tray, closing ends it. Only one copy runs.
+- What a feature needs from the system gets an entry in `lib/checks.dart` ("Check this device"). What the owner has to install is a `DeviceCheck.ownerInstalls` and a line in README.
 - Enter does the main thing and Esc goes back in every form, dialog and page (`FormKeys` in `widgets.dart`). For a dangerous question Enter is the safe answer.
 
 ## Link contract
@@ -51,6 +53,8 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Input stays on the display that is viewed, wherever the pointer was before.
 - One device at a time views a display. On Windows several devices view different displays at once; elsewhere one device views at a time.
 - The extra displays on Windows, as many as wanted, are made by the signed Virtual Display Driver (MIT), fetched at build time by `tools/extra-display.sh`. Its owner installs it once, and agrees again when all of them are in use and more are wanted; the uninstaller removes it only when this app installed it.
+- A device always says who sees or controls it, every viewer by name, with a way to end it at once: a computer in the app and its tray, Android in a notification.
+- An extra display that is lent to a viewer never comes back as the owner's.
 - Being paired is not permission. Viewing this screen and controlling this device are allowed per paired device, off until its owner turns them on.
 
 ## Files and clipboard contract
@@ -59,6 +63,12 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - The owner accepts every file offer on the receiving device. A lost link goes on where it stopped, and nothing there is ever replaced.
 - What is copied, text or else a picture (PNG, up to 32 MB and 40 megapixels, checked before it is unpacked), flows only while both devices allow it, and never what a password manager marks as secret. Phones send it only when tapped.
 - Notifications of an Android phone go to devices with `notices`, only while one is linked and reads them, and are never stored. Secret, ongoing and media ones, those of parts of the system and of apps its owner left out stay there. Before Android 15 nothing marks one-time codes, so the SMS app is left out until its owner lets it in.
+
+## Computer contract
+
+- Any device can look after a computer, never a phone. Media (`media`) and load and power (`system`) are separate permissions, checked on every stream and watched while it is open. Nothing is read while no page is open there.
+- What a system does not tell is absent, never 0. Only the power actions that work now without a password are offered. Restart and shut down ask on the asking device first.
+- A computer tells its network cards only with `system`, and the other device forgets them once that is taken back. The magic packet is a broadcast, which iOS forbids without an entitlement, so waking is not there.
 
 ## SSH contract
 

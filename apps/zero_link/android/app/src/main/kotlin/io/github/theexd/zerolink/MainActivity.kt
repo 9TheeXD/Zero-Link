@@ -36,6 +36,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         ScreenShare.attach(this)
         handleBackground(flutterEngine.dartExecutor.binaryMessenger)
+        handleChecks(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zero_link/screen")
             .setMethodCallHandler { call, result ->
                 if (call.arguments == true) {

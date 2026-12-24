@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'android.dart';
 import 'app_state.dart';
 import 'cards.dart';
+import 'checks_page.dart';
 import 'extra_display.dart';
 import 'l10n/l10n.dart';
 import 'shortcuts_page.dart';
@@ -63,6 +64,7 @@ class SettingsPage extends StatelessWidget {
                       null: l10n.likeSystem,
                       'light': l10n.themeLight,
                       'dark': l10n.themeDark,
+                      'black': l10n.themeBlack,
                     },
                     onChanged: state.setTheme,
                   ),
@@ -108,6 +110,24 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ),
                 ],
+                _Setting(
+                  title: l10n.checkDevice,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.checkDeviceHow, style: text.bodySmall),
+                      const SizedBox(height: 10),
+                      FilledButton.tonal(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ChecksPage(state: state),
+                          ),
+                        ),
+                        child: Text(l10n.checkNow),
+                      ),
+                    ],
+                  ),
+                ),
                 _Setting(
                   title: 'Zero Link',
                   child: Column(
@@ -202,7 +222,7 @@ class _ExtraDisplayState extends State<_ExtraDisplay> {
         var now = await ownExtraDisplays();
         if (add && !now.more) {
           // Also for more than the driver has now.
-          await widget.driver.install();
+          await widget.driver.install(lent: now.lent);
           now = await ownExtraDisplays();
           if (!now.more) {
             _error = now.extra == ExtraDisplay.notInstalled
@@ -378,13 +398,22 @@ class _Choice extends StatelessWidget {
   final ValueChanged<String?> onChanged;
 
   @override
-  Widget build(BuildContext context) => SegmentedButton<String?>(
-    showSelectedIcon: false,
-    segments: [
-      for (final MapEntry(:key, :value) in options.entries)
-        ButtonSegment(value: key, label: Text(value)),
-    ],
-    selected: {value},
-    onSelectionChanged: (selected) => onChanged(selected.single),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      // Large text needs the whole width for each.
+      final fits =
+          box.maxWidth / options.length >=
+          MediaQuery.textScalerOf(context).scale(72);
+      return SegmentedButton<String?>(
+        direction: fits ? Axis.horizontal : Axis.vertical,
+        showSelectedIcon: false,
+        segments: [
+          for (final MapEntry(:key, :value) in options.entries)
+            ButtonSegment(value: key, label: Text(value)),
+        ],
+        selected: {value},
+        onSelectionChanged: (selected) => onChanged(selected.single),
+      );
+    },
   );
 }

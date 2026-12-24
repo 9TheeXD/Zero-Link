@@ -9,6 +9,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 // Sent to the window by a second start of the app.
 UINT ShowWindowMessage();
@@ -27,12 +28,16 @@ class Tray {
 
  private:
   void AddIcon();
+  // The tooltip, and |told| as a notification of its own.
+  void Say(const std::wstring& told);
   void ShowMenu(int x, int y);
   void ShowWindow();
 
   HWND window_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
-  std::wstring open_, quit_;
+  std::wstring open_, quit_, stop_;
+  // A line for each device that sees this screen.
+  std::vector<std::wstring> viewers_;
   bool shown_ = false;
 };
 

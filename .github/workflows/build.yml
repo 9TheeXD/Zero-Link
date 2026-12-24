@@ -54,6 +54,13 @@ jobs:
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=sudo cargo test -p core-input --lib --locked -- --ignored uinput
       - name: Clipboard
         run: xvfb-run cargo test -p core-input --lib --locked -- --ignored --test-threads=1 clipboard::os copied_text
+      - name: Notifications of a phone
+        run: dbus-run-session cargo test -p rust_lib_zero_link --lib --locked -- --ignored toast
+      - name: A player, volumes and power
+        run: |
+          sudo apt-get install -y pulseaudio
+          XDG_RUNTIME_DIR=$(mktemp -d) dbus-run-session sh -c \
+            'DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS cargo test -p core-system --lib --locked -- --ignored'
       - run: flutter test
         working-directory: ${{ env.APP }}/packages/zl_video
       - run: flutter pub get --enforce-lockfile && flutter analyze && flutter test
@@ -168,7 +175,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - run: cargo test -p core-net -p core-input -p core-ssh --locked -- --nocapture
+      - run: cargo test -p core-net -p core-input -p core-ssh -p core-system --locked -- --nocapture
       # This Windows may have nothing that shows notifications, so read what it says.
       - run: cargo test -p rust_lib_zero_link --lib --locked toast -- --nocapture
         continue-on-error: true

@@ -335,18 +335,6 @@ class _NoticesSetupState extends State<NoticesSetup> {
     });
   }
 
-  /// Google Play wants its owner to agree here before Android's page opens.
-  Future<void> _open() async {
-    final l10n = L10n.of(context);
-    final agreed = await confirmDelete(
-      context,
-      l10n.noticesConsentTitle,
-      l10n.noticesConsentBody,
-      action: l10n.consentAgree,
-    );
-    if (agreed) await AndroidSharing.openNoticeSettings();
-  }
-
   @override
   Widget build(BuildContext context) {
     final done = _done;
@@ -364,7 +352,7 @@ class _NoticesSetupState extends State<NoticesSetup> {
             Text(l10n.noticesSetupWhat, style: text.bodyMedium),
             const SizedBox(height: 8),
             FilledButton.tonal(
-              onPressed: _open,
+              onPressed: () => agreeToNotices(context),
               child: Text(l10n.controlSetupOpen),
             ),
             if (_restricted) ...[

@@ -72,6 +72,30 @@ abstract final class AndroidSharing {
       _channel.invokeMethod<void>('openAppInfo');
 }
 
+/// Opens Android's page once its owner agreed here, as Google Play demands.
+Future<void> agreeToControl(BuildContext context) async {
+  final l10n = L10n.of(context);
+  final agreed = await confirmDelete(
+    context,
+    l10n.controlConsentTitle,
+    l10n.controlConsentBody,
+    action: l10n.consentAgree,
+  );
+  if (agreed) await AndroidSharing.openControlSettings();
+}
+
+/// Like [agreeToControl], for reading notifications.
+Future<void> agreeToNotices(BuildContext context) async {
+  final l10n = L10n.of(context);
+  final agreed = await confirmDelete(
+    context,
+    l10n.noticesConsentTitle,
+    l10n.noticesConsentBody,
+    action: l10n.consentAgree,
+  );
+  if (agreed) await AndroidSharing.openNoticeSettings();
+}
+
 /// Below the control switch until Android lets this app tap and type.
 class ControlSetup extends StatefulWidget {
   const ControlSetup({super.key});
@@ -107,18 +131,6 @@ class _ControlSetupState extends State<ControlSetup> {
     });
   }
 
-  /// Google Play wants its owner to agree here before Android's page opens.
-  Future<void> _open() async {
-    final l10n = L10n.of(context);
-    final agreed = await confirmDelete(
-      context,
-      l10n.controlConsentTitle,
-      l10n.controlConsentBody,
-      action: l10n.consentAgree,
-    );
-    if (agreed) await AndroidSharing.openControlSettings();
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_done) return const SizedBox.shrink();
@@ -140,7 +152,7 @@ class _ControlSetupState extends State<ControlSetup> {
           Text(l10n.controlSetupWhat, style: text.bodyMedium),
           const SizedBox(height: 8),
           FilledButton.tonal(
-            onPressed: _open,
+            onPressed: () => agreeToControl(context),
             child: Text(l10n.controlSetupOpen),
           ),
           if (_restricted) ...[

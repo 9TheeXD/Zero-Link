@@ -164,16 +164,23 @@ pub fn close_view(texture_id: i64) -> Result<()> {
     Ok(())
 }
 
-/// The fingerprint of the device that sees this screen, now and at every change.
-pub async fn watch_viewer(sink: StreamSink<Option<String>>) -> Result<()> {
-    let mut viewer = screen()?.viewer.subscribe();
+/// The fingerprints of the devices that see this screen, now and at every change.
+pub async fn watch_viewers(sink: StreamSink<Vec<String>>) -> Result<()> {
+    let mut viewers = screen()?.viewers.subscribe();
     loop {
-        let now = viewer.borrow_and_update().clone();
+        let now = viewers.borrow_and_update().clone();
         // Either fails only at the end of the app.
-        if sink.add(now).is_err() || viewer.changed().await.is_err() {
+        if sink.add(now).is_err() || viewers.changed().await.is_err() {
             return Ok(());
         }
     }
+}
+
+/// Ends the view that this device has of this screen. It may open another one while it is allowed to.
+#[frb(sync)]
+pub fn stop_viewer(fingerprint: String) -> Result<()> {
+    screen()?.stop_viewer(&fingerprint);
+    Ok(())
 }
 
 /// The answer is `ViewEvent::Displays`.
@@ -226,6 +233,8 @@ pub struct OwnExtras {
     pub count: u32,
     /// Whether the driver has another one to add.
     pub more: bool,
+    /// The names of those that are only there for a viewer.
+    pub lent: Vec<String>,
 }
 
 pub struct DisplayState {
@@ -288,7 +297,7 @@ pub async fn arrange_display(
 /// False takes the last one away. None only asks.
 pub async fn own_extra_displays(add: Option<bool>) -> Result<OwnExtras> {
     let screen = screen()?.clone();
-    let extra = tokio::task::spawn_blocking(move || screen.own_extras(add)).await??;
+    let (extra, lent) = tokio::task::spawn_blocking(move || screen.own_extras(add)).await??;
     Ok(OwnExtras {
         extra: match &extra {
             Extra::Unsupported => ExtraDisplay::Unsupported,
@@ -298,6 +307,7 @@ pub async fn own_extra_displays(add: Option<bool>) -> Result<OwnExtras> {
         },
         count: extra.on().len() as u32,
         more: !extra.off().is_empty(),
+        lent,
     })
 }
 
