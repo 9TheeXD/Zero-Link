@@ -21,6 +21,7 @@ import 'ssh/terminal_prefs.dart';
 import 'ssh/themes.dart';
 import 'theme.dart';
 import 'tray.dart';
+import 'update_check.dart' show inFlatpak;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,11 +53,12 @@ void main() {
     permissions: {
       if (Platform.isWindows || Platform.isLinux || Platform.isAndroid) ...{
         Permission.view,
-        Permission.control,
+        // A sandbox has no virtual keyboard unless its owner gave it one, and a shell and files of its own,
+        // which are not those of this PC.
+        if (!inFlatpak || File('/dev/uinput').existsSync()) Permission.control,
       },
       if (Platform.isWindows || Platform.isLinux) ...{
-        Permission.terminal,
-        Permission.files,
+        if (!inFlatpak) ...{Permission.terminal, Permission.files},
         Permission.forward,
         Permission.media,
         Permission.system,
