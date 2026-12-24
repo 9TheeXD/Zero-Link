@@ -86,7 +86,7 @@ void main() {
     ]);
     await pumpApp(tester, desktop);
     await _open(tester, 'Settings', 'Check now');
-    expect(find.text('Ready'), findsNWidgets(4));
+    expect(find.text('Ready'), findsNWidgets(5));
     expect(find.text('Not ready'), findsNWidgets(2));
     // What the owner installs: its name, and the official page.
     expect(find.textContaining('Needs: gnome-keyring'), findsOneWidget);
@@ -115,7 +115,7 @@ void main() {
     await tester.pumpAndSettle();
     // Without Wayland the screen cannot be shared, whatever is installed.
     final wayland = Platform.environment['WAYLAND_DISPLAY'] != null;
-    expect(find.text('Ready'), findsNWidgets(wayland ? 6 : 5));
+    expect(find.text('Ready'), findsNWidgets(wayland ? 7 : 6));
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets(
