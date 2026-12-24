@@ -9,7 +9,7 @@ struct Device {
     events: UnboundedReceiver<ShareEvent>,
     dir: TempDir,
     /// Its clipboard, and how often it was written.
-    clipboard: Arc<Mutex<(String, u32)>>,
+    clipboard: Arc<Mutex<(Copied, u32)>>,
 }
 
 impl Device {
@@ -17,11 +17,11 @@ impl Device {
         let dir = TempDir::new().unwrap();
         let node = Node::open(dir.path(), name, DeviceKind::Computer).unwrap();
         node.start_host().await.unwrap();
-        let clipboard = Arc::new(Mutex::new((String::new(), 0)));
+        let clipboard = Arc::new(Mutex::new((text(""), 0)));
         let written = clipboard.clone();
-        let write: WriteText = Box::new(move |text| {
+        let write: WriteCopy = Box::new(move |copy| {
             let mut clipboard = lock(&written);
-            *clipboard = (text.into(), clipboard.1 + 1);
+            *clipboard = (copy.clone(), clipboard.1 + 1);
             Ok(())
         });
         let share = Share::new(node, write, |_, _, _, _| {});
@@ -376,11 +376,19 @@ async fn a_hostile_sender_gets_nothing_past_the_checks() {
     assert_eq!(busy, Some(FileVerdict::Unavailable));
 }
 
-/// Text from `from`, as if copied there.
-async fn copied_reaches(from: &Device, to: &Device, text: &str) -> bool {
-    from.share.copied(Some(text.into()));
+fn text(text: &str) -> Copied {
+    Copied::Text(text.into())
+}
+
+async fn copied_reaches(from: &Device, to: &Device, said: &str) -> bool {
+    copy_reaches(from, to, text(said)).await
+}
+
+/// From `from`, as if copied there.
+async fn copy_reaches(from: &Device, to: &Device, copy: Copied) -> bool {
+    from.share.copied(Some(copy.clone()));
     let arrives = async {
-        while lock(&to.clipboard).0 != text {
+        while lock(&to.clipboard).0 != copy {
             sleep(Duration::from_millis(10)).await;
         }
     };
@@ -421,8 +429,8 @@ async fn text_is_shared_once_both_sides_agree() {
     let writes = lock(&pc.clipboard).1;
     assert!(copied_reaches(&pc, &phone, "echo").await);
     for _ in 0..3 {
-        phone.share.copied(Some("echo".into()));
-        pc.share.copied(Some("echo".into()));
+        phone.share.copied(Some(text("echo")));
+        pc.share.copied(Some(text("echo")));
     }
     sleep(Duration::from_millis(300)).await;
     assert_eq!(lock(&pc.clipboard).1, writes);
@@ -431,7 +439,7 @@ async fn text_is_shared_once_both_sides_agree() {
     assert!(copied_reaches(&phone, &pc, "echo").await);
     // Quickly one after the other: the last one stays.
     for i in 0..50 {
-        pc.share.copied(Some(format!("quick {i}")));
+        pc.share.copied(Some(text(&format!("quick {i}"))));
     }
     assert!(copied_reaches(&pc, &phone, "last").await);
 
@@ -442,10 +450,66 @@ async fn text_is_shared_once_both_sides_agree() {
         let _ = send.finish();
         assert!(recv.read_u8().await.is_err());
     }
-    assert_eq!(lock(&phone.clipboard).0, "last");
+    assert_eq!(lock(&phone.clipboard).0, text("last"));
     allow(&phone, false);
     assert!(!copied_reaches(&pc, &phone, "off").await);
     assert!(!copied_reaches(&phone, &pc, "off").await);
+}
+
+/// The start of a PNG of that size, and as many bytes as asked for.
+fn picture(width: u32, len: usize) -> Copied {
+    let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+    png.extend([width.to_be_bytes(), [0, 0, 0, 1]].concat());
+    png.resize(len, 7);
+    Copied::Picture(png)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pictures_are_shared_like_text() {
+    let (pc, phone) = linked().await;
+    let allow = |device: &Device, on| {
+        let grants = Grants {
+            clipboard: on,
+            ..Grants::default()
+        };
+        let node = &device.share.node;
+        node.set_grants(&device.peer(), grants).unwrap();
+    };
+    allow(&pc, true);
+    assert!(!copy_reaches(&pc, &phone, picture(1, 40)).await);
+    allow(&phone, true);
+    sleep(Duration::from_millis(300)).await;
+    assert!(copy_reaches(&pc, &phone, picture(1, 40)).await);
+    assert!(copy_reaches(&phone, &pc, picture(2, 3 << 20)).await);
+    // It does not come back.
+    let writes = lock(&phone.clipboard).1;
+    pc.share.copied(Some(picture(2, 3 << 20)));
+    sleep(Duration::from_millis(300)).await;
+    assert_eq!(lock(&phone.clipboard).1, writes);
+
+    // A text does not wait for the largest picture, and is the last.
+    pc.share.copied(Some(picture(3, MAX_PICTURE)));
+    sleep(Duration::from_millis(5)).await;
+    assert!(copied_reaches(&pc, &phone, "after").await);
+    sleep(Duration::from_millis(500)).await;
+    assert_eq!(lock(&phone.clipboard).0, text("after"));
+
+    for wrong in [picture(1, MAX_PICTURE + 1), picture(u32::MAX, 40)] {
+        let sent = pc.share.send_copy(&pc.peer(), &wrong).await;
+        assert!(!sent);
+        // Nor does the receiver believe the sender.
+        let Copied::Picture(png) = wrong else {
+            unreachable!()
+        };
+        let link = pc.share.node.link(&pc.peer()).unwrap();
+        let (mut send, mut recv) = link.open_bi(PICTURE, 0).await.unwrap();
+        let _ = send.write_u32(png.len() as u32).await;
+        let _ = send.write_all(&png).await;
+        assert!(recv.read_u8().await.is_err());
+    }
+    allow(&phone, false);
+    assert!(!copy_reaches(&pc, &phone, picture(4, 40)).await);
+    assert_eq!(lock(&phone.clipboard).0, text("after"));
 }
 
 /// The whole way, with the real clipboard.
@@ -467,18 +531,18 @@ async fn the_clipboard_of_this_computer_is_shared() {
         let node = &device.share.node;
         node.set_grants(&device.peer(), grants).unwrap();
     };
-    program.write("before").unwrap();
+    program.write(&text("before")).unwrap();
     allow(&pc);
     allow(&phone);
     sleep(Duration::from_millis(300)).await;
     assert_eq!(lock(&phone.clipboard).1, 0);
-    program.write("from the pc").unwrap();
+    program.write(&text("from the pc")).unwrap();
     sleep(Duration::from_millis(500)).await;
-    assert_eq!(*lock(&phone.clipboard), ("from the pc".into(), 1));
+    assert_eq!(*lock(&phone.clipboard), (text("from the pc"), 1));
 
     while told.try_recv().is_ok() {}
-    assert!(phone.share.send_text(&phone.peer(), "สวัสดี").await);
-    assert_eq!(told.recv().await.unwrap().as_deref(), Some("สวัสดี"));
+    assert!(phone.share.send_copy(&phone.peer(), &text("สวัสดี")).await);
+    assert_eq!(told.recv().await.unwrap(), Some(text("สวัสดี")));
     sleep(Duration::from_millis(500)).await;
     assert_eq!(lock(&phone.clipboard).1, 1, "it came back");
 }
@@ -505,7 +569,7 @@ async fn a_peer_without_this_takes_nothing_and_stays_linked() {
         let us = old.peers()[0].fingerprint.clone();
         old.set_grants(&us, all).unwrap();
         sleep(Duration::from_millis(300)).await;
-        assert!(!new.share.send_text(&new.peer(), "x").await);
+        assert!(!new.share.send_copy(&new.peer(), &text("x")).await);
         new.send(&[new.put("a", b"1")]).await;
         let sent = new.reaches(TransferState::Asked).await;
         sleep(Duration::from_secs(1)).await;

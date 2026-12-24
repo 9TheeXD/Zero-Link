@@ -48,6 +48,16 @@ Future<bool> sendText({required String fingerprint, required String text}) =>
       text: text,
     );
 
+/// Like `send_text`, for a PNG. False too for one that is too large, or that the other device is too
+/// old for.
+Future<bool> sendPicture({
+  required String fingerprint,
+  required List<int> png,
+}) => RustLib.instance.api.crateApiShareSendPicture(
+  fingerprint: fingerprint,
+  png: png,
+);
+
 @freezed
 sealed class ShareEvent with _$ShareEvent {
   const ShareEvent._();
@@ -61,6 +71,12 @@ sealed class ShareEvent with _$ShareEvent {
     required String fingerprint,
     required String text,
   }) = ShareEvent_Text;
+
+  /// Like `Text`, only on phones and tablets. A PNG that is safe to unpack.
+  const factory ShareEvent.picture({
+    required String fingerprint,
+    required Uint8List png,
+  }) = ShareEvent_Picture;
 }
 
 /// Files on their way from one device to the other, as one.

@@ -148,7 +148,8 @@ fn register() -> Result<()> {
 fn content(title: &str, text: &str, app: &str, from: &str) -> String {
     let [title, text, app, from] = [title, text, app, from].map(|said| {
         let said = said.replace('&', "&amp;").replace('<', "&lt;");
-        said.replace('>', "&gt;").replace(['\u{fffe}', '\u{ffff}'], "")
+        said.replace('>', "&gt;")
+            .replace(['\u{fffe}', '\u{ffff}'], "")
     });
     format!(
         "<toast><visual><binding template=\"ToastGeneric\"><text>{title}</text><text>{text}</text>\
@@ -189,6 +190,74 @@ mod tests {
         assert_eq!(content.matches("<text").count(), 3);
     }
 
+    /// With a desktop made for it, so on a bus where there is no other.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    #[ignore = "needs dbus-run-session"]
+    async fn the_desktop_shows_it_and_tells_of_a_click() {
+        use std::collections::HashMap;
+        use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
+        use zbus::object_server::SignalEmitter;
+
+        struct Desktop(UnboundedSender<String>);
+
+        #[zbus::interface(name = "org.freedesktop.Notifications")]
+        impl Desktop {
+            #[allow(clippy::too_many_arguments)]
+            async fn notify(
+                &self,
+                app: String,
+                id: u32,
+                _icon: String,
+                title: String,
+                text: String,
+                _actions: Vec<String>,
+                _hints: HashMap<String, zbus::OwnedVariant>,
+                _time: i32,
+                #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+            ) -> u32 {
+                let _ = self.0.send(format!("{id} {app}: {title}: {text}"));
+                let _ = emitter.action_invoked(6, "default").await;
+                let _ = emitter.action_invoked(7, "default").await;
+                7
+            }
+
+            fn close_notification(&self, id: u32) {
+                let _ = self.0.send(format!("close {id}"));
+            }
+
+            #[zbus(signal)]
+            async fn action_invoked(
+                emitter: &SignalEmitter<'_>,
+                id: u32,
+                action: &str,
+            ) -> zbus::Result<()>;
+        }
+
+        let (says, mut said) = unbounded_channel();
+        let path = "/org/freedesktop/Notifications";
+        let _desktop = zbus::connection::Builder::session()
+            .serve_at(path, Desktop(says.clone()))
+            .name("org.freedesktop.Notifications")
+            .build()
+            .await
+            .unwrap();
+        let (toasts, shown) = unbounded_channel();
+        let clicked = move || drop(says.send("clicked".into()));
+        tokio::spawn(async { run("", "phone", shown, clicked).await });
+        let _ = toasts.send(Toast::Show(notice()));
+        let text = "Chat: &lt;b>a &amp; b&lt;/b>";
+        let first = format!("0 Chat · phone: {text}");
+        assert_eq!(said.recv().await.unwrap(), first);
+        assert_eq!(said.recv().await.unwrap(), "clicked");
+        let _ = toasts.send(Toast::Show(notice()));
+        let again = format!("7 Chat · phone: {text}");
+        assert_eq!(said.recv().await.unwrap(), again);
+        assert_eq!(said.recv().await.unwrap(), "clicked");
+        let _ = toasts.send(Toast::Hide(notice().id));
+        assert_eq!(said.recv().await.unwrap(), "close 7");
+    }
+
     /// The real one: Windows has it afterwards, and not any more once it is hidden.
     #[cfg(windows)]
     #[tokio::test]
@@ -202,10 +271,7 @@ mod tests {
         };
         let (toasts, shown) = tokio::sync::mpsc::unbounded_channel();
         let running = tokio::spawn(async { run("ab", "phone", shown, || ()).await });
-        for (toast, wanted) in [
-            (Toast::Show(notice()), 1),
-            (Toast::Hide(notice().id), 0),
-        ] {
+        for (toast, wanted) in [(Toast::Show(notice()), 1), (Toast::Hide(notice().id), 0)] {
             assert!(toasts.send(toast).is_ok(), "{:?}", running.await);
             let mut tries = 0;
             while count() != wanted {

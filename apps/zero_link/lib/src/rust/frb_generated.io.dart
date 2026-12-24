@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/link.dart';
+import 'api/notices.dart';
 import 'api/screen.dart';
 import 'api/share.dart';
 import 'api/ssh.dart';
@@ -53,6 +54,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<LinkEvent> dco_decode_StreamSink_link_event_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<NoticeEvent> dco_decode_StreamSink_notice_event_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<String?> dco_decode_StreamSink_opt_String_Sse(dynamic raw);
 
   @protected
@@ -98,6 +104,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Keep dco_decode_box_autoadd_keep(dynamic raw);
+
+  @protected
+  NoticeInfo dco_decode_box_autoadd_notice_info(dynamic raw);
 
   @protected
   PeerInfo dco_decode_box_autoadd_peer_info(dynamic raw);
@@ -280,6 +289,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MouseButton dco_decode_mouse_button(dynamic raw);
 
   @protected
+  NoticeEvent dco_decode_notice_event(dynamic raw);
+
+  @protected
+  NoticeInfo dco_decode_notice_info(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
@@ -453,6 +468,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<NoticeEvent> sse_decode_StreamSink_notice_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<String?> sse_decode_StreamSink_opt_String_Sse(
     SseDeserializer deserializer,
   );
@@ -504,6 +524,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Keep sse_decode_box_autoadd_keep(SseDeserializer deserializer);
+
+  @protected
+  NoticeInfo sse_decode_box_autoadd_notice_info(SseDeserializer deserializer);
 
   @protected
   PeerInfo sse_decode_box_autoadd_peer_info(SseDeserializer deserializer);
@@ -702,6 +725,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MouseButton sse_decode_mouse_button(SseDeserializer deserializer);
 
   @protected
+  NoticeEvent sse_decode_notice_event(SseDeserializer deserializer);
+
+  @protected
+  NoticeInfo sse_decode_notice_info(SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
@@ -894,6 +923,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_notice_event_Sse(
+    RustStreamSink<NoticeEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_opt_String_Sse(
     RustStreamSink<String?> self,
     SseSerializer serializer,
@@ -955,6 +990,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_keep(Keep self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_notice_info(
+    NoticeInfo self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_peer_info(
@@ -1183,6 +1224,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_mouse_button(MouseButton self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_notice_event(NoticeEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_notice_info(NoticeInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);

@@ -14,10 +14,10 @@ pub(crate) fn notices() -> Result<&'static Arc<Notices>> {
 pub(super) fn start(node: &Node) {
     NOTICES.get_or_init(|| {
         #[cfg(target_os = "android")]
-        let machine = Some(crate::android::notices());
+        let source = Some(crate::android::notices());
         #[cfg(not(target_os = "android"))]
-        let machine = None;
-        Notices::new(node.clone(), machine)
+        let source = None;
+        Notices::new(node.clone(), source)
     });
 }
 
@@ -58,8 +58,12 @@ impl From<Notice> for NoticeInfo {
 #[derive(Clone, Debug, PartialEq)]
 pub enum NoticeEvent {
     /// New, or in place of the one with the same id.
-    Shown { notice: NoticeInfo },
-    Gone { id: String },
+    Shown {
+        notice: NoticeInfo,
+    },
+    Gone {
+        id: String,
+    },
     /// This computer showed one as its own, and it was clicked.
     Opened,
 }

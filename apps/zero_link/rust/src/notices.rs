@@ -30,19 +30,21 @@ const MAX_CHANGE: usize = 64 << 10;
 const MAX_ASK: usize = 4 * MAX_TEXT + 64;
 const TIMEOUT: Duration = Duration::from_secs(10);
 
+type Answer = Box<dyn Fn(&str, &str) -> bool + Send + Sync>;
+
 /// The system whose notifications they are. Both name one by the key it was `posted` with, and say
 /// whether it was done.
-pub struct Machine {
+pub struct Source {
     /// From true on, all that is there and what comes is `posted`, until false.
     pub watch: Box<dyn Fn(bool) + Send + Sync>,
     pub dismiss: Box<dyn Fn(&str) -> bool + Send + Sync>,
-    pub answer: Box<dyn Fn(&str, &str) -> bool + Send + Sync>,
+    pub answer: Answer,
 }
 
 pub struct Notices {
     node: Node,
     /// `None` where no other device can read them.
-    machine: Option<Machine>,
+    source: Option<Source>,
     board: Mutex<Board>,
     changed: watch::Sender<()>,
 }
@@ -52,11 +54,11 @@ pub struct Notices {
 struct Board {
     watchers: usize,
     /// By `Notice::id`.
-    entries: BTreeMap<u64, Entry>,
+    entries: BTreeMap<u64, Posted>,
     versions: u64,
 }
 
-struct Entry {
+struct Posted {
     key: String,
     version: u64,
     notice: Notice,
@@ -70,10 +72,10 @@ fn id(key: &str) -> u64 {
 }
 
 impl Notices {
-    pub fn new(node: Node, machine: Option<Machine>) -> Arc<Self> {
+    pub fn new(node: Node, source: Option<Source>) -> Arc<Self> {
         Arc::new(Self {
             node,
-            machine,
+            source,
             board: Mutex::default(),
             changed: watch::Sender::default(),
         })
@@ -95,7 +97,7 @@ impl Notices {
         clean(&mut notice);
         board.versions += 1;
         let version = board.versions;
-        let entry = Entry {
+        let entry = Posted {
             key,
             version,
             notice,
@@ -120,7 +122,7 @@ impl Notices {
     pub async fn take(self: Arc<Self>, peer: String, mut send: SendStream, mut recv: RecvStream) {
         let mut grants = self.node.watch_grants(&peer);
         let ask = timeout(TIMEOUT, read_message::<NoticeAsk>(&mut recv, MAX_ASK));
-        let (Ok(Ok(ask)), Some(_)) = (ask.await, &self.machine) else {
+        let (Ok(Ok(ask)), Some(_)) = (ask.await, &self.source) else {
             return;
         };
         if !self.node.grants(&peer).notices {
@@ -141,7 +143,7 @@ impl Notices {
 
     fn act(&self, ask: NoticeAsk) -> bool {
         let board = self.board();
-        let (Some(entry), Some(machine)) = (board.entries.get(&ask.id), &self.machine) else {
+        let (Some(entry), Some(source)) = (board.entries.get(&ask.id), &self.source) else {
             return false;
         };
         let (key, notice) = (entry.key.clone(), &entry.notice);
@@ -150,32 +152,31 @@ impl Notices {
         drop(board);
         match ask.answer {
             Some(text) if can_answer && !text.is_empty() && text.chars().count() <= MAX_TEXT => {
-                (machine.answer)(&key, &text)
+                (source.answer)(&key, &text)
             }
-            None if can_dismiss => (machine.dismiss)(&key),
+            None if can_dismiss => (source.dismiss)(&key),
             _ => false,
         }
     }
 
     /// Only what is new since the last look, however much happened in between.
     async fn tell(&self, send: &mut SendStream) -> Result<()> {
+        // What was there before is no news.
+        let before = self.board().versions;
         let _watching = Watching::new(self);
         let mut changed = self.changed.subscribe();
         let mut told = BTreeMap::new();
-        let mut alert = false;
         loop {
             changed.mark_unchanged();
-            for change in self.changes(&mut told, alert) {
+            for change in self.changes(&mut told, before) {
                 write_message(send, &change).await?;
             }
-            // What was there before is no news.
-            alert = true;
             changed.changed().await?;
         }
     }
 
-    /// `told` holds the version of each that the other side has.
-    fn changes(&self, told: &mut BTreeMap<u64, u64>, alert: bool) -> Vec<NoticeChange> {
+    /// `told` holds the version of each that the other side has. Up to `before` they are no news.
+    fn changes(&self, told: &mut BTreeMap<u64, u64>, before: u64) -> Vec<NoticeChange> {
         let board = self.board();
         let mut changes = vec![];
         told.retain(|id, _| {
@@ -191,7 +192,7 @@ impl Notices {
         for (id, entry) in &board.entries {
             if told.insert(*id, entry.version) != Some(entry.version) {
                 let mut notice = entry.notice.clone();
-                notice.alert &= alert;
+                notice.alert &= entry.version > before;
                 changes.push(NoticeChange {
                     shown: Some(notice),
                     gone: 0,
@@ -318,8 +319,8 @@ impl Notices {
             board.entries.clear();
         }
         // While it is locked, so that the last call is the true one.
-        if let Some(machine) = self.machine.as_ref().filter(|_| was != is) {
-            (machine.watch)(is);
+        if let Some(source) = self.source.as_ref().filter(|_| was != is) {
+            (source.watch)(is);
         }
     }
 }
