@@ -409,6 +409,9 @@ class L10nTh extends L10n {
   String get licences => 'สัญญาอนุญาต';
 
   @override
+  String get privacyPolicy => 'นโยบายความเป็นส่วนตัว';
+
+  @override
   String get devices => 'อุปกรณ์';
 
   @override
@@ -707,8 +710,32 @@ class L10nTh extends L10n {
       'ถ้า Android ขึ้นว่า “การตั้งค่าที่จำกัด” เป็นเพราะแอปนี้ไม่ได้ติดตั้งจาก Play Store ให้เปิดข้อมูลแอป แตะ ⋮ ที่มุมจอ เลือก “อนุญาตการตั้งค่าที่จำกัด” แล้วกลับมาเปิด Zero Link อีกครั้ง';
 
   @override
-  String get controlNotInThisApp =>
-      'Zero Link ตัวนี้ให้ดูหน้าจอได้อย่างเดียว ถ้าต้องการให้ควบคุมเครื่องนี้ด้วย ให้ลงไฟล์ที่ลงท้ายว่า “Android-Control.apk” จากหน้าเดียวกันทับตัวนี้ Google บล็อกถ้าเปิดไฟล์นั้นบนมือถือ จึงต้องลงจากคอมผ่านสาย USB ด้วย adb';
+  String get shellWhat =>
+      'แอปฟรีชื่อ Shizuku ช่วยให้ Zero Link แตะและพิมพ์ที่เครื่องนี้ได้ เฉพาะตอนที่เครื่องที่คุณอนุญาตกำลังควบคุมอยู่ Android ไม่ให้สิทธิ์นี้กับแอปทั่วไป Shizuku เป็นตัวส่งต่อให้ โดยไม่ต้อง root';
+
+  @override
+  String get shellMissing =>
+      'เครื่องนี้ยังไม่มี Shizuku ลงแล้วให้เปิดแอปและเริ่มด้วย “การแก้ไขข้อบกพร่องผ่าน Wi-Fi” (Android 11 ขึ้นไป) ในแอปบอกทีละขั้น';
+
+  @override
+  String get shellStopped =>
+      'Shizuku ยังไม่ทำงาน ให้เปิดแอปและเริ่มด้วย “การแก้ไขข้อบกพร่องผ่าน Wi-Fi” ในแอปบอกทีละขั้น ต้องทำใหม่ทุกครั้งที่ปิดเปิดเครื่องนี้';
+
+  @override
+  String get shellUnasked =>
+      'Shizuku ทำงานแล้ว เหลือแค่อนุญาตให้ Zero Link ใช้';
+
+  @override
+  String get shellGet => 'โหลด Shizuku';
+
+  @override
+  String get shellOpen => 'เปิด Shizuku';
+
+  @override
+  String get shellAsk => 'อนุญาต Zero Link';
+
+  @override
+  String get shellSetUp => 'ตั้งค่า Shizuku';
 
   @override
   String get openAppInfo => 'เปิดข้อมูลแอป';
@@ -3011,7 +3038,7 @@ class L10nTh extends L10n {
 
   @override
   String controllerNeeds(String name) {
-    return 'Zero Link เป็นจอยเกมให้ $name ได้ แต่ Windows ต้องมีไดรเวอร์ ViGEmBus ก่อน ติดตั้งที่ $name จากหน้าเว็บด้านล่าง แล้วเปิดจอยที่นี่อีกครั้ง';
+    return 'Zero Link เป็นจอยเกมให้ $name ได้ แต่ Windows ต้องมีไดรเวอร์ ViGEmBus ก่อน ติดตั้งที่ $name แล้วเปิดจอยที่นี่อีกครั้ง';
   }
 
   @override

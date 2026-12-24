@@ -35,7 +35,7 @@ class SettingsPage extends StatelessWidget {
     };
     return PageBody(
       children: [
-        if (state.update case final update?)
+        if (state.update case final update? when hasGitHub)
           UpdateNotice(state: state, release: update),
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -152,7 +152,7 @@ class SettingsPage extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 4,
                         children: [
-                          if (!fromPlay)
+                          if (hasGitHub && !fromPlay)
                             FilledButton.tonal(
                               onPressed:
                                   state.updateStatus == UpdateStatus.checking
@@ -167,6 +167,13 @@ class SettingsPage extends StatelessWidget {
                               applicationVersion: appVersion,
                             ),
                             child: Text(l10n.licences),
+                          ),
+                          FilledButton.tonal(
+                            onPressed: () => openPage(
+                              context,
+                              Uri.https('zerolink.yumistack.net', '/privacy/'),
+                            ),
+                            child: Text(l10n.privacyPolicy),
                           ),
                         ],
                       ),

@@ -772,6 +772,12 @@ abstract class L10n {
   /// **'Licences'**
   String get licences;
 
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
   /// No description provided for @devices.
   ///
   /// In en, this message translates to:
@@ -1270,11 +1276,53 @@ abstract class L10n {
   /// **'Does Android say “Restricted setting”? It does that with apps from outside the Play Store. Open App info, tap ⋮ in the corner, choose “Allow restricted settings”, then turn Zero Link on again.'**
   String get controlRestricted;
 
-  /// No description provided for @controlNotInThisApp.
+  /// No description provided for @shellWhat.
   ///
   /// In en, this message translates to:
-  /// **'This version of Zero Link can only show its screen. To control this device too, install the file ending in “Android-Control.apk” from the same page over this one. Google blocks it when opened on the phone, so install it from a computer over USB with adb.'**
-  String get controlNotInThisApp;
+  /// **'The free app Shizuku lets Zero Link tap and type here, only while a device you allow controls this one. Android gives this right to no ordinary app. Shizuku passes it on, without root.'**
+  String get shellWhat;
+
+  /// No description provided for @shellMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not on this device yet. After installing it, open it and start it with “Start via Wireless debugging” (Android 11 or newer). It shows each step.'**
+  String get shellMissing;
+
+  /// No description provided for @shellStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not running. Open it and choose “Start via Wireless debugging”. It shows each step. Do this again whenever this device was restarted.'**
+  String get shellStopped;
+
+  /// No description provided for @shellUnasked.
+  ///
+  /// In en, this message translates to:
+  /// **'It is running. Now allow Zero Link to use it.'**
+  String get shellUnasked;
+
+  /// No description provided for @shellGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Shizuku'**
+  String get shellGet;
+
+  /// No description provided for @shellOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Shizuku'**
+  String get shellOpen;
+
+  /// No description provided for @shellAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Zero Link'**
+  String get shellAsk;
+
+  /// No description provided for @shellSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Shizuku'**
+  String get shellSetUp;
 
   /// No description provided for @openAppInfo.
   ///
@@ -5094,7 +5142,7 @@ abstract class L10n {
   /// No description provided for @controllerNeeds.
   ///
   /// In en, this message translates to:
-  /// **'Zero Link can be a game controller for {name}, but Windows needs the ViGEmBus driver for that. Install it on {name} from the page below, then turn the controller on again here.'**
+  /// **'Zero Link can be a game controller for {name}, but Windows needs the ViGEmBus driver for that. Install it on {name}, then turn the controller on again here.'**
   String controllerNeeds(String name);
 
   /// No description provided for @controllerDriverWhy.

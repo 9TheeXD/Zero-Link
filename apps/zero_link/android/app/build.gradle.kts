@@ -40,6 +40,10 @@ android {
         }
     }
 
+    buildFeatures {
+        aidl = true
+    }
+
     buildTypes {
         release {
             signingConfig =
@@ -56,15 +60,25 @@ val abis = mapOf("android-arm" to "armeabi-v7a", "android-arm64" to "arm64-v8a",
     }
 }
 
-// The app reads the same flags, see `controllable` and `fromPlay` in lib/android.dart.
+// What only some builds have, each in a folder of its own. The app reads the same flags, see lib/android.dart.
 val defines = (findProperty("dart-defines") as String?).orEmpty().split(",")
     .map { String(Base64.getDecoder().decode(it)) }
-for ((define, folder) in listOf("CONTROLLABLE=true" to "control", "PLAY=true" to "play")) {
-    if (define in defines) {
-        androidComponents.onVariants {
-            it.sources.manifests.addStaticManifestFile("src/$folder/AndroidManifest.xml")
-        }
+val parts = mapOf(
+    "control" to ("CONTROLLABLE=true" in defines),
+    "notices" to ("NOTICES=true" in defines),
+    "updates" to ("PLAY=true" !in defines),
+).filterValues { it }.keys
+for (part in parts) {
+    android.sourceSets["main"].java.srcDir("src/$part/kotlin")
+    android.sourceSets["main"].res.srcDir("src/$part/res")
+    androidComponents.onVariants {
+        it.sources.manifests.addStaticManifestFile("src/$part/AndroidManifest.xml")
     }
+}
+
+dependencies {
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }
 
 kotlin {

@@ -121,8 +121,8 @@ void main() {
           return null;
         },
       );
-      controllable = android;
-      addTearDown(() => controllable = false);
+      controllable = readsNotices = android;
+      addTearDown(() => controllable = readsNotices = false);
       rust.paired = [peer(fpA, 'desk')];
       final state = await pumpApp(tester, const Size(360, 740));
       state.setLanguage('th');
@@ -148,7 +148,7 @@ void main() {
             ? [
                 'notifications',
                 'battery',
-                'openControlSettings',
+                'openSettings',
                 'openNoticeSettings',
                 'sound',
                 'camera',

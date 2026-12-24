@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'android.dart' show fromPlay;
+import 'android.dart' show fromPlay, hasGitHub;
 import 'app_state.dart';
 import 'cards.dart';
 import 'devices_page.dart';
@@ -397,7 +397,7 @@ class _ShellState extends State<Shell> {
             () => _push((_) => const ShortcutsPage()),
           ),
         ],
-        if (!fromPlay)
+        if (hasGitHub && !fromPlay)
           action(Icons.update, l10n.checkUpdate, () async {
             if (await _go(Section.settings)) state.checkForUpdate(manual: true);
           }),

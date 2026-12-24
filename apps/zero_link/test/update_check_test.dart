@@ -135,7 +135,7 @@ void main() {
     final state = await pumpApp(tester, desktop);
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Licences'), findsOneWidget);
+    expect(find.text('Privacy policy'), findsOneWidget);
     expect(find.text('Check for updates'), findsNothing);
     await state.checkForUpdate(manual: true);
     expect(state.updateStatus, UpdateStatus.idle, reason: 'it asked GitHub');

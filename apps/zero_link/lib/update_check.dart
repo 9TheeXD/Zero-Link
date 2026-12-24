@@ -5,14 +5,14 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'android.dart' show controllable, fromPlay;
+import 'android.dart' show controllable, fromPlay, hasGitHub;
 
 const appVersion = String.fromEnvironment(
   'APP_VERSION',
   defaultValue: '0.0.0-dev',
 );
 
-const _repo = '9TheeXD/Zero-Link';
+const _repo = hasGitHub ? '9TheeXD/Zero-Link' : '';
 
 typedef Version = (int, int, int);
 typedef Download = ({Uri url, int size, String sha256});
@@ -20,7 +20,7 @@ typedef Release = ({Version version, String tag, Uri page, Download? file});
 
 /// The end of the name of the file this app can install by itself. Null where the system leaves
 /// that to a store, a package manager or a sideloading tool, and for the portable Windows version.
-final String? installableSuffix = fromPlay
+final String? installableSuffix = !hasGitHub || fromPlay
     ? null
     : Platform.isAndroid
     ? (controllable ? '-Android-Control.apk' : '-Android.apk')

@@ -1,5 +1,5 @@
-<!-- Only in the APK that can be controlled and in the bundle for Google Play: Google Play Protect stops
-     people from installing an app with such services from a browser or a file manager. -->
+<!-- Only in the APK that is installed with adb: Google Play Protect stops people from installing an app with
+     such a service from a browser or a file manager, and Google Play wants it for people with disabilities. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <!-- Off until the owner turns it on in Android's settings. -->
@@ -14,21 +14,5 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/control" />
         </service>
-        <!-- Off until the owner turns it on in Android's settings. -->
-        <service
-            android:name=".NoticeService"
-            android:exported="true"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
     </application>
-    <!-- To name the apps whose notifications may leave this device. -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-    </queries>
 </manifest>

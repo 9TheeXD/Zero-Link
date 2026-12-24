@@ -4,14 +4,27 @@ import 'package:material_ui/material_ui.dart';
 import 'l10n/l10n.dart';
 import 'widgets.dart';
 
-/// Whether this is the APK that other devices can control. The usual one leaves that out, as Google
-/// Play Protect stops people from installing an app that can do it.
-bool controllable = const bool.fromEnvironment(
-  'CONTROLLABLE',
-); // tests change it
+// The three builds for Android differ in these flags, which `build.gradle.kts` reads, too. Tests change
+// them. With a constant before it, the compiler leaves out what a build does not have, and
+// `tools/android-check.sh` looks whether it did.
+const _tests = !bool.fromEnvironment('dart.vm.product');
+const hasService = bool.fromEnvironment('CONTROLLABLE') || _tests;
+const hasGitHub = !bool.fromEnvironment('PLAY') || _tests;
 
-/// Whether this is the one from Google Play, which updates it and allows no app to do so itself.
-bool fromPlay = const bool.fromEnvironment('PLAY'); // tests change it
+/// Whether this is the APK with an accessibility service, which other devices control without Shizuku.
+/// Google Play Protect stops people from installing such an app from a browser or a file manager.
+bool controllable = const bool.fromEnvironment('CONTROLLABLE');
+
+/// Whether this one can read notifications. Play Protect stops people there, too.
+bool readsNotices = const bool.fromEnvironment('NOTICES');
+
+/// Whether this is the one from Google Play, which updates it, allows no app to do so itself, and wants
+/// no way to other places that have it.
+bool fromPlay = const bool.fromEnvironment('PLAY');
+
+/// What is between this app and the rights of Android's shell, which the app Shizuku lends. By the names
+/// that `ShellAccess.kt` gives.
+enum ShellState { missing, stopped, unasked, ready }
 
 /// [codes] is the one that gets one-time codes, on an Android that does not hide them.
 typedef NoticeApp = ({String id, String name, bool on, bool codes});
@@ -66,13 +79,21 @@ abstract final class AndroidSharing {
     shared == null ? null : (_) async => shared(),
   );
 
-  static Future<void> openControlSettings() =>
-      _channel.invokeMethod<void>('openControlSettings');
+  static Future<ShellState> shellState() async => ShellState.values.byName(
+    await _channel.invokeMethod<String>('shellState') ?? 'missing',
+  );
+
+  /// Gets or opens Shizuku, or lets it ask whether this app may use it.
+  static Future<void> setUpShell() => _channel.invokeMethod<void>('setUpShell');
+
+  /// The page of Android's settings for this [action].
+  static Future<void> openSettings(String action) =>
+      _channel.invokeMethod<void>('openSettings', action);
   static Future<void> openAppInfo() =>
       _channel.invokeMethod<void>('openAppInfo');
 }
 
-/// Opens Android's page once its owner agreed here, as Google Play demands.
+/// Opens Android's page for the accessibility service once its owner agreed here.
 Future<void> agreeToControl(BuildContext context) async {
   final l10n = L10n.of(context);
   final agreed = await confirmDelete(
@@ -81,10 +102,14 @@ Future<void> agreeToControl(BuildContext context) async {
     l10n.controlConsentBody,
     action: l10n.consentAgree,
   );
-  if (agreed) await AndroidSharing.openControlSettings();
+  if (agreed) {
+    await AndroidSharing.openSettings(
+      'android.settings.ACCESSIBILITY_SETTINGS',
+    );
+  }
 }
 
-/// Like [agreeToControl], for reading notifications.
+/// The same for reading notifications, as Google Play demands.
 Future<void> agreeToNotices(BuildContext context) async {
   final l10n = L10n.of(context);
   final agreed = await confirmDelete(
@@ -107,6 +132,7 @@ class ControlSetup extends StatefulWidget {
 class _ControlSetupState extends State<ControlSetup> {
   late final _lifecycle = AppLifecycleListener(onResume: _look);
   bool _done = true, _restricted = false;
+  ShellState _shell = ShellState.missing;
 
   @override
   void initState() {
@@ -124,10 +150,12 @@ class _ControlSetupState extends State<ControlSetup> {
   Future<void> _look() async {
     final done = await AndroidSharing.canControl();
     final restricted = await AndroidSharing.isRestricted();
+    final shell = await AndroidSharing.shellState();
     if (!mounted) return;
     setState(() {
       _done = done;
       _restricted = restricted;
+      _shell = shell;
     });
   }
 
@@ -136,12 +164,6 @@ class _ControlSetupState extends State<ControlSetup> {
     if (_done) return const SizedBox.shrink();
     final l10n = L10n.of(context);
     final text = Theme.of(context).textTheme;
-    if (!controllable) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Text(l10n.controlNotInThisApp, style: text.bodyMedium),
-      );
-    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -149,19 +171,38 @@ class _ControlSetupState extends State<ControlSetup> {
         children: [
           Text(l10n.controlSetupTitle, style: text.titleSmall),
           const SizedBox(height: 4),
-          Text(l10n.controlSetupWhat, style: text.bodyMedium),
-          const SizedBox(height: 8),
-          FilledButton.tonal(
-            onPressed: () => agreeToControl(context),
-            child: Text(l10n.controlSetupOpen),
-          ),
-          if (_restricted) ...[
-            const SizedBox(height: 12),
-            Text(l10n.controlRestricted, style: text.bodyMedium),
+          if (hasService && controllable) ...[
+            Text(l10n.controlSetupWhat, style: text.bodyMedium),
             const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: AndroidSharing.openAppInfo,
-              child: Text(l10n.openAppInfo),
+            FilledButton.tonal(
+              onPressed: () => agreeToControl(context),
+              child: Text(l10n.controlSetupOpen),
+            ),
+            if (_restricted) ...[
+              const SizedBox(height: 12),
+              Text(l10n.controlRestricted, style: text.bodyMedium),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: AndroidSharing.openAppInfo,
+                child: Text(l10n.openAppInfo),
+              ),
+            ],
+          ] else ...[
+            Text(l10n.shellWhat, style: text.bodyMedium),
+            const SizedBox(height: 8),
+            Text(switch (_shell) {
+              ShellState.missing => l10n.shellMissing,
+              ShellState.stopped => l10n.shellStopped,
+              _ => l10n.shellUnasked,
+            }, style: text.bodyMedium),
+            const SizedBox(height: 8),
+            FilledButton.tonal(
+              onPressed: AndroidSharing.setUpShell,
+              child: Text(switch (_shell) {
+                ShellState.missing => l10n.shellGet,
+                ShellState.stopped => l10n.shellOpen,
+                _ => l10n.shellAsk,
+              }),
             ),
           ],
         ],

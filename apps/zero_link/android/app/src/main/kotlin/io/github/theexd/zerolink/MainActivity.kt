@@ -1,6 +1,7 @@
 package io.github.theexd.zerolink
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.hardware.input.InputManager
 import android.net.Uri
@@ -19,7 +20,8 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import org.flame_engine.gamepads_android.GamepadsCompatibleActivity
 
-class UpdateProvider : FileProvider()
+/** Null in the app from Google Play, which has no `UpdateProvider`. */
+var installUpdate: ((Activity, File) -> Unit)? = null
 
 class ClipboardProvider : FileProvider()
 
@@ -83,26 +85,22 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zero_link/update")
             .setMethodCallHandler { call, result ->
-                val apk = FileProvider.getUriForFile(this, "$packageName.updates", File(call.arguments as String))
-                startActivity(
-                    Intent(Intent.ACTION_VIEW)
-                        .setDataAndType(apk, "application/vnd.android.package-archive")
-                        // Android ends this app while it is replaced, and what sits in its task may go with it.
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
+                installUpdate?.invoke(this, File(call.arguments as String))
                 result.success(null)
             }
         sharing = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zero_link/sharing").apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "canControl" -> return@setMethodCallHandler result.success(Control.service != null)
+                    "canControl" -> return@setMethodCallHandler result.success(Control.ready())
+                    "shellState" -> return@setMethodCallHandler result.success(ShellAccess.state())
+                    "setUpShell" -> ShellAccess.setUp(this@MainActivity)
                     // From Android 13, apps from outside a store have to be unlocked first.
                     "isRestricted" -> return@setMethodCallHandler result.success(Build.VERSION.SDK_INT >= 33)
                     "readClipboard" -> return@setMethodCallHandler readClipboard(this@MainActivity, result)
                     "writePicture" -> writePicture(this@MainActivity, call.arguments as ByteArray)
                     "shared" -> return@setMethodCallHandler result.success(Shared.kind())
                     "takeShared" -> return@setMethodCallHandler Shared.copy(applicationContext, result)
-                    "openControlSettings" -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    "openSettings" -> startActivity(Intent(call.arguments as String))
                     "canReadNotices" -> return@setMethodCallHandler result.success(Notices.canRead())
                     "openNoticeSettings" -> Notices.openSettings(this@MainActivity)
                     "noticeApps" -> {

@@ -76,6 +76,7 @@ object ScreenShare {
         this.context = context.applicationContext
         System.loadLibrary("rust_lib_zero_link")
         register()
+        ShellAccess.attach(this.context)
         Control.attach()
         Downloads.attach(this.context)
         Sound.register()

@@ -65,7 +65,7 @@ void main() {
         Permission.system,
       },
       Permission.clipboard,
-      if (Platform.isAndroid && controllable) Permission.notices,
+      if (Platform.isAndroid && readsNotices) Permission.notices,
     },
     background: Platform.isAndroid || Platform.isIOS ? Background() : null,
     tray: Platform.isWindows || Platform.isLinux ? Tray() : null,

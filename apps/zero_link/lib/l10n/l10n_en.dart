@@ -414,6 +414,9 @@ class L10nEn extends L10n {
   String get licences => 'Licences';
 
   @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
   String get devices => 'Devices';
 
   @override
@@ -715,8 +718,31 @@ class L10nEn extends L10n {
       'Does Android say “Restricted setting”? It does that with apps from outside the Play Store. Open App info, tap ⋮ in the corner, choose “Allow restricted settings”, then turn Zero Link on again.';
 
   @override
-  String get controlNotInThisApp =>
-      'This version of Zero Link can only show its screen. To control this device too, install the file ending in “Android-Control.apk” from the same page over this one. Google blocks it when opened on the phone, so install it from a computer over USB with adb.';
+  String get shellWhat =>
+      'The free app Shizuku lets Zero Link tap and type here, only while a device you allow controls this one. Android gives this right to no ordinary app. Shizuku passes it on, without root.';
+
+  @override
+  String get shellMissing =>
+      'It is not on this device yet. After installing it, open it and start it with “Start via Wireless debugging” (Android 11 or newer). It shows each step.';
+
+  @override
+  String get shellStopped =>
+      'It is not running. Open it and choose “Start via Wireless debugging”. It shows each step. Do this again whenever this device was restarted.';
+
+  @override
+  String get shellUnasked => 'It is running. Now allow Zero Link to use it.';
+
+  @override
+  String get shellGet => 'Get Shizuku';
+
+  @override
+  String get shellOpen => 'Open Shizuku';
+
+  @override
+  String get shellAsk => 'Allow Zero Link';
+
+  @override
+  String get shellSetUp => 'Set up Shizuku';
 
   @override
   String get openAppInfo => 'Open App info';
@@ -3057,7 +3083,7 @@ class L10nEn extends L10n {
 
   @override
   String controllerNeeds(String name) {
-    return 'Zero Link can be a game controller for $name, but Windows needs the ViGEmBus driver for that. Install it on $name from the page below, then turn the controller on again here.';
+    return 'Zero Link can be a game controller for $name, but Windows needs the ViGEmBus driver for that. Install it on $name, then turn the controller on again here.';
   }
 
   @override

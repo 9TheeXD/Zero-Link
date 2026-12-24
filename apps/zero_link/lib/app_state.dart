@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
 import 'package:path_provider/path_provider.dart';
 
-import 'android.dart' show fromPlay;
+import 'android.dart' show fromPlay, hasGitHub;
 import 'background.dart';
 import 'extra_display.dart';
 import 'firewall.dart';
@@ -158,7 +158,8 @@ bool isPairingLink(String text) {
           uri.hasFragment &&
               const {
                 'zerolink.yumistack.net/pair/',
-                '9theexd.github.io/Zero-Link/pair/', // up to version 0.0.1
+                if (hasGitHub)
+                  '9theexd.github.io/Zero-Link/pair/', // up to version 0.0.1
               }.contains('${uri.host}${uri.path}'));
 }
 
@@ -394,7 +395,7 @@ class AppState extends ChangeNotifier {
     // Devices can show up before the paired ones are loaded.
     _autoConnect();
     unawaited(_checkFirewall());
-    unawaited(checkForUpdate());
+    if (hasGitHub) unawaited(checkForUpdate());
   }
 
   Future<void> _checkFirewall() async {

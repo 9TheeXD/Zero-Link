@@ -58,7 +58,7 @@ extern "system" fn Java_io_github_theexd_zerolink_Notices_register(env: JNIEnv, 
     register(&env, &this, &NOTICES);
 }
 
-/// Swiped away, the app may live on for its accessibility service, but not for its peers.
+/// Swiped away, the app may live on for a service of its own, but not for its peers.
 #[no_mangle]
 extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_unlink(_: JNIEnv, _: JObject) {
     if let Ok(node) = crate::api::link::node() {
@@ -342,7 +342,7 @@ fn displays() -> Result<Vec<Display>> {
     }])
 }
 
-/// False when the owner has not turned the accessibility service on.
+/// False when the owner has not let this app tap and type, by Shizuku or its accessibility service.
 fn apply(input: &Input) -> Result<bool> {
     let part = |at: u16| JValue::Float(f32::from(at) / 65535.0);
     let result = match input {
@@ -525,6 +525,7 @@ struct Injector;
 impl Drop for Injector {
     fn drop(&mut self) {
         let _ = apply(&Input::ReleaseAll);
+        let _ = call(&CONTROL, "end", "()V", &[]);
     }
 }
 
@@ -537,6 +538,7 @@ pub fn machine() -> Machine {
         }),
         injector: Box::new(|_| {
             let injector = Injector;
+            let _ = call(&CONTROL, "begin", "()V", &[]);
             Ok(Box::new(move |_, input| {
                 let _ = &injector;
                 apply(&input).unwrap_or(false)

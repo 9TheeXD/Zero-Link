@@ -52,7 +52,7 @@ class DevicesPage extends StatelessWidget {
     final notices = [
       if (state.firewallStatus != FirewallStatus.ok)
         FirewallNotice(state: state),
-      if (state.update case final update?)
+      if (state.update case final update? when hasGitHub)
         UpdateNotice(state: state, release: update),
     ];
     if (!state.ready) {
