@@ -14,13 +14,14 @@ mod session;
 mod store;
 mod tls;
 mod uri;
+mod wake;
 
 #[cfg(test)]
 mod tests;
 
 pub use core_proto::{
-    DeviceKind, DeviceOs, DisplayAnswer, DisplayAsk, DisplayMode, ExtraDisplay, FileAnswer,
-    FileOffer, FileVerdict, Grants, OfferedFile,
+    self as proto, DeviceKind, DeviceOs, DisplayAnswer, DisplayAsk, DisplayMode, ExtraDisplay,
+    FileAnswer, FileOffer, FileVerdict, Grants, OfferedFile,
 };
 pub use frame::{read_message, write_message};
 pub use link::Link;
