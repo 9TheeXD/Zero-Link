@@ -9,6 +9,7 @@ import 'update_check.dart';
 
 // shortcut: these are the sentences of core-net's messages.rs, matched as text; use an error enum once the bridge has one.
 const _noAnswer = 'No answer from the other device';
+const _noAnswerOutside = 'The other device does not answer over the internet';
 const _unreachable = 'The other device cannot be reached from this network';
 const _wrongDigits = 'The digits are wrong';
 const _digitsLocked = 'Too many wrong digits';
@@ -18,38 +19,37 @@ bool isDigitsFailure(String error) =>
     const {_wrongDigits, _digitsLocked}.contains(error.split('\n').first);
 
 /// Says in the user's language why something failed.
-String explainFailure(L10n l10n, String error) => switch (error
-    .split('\n')
-    .first) {
-  _noAnswer => l10n.noAnswer,
-  'The other device does not answer over the internet' => l10n.noAnswerOutside,
-  _unreachable => l10n.unreachable,
-  _wrongDigits => l10n.wrongDigits,
-  _digitsLocked => l10n.lockedThere,
-  forgottenThere => l10n.unpairedThere,
-  'The device at this address is not the one you paired with' =>
-    l10n.wrongDevice,
-  'This code or address belongs to this device' => l10n.ownDevice,
-  'No address is known for the other device' => l10n.noAddress,
-  'Zero Link is not open on the other device' => l10n.notOpen,
-  'Could not connect to the other device' => l10n.cannotConnect,
-  'The other device closed the connection' => l10n.closedThere,
-  'The other device could not accept the connection' => l10n.refusedThere,
-  'The two devices run incompatible versions of Zero Link' =>
-    l10n.versionMismatch,
-  'This device is not paired' => l10n.unpairedHere,
-  'This code was already used or has expired' => l10n.codeRefused,
-  'This is not a valid Zero Link pairing code' => l10n.notOurCode,
-  'The code must be six digits' => l10n.digitsMissing,
-  'This is not a valid address' => l10n.ipAddressInvalid,
-  'The address needs a port' => l10n.portMissing,
-  'This device is not on a network' => l10n.noNetwork,
-  'This device could not start listening' => l10n.cannotHost,
-  'The data of Zero Link on this device could not be read or saved' =>
-    l10n.dataError,
-  'The link is not started' => l10n.notStarted,
-  final other => l10n.linkFailed(other),
-};
+String explainFailure(L10n l10n, String error) =>
+    switch (error.split('\n').first) {
+      _noAnswer => l10n.noAnswer,
+      _noAnswerOutside => l10n.noAnswerOutside,
+      _unreachable => l10n.unreachable,
+      _wrongDigits => l10n.wrongDigits,
+      _digitsLocked => l10n.lockedThere,
+      forgottenThere => l10n.unpairedThere,
+      'The device at this address is not the one you paired with' =>
+        l10n.wrongDevice,
+      'This code or address belongs to this device' => l10n.ownDevice,
+      'No address is known for the other device' => l10n.noAddress,
+      'Zero Link is not open on the other device' => l10n.notOpen,
+      'Could not connect to the other device' => l10n.cannotConnect,
+      'The other device closed the connection' => l10n.closedThere,
+      'The other device could not accept the connection' => l10n.refusedThere,
+      'The two devices run incompatible versions of Zero Link' =>
+        l10n.versionMismatch,
+      'This device is not paired' => l10n.unpairedHere,
+      'This code was already used or has expired' => l10n.codeRefused,
+      'This is not a valid Zero Link pairing code' => l10n.notOurCode,
+      'The code must be six digits' => l10n.digitsMissing,
+      'This is not a valid address' => l10n.ipAddressInvalid,
+      'The address needs a port' => l10n.portMissing,
+      'This device is not on a network' => l10n.noNetwork,
+      'This device could not start listening' => l10n.cannotHost,
+      'The data of Zero Link on this device could not be read or saved' =>
+        l10n.dataError,
+      'The link is not started' => l10n.notStarted,
+      final other => l10n.linkFailed(other),
+    };
 
 /// Why it failed, what to look at next when nothing answered, and the details.
 class Failure extends StatelessWidget {
