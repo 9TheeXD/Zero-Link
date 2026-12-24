@@ -16,10 +16,14 @@
 //!   command that it was given. Its program is in Program Files, or the feature is not there.
 //! - The helper ends with the view, with the service, and when another account takes over the display.
 //!
-//! What remains: a program that took over the app can see the protected screen while an allowed device
-//! looks at it, can show that device a false picture, and can stand between the two to read what is
-//! typed into it. It cannot send anything to the real screen. Where the owner told Windows to ask without
-//! its protected screen, that question is an ordinary window, and a false picture can get a click on it.
+//! What remains, for a program that took over the app:
+//! - It can see the protected screen while an allowed device looks at it, can show that device a false
+//!   picture, and can stand between the two to read what is typed into it.
+//! - Windows of programs that run as administrator, and questions that the owner told Windows to ask
+//!   without its protected screen, are ordinary windows. There a false picture can get a click or a key.
+//! - It names the devices when the owner turns this on. If it was there by then, it can put a device of its
+//!   own under the name of a real one. The question shows the start of each fingerprint, which nobody
+//!   will compare, so this must only be turned on where no such program runs.
 use serde::{Deserialize, Serialize};
 
 pub mod seal;
