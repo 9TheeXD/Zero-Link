@@ -647,13 +647,19 @@ async fn without_a_decoder_for_hevc_the_view_goes_on_in_h264() {
         hevc: true,
         ..SETTINGS
     };
+    let mut last = None;
     // Also after the settings change.
     for _ in 0..2 {
         viewer.start("one", hevc);
-        let mut last = None;
-        for _ in 0..30 {
+        // Frames from before this start can still come first.
+        let mut left = 30;
+        while left > 0 {
             let frame = tokio::task::block_in_place(|| frames.recv_timeout(Duration::from_secs(5)));
-            last = Some(number(&frame.unwrap(), last));
+            let frame = frame.unwrap();
+            last = Some(number(&frame, last));
+            if frame.keyframe || left < 30 {
+                left -= 1;
+            }
         }
         assert!(!viewer.stats().hevc);
     }

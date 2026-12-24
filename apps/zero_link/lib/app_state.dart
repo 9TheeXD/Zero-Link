@@ -1001,6 +1001,7 @@ class AppState extends ChangeNotifier {
     if (!manual) {
       final last = DateTime.tryParse('${saved['checked']}');
       if (current == null ||
+          inFlatpak ||
           last != null && now().difference(last).abs().inDays < 1) {
         return;
       }

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Zero Link: ความเป็นส่วนตัวและการเซ็นโปรแกรม (Privacy and code signing)</title>
+<link rel="canonical" href="https://zerolink.yumistack.net/privacy/">
+<link rel="icon" href="../icon.svg">
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 18px/1.6 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1.25rem; overflow-wrap: break-word; }
+  h1 { font-size: 1.6rem; line-height: 1.3; }
+  h2 { font-size: 1.25rem; margin: 2.5rem 0 .5rem; }
+  [lang=en] h1 { margin-top: 4rem; }
+</style>
+<p><a href="../">Zero Link</a> · <a href="#en" lang="en">English</a></p>
+
+<h1>นโยบายความเป็นส่วนตัว</h1>
+<p>มีผลตั้งแต่ 24 ธันวาคม 2026 ใช้กับแอป Zero Link ทุกระบบ</p>
+<p><b>แอปนี้ไม่เก็บข้อมูลของคุณ</b> ไม่มีบัญชี ไม่มีโฆษณา ไม่มีตัวติดตามหรือรายงานการใช้งาน และผู้พัฒนาไม่มีเซิร์ฟเวอร์ที่รับข้อมูลจากแอป</p>
+<h2>ข้อมูลที่ออกจากเครื่อง</h2>
+<ul>
+  <li><b>ไปเครื่องที่คุณจับคู่:</b> ภาพหน้าจอ เสียง การพิมพ์และเมาส์ ไฟล์ ข้อความที่คัดลอก และอย่างอื่นที่คุณเปิดสิทธิ์ให้เครื่องนั้นเอง ข้อมูลวิ่งตรงระหว่างเครื่องและเข้ารหัสตลอดทาง ปิดสิทธิ์หรือเลิกจับคู่ได้ทุกเมื่อ</li>
+  <li><b>ในเครือข่ายเดียวกัน:</b> แอปประกาศชื่อเครื่องและลายนิ้วมือของใบรับรอง เพื่อให้เครื่องอื่นหาเจอ</li>
+  <li><b>ไปเซิร์ฟเวอร์ SSH ที่คุณเพิ่มเอง:</b> สิ่งที่คุณพิมพ์และไฟล์ที่คุณส่ง</li>
+  <li><b>ไป GitHub:</b> แอปถามว่ามีรุ่นใหม่ไหมไม่เกินวันละครั้ง และโหลดไฟล์เมื่อคุณกดอัปเดต คำขอนี้ไม่มีข้อมูลของคุณ แต่ GitHub เห็นที่อยู่ IP เหมือนเวลาเปิดเว็บ ดู<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">นโยบายของ GitHub</a> แอปจาก Google Play หรือ Flathub ให้ที่นั่นอัปเดตแทน</li>
+</ul>
+<h2>ข้อมูลที่อยู่ในเครื่อง</h2>
+<p>การตั้งค่า รายชื่อเครื่องที่จับคู่ และเซิร์ฟเวอร์ที่บันทึกไว้ อยู่ในเครื่องของคุณเท่านั้น รหัสผ่านและกุญแจ SSH อยู่ในไฟล์ที่เข้ารหัส กุญแจของไฟล์นั้นอยู่ในที่เก็บรหัสของระบบ ลบข้อมูลของแอปแล้วทั้งหมดนี้หายไป</p>
+<h2>เว็บไซต์นี้</h2>
+<p>ไม่ใช้คุกกี้และไม่มีตัวติดตาม เว็บอยู่บน GitHub Pages และหน้าแรกถาม GitHub ว่ารุ่นล่าสุดคือรุ่นไหน GitHub จึงเห็นที่อยู่ IP ของผู้เข้าชม</p>
+<h2>ติดต่อ</h2>
+<p>ถามหรือแจ้งปัญหาได้ที่ <a href="https://github.com/9TheeXD/Zero-Link/issues">GitHub</a> ถ้านโยบายเปลี่ยน จะแก้ในหน้านี้พร้อมวันที่ใหม่</p>
+
+<h1 id="signing">นโยบายการเซ็นโปรแกรม</h1>
+<p>ไฟล์สำหรับ Windows สร้างจากโค้ดใน <a href="https://github.com/9TheeXD/Zero-Link">GitHub</a> โดยระบบอัตโนมัติของ GitHub ทุกไฟล์ และมีค่า SHA-256 ให้ตรวจในทุกรุ่น <b>ตอนนี้ไฟล์ยังไม่ได้เซ็น</b> และกำลังเตรียมขอลายเซ็นจาก SignPath Foundation</p>
+<ul>
+  <li>ผู้เขียนโค้ด ผู้ตรวจ และผู้อนุมัติการเซ็น: <a href="https://github.com/9TheeXD">9TheeXD</a></li>
+  <li>เซ็นเฉพาะไฟล์ที่โปรเจกต์นี้สร้างเอง ไม่เซ็นไฟล์ของผู้อื่นที่แถมมา</li>
+  <li>โปรแกรมไม่ส่งข้อมูลไปที่อื่น นอกจากที่บอกไว้ในนโยบายความเป็นส่วนตัวด้านบน</li>
+</ul>
+
+<section lang="en" id="en">
+<h1>Privacy policy</h1>
+<p>In force since 24 December 2026, for the Zero Link app on every system.</p>
+<p><b>This app does not collect your data.</b> There is no account, no advertising, no tracking or usage report, and its developer runs no server that receives anything from the app.</p>
+<h2>What leaves your device</h2>
+<ul>
+  <li><b>To devices you paired:</b> pictures of the screen, sound, keys and pointer, files, copied text and whatever else you allowed for that device. It goes straight between the devices and is encrypted all the way. You can take a permission back or unpair at any time.</li>
+  <li><b>In the same network:</b> the app announces the name of the device and the fingerprint of its certificate, so that others can find it.</li>
+  <li><b>To SSH servers you added:</b> what you type and the files you send.</li>
+  <li><b>To GitHub:</b> the app asks at most once a day whether there is a newer version, and downloads it when you choose to update. The request holds nothing about you, but GitHub sees the IP address, as with any website. See the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>. An app from Google Play or Flathub is updated there instead.</li>
+</ul>
+<h2>What stays on your device</h2>
+<p>Settings, paired devices and saved servers are only on your device. Passwords and SSH keys are in an encrypted file whose key is in the keystore of the system. Deleting the data of the app deletes all of it.</p>
+<h2>This website</h2>
+<p>It uses no cookies and no tracking. It is on GitHub Pages, and the first page asks GitHub which version is the newest, so GitHub sees the IP address of visitors.</p>
+<h2>Contact</h2>
+<p>Ask or report a problem on <a href="https://github.com/9TheeXD/Zero-Link/issues">GitHub</a>. A change of this policy appears on this page with a new date.</p>
+
+<h1 id="signing-en">Code signing policy</h1>
+<p>Every file for Windows is built from the code on <a href="https://github.com/9TheeXD/Zero-Link">GitHub</a> by GitHub Actions, and each release lists its SHA-256. <b>The files are not signed yet.</b> An application to SignPath Foundation is being prepared.</p>
+<!-- Once SignPath Foundation has accepted the project, the paragraph above becomes the text it asks for:
+     Free code signing provided by SignPath.io, certificate by SignPath Foundation (with a link to each). -->
+<ul>
+  <li>Committer, reviewer and approver: <a href="https://github.com/9TheeXD">9TheeXD</a></li>
+  <li>Only files this project builds itself are signed, never those of others that come with it.</li>
+  <li>This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it, except for the question for a newer version described in the privacy policy above.</li>
+</ul>
+</section>
+</html>

@@ -3,9 +3,8 @@ Type=Application
 Name=Zero Link
 Comment=Link this PC with your phone
 Comment[th]=เชื่อมคอมเครื่องนี้กับมือถือ
-# KWin compares this whole path before it lets the app make extra displays.
-Exec=/usr/bin/zero-link
+Exec=zero-link
 X-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1
-Icon=zero-link
+Icon=net.yumistack.zerolink
 Categories=Network;RemoteAccess;
-StartupWMClass=io.github.theexd.zerolink
+StartupWMClass=net.yumistack.zerolink
