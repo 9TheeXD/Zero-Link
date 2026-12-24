@@ -209,6 +209,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+      # The tests' internet. Windows answers only from an address that it has, Linux from all of 127/8.
+      - run: netsh interface ipv4 add address "Loopback Pseudo-Interface 1" 127.9.0.1 255.0.0.0
       - run: cargo test -p core-net -p core-input -p core-ssh -p core-system --locked -- --nocapture
       # This Windows may have nothing that shows notifications, so read what it says.
       - run: cargo test -p rust_lib_zero_link --lib --locked toast -- --nocapture

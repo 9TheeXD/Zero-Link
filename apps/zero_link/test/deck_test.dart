@@ -50,6 +50,7 @@ Future<void> _open(
     ),
   ];
   await pumpApp(tester, size);
+  await tester.ensureVisible(find.text('desk').first);
   await tester.tap(find.text('desk').first);
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text(button));
