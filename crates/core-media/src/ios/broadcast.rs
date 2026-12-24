@@ -72,8 +72,8 @@ impl State {
         };
         let mut data = [0; 13];
         data[0] = message[0] as u8;
-        for (to, number) in data[1..].chunks_exact_mut(4).zip(&message[1..]) {
-            to.copy_from_slice(&number.to_be_bytes());
+        for (to, number) in data[1..].as_chunks_mut().0.iter_mut().zip(&message[1..]) {
+            *to = number.to_be_bytes();
         }
         // The thread that reads notices when it is gone.
         let _ = socket.write_all(&data);
@@ -117,10 +117,8 @@ impl State {
             }
             SOUND => {
                 if let Some((_, heard)) = &mut self.heard {
-                    let samples = data.chunks_exact(4);
-                    let samples: Vec<_> = samples
-                        .map(|s| f32::from_le_bytes([s[0], s[1], s[2], s[3]]))
-                        .collect();
+                    let (samples, _) = data.as_chunks();
+                    let samples: Vec<_> = samples.iter().map(|s| f32::from_le_bytes(*s)).collect();
                     heard(Ok(&samples));
                 }
             }

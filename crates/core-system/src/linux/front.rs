@@ -89,7 +89,7 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, ()> for Windows {
             toplevel::Event::AppId { app_id } => *program = app_id,
             toplevel::Event::State { state } => {
                 let activated = (toplevel::State::Activated as u32).to_ne_bytes();
-                *focused = state.chunks_exact(4).any(|one| one == activated);
+                *focused = state.as_chunks().0.contains(&activated);
             }
             toplevel::Event::Closed => {
                 state.0.remove(&window.id());

@@ -105,8 +105,9 @@ impl Device {
         .await
     }
 
+    /// Past the first file, where that has one byte.
     async fn runs(&mut self) -> TransferInfo {
-        self.until(|t| t.state == TransferState::Running && t.done > 0)
+        self.until(|t| t.state == TransferState::Running && t.done > 1)
             .await
     }
 
