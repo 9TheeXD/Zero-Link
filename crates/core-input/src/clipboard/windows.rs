@@ -1,5 +1,5 @@
 //! A window without a face that Windows tells of every change.
-use super::{MAX, Watcher};
+use super::{Copied, MAX, Watcher, dib, is_picture};
 use anyhow::{Context, Result, anyhow, ensure};
 use std::{sync::mpsc, thread, time::Duration};
 use windows::{
@@ -12,7 +12,7 @@ use windows::{
                 RegisterClipboardFormatW, SetClipboardData,
             },
             Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock},
-            Ole::CF_UNICODETEXT,
+            Ole::{CF_DIBV5, CF_UNICODETEXT},
         },
         UI::WindowsAndMessaging::{
             CreateWindowExW, DispatchMessageW, GetMessageW, HWND_MESSAGE, MSG, PostMessageW,
@@ -23,9 +23,10 @@ use windows::{
 };
 
 const TEXT: u32 = CF_UNICODETEXT.0 as u32;
+const DIB: u32 = CF_DIBV5.0 as u32;
 
 /// What the window's thread writes, and where it says whether it did.
-type Write = (String, mpsc::Sender<Result<()>>);
+type Write = (Copied, mpsc::Sender<Result<()>>);
 
 pub struct Clipboard {
     writes: mpsc::Sender<Write>,
@@ -50,9 +51,9 @@ impl Clipboard {
         Ok(Self { writes, window })
     }
 
-    pub fn write(&self, text: &str) -> Result<()> {
+    pub fn write(&self, copy: &Copied) -> Result<()> {
         let (sender, answer) = mpsc::channel();
-        self.writes.send((text.into(), sender))?;
+        self.writes.send((copy.clone(), sender))?;
         let window = HWND(self.window as _);
         // SAFETY: at worst the window is gone, which is an error.
         unsafe { PostMessageW(Some(window), WM_APP, WPARAM(0), LPARAM(0))? };
@@ -99,8 +100,8 @@ fn run(window: HWND, watcher: &Watcher, writes: &mpsc::Receiver<Write>) {
                 (watcher.changed)(wanted.then(|| read(window).ok()).flatten());
             }
             WM_APP => {
-                for (text, answer) in writes.try_iter() {
-                    let _ = answer.send(write(window, &text));
+                for (copy, answer) in writes.try_iter() {
+                    let _ = answer.send(write(window, &copy));
                 }
             }
             // SAFETY: a message as it came.
@@ -156,7 +157,7 @@ impl Open {
             }
             let _ = GlobalFree(Some(memory));
         }
-        Err(anyhow!("Windows did not take the text"))
+        Err(anyhow!("Windows did not take it"))
     }
 }
 
@@ -186,24 +187,50 @@ fn is_secret(clipboard: &Open) -> bool {
         || forbids(w!("CanUploadToCloudClipboard"))
 }
 
-fn read(window: HWND) -> Result<String> {
+/// Browsers and others offer it beside the old kinds. Nothing is lost in it.
+fn png() -> u32 {
+    format(w!("PNG"))
+}
+
+fn read(window: HWND) -> Result<Copied> {
     let clipboard = Open::new(window)?;
     ensure!(!is_secret(&clipboard), "a secret");
-    let text = clipboard.get::<u16>(TEXT).context("no text")?;
+    let Some(text) = clipboard.get::<u16>(TEXT) else {
+        if let Some(png) = clipboard.get(png()).filter(|png| is_picture(png)) {
+            return Ok(Copied::Picture(png));
+        }
+        let dib = clipboard.get(DIB).context("no text or picture")?;
+        // Packing it takes a while, and other programs want the clipboard.
+        drop(clipboard);
+        return Ok(Copied::Picture(dib::to_png(&dib)?));
+    };
     let end = text.iter().position(|unit| *unit == 0);
     let text = String::from_utf16_lossy(&text[..end.unwrap_or(text.len())]);
     let text = text.replace("\r\n", "\n");
     ensure!(text.len() <= MAX, "too long");
-    Ok(text)
+    Ok(Copied::Text(text))
 }
 
-fn write(window: HWND, text: &str) -> Result<()> {
-    let text = text.replace("\r\n", "\n").replace('\n', "\r\n");
-    let text: Vec<u16> = text.encode_utf16().chain([0]).collect();
-    let clipboard = Open::new(window)?;
-    // SAFETY: it is open.
-    unsafe { EmptyClipboard()? };
-    clipboard.set(TEXT, &text)
+fn write(window: HWND, copy: &Copied) -> Result<()> {
+    let open = || {
+        let clipboard = Open::new(window)?;
+        // SAFETY: it is open.
+        unsafe { EmptyClipboard()? };
+        Ok::<_, anyhow::Error>(clipboard)
+    };
+    match copy {
+        Copied::Text(text) => {
+            let text = text.replace("\r\n", "\n").replace('\n', "\r\n");
+            let text: Vec<u16> = text.encode_utf16().chain([0]).collect();
+            open()?.set(TEXT, &text)
+        }
+        Copied::Picture(bytes) => {
+            let dib = dib::from_png(bytes)?;
+            let clipboard = open()?;
+            clipboard.set(png(), bytes)?;
+            clipboard.set(DIB, &dib)
+        }
+    }
 }
 
 #[cfg(test)]
@@ -221,12 +248,39 @@ mod tests {
             (w!("CanIncludeInClipboardHistory"), 1),
         ];
         let read = marks.map(|(name, value)| {
-            write(window, "password").unwrap();
+            write(window, &Copied::Text("password".into())).unwrap();
             let clipboard = Open::new(window).unwrap();
             clipboard.set(format(name), &[value]).unwrap();
             drop(clipboard);
             read(window).is_ok()
         });
         assert_eq!(read, [false, false, false, true]);
+    }
+
+    /// As from a program that knows only the old kind.
+    #[test]
+    fn a_picture_without_a_png_is_read() {
+        let _alone = crate::clipboard::TESTING.lock();
+        let window = window().unwrap();
+        // One red pixel, three bytes and one to fill the line.
+        let mut dib = vec![0u8; 40];
+        for (at, value) in [(0, 40), (4, 1), (8, 1), (12, 1), (14, 24)] {
+            dib[at] = value;
+        }
+        dib.extend([0, 0, 255, 0]);
+        let clipboard = Open::new(window).unwrap();
+        // SAFETY: it is open.
+        unsafe { EmptyClipboard() }.unwrap();
+        clipboard.set(8, &dib).unwrap(); // CF_DIB, from which Windows makes CF_DIBV5
+        drop(clipboard);
+        let Ok(Copied::Picture(png)) = read(window) else {
+            panic!("no picture");
+        };
+        let mut reader = png::Decoder::new(std::io::Cursor::new(png))
+            .read_info()
+            .unwrap();
+        let mut pixels = [0; 4];
+        reader.next_frame(&mut pixels).unwrap();
+        assert_eq!(pixels, [255, 0, 0, 255]);
     }
 }

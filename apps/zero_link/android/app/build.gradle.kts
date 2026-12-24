@@ -49,17 +49,21 @@ android {
 }
 
 // Plugins ship libraries for every ABI. Without this, an arm64 build installs on 32-bit phones and crashes there.
-if (findProperty("target-platform") == "android-arm64") {
+val abis = mapOf("android-arm" to "armeabi-v7a", "android-arm64" to "arm64-v8a", "android-x64" to "x86_64")
+(findProperty("target-platform") as String?)?.split(",")?.let { wanted ->
     androidComponents.onVariants {
-        it.packaging.jniLibs.excludes.addAll("lib/armeabi-v7a/**", "lib/x86_64/**")
+        it.packaging.jniLibs.excludes.addAll((abis - wanted.toSet()).values.map { abi -> "lib/$abi/**" })
     }
 }
 
-// The app reads the same flag, see `controllable` in lib/android.dart.
+// The app reads the same flags, see `controllable` and `fromPlay` in lib/android.dart.
 val defines = (findProperty("dart-defines") as String?).orEmpty().split(",")
-if (defines.any { String(Base64.getDecoder().decode(it)) == "CONTROLLABLE=true" }) {
-    androidComponents.onVariants {
-        it.sources.manifests.addStaticManifestFile("src/control/AndroidManifest.xml")
+    .map { String(Base64.getDecoder().decode(it)) }
+for ((define, folder) in listOf("CONTROLLABLE=true" to "control", "PLAY=true" to "play")) {
+    if (define in defines) {
+        androidComponents.onVariants {
+            it.sources.manifests.addStaticManifestFile("src/$folder/AndroidManifest.xml")
+        }
     }
 }
 

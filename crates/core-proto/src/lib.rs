@@ -1,6 +1,9 @@
 //! Wire messages. Every frame on the control stream is one `Envelope`.
 use serde::{Deserialize, Serialize};
 
+mod notices;
+pub use notices::*;
+
 /// Bump when an old peer could misread a message. Peers must match exactly.
 pub const PROTOCOL_VERSION: u32 = 3;
 

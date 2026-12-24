@@ -1,5 +1,5 @@
-//! X11 has no clipboard, only a program that owns the text and hands it to those who ask.
-use super::{MAX, Watcher};
+//! X11 has no clipboard, only a program that owns the text or picture and hands it to those who ask.
+use super::{Copied, MAX, MAX_PICTURE, Watcher, is_picture};
 use anyhow::{Result, ensure};
 use std::{
     sync::{Arc, Mutex, PoisonError},
@@ -7,7 +7,7 @@ use std::{
 };
 use x11rb::{
     COPY_DEPTH_FROM_PARENT, CURRENT_TIME, NONE, atom_manager,
-    connection::Connection,
+    connection::{Connection, RequestConnection as _},
     protocol::{
         Event,
         xfixes::{ConnectionExt as _, SelectionEventMask},
@@ -24,6 +24,7 @@ atom_manager! {
         INCR,
         UTF8_STRING,
         TEXT_PLAIN: b"text/plain;charset=utf-8",
+        PICTURE: b"image/png",
         SECRET: b"x-kde-passwordManagerHint",
         ZERO_LINK_CLIPBOARD,
     }
@@ -35,9 +36,10 @@ struct Shared {
     connection: RustConnection,
     window: Window,
     atoms: Atoms,
-    /// What this program hands out while it is the owner, and as what.
-    text: Mutex<String>,
-    kinds: Vec<Atom>,
+    /// What this program hands out while it is the owner.
+    own: Mutex<Copied>,
+    /// Offered beside it.
+    marks: Vec<Atom>,
 }
 
 impl Clipboard {
@@ -61,15 +63,21 @@ impl Clipboard {
         Ok(Self(shared))
     }
 
-    pub fn write(&self, text: &str) -> Result<()> {
+    pub fn write(&self, copy: &Copied) -> Result<()> {
         let Shared {
             connection,
             window,
             atoms,
-            text: own,
+            own,
             ..
         } = &*self.0;
-        *own.lock().unwrap_or_else(PoisonError::into_inner) = text.into();
+        if let Copied::Picture(png) = copy {
+            // shortcut: it goes to other programs in one piece, which X servers take up to 16 MB of;
+            // hand it out in parts (INCR) if larger ones are missed on X11.
+            let most = connection.maximum_request_bytes() - 64;
+            ensure!(png.len() <= most, "too large for X11");
+        }
+        *own.lock().unwrap_or_else(PoisonError::into_inner) = copy.clone();
         connection.set_selection_owner(*window, atoms.CLIPBOARD, CURRENT_TIME)?;
         let owner = connection.get_selection_owner(atoms.CLIPBOARD)?.reply()?;
         ensure!(owner.owner == *window, "another program took the clipboard");
@@ -93,20 +101,20 @@ impl Shared {
         let select = connection.xfixes_select_selection_input(window, clipboard, new_owner)?;
         select.check()?;
         Ok(Self {
-            kinds: vec![atoms.TARGETS, atoms.UTF8_STRING, atoms.TEXT_PLAIN],
             connection,
             window,
             atoms,
-            text: Mutex::default(),
+            own: Mutex::new(Copied::Text(String::new())),
+            marks: Vec::new(),
         })
     }
 
-    /// `incoming` is a text that comes in parts.
+    /// `incoming` is what comes in parts, and as what.
     fn handle(
         &self,
         event: Event,
         watcher: &Watcher,
-        incoming: &mut Option<Vec<u8>>,
+        incoming: &mut Option<(Atom, Vec<u8>)>,
     ) -> Result<()> {
         let atoms = &self.atoms;
         let ask = |target| {
@@ -121,9 +129,21 @@ impl Shared {
             );
             ask.map(drop)
         };
-        let tell = |text: Vec<u8>| {
-            let text = String::from_utf8(text).ok().filter(|t| t.len() <= MAX);
-            (watcher.changed)(text.map(|text| text.replace("\r\n", "\n")));
+        let max = |kind| {
+            if kind == atoms.PICTURE {
+                MAX_PICTURE
+            } else {
+                MAX
+            }
+        };
+        let tell = |kind, bytes: Vec<u8>| {
+            let copy = if kind == atoms.PICTURE {
+                is_picture(&bytes).then_some(Copied::Picture(bytes))
+            } else {
+                let text = String::from_utf8(bytes).ok().filter(|t| t.len() <= MAX);
+                text.map(|text| Copied::Text(text.replace("\r\n", "\n")))
+            };
+            (watcher.changed)(copy);
         };
         match event {
             Event::XfixesSelectionNotify(e) if e.owner != self.window => {
@@ -136,30 +156,30 @@ impl Shared {
             }
             Event::SelectionNotify(e) if e.property == NONE => (watcher.changed)(None),
             Event::SelectionNotify(e) => {
-                let answer = self.take(e.property)?;
+                let answer = self.take(e.property, max(e.target))?;
                 if answer.type_ == atoms.INCR {
-                    *incoming = Some(Vec::new());
-                } else if e.target == atoms.UTF8_STRING {
-                    tell(answer.value);
+                    *incoming = Some((e.target, Vec::new()));
+                } else if e.target == atoms.UTF8_STRING || e.target == atoms.PICTURE {
+                    tell(e.target, answer.value);
                 } else {
                     let kinds: Vec<_> = answer.value32().into_iter().flatten().collect();
-                    if kinds.contains(&atoms.UTF8_STRING) && !kinds.contains(&atoms.SECRET) {
-                        ask(atoms.UTF8_STRING)?;
-                    } else {
-                        (watcher.changed)(None);
+                    let known = [atoms.UTF8_STRING, atoms.PICTURE];
+                    match known.iter().find(|kind| kinds.contains(kind)) {
+                        Some(kind) if !kinds.contains(&atoms.SECRET) => ask(*kind)?,
+                        _ => (watcher.changed)(None),
                     }
                 }
             }
             Event::PropertyNotify(e) if e.state == Property::NEW_VALUE => {
-                if let Some(mut text) = incoming.take() {
-                    let part = self.take(e.atom)?;
+                if let Some((kind, mut bytes)) = incoming.take() {
+                    let part = self.take(e.atom, max(kind))?;
                     if part.value.is_empty() {
-                        tell(text);
-                    } else if text.len() > MAX {
+                        tell(kind, bytes);
+                    } else if bytes.len() > max(kind) {
                         (watcher.changed)(None);
                     } else {
-                        text.extend(part.value);
-                        *incoming = Some(text);
+                        bytes.extend(part.value);
+                        *incoming = Some((kind, bytes));
                     }
                 }
             }
@@ -169,9 +189,9 @@ impl Shared {
         Ok(())
     }
 
-    fn take(&self, property: Atom) -> Result<GetPropertyReply> {
+    fn take(&self, property: Atom, max: usize) -> Result<GetPropertyReply> {
         // In units of four bytes. A longer one stays there, until the next takes its place.
-        let length = MAX as u32 / 4 + 1;
+        let length = max as u32 / 4 + 1;
         let answer =
             self.connection
                 .get_property(true, self.window, property, AtomEnum::ANY, 0, length)?;
@@ -187,25 +207,25 @@ impl Shared {
         } else {
             request.property
         };
+        let own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
+        let (bytes, kinds) = match &*own {
+            Copied::Text(text) => (text.as_bytes(), &[atoms.UTF8_STRING, atoms.TEXT_PLAIN][..]),
+            Copied::Picture(png) => (&png[..], &[atoms.PICTURE][..]),
+        };
         let mut done = true;
         if target == atoms.TARGETS {
+            let targets = [&[atoms.TARGETS], kinds, &self.marks].concat();
             self.connection.change_property32(
                 PropMode::REPLACE,
                 to,
                 property,
                 AtomEnum::ATOM,
-                &self.kinds,
+                &targets,
             )?;
-        } else if target == atoms.UTF8_STRING || target == atoms.TEXT_PLAIN {
-            let text = self.text.lock().unwrap_or_else(PoisonError::into_inner);
+        } else if kinds.contains(&target) {
             // In one piece: every X server of this century takes 16 MB.
-            self.connection.change_property8(
-                PropMode::REPLACE,
-                to,
-                property,
-                target,
-                text.as_bytes(),
-            )?;
+            self.connection
+                .change_property8(PropMode::REPLACE, to, property, target, bytes)?;
         } else {
             done = false;
         }
@@ -232,7 +252,7 @@ mod tests {
     #[test]
     #[ignore = "needs an X11 desktop"]
     fn secrets_and_copies_without_text_are_not_read() {
-        let watcher = |told: mpsc::Sender<Option<String>>| Watcher {
+        let watcher = |told: mpsc::Sender<Option<Copied>>| Watcher {
             wanted: Box::new(|| true),
             changed: Box::new(move |text| drop(told.send(text))),
         };
@@ -242,13 +262,14 @@ mod tests {
         for (secret, text) in [(true, true), (false, false), (false, true)] {
             let mut shared = Shared::new().unwrap();
             if secret {
-                shared.kinds.push(shared.atoms.SECRET);
+                shared.marks.push(shared.atoms.SECRET);
             }
             if !text {
-                shared.kinds.retain(|kind| *kind == shared.atoms.TARGETS);
+                // Kinds that nobody knows.
+                shared.atoms.UTF8_STRING = shared.atoms.INCR;
             }
             let other = Clipboard::start(shared, watcher(mpsc::channel().0)).unwrap();
-            other.write("password").unwrap();
+            other.write(&Copied::Text("password".into())).unwrap();
             assert_eq!(next().is_some(), text && !secret);
         }
     }
