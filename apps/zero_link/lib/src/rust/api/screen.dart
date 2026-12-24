@@ -71,6 +71,10 @@ Future<DisplayState> arrangeDisplay({
 Future<OwnExtras> ownExtraDisplays({bool? add}) =>
     RustLib.instance.api.crateApiScreenOwnExtraDisplays(add: add);
 
+/// Whether controllers of other devices can appear on this computer. Only Windows needs a driver.
+Future<bool> hasControllerDriver() =>
+    RustLib.instance.api.crateApiScreenHasControllerDriver();
+
 /// Ignored while the other device does not allow control.
 void sendInput({required PlatformInt64 textureId, required ViewInput input}) =>
     RustLib.instance.api.crateApiScreenSendInput(
@@ -323,11 +327,42 @@ sealed class ViewEvent with _$ViewEvent {
   /// runs as administrator is in front. At most once a second.
   const factory ViewEvent.inputBlocked() = ViewEvent_InputBlocked;
 
+  /// How strong the motors of that controller run from now on, 0 to 255.
+  const factory ViewEvent.rumble({
+    required int pad,
+    required int heavy,
+    required int light,
+  }) = ViewEvent_Rumble;
+
+  /// The other device cannot have a controller until its owner installs the driver there.
+  const factory ViewEvent.noController() = ViewEvent_NoController;
+
   /// Always the last one. `detail` is for finding errors, in English.
   const factory ViewEvent.ended({
     required ViewEnd reason,
     required String detail,
   }) = ViewEvent_Ended;
+}
+
+class ViewFinger {
+  /// Its own until it is lifted, below 10.
+  final int id;
+  final int x;
+  final int y;
+
+  const ViewFinger({required this.id, required this.x, required this.y});
+
+  @override
+  int get hashCode => id.hashCode ^ x.hashCode ^ y.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ViewFinger &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          x == other.x &&
+          y == other.y;
 }
 
 @freezed
@@ -362,6 +397,115 @@ sealed class ViewInput with _$ViewInput {
 
   /// Lets go of everything held.
   const factory ViewInput.releaseAll() = ViewInput_ReleaseAll;
+
+  /// Every finger on the display. One that is not in it any more was lifted. This and what follows
+  /// only for devices whose `minor` is 3 or more; others never get it.
+  const factory ViewInput.touch({
+    required String display,
+    required List<ViewFinger> fingers,
+  }) = ViewInput_Touch;
+
+  /// None once it is away from the display.
+  const factory ViewInput.pen({required String display, ViewPen? pen}) =
+      ViewInput_Pen;
+
+  /// All of a controller, every time. None once it is unplugged. Its id is below 4.
+  const factory ViewInput.pad({required int id, ViewPad? pad}) = ViewInput_Pad;
+}
+
+class ViewPad {
+  /// The bits of XInput.
+  final int buttons;
+  final int leftTrigger;
+  final int rightTrigger;
+
+  /// Right and up are positive.
+  final int leftX;
+  final int leftY;
+  final int rightX;
+  final int rightY;
+
+  const ViewPad({
+    required this.buttons,
+    required this.leftTrigger,
+    required this.rightTrigger,
+    required this.leftX,
+    required this.leftY,
+    required this.rightX,
+    required this.rightY,
+  });
+
+  @override
+  int get hashCode =>
+      buttons.hashCode ^
+      leftTrigger.hashCode ^
+      rightTrigger.hashCode ^
+      leftX.hashCode ^
+      leftY.hashCode ^
+      rightX.hashCode ^
+      rightY.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ViewPad &&
+          runtimeType == other.runtimeType &&
+          buttons == other.buttons &&
+          leftTrigger == other.leftTrigger &&
+          rightTrigger == other.rightTrigger &&
+          leftX == other.leftX &&
+          leftY == other.leftY &&
+          rightX == other.rightX &&
+          rightY == other.rightY;
+}
+
+class ViewPen {
+  final int x;
+  final int y;
+
+  /// 0 while it hovers, up to 1024.
+  final int pressure;
+
+  /// Degrees from upright, to the right and towards the user.
+  final int tiltX;
+  final int tiltY;
+  final bool eraser;
+
+  /// The one on its side.
+  final bool button;
+
+  const ViewPen({
+    required this.x,
+    required this.y,
+    required this.pressure,
+    required this.tiltX,
+    required this.tiltY,
+    required this.eraser,
+    required this.button,
+  });
+
+  @override
+  int get hashCode =>
+      x.hashCode ^
+      y.hashCode ^
+      pressure.hashCode ^
+      tiltX.hashCode ^
+      tiltY.hashCode ^
+      eraser.hashCode ^
+      button.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ViewPen &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          pressure == other.pressure &&
+          tiltX == other.tiltX &&
+          tiltY == other.tiltY &&
+          eraser == other.eraser &&
+          button == other.button;
 }
 
 class ViewSettings {
