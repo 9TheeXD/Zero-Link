@@ -103,6 +103,7 @@ void main() {
   });
 
   Future<void> openDesk(WidgetTester tester) async {
+    await tester.ensureVisible(find.text('desk').first);
     await tester.tap(find.text('desk').first);
     await tester.pumpAndSettle();
   }

@@ -192,6 +192,7 @@ void main() {
     );
     rust.paired = [peer(fpA, 'desk', os: DeviceOs.linux, connected: true)];
     await pumpApp(tester, phone, background: Background());
+    await tester.ensureVisible(find.text('desk').first);
     await tester.tap(find.text('desk').first);
     await tester.pumpAndSettle();
     rust.calls.clear();

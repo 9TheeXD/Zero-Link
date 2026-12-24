@@ -3,7 +3,7 @@
 //! in the app do that work, and this file steers them.
 use crate::camera::{sources, Source};
 use crate::hid::{self, Port, Status, Trouble};
-use crate::notices::Source;
+use crate::notices;
 use crate::screen::{Capturing, Machine};
 use anyhow::{bail, ensure, Context, Result};
 use core_input::{Finger, Input};
@@ -76,6 +76,7 @@ extern "system" fn Java_io_github_theexd_zerolink_Hid_register(env: JNIEnv, this
     register(&env, &this, &HID);
 }
 
+#[no_mangle]
 extern "system" fn Java_io_github_theexd_zerolink_Notices_register(env: JNIEnv, this: JObject) {
     register(&env, &this, &NOTICES);
 }
@@ -532,8 +533,8 @@ fn answer(key: &str, text: &str) -> Result<bool> {
     Ok(call(&NOTICES, "answer", signature, &arguments)?.z()?)
 }
 
-pub fn notices() -> Source {
-    Source {
+pub fn notices() -> notices::Source {
+    notices::Source {
         watch: Box::new(|on| drop(call(&NOTICES, "watch", "(Z)V", &[JValue::Bool(on.into())]))),
         dismiss: Box::new(|key| {
             let done = call_with_text(&NOTICES, "dismiss", "(Ljava/lang/String;)Z", key);

@@ -53,7 +53,9 @@
 
 Windows และ Android อัปเดตจากในแอปได้เลย ระบบอื่นแอปจะพาไปหน้าโหลด
 
-ไฟล์ Windows ยังไม่มีลายเซ็น SmartScreen จึงเตือนตอนเปิด ตรวจไฟล์ได้กับ `SHA256SUMS.txt` อ่าน[นโยบายการเซ็นโปรแกรม (Code signing policy)](https://zerolink.yumistack.net/privacy/#signing) และ[นโยบายความเป็นส่วนตัว](https://zerolink.yumistack.net/privacy/)
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+การเซ็นเริ่มเมื่อ SignPath Foundation รับโปรเจกต์นี้แล้ว ตอนนี้ไฟล์ Windows ยังไม่มีลายเซ็น SmartScreen จึงเตือนตอนเปิด ตรวจไฟล์ได้กับ `SHA256SUMS.txt` อ่าน[นโยบายการเซ็นโปรแกรม (Code signing policy)](https://zerolink.yumistack.net/privacy/#signing) และ[นโยบายความเป็นส่วนตัว](https://zerolink.yumistack.net/privacy/)
 
 ## ใช้งาน
 

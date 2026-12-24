@@ -30,6 +30,7 @@ void main() {
     );
     rust.paired = [peer(fpA, 'desk')];
     await pumpApp(tester, phone);
+    await tester.ensureVisible(find.text('desk'));
     await tester.tap(find.text('desk'));
     await tester.pumpAndSettle();
     const accessibility =

@@ -230,6 +230,13 @@ jobs:
           $class = 'HKLM:\SOFTWARE\Classes\CLSID\{6f1c5f0a-3c1b-4b0e-9d53-7a9f1e0c4d21}\InprocServer32'
           New-Item $class -Force -Value "$folder\zero_link_camera.dll"
           New-ItemProperty $class ThreadingModel -Value Both
+          foreach ($root in 'HKLM:', 'HKCU:') {
+            foreach ($key in 'webcam', 'webcam\NonPackaged') {
+              $key = "$root\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\$key"
+              if (-not (Test-Path $key)) { New-Item $key -Force }
+              Set-ItemProperty $key Value Allow
+            }
+          }
           $env:ZL_CAMERA = 1
           cargo test -p core-media --locked -- --nocapture a_program_sees_the_pictures
       - name: Extra display
@@ -531,36 +538,31 @@ jobs:
       GH_REPO: ${{ github.repository }}
       ZL_VERSION: ${{ needs.version.outputs.name }}
       # Once the owner has set them (packaging/PUBLISHING.md).
-      WINGET: ${{ secrets.WINGET_TOKEN != '' }}
       AUR: ${{ secrets.AUR_SSH_KEY != '' }}
     steps:
       - uses: actions/checkout@v7
       # Without the last option it unpacks the portable .zip between the other files.
       - uses: actions/download-artifact@v8
         with: { path: dist, pattern: ZeroLink-*, merge-multiple: true, skip-decompress: true }
-      - id: publish
-        run: |
+      - run: |
           cd dist
           if ls | grep -E 'aab$|^GooglePlay'; then echo "::error::The file for Google Play does not belong here"; exit 1; fi
           sha256sum -- * > SHA256SUMS.txt
           beta=() title="Zero Link $ZL_VERSION"
           if [[ $ZL_VERSION == 0.* ]]; then beta=(--prerelease) title+=" Beta"; fi
           gh release create "v$ZL_VERSION" --target "$GITHUB_SHA" --title "$title" --generate-notes "${beta[@]}" -- *
-      - name: Offer it to winget
-        if: env.WINGET == 'true'
-        env:
-          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
-        run: |
-          tools/winget-manifest.sh "$ZL_VERSION" "dist/ZeroLink-$ZL_VERSION-Windows.exe" winget
-          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/komac.tar.gz" https://github.com/russellbanks/Komac/releases/download/v2.9.0/komac-2.9.0-x86_64-unknown-linux-gnu.tar.gz
-          echo "d07a12831ad5418fee715488542a98ce3c0e591d05c850dd149fe78432be8c4c *$RUNNER_TEMP/komac.tar.gz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/komac.tar.gz" -C "$RUNNER_TEMP" komac
-          "$RUNNER_TEMP/komac" submit --yes winget
       - uses: actions/download-artifact@v8
-        if: ${{ !cancelled() && steps.publish.outcome == 'success' && env.AUR == 'true' }}
+        if: env.AUR == 'true'
         with: { name: aur, path: aur }
       - name: Update the AUR
-        if: ${{ !cancelled() && steps.publish.outcome == 'success' && env.AUR == 'true' }}
+        if: env.AUR == 'true'
         env:
           AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
         run: tools/aur-push.sh aur
+
+  winget:
+    needs: [version, release]
+    uses: ./.github/workflows/winget.yml
+    with: { version: "${{ needs.version.outputs.name }}" }
+    secrets:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}

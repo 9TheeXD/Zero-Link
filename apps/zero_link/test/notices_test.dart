@@ -114,6 +114,7 @@ void main() {
       NoticeEvent.shown(notice: _notice('1', 'Ann', canAnswer: true)),
     );
     await tell(tester, NoticeEvent.shown(notice: _notice('gone', 'Ben')));
+    await tester.ensureVisible(find.text('pixel'));
     await tester.tap(find.text('pixel'));
     await tester.pumpAndSettle();
     final button = find.byIcon(Icons.notifications_outlined);
@@ -179,6 +180,7 @@ void main() {
     );
     rust.paired = [peer(fpA, 'desk', granted: _may)];
     await pumpApp(tester, phone);
+    await tester.ensureVisible(find.text('desk'));
     await tester.tap(find.text('desk'));
     await tester.pumpAndSettle();
     final open = find.text("Open Android's settings");

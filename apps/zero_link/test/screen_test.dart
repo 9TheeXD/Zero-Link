@@ -224,6 +224,7 @@ void main() {
     ];
     await pumpApp(tester, phone);
     expect(find.text('View screen'), findsNothing);
+    await tester.ensureVisible(find.text('desk'));
     await tester.tap(find.text('desk'));
     await tester.pumpAndSettle();
     expect(find.textContaining('turn on “See this screen”'), findsOneWidget);
@@ -695,6 +696,7 @@ void main() {
     expect(find.textContaining('Keep App Extensions'), findsNothing);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('desk'));
     await tester.tap(find.text('desk'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Keep App Extensions'), findsOneWidget);

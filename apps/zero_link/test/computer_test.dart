@@ -195,6 +195,7 @@ void main() {
     await tester.tap(find.text('old'));
     await tester.pumpAndSettle();
     expect(find.text('Wake it up'), findsNothing);
+    await tester.ensureVisible(find.text('desk'));
     await tester.tap(find.text('desk'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Wake it up'));
@@ -207,6 +208,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     rust.paired = [peer(fpA, 'desk', wakes: true)];
     await pumpApp(tester, phone);
+    await tester.ensureVisible(find.text('desk'));
     await tester.tap(find.text('desk'));
     await tester.pumpAndSettle();
     expect(find.text('Connect'), findsOneWidget);

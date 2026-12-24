@@ -68,7 +68,7 @@
 2. สร้าง token ที่ **Settings ของบัญชี > Developer settings > Personal access tokens > Tokens (classic)** เลือกสิทธิ์ `public_repo` อย่างเดียว แบบ fine-grained ใช้ไม่ได้ ตั้งวันหมดอายุไว้แล้วจดวันต่ออายุ
 3. สร้าง secret ชื่อ `WINGET_TOKEN` แล้ววาง token
 
-**หลังจากนั้น:** ทุกรุ่นใหม่ ระบบเขียนไฟล์ manifest แล้วเปิด pull request ในชื่อคุณ
+**หลังจากนั้น:** ทุกรุ่นใหม่ ระบบเขียนไฟล์ manifest แล้วเปิด pull request ในชื่อคุณ ถ้าใส่ token หลังรุ่นออกไปแล้ว ให้กดส่งเองที่ **Actions > winget > Run workflow** ใส่เลขรุ่น เช่น `0.3.0`
 
 **สิ่งที่คุณต้องทำ:**
 
@@ -93,7 +93,7 @@
    - Artifact configuration สองอัน slug `app` และ `installer` คัดลอกจาก [`signpath/app.xml`](signpath/app.xml) และ [`signpath/installer.xml`](signpath/installer.xml)
    - สร้าง CI user ให้เป็น Submitter ของ policy นี้ แล้วสร้าง API token
 3. สร้าง secret ชื่อ `SIGNPATH_API_TOKEN`
-4. แก้ `docs/privacy/index.html` จาก "ยังไม่ได้เซ็น" เป็นข้อความที่ SignPath บังคับ (มีเขียนไว้ในไฟล์แล้ว) และแก้บรรทัด SmartScreen ใน README
+4. ลบประโยคที่บอกว่าไฟล์ยังไม่ได้เซ็นใน `docs/privacy/index.html` (ไทยและอังกฤษ) และใน README ส่วนข้อความที่ SignPath บังคับมีอยู่แล้ว
 5. สร้าง variable ชื่อ `SIGNPATH_ORGANIZATION_ID` ใส่ Organization ID
 
 **หลังจากนั้น ทุกรุ่นใหม่คุณต้องกดอนุมัติ 2 ครั้ง** ครั้งแรกคือโปรแกรมกับตัวถอนการติดตั้ง ครั้งที่สองคือตัวติดตั้ง ระบบรอครั้งละไม่เกิน 2 ชั่วโมง ถ้าไม่ทัน รุ่นนั้นจะยังไม่ออก ให้กด **Re-run failed jobs** ใน Actions แล้วอนุมัติใหม่
@@ -158,4 +158,4 @@
 3. ออก GitHub Release พร้อม `SHA256SUMS.txt`
 4. ส่ง winget ถ้ามี `WINGET_TOKEN` และส่ง AUR ถ้ามี `AUR_SSH_KEY`
 
-ถ้าข้อ 4 พัง รุ่นบน GitHub ออกไปแล้วและไม่เสีย แต่กดรันซ้ำไม่ได้เพราะรุ่นนั้นมีอยู่แล้ว รุ่นถัดไปจะส่งให้ใหม่เอง
+ถ้าข้อ 4 พัง รุ่นบน GitHub ออกไปแล้วและไม่เสีย ส่ง winget ซ้ำได้ที่ **Actions > winget > Run workflow** แล้วใส่เลขรุ่น ส่วน AUR รุ่นถัดไปจะส่งให้ใหม่เอง

@@ -55,6 +55,7 @@ Future<AppState> _open(
   ];
   final state = await pumpApp(tester, size, background: background);
   if (details) {
+    await tester.ensureVisible(find.text('desk').first);
     await tester.tap(find.text('desk').first);
     await tester.pumpAndSettle();
   }
