@@ -48,7 +48,7 @@ pub async fn run(
                             "zero-link",
                             title(&notice),
                             text,
-                            ["default", "Zero Link"],
+                            &["default", "Zero Link"][..],
                             hints,
                             -1,
                         ))
@@ -244,7 +244,7 @@ mod tests {
             .unwrap();
         let (toasts, shown) = unbounded_channel();
         let clicked = move || drop(says.send("clicked".into()));
-        tokio::spawn(async { run("", "phone", shown, clicked).await });
+        tokio::spawn(async { run("", "phone", shown, clicked).await.unwrap() });
         let _ = toasts.send(Toast::Show(notice()));
         let text = "Chat: &lt;b>a &amp; b&lt;/b>";
         let first = format!("0 Chat · phone: {text}");
