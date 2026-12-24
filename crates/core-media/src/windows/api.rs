@@ -64,6 +64,7 @@ impl Capture {
             max_size: settings.max_size.clamp(256, 4096),
             fps: settings.fps.clamp(1, 240),
             bits_per_second: bitrate(settings.bits_per_second),
+            ..settings
         };
         let control = Arc::new(Control::default());
         let shared = control.clone();

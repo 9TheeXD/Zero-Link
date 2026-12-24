@@ -225,6 +225,19 @@ impl Scaler {
         })
     }
 
+    /// Black right of the picture and below it, up to this size.
+    pub fn pad(&self, (width, height): (u32, u32)) {
+        let area = RECT {
+            right: width as i32,
+            bottom: height as i32,
+            ..Default::default()
+        };
+        unsafe {
+            self.context
+                .VideoProcessorSetOutputTargetRect(&self.processor, true, Some(&area));
+        }
+    }
+
     pub fn input(&self, texture: &ID3D11Texture2D) -> Result<ID3D11VideoProcessorInputView> {
         let desc = D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC {
             FourCC: 0,
@@ -277,8 +290,12 @@ impl Scaler {
     }
 }
 
-/// HDR desktops are linear light where 1.0 is 80 nits. This brings the white of normal windows back
-/// to white; highlights above it are cut off.
+/// HDR desktops are linear light where 1.0 is 80 nits. This brings normal windows back to what they
+/// are without HDR. Only the brightest fifth gives a little room to the highlights above white, up
+/// to `peak` times as bright, which keep their colour.
+///
+/// The result is what every viewer gets: Flutter 3.50 has no textures with more than 8 bits, nor a
+/// way to tell a display that one is HDR, so HDR all the way would show nothing more.
 pub struct ToneMap {
     vertex: ID3D11VertexShader,
     pixel: ID3D11PixelShader,
@@ -293,7 +310,14 @@ float4 vs(uint i : SV_VertexID) : SV_Position {
     return float4(i == 1 ? 3 : -1, i == 2 ? -3 : 1, 0, 1);
 }
 float4 ps(float4 at : SV_Position) : SV_Target {
-    float3 c = saturate(desktop.Load(int3(at.xy, 0)).rgb / WHITE);
+    float3 c = max(desktop.Load(int3(at.xy, 0)).rgb / WHITE, 0);
+    float brightest = max(c.r, max(c.g, c.b));
+    if (PEAK > 1 && brightest > KNEE) {
+        float over = (brightest - KNEE) / (1 - KNEE), most = (PEAK - KNEE) / (1 - KNEE);
+        float mapped = over * (1 + over / (most * most)) / (1 + over);
+        c *= (KNEE + (1 - KNEE) * mapped) / brightest;
+    }
+    c = saturate(c);
     return float4(c <= 0.0031308 ? c * 12.92 : 1.055 * pow(c, 1 / 2.4) - 0.055, 1);
 }";
 
@@ -303,8 +327,10 @@ impl ToneMap {
         source: &ID3D11Texture2D,
         target: &ID3D11Texture2D,
         white: f32,
+        peak: f32,
     ) -> Result<Self> {
-        let code = format!("static const float WHITE = {white:?};{TONE_MAP}");
+        let code =
+            format!("static const float WHITE = {white:?}, PEAK = {peak:?}, KNEE = 0.8;{TONE_MAP}");
         let (mut vertex, mut pixel, mut from, mut to) = (None, None, None, None);
         unsafe {
             gpu.device.CreateVertexShader(
