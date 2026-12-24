@@ -79,11 +79,6 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
         page: controllerDriverPage,
         look: hasControllerDriver,
       ),
-    ],
-    TargetPlatform.linux => _linux(l10n, Platform.environment),
-    TargetPlatform.android => _android(l10n),
-    TargetPlatform.iOS => _ios(state, l10n),
-    TargetPlatform.windows => [
       DeviceCheck.ownerInstalls(
         l10n,
         title: l10n.checkHevc,
@@ -94,6 +89,9 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
         look: hasHevcExtension,
       ),
     ],
+    TargetPlatform.linux => _linux(l10n, Platform.environment),
+    TargetPlatform.android => _android(l10n),
+    TargetPlatform.iOS => _ios(state, l10n),
     _ => const [],
   },
 ];
