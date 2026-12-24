@@ -50,10 +50,8 @@ void main() {
     firewall: Platform.isWindows ? Firewall() : null,
     extraDisplay: Platform.isWindows ? ExtraDisplayDriver() : null,
     permissions: {
-      if (Platform.isWindows || Platform.isLinux || Platform.isAndroid) ...{
-        Permission.view,
-        Permission.control,
-      },
+      Permission.view,
+      Permission.control,
       if (Platform.isWindows || Platform.isLinux) ...{
         Permission.terminal,
         Permission.files,

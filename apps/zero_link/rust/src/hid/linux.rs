@@ -441,14 +441,13 @@ struct Agent {
 impl Agent {
     async fn ask(&self, code: Option<String>) -> Result<(), Error> {
         let port = &self.guest.port;
-        let alone = lock(&self.guest.held).device.is_none();
-        if alone && port.ask(code).await {
-            return Ok(());
+        if lock(&self.guest.held).device.is_some() {
+            return Err(Error::AccessDenied("another device is connected".into()));
         }
-        if alone {
-            port.tell(Status::Waiting(self.name.clone()));
-        }
-        Err(Error::AccessDenied("refused".into()))
+        let yes = port.ask(code).await;
+        port.tell(Status::Waiting(self.name.clone()));
+        yes.then_some(())
+            .ok_or_else(|| Error::AccessDenied("refused".into()))
     }
 }
 

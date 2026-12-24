@@ -185,9 +185,7 @@ async fn an_iphone_pairs_connects_and_leaves() -> Result<()> {
             asked.send(yes).unwrap();
         };
         assert_eq!(tokio::join!(pairing, answering).0.is_ok(), yes);
-        if !yes {
-            assert!(matches!(heard.recv().await, Some(Status::Waiting(_))));
-        }
+        assert!(matches!(heard.recv().await, Some(Status::Waiting(_))));
     }
 
     let keys = bluez.subscribe(KEYS, "/phone").await?;

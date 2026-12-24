@@ -8,11 +8,13 @@ import 'package:zl_video/zl_video.dart';
 
 import '../app_state.dart';
 import '../l10n/l10n.dart';
+import '../src/rust/api/hid.dart' show HidEvent_Connected, hidSupported;
 import '../src/rust/api/link.dart' show DeviceOs;
 import '../src/rust/api/screen.dart'
     show DisplaySize, ExtraDisplay, ViewEnd, ViewEvent_Stats;
 import '../theme.dart';
 import '../widgets.dart';
+import 'iphone.dart';
 import 'remote_screen.dart';
 import 'touch_area.dart';
 import 'typing.dart';
@@ -54,8 +56,10 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   }.contains(defaultTargetPlatform);
   late final _toAndroid = widget.peer.os == DeviceOs.android;
 
+  late final _toIphone = widget.peer.os == DeviceOs.ios;
+
   /// A phone draws no pointer, so there a touchpad would be blind.
-  late bool _direct = _onPc || _toAndroid;
+  late bool _direct = _onPc || _toAndroid || _toIphone;
   bool _typing = false, _stats = false;
   bool _keyboardUp = false;
   bool _fullScreen = false;
@@ -177,9 +181,9 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       _leaveKeys();
       return KeyEventResult.handled;
     }
-    // Android has no keyboard layout of its own to turn keys into Thai, for example.
+    // A phone has no keyboard layout of its own to turn keys into Thai, for example.
     final character = event.character;
-    if (_toAndroid &&
+    if ((_toAndroid || _toIphone) &&
         event is! KeyUpEvent &&
         character != null &&
         character.codeUnitAt(0) >= 0x20 &&
@@ -359,6 +363,8 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           _screen.showRecents,
         ),
       ],
+      if (showing && _toIphone && widget.peer.allowed.control)
+        ..._bluetooth(l10n, colors),
       if (showing && _onPc)
         IconButton(
           onPressed: () => _setFullScreen(!_fullScreen),
@@ -382,14 +388,14 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           color: _typing ? colors.primary : colors.onSurface,
           icon: Icon(_typing ? Icons.keyboard_hide : Icons.keyboard),
         ),
-        if (!_toAndroid)
+        if (!_toAndroid && !_toIphone)
           IconButton(
             onPressed: () => setState(() => _direct = !_direct),
             tooltip: _direct ? l10n.useTouchpad : l10n.useTouch,
             color: colors.onSurface,
             icon: Icon(_direct ? Icons.touch_app : Icons.mouse),
           ),
-      ] else if (showing)
+      ] else if (showing && !(_toIphone && widget.peer.allowed.control))
         IconButton(
           onPressed: () => _explain(
             l10n.viewOnly,
@@ -483,6 +489,44 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     );
   }
 
+  List<Widget> _bluetooth(L10n l10n, ColorScheme colors) {
+    final name = widget.peer.name;
+    final connected = _screen.bluetooth is HidEvent_Connected;
+    final finger = _screen.asFinger;
+    return [
+      if (_screen.canControl) ...[
+        IconButton(
+          onPressed: () => _screen.tapKey(Keys.win),
+          tooltip: l10n.androidHome(name),
+          color: colors.onSurface,
+          icon: const Icon(Icons.home_outlined),
+        ),
+        IconButton(
+          onPressed: () {
+            _screen.useAsFinger(!finger);
+            setState(() => _direct = _onPc || !finger);
+          },
+          tooltip: finger ? l10n.iphoneAsMouse : l10n.iphoneAsFinger,
+          color: colors.onSurface,
+          icon: Icon(finger ? Icons.touch_app : Icons.mouse),
+        ),
+      ],
+      IconButton(
+        onPressed: hidSupported()
+            ? () => showDialog<void>(
+                context: context,
+                builder: (_) =>
+                    Theme(data: darkTheme, child: BluetoothSetup(_screen)),
+              )
+            : () => _explain(l10n.viewOnly, l10n.iphoneNotFromHere(name)),
+        tooltip: l10n.iphoneControl(name),
+        isSelected: connected,
+        color: connected ? colors.primary : colors.onSurface,
+        icon: Icon(connected ? Icons.bluetooth_connected : Icons.bluetooth),
+      ),
+    ];
+  }
+
   Future<void> _addExtra() async {
     final l10n = L10n.of(context);
     final name = widget.peer.name;
@@ -518,11 +562,16 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       l10n.screenGesturesMouse
     else if (_toAndroid)
       l10n.screenGesturesAndroid
+    else if (_toIphone && _direct)
+      l10n.iphoneGestures
     else if (_direct)
       l10n.screenGesturesTouch
     else
       l10n.screenGesturesTouchpad,
-    if (_screen.canControl && !_onPc && !_toAndroid) l10n.screenGesturesKeys,
+    if (_screen.canControl && _toIphone)
+      l10n.iphoneKeys
+    else if (_screen.canControl && !_onPc && !_toAndroid)
+      l10n.screenGesturesKeys,
   ].join('\n');
 
   void _explain(String title, String body) => showDialog<void>(

@@ -1145,7 +1145,7 @@ class L10nEn extends L10n {
 
   @override
   String screenNotInFrontHow(String name) {
-    return 'Android only asks while Zero Link is open there. Open it on $name, then try again.';
+    return 'Its system only asks while Zero Link is open there. Open it on $name, then try again.';
   }
 
   @override
@@ -2829,4 +2829,101 @@ class L10nEn extends L10n {
   String displayNotChanged(String error) {
     return 'The display was not changed: $error';
   }
+
+  @override
+  String get viewWhatIos =>
+      'Everything on it, including messages and passwords that appear, and what apps play. iOS asks you when someone starts to look, and only while Zero Link is open here. To stop, tap the red mark at the top of the screen.';
+
+  @override
+  String get controlWhatIos =>
+      'Tap and type over Bluetooth, as iOS lets no app do that. The other device has to be close by, and you pair it in the Bluetooth settings of this one.';
+
+  @override
+  String get iosExtensionMissing =>
+      'This copy of Zero Link can\'t show the screen: the tool that installed it left a part out. Install the .ipa again, and choose “Keep App Extensions” when SideStore or AltStore asks.';
+
+  @override
+  String iphoneControl(String name) {
+    return 'Control $name over Bluetooth';
+  }
+
+  @override
+  String get iphoneWhy =>
+      'iOS lets no app tap or type, but it accepts a Bluetooth touch screen, mouse and keyboard. This device acts as one.';
+
+  @override
+  String get iphoneStarting => 'Getting Bluetooth ready…';
+
+  @override
+  String iphoneWaiting(String name) {
+    return 'Waiting for $name…';
+  }
+
+  @override
+  String iphonePair(String name, String own) {
+    return 'On $name, open Settings > Bluetooth and tap “$own”.';
+  }
+
+  @override
+  String get iphoneZoom =>
+      'For taps, turn on Settings > Accessibility > Zoom there. If everything gets larger, double-tap with three fingers.';
+
+  @override
+  String iphonePointer(String mouse) {
+    return 'If taps do nothing, turn on Settings > Accessibility > Touch > AssistiveTouch there, and choose “$mouse” beside the picture.';
+  }
+
+  @override
+  String iphoneAgain(String own) {
+    return 'If “$own” is in that list but does not connect, forget it there and pair again.';
+  }
+
+  @override
+  String iphoneAsks(String name) {
+    return 'Does $name show this number?';
+  }
+
+  @override
+  String iphoneAsksPlain(String name) {
+    return 'A device wants to pair over Bluetooth. Is it $name?';
+  }
+
+  @override
+  String iphoneConnected(String device) {
+    return 'Connected to “$device”. Taps and keys go there.';
+  }
+
+  @override
+  String get iphoneOff => 'Bluetooth is off. Turn it on, then try again.';
+
+  @override
+  String get iphoneRefused =>
+      'Zero Link may not use Bluetooth. Allow “Nearby devices” for it in the settings of this device, then try again.';
+
+  @override
+  String iphoneUnsupported(String name) {
+    return 'The Bluetooth of this device can\'t act as a keyboard. Use another computer or Android device to control $name.';
+  }
+
+  @override
+  String get iphoneFailed => 'Bluetooth did not start.';
+
+  @override
+  String iphoneNotFromHere(String name) {
+    return 'iOS lets no app act as a Bluetooth mouse and keyboard. To control $name, use Zero Link on Windows, Linux or Android.';
+  }
+
+  @override
+  String get iphoneAsMouse => 'Use as a mouse';
+
+  @override
+  String get iphoneAsFinger => 'Use as a finger';
+
+  @override
+  String get iphoneGestures =>
+      'Tap: tap there\nHold: long press\nHold, then slide: drag\nSlide with two fingers: scroll\nSlide: move the zoomed picture\nPinch: zoom';
+
+  @override
+  String get iphoneKeys =>
+      'Win is Cmd there: Win+C copies, Win alone goes Home';
 }

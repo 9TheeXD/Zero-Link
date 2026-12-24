@@ -8,6 +8,7 @@ import 'cards.dart';
 import 'l10n/l10n.dart';
 import 'pairing.dart';
 import 'scan_page.dart';
+import 'screen/iphone.dart';
 import 'screen/view_page.dart';
 import 'share_widgets.dart';
 import 'src/rust/api/link.dart' show DeviceOs;
@@ -381,6 +382,9 @@ class PeerDetails extends StatelessWidget {
       DeviceOs.linux ||
       DeviceOs.android ||
       DeviceOs.unknown => l10n.screenAllowHow(peer.name, l10n.viewTitle),
+      // Before 0.3 it could not, and while it is away it does not tell.
+      DeviceOs.ios when peer.minor == 0 || peer.minor >= 3 =>
+        l10n.screenAllowHow(peer.name, l10n.viewTitle),
       _ => l10n.screenUnsupported(peer.name),
     }, style: Theme.of(context).textTheme.bodyMedium);
   }
@@ -398,8 +402,11 @@ class PeerDetails extends StatelessWidget {
         SectionTitle(l10n.permissionsTitle(peer.name)),
         Text(l10n.permissionsHow, style: text.bodySmall),
         const SizedBox(height: 8),
-        for (final permission in state.permissions)
+        for (final permission in state.permissions) ...[
           _switch(context, l10n, permission),
+          if (_isIos && permission == Permission.view && peer.granted.view)
+            const ExtensionMissing(),
+        ],
         if (_isAndroid && peer.granted.control) const ControlSetup(),
         if (peer.status == PeerStatus.connected) ...[
           const SizedBox(height: 12),
@@ -415,6 +422,7 @@ class PeerDetails extends StatelessWidget {
   }
 
   static bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
+  static bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
 
   Widget _switch(BuildContext context, L10n l10n, Permission permission) {
     final (title, what) = switch (permission) {
@@ -422,6 +430,11 @@ class PeerDetails extends StatelessWidget {
       Permission.control when _isAndroid => (
         l10n.controlTitle,
         l10n.controlWhatPhone,
+      ),
+      Permission.view when _isIos => (l10n.viewTitle, l10n.viewWhatIos),
+      Permission.control when _isIos => (
+        l10n.controlTitle,
+        l10n.controlWhatIos,
       ),
       Permission.view => (l10n.viewTitle, l10n.viewWhat),
       Permission.control => (l10n.controlTitle, l10n.controlWhat),

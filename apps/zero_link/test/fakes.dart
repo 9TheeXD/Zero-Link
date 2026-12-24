@@ -17,6 +17,7 @@ import 'package:zero_link/main.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
 import 'package:zero_link/src/rust/api/share.dart';
+import 'package:zero_link/src/rust/api/hid.dart';
 import 'package:zero_link/src/rust/frb_generated.dart';
 import 'package:zero_link/ssh/files.dart';
 import 'package:zero_link/ssh/ssh.dart';
@@ -37,6 +38,7 @@ PeerInfo peer(
   DeviceOs os = DeviceOs.unknown,
   DeviceKind kind = DeviceKind.unknown,
   bool? shares,
+  int minor = 3,
 }) => PeerInfo(
   fingerprint: fingerprint,
   name: name,
@@ -48,7 +50,7 @@ PeerInfo peer(
   granted: granted,
   allowed: allowed,
   shares: shares ?? connected,
-  minor: connected ? 3 : 0,
+  minor: connected ? minor : 0,
 );
 
 class FakeRust extends RustLibApi {
@@ -70,6 +72,10 @@ class FakeRust extends RustLibApi {
   late StreamController<ViewEvent> view;
   final inputs = <ViewInput>[];
 
+  /// Of Bluetooth, and what went through it.
+  late StreamController<HidEvent> hid;
+  final taps = <(ViewInput, HidPlace)>[];
+
   /// The name this device started with.
   String? startedAs;
 
@@ -83,6 +89,7 @@ class FakeRust extends RustLibApi {
     paired = [];
     calls = [];
     inputs.clear();
+    taps.clear();
     failStart = failConnect = failSave = locked = false;
     pairError = failSend = null;
     arrange = null;
@@ -315,6 +322,28 @@ class FakeRust extends RustLibApi {
     required int textureId,
     required ViewInput input,
   }) => inputs.add(input);
+
+  @override
+  bool crateApiHidHidSupported() => true;
+
+  @override
+  Stream<HidEvent> crateApiHidStartHid() {
+    calls.add('startHid');
+    hid = StreamController();
+    return hid.stream;
+  }
+
+  @override
+  void crateApiHidStopHid() => calls.add('stopHid');
+
+  @override
+  void crateApiHidAnswerHid({required bool yes}) => calls.add('answerHid $yes');
+
+  @override
+  void crateApiHidSendHidInput({
+    required ViewInput input,
+    required HidPlace place,
+  }) => taps.add((input, place));
 }
 
 class FakeBonsoir extends BonsoirPlatformInterface {
