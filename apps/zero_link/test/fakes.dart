@@ -14,6 +14,7 @@ import 'package:zero_link/background.dart';
 import 'package:zero_link/extra_display.dart';
 import 'package:zero_link/firewall.dart';
 import 'package:zero_link/main.dart';
+import 'package:zero_link/src/rust/api/camera.dart';
 import 'package:zero_link/src/rust/api/checks.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
@@ -80,6 +81,68 @@ class FakeRust extends RustLibApi {
   @override
   Future<bool> crateApiScreenHasControllerDriver() async => controllerDriver;
 
+  /// Of the camera opened last, and what programs of this computer can get.
+  late StreamController<CameraEvent> camera;
+  late StreamController<List<String>> cameraUsers;
+  late StreamController<String> cameraOffers;
+  CameraOutlets outlets = allOutlets;
+  static const allOutlets = CameraOutlets(
+    camera: true,
+    loopback: true,
+    microphone: true,
+  );
+
+  @override
+  Future<CameraOutlets> crateApiCameraCameraOutlets() async => outlets;
+  @override
+  Stream<List<String>> crateApiCameraWatchCameraUsers() => cameraUsers.stream;
+  @override
+  Stream<String> crateApiCameraWatchCameraOffers() => cameraOffers.stream;
+  @override
+  Stream<CameraEvent> crateApiCameraOpenCamera({
+    required int textureId,
+    required String fingerprint,
+  }) {
+    calls.add('openCamera ${fingerprint[0]}');
+    camera = StreamController();
+    return camera.stream;
+  }
+
+  @override
+  Future<void> crateApiCameraShowCamera({
+    required int textureId,
+    CameraLens? lens,
+    required bool large,
+    required bool sound,
+  }) async => calls.add(
+    [
+      'camera',
+      if (lens case CameraLens(:final front, :final torch, :final turns)) ...[
+        front ? 'front' : 'back',
+        if (torch) 'torch',
+        '$turns',
+      ],
+      if (large) 'large',
+      if (sound) 'sound',
+    ].join(' '),
+  );
+
+  @override
+  Future<void> crateApiCameraCloseCamera({required int textureId}) async =>
+      calls.add('closeCamera');
+  @override
+  Future<void> crateApiCameraOfferCamera({required String fingerprint}) async {
+    calls.add('offerCamera ${fingerprint[0]}');
+    if (pairError case final error?) throw AnyhowException(error);
+  }
+
+  @override
+  void crateApiCameraStopCamera({required String fingerprint}) =>
+      calls.add('stopCamera ${fingerprint[0]}');
+  @override
+  void crateApiCameraSetCameraInFront({required bool is_}) =>
+      calls.add('inFront $is_');
+
   /// The name this device started with.
   String? startedAs;
 
@@ -90,6 +153,9 @@ class FakeRust extends RustLibApi {
     events = StreamController();
     viewers = StreamController.broadcast();
     share = StreamController();
+    cameraUsers = StreamController.broadcast();
+    cameraOffers = StreamController.broadcast();
+    outlets = allOutlets;
     paired = [];
     calls = [];
     inputs.clear();

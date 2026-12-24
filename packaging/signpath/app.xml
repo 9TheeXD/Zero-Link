@@ -11,6 +11,7 @@
       <include path="zero_link.exe" />
       <include path="rust_lib_zero_link.dll" />
       <include path="zl_video_plugin.dll" />
+      <include path="zero_link_camera.dll" />
       <include path="uninstall.exe" />
       <for-each>
         <authenticode-sign description="Zero Link" description-url="https://zerolink.yumistack.net/" />

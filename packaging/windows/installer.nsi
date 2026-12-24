@@ -14,6 +14,8 @@ Unicode true
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Zero-Link"
 ; The app looks for this exact name to tell whether phones can reach it.
 !define RULE "Zero Link ($INSTDIR\zero_link.exe)"
+!define CAMERA "$COMMONFILES64\Zero Link"
+!define CAMERA_KEY "SOFTWARE\Classes\CLSID\{6f1c5f0a-3c1b-4b0e-9d53-7a9f1e0c4d21}"
 !define FONTS "..\..\apps\zero_link\assets\fonts"
 
 !define PAPER F2F6F3
@@ -110,6 +112,16 @@ Var Text
 Var BigFont
 Var Font
 Var Field ; of the page on screen. 0 after Start: this replaces a version
+
+; The service of Windows that shows the camera can hold it, but lets it be renamed.
+!macro RemoveCamera
+  ${If} ${FileExists} "${CAMERA}\zero_link_camera.dll"
+    GetTempFileName $0 "${CAMERA}"
+    Delete $0
+    Rename "${CAMERA}\zero_link_camera.dll" $0
+    Delete /REBOOTOK $0
+  ${EndIf}
+!macroend
 
 ; ---- Look: a panel with the mark, and a title and a text that every page shares
 
@@ -471,7 +483,15 @@ Section
     Delete "$INSTDIR\*.dll"
   ${EndIf}
   SetOutPath "$INSTDIR"
-  File /r "${BUNDLE}\*"
+  File /r /x zero_link_camera.dll "${BUNDLE}\*"
+  !insertmacro RemoveCamera
+  ; A service of Windows loads it, so never from a folder that anybody may write to, as $INSTDIR can be.
+  SetOutPath "${CAMERA}"
+  File "${BUNDLE}\zero_link_camera.dll"
+  SetOutPath "$INSTDIR"
+  WriteRegStr HKLM "${CAMERA_KEY}" "" "Zero Link"
+  WriteRegStr HKLM "${CAMERA_KEY}\InprocServer32" "" "${CAMERA}\zero_link_camera.dll"
+  WriteRegStr HKLM "${CAMERA_KEY}\InprocServer32" "ThreadingModel" "Both"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   Delete "$SMPROGRAMS\Zero-Link.lnk" ; its name in the first builds
   CreateShortcut "$SMPROGRAMS\Zero Link.lnk" "$INSTDIR\zero_link.exe"
@@ -565,6 +585,9 @@ Section Uninstall
   ExecWait '"$INSTDIR\zero_link.exe" --extra-display remove'
   nsExec::Exec 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\zero_link.exe"'
   Delete "$SMPROGRAMS\Zero Link.lnk"
+  DeleteRegKey HKLM "${CAMERA_KEY}"
+  !insertmacro RemoveCamera
+  RMDir /REBOOTOK "${CAMERA}"
   RMDir /r "$INSTDIR\data"
   RMDir /r "$INSTDIR\extra-display"
   Delete "$INSTDIR\*.dll"

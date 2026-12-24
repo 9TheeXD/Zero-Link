@@ -9,6 +9,9 @@ publish.workspace = true
 name = "zero_link_camera"
 crate-type = ["cdylib"]
 
+[build-dependencies]
+winresource = { version = "0.1", default-features = false }
+
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.101", features = [
     "Win32_Media_KernelStreaming",

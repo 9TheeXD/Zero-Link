@@ -40,7 +40,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Install'));
     await tester.pumpAndSettle();
-    expect(find.text('Ready'), findsNWidgets(3));
+    expect(find.text('Ready'), findsNWidgets(5));
     expect(find.byType(FilledButton), findsNothing);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -63,7 +63,7 @@ void main() {
     rust.linux.addAll([LinuxNeed.codecs, LinuxNeed.input, LinuxNeed.volumes]);
     await pumpApp(tester, desktop);
     await _open(tester, 'Settings', 'Check now');
-    expect(find.text('Ready'), findsNWidgets(3));
+    expect(find.text('Ready'), findsNWidgets(5));
     expect(find.text('Not ready'), findsNWidgets(2));
     // What the owner installs: its name, and the official page.
     expect(find.textContaining('Needs: gnome-keyring'), findsOneWidget);
@@ -92,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
     // Without Wayland the screen cannot be shared, whatever is installed.
     final wayland = Platform.environment['WAYLAND_DISPLAY'] != null;
-    expect(find.text('Ready'), findsNWidgets(wayland ? 5 : 4));
+    expect(find.text('Ready'), findsNWidgets(wayland ? 7 : 6));
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets(
@@ -143,7 +143,7 @@ void main() {
                 'sound',
                 'camera',
               ]
-            : ['network', 'notifications', 'camera'],
+            : ['network', 'notifications', 'camera', 'microphone'],
       );
       expect(find.text('ระบบไม่บอก'), android ? findsNothing : findsOneWidget);
 
@@ -151,7 +151,7 @@ void main() {
       state.peers.single.status = PeerStatus.connected;
       hideAndShow(tester);
       await settle(tester);
-      expect(find.text('พร้อม'), findsNWidgets(android ? 5 : 3));
+      expect(find.text('พร้อม'), findsNWidgets(android ? 5 : 4));
       expect(open, findsNothing);
       await tester.pump(const Duration(seconds: 5));
     },
