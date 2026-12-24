@@ -1,4 +1,4 @@
-use crate::Input;
+use crate::{Input, MAX_PADS};
 use std::time::{Duration, Instant};
 
 /// Motion is sent at most this often.
@@ -9,15 +9,16 @@ const INTERVAL: Duration = Duration::from_millis(2);
 pub struct Coalescer {
     pending: Vec<Input>,
     next: Option<Instant>,
+    /// The fingers and the buttons of each controller as given last. While they stay the same it
+    /// is only motion.
+    fingers: Vec<u8>,
+    buttons: [Option<u16>; MAX_PADS],
 }
 
 impl Coalescer {
     /// What to send now, in order.
     pub fn push(&mut self, input: Input, now: Instant) -> Vec<Input> {
-        if !matches!(
-            input,
-            Input::Move { .. } | Input::MoveTo { .. } | Input::Scroll { .. }
-        ) {
+        if !self.is_motion(&input) {
             self.pending.push(input);
             return std::mem::take(&mut self.pending);
         }
@@ -36,6 +37,29 @@ impl Coalescer {
         }
         self.next = Some(now + INTERVAL);
         std::mem::take(&mut self.pending)
+    }
+
+    fn is_motion(&mut self, input: &Input) -> bool {
+        match input {
+            Input::Move { .. } | Input::MoveTo { .. } | Input::Scroll { .. } => true,
+            Input::Touch { fingers, .. } => {
+                let ids: Vec<_> = fingers.iter().map(|finger| finger.id).collect();
+                let same = ids == self.fingers;
+                self.fingers = ids;
+                same
+            }
+            Input::Pad { id, pad } => {
+                let buttons = pad.map(|pad| pad.buttons);
+                self.buttons
+                    .get_mut(usize::from(*id))
+                    .is_some_and(|last| std::mem::replace(last, buttons) == buttons)
+            }
+            Input::ReleaseAll => {
+                self.fingers.clear();
+                false
+            }
+            _ => false,
+        }
     }
 
     fn merge(&mut self, input: Input) {
@@ -66,6 +90,12 @@ impl Coalescer {
             Input::MoveTo { display, .. } => self.pending.retain(
                 |earlier| !matches!(earlier, Input::MoveTo { display: d, .. } if d == display),
             ),
+            Input::Touch { .. } => self
+                .pending
+                .retain(|earlier| !matches!(earlier, Input::Touch { .. })),
+            Input::Pad { id, .. } => self
+                .pending
+                .retain(|earlier| !matches!(earlier, Input::Pad { id: i, .. } if i == id)),
             _ => {}
         }
         self.pending.push(input);
@@ -75,7 +105,7 @@ impl Coalescer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Button;
+    use crate::{Button, Finger, Pad};
 
     fn mv(dx: f32, dy: f32) -> Input {
         Input::Move { dx, dy }
@@ -164,5 +194,38 @@ mod tests {
             coalescer.take_due(now + INTERVAL),
             [mv(1.0, 0.0), to("b", 1), to("a", 2), mv(6.0, 0.0)]
         );
+    }
+
+    #[test]
+    fn only_the_last_place_of_fingers_and_sticks_counts() {
+        let now = Instant::now();
+        let mut coalescer = Coalescer::default();
+        let touch = |ids: &[u8], x| Input::Touch {
+            display: "a".into(),
+            fingers: ids.iter().map(|&id| Finger { id, x, y: 0 }).collect(),
+        };
+        let pad = |buttons, x| Input::Pad {
+            id: 1,
+            pad: Some(Pad {
+                buttons,
+                left: (x, 0),
+                ..Pad::default()
+            }),
+        };
+        assert_eq!(coalescer.push(touch(&[0], 1), now), [touch(&[0], 1)]);
+        assert_eq!(coalescer.push(pad(0, 1), now), [pad(0, 1)]);
+        coalescer.push(mv(0.0, 0.0), now);
+        for x in 2..5 {
+            assert_eq!(coalescer.push(touch(&[0], x), now), []);
+            assert_eq!(coalescer.push(pad(0, x as i16), now), []);
+        }
+        assert_eq!(
+            coalescer.push(touch(&[0, 1], 5), now),
+            [touch(&[0], 4), pad(0, 4), touch(&[0, 1], 5)],
+            "a new finger waits for nothing"
+        );
+        assert_eq!(coalescer.push(pad(1, 5), now), [pad(1, 5)]);
+        assert_eq!(coalescer.push(pad(0, 5), now), [pad(0, 5)]);
+        assert_eq!(coalescer.push(touch(&[], 0), now), [touch(&[], 0)]);
     }
 }

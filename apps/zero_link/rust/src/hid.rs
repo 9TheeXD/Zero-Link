@@ -219,6 +219,8 @@ impl Hands {
                     self.point(&mut out, [0.0; 4]);
                 }
             }
+            // Never offered for an iPhone.
+            Input::Touch { .. } | Input::Pen { .. } | Input::Pad { .. } => {}
         }
         out
     }

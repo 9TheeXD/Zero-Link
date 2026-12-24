@@ -54,6 +54,8 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - The viewer chooses size, rate and quality of what it receives. With control it also changes the shared display (Windows), until the view ends: then everything there is as before.
 - iOS shares its screen through the extension `Broadcast` (50 MB), which encodes and hands the stream to the app through their app group. Tools that sideload rename that group, so ask for its name, never write it out.
 - No app can control iOS. The viewing device is a Bluetooth HID device instead (`rust/src/hid.rs`): Windows, Linux and Android. After changing the report map, every iPhone has to pair again.
+- Pens, every finger as it is, and controllers came with minor 3; `Input::minor` says so, and an older peer never gets them. Controllers are uinput on Linux and ViGEmBus on Windows, which its owner installs: it is unmaintained, so never bundle or fetch it, and say what is missing. Rumble and that a controller is not possible come back on the one-way stream 11.
+- The speed and acceleration of the pointer are computed where the hand is, and only for steps: a touchpad and a captured mouse.
 - Input stays on the display that is viewed, wherever the pointer was before.
 - One device at a time views a display. On Windows several devices view different displays at once; elsewhere one device views at a time.
 - The extra displays on Windows, as many as wanted, are made by the signed Virtual Display Driver (MIT), fetched at build time by `tools/extra-display.sh`. Its owner installs it once, and agrees again when all of them are in use and more are wanted; the uninstaller removes it only when this app installed it.

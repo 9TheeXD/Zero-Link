@@ -54,6 +54,7 @@ Future<void> _open(
 }) async {
   rust.paired = [peer(fpA, 'desk', connected: true, allowed: allowed)];
   await pumpApp(tester, size);
+  await tester.ensureVisible(find.text('desk').first);
   await tester.tap(find.text('desk').first);
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text(button));
@@ -194,7 +195,6 @@ void main() {
     await tester.tap(find.text('old'));
     await tester.pumpAndSettle();
     expect(find.text('Wake it up'), findsNothing);
-    await tester.ensureVisible(find.text('desk'));
     await tester.tap(find.text('desk'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Wake it up'));

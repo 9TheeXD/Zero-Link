@@ -2,10 +2,14 @@ package io.github.theexd.zerolink
 
 import android.Manifest
 import android.content.Intent
+import android.hardware.input.InputManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.provider.Settings
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -13,11 +17,33 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import org.flame_engine.gamepads_android.GamepadsCompatibleActivity
 
 class UpdateProvider : FileProvider()
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     private var sharing: MethodChannel? = null
+
+    /** A controller is one only while a view is open. Elsewhere it walks through the app as always. */
+    private var viewing = false
+    private var onKey: (KeyEvent) -> Boolean = { false }
+    private var onMotion: (MotionEvent) -> Boolean = { false }
+
+    override fun dispatchKeyEvent(event: KeyEvent) = viewing && onKey(event) || super.dispatchKeyEvent(event)
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent) =
+        viewing && onMotion(event) || super.dispatchGenericMotionEvent(event)
+
+    override fun registerInputDeviceListener(listener: InputManager.InputDeviceListener, handler: Handler?) =
+        getSystemService(InputManager::class.java).registerInputDeviceListener(listener, handler)
+
+    override fun registerKeyEventHandler(handler: (KeyEvent) -> Boolean) {
+        onKey = handler
+    }
+
+    override fun registerMotionEventHandler(handler: (MotionEvent) -> Boolean) {
+        onMotion = handler
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,7 +63,8 @@ class MainActivity : FlutterActivity() {
         handleChecks(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zero_link/screen")
             .setMethodCallHandler { call, result ->
-                if (call.arguments == true) {
+                viewing = call.arguments == true
+                if (viewing) {
                     window.addFlags(FLAG_KEEP_SCREEN_ON)
                 } else {
                     window.clearFlags(FLAG_KEEP_SCREEN_ON)
