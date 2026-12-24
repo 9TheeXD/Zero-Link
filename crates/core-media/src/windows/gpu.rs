@@ -18,8 +18,8 @@ pub struct Gpu {
 }
 
 impl Gpu {
-    pub fn on(adapter: &IDXGIAdapter) -> Result<Self> {
-        Self::create(Some(adapter), D3D_DRIVER_TYPE_UNKNOWN, true)
+    pub fn on(adapter: &IDXGIAdapter, video: bool) -> Result<Self> {
+        Self::create(Some(adapter), D3D_DRIVER_TYPE_UNKNOWN, video)
     }
 
     /// `adapter` is the LUID of the GPU that Flutter draws with, or 0 for the default one. A shared

@@ -56,7 +56,7 @@ extension ViewEventPatterns on ViewEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ViewEvent_Displays value)?  displays,TResult Function( ViewEvent_Resized value)?  resized,TResult Function( ViewEvent_Cursor value)?  cursor,TResult Function( ViewEvent_Stats value)?  stats,TResult Function( ViewEvent_InputBlocked value)?  inputBlocked,TResult Function( ViewEvent_Rumble value)?  rumble,TResult Function( ViewEvent_NoController value)?  noController,TResult Function( ViewEvent_Ended value)?  ended,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ViewEvent_Displays value)?  displays,TResult Function( ViewEvent_Resized value)?  resized,TResult Function( ViewEvent_Cursor value)?  cursor,TResult Function( ViewEvent_Stats value)?  stats,TResult Function( ViewEvent_InputBlocked value)?  inputBlocked,TResult Function( ViewEvent_Protected value)?  protected,TResult Function( ViewEvent_Rumble value)?  rumble,TResult Function( ViewEvent_NoController value)?  noController,TResult Function( ViewEvent_Ended value)?  ended,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ViewEvent_Displays() when displays != null:
@@ -64,7 +64,8 @@ return displays(_that);case ViewEvent_Resized() when resized != null:
 return resized(_that);case ViewEvent_Cursor() when cursor != null:
 return cursor(_that);case ViewEvent_Stats() when stats != null:
 return stats(_that);case ViewEvent_InputBlocked() when inputBlocked != null:
-return inputBlocked(_that);case ViewEvent_Rumble() when rumble != null:
+return inputBlocked(_that);case ViewEvent_Protected() when protected != null:
+return protected(_that);case ViewEvent_Rumble() when rumble != null:
 return rumble(_that);case ViewEvent_NoController() when noController != null:
 return noController(_that);case ViewEvent_Ended() when ended != null:
 return ended(_that);case _:
@@ -85,7 +86,7 @@ return ended(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ViewEvent_Displays value)  displays,required TResult Function( ViewEvent_Resized value)  resized,required TResult Function( ViewEvent_Cursor value)  cursor,required TResult Function( ViewEvent_Stats value)  stats,required TResult Function( ViewEvent_InputBlocked value)  inputBlocked,required TResult Function( ViewEvent_Rumble value)  rumble,required TResult Function( ViewEvent_NoController value)  noController,required TResult Function( ViewEvent_Ended value)  ended,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ViewEvent_Displays value)  displays,required TResult Function( ViewEvent_Resized value)  resized,required TResult Function( ViewEvent_Cursor value)  cursor,required TResult Function( ViewEvent_Stats value)  stats,required TResult Function( ViewEvent_InputBlocked value)  inputBlocked,required TResult Function( ViewEvent_Protected value)  protected,required TResult Function( ViewEvent_Rumble value)  rumble,required TResult Function( ViewEvent_NoController value)  noController,required TResult Function( ViewEvent_Ended value)  ended,}){
 final _that = this;
 switch (_that) {
 case ViewEvent_Displays():
@@ -93,7 +94,8 @@ return displays(_that);case ViewEvent_Resized():
 return resized(_that);case ViewEvent_Cursor():
 return cursor(_that);case ViewEvent_Stats():
 return stats(_that);case ViewEvent_InputBlocked():
-return inputBlocked(_that);case ViewEvent_Rumble():
+return inputBlocked(_that);case ViewEvent_Protected():
+return protected(_that);case ViewEvent_Rumble():
 return rumble(_that);case ViewEvent_NoController():
 return noController(_that);case ViewEvent_Ended():
 return ended(_that);}
@@ -110,7 +112,7 @@ return ended(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ViewEvent_Displays value)?  displays,TResult? Function( ViewEvent_Resized value)?  resized,TResult? Function( ViewEvent_Cursor value)?  cursor,TResult? Function( ViewEvent_Stats value)?  stats,TResult? Function( ViewEvent_InputBlocked value)?  inputBlocked,TResult? Function( ViewEvent_Rumble value)?  rumble,TResult? Function( ViewEvent_NoController value)?  noController,TResult? Function( ViewEvent_Ended value)?  ended,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ViewEvent_Displays value)?  displays,TResult? Function( ViewEvent_Resized value)?  resized,TResult? Function( ViewEvent_Cursor value)?  cursor,TResult? Function( ViewEvent_Stats value)?  stats,TResult? Function( ViewEvent_InputBlocked value)?  inputBlocked,TResult? Function( ViewEvent_Protected value)?  protected,TResult? Function( ViewEvent_Rumble value)?  rumble,TResult? Function( ViewEvent_NoController value)?  noController,TResult? Function( ViewEvent_Ended value)?  ended,}){
 final _that = this;
 switch (_that) {
 case ViewEvent_Displays() when displays != null:
@@ -118,7 +120,8 @@ return displays(_that);case ViewEvent_Resized() when resized != null:
 return resized(_that);case ViewEvent_Cursor() when cursor != null:
 return cursor(_that);case ViewEvent_Stats() when stats != null:
 return stats(_that);case ViewEvent_InputBlocked() when inputBlocked != null:
-return inputBlocked(_that);case ViewEvent_Rumble() when rumble != null:
+return inputBlocked(_that);case ViewEvent_Protected() when protected != null:
+return protected(_that);case ViewEvent_Rumble() when rumble != null:
 return rumble(_that);case ViewEvent_NoController() when noController != null:
 return noController(_that);case ViewEvent_Ended() when ended != null:
 return ended(_that);case _:
@@ -138,14 +141,15 @@ return ended(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<ViewDisplay> displays)?  displays,TResult Function( int width,  int height)?  resized,TResult Function( int x,  int y,  bool visible,  CursorImage? image)?  cursor,TResult Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros,  bool hevc)?  stats,TResult Function()?  inputBlocked,TResult Function( int pad,  int heavy,  int light)?  rumble,TResult Function()?  noController,TResult Function( ViewEnd reason,  String detail)?  ended,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<ViewDisplay> displays)?  displays,TResult Function( int width,  int height)?  resized,TResult Function( int x,  int y,  bool visible,  CursorImage? image)?  cursor,TResult Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros,  bool hevc)?  stats,TResult Function()?  inputBlocked,TResult Function( int number)?  protected,TResult Function( int pad,  int heavy,  int light)?  rumble,TResult Function()?  noController,TResult Function( ViewEnd reason,  String detail)?  ended,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ViewEvent_Displays() when displays != null:
 return displays(_that.displays);case ViewEvent_Resized() when resized != null:
 return resized(_that.width,_that.height);case ViewEvent_Cursor() when cursor != null:
 return cursor(_that.x,_that.y,_that.visible,_that.image);case ViewEvent_Stats() when stats != null:
 return stats(_that.fps,_that.bitsPerSecond,_that.transferMicros,_that.decodeMicros,_that.hevc);case ViewEvent_InputBlocked() when inputBlocked != null:
-return inputBlocked();case ViewEvent_Rumble() when rumble != null:
+return inputBlocked();case ViewEvent_Protected() when protected != null:
+return protected(_that.number);case ViewEvent_Rumble() when rumble != null:
 return rumble(_that.pad,_that.heavy,_that.light);case ViewEvent_NoController() when noController != null:
 return noController();case ViewEvent_Ended() when ended != null:
 return ended(_that.reason,_that.detail);case _:
@@ -166,14 +170,15 @@ return ended(_that.reason,_that.detail);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<ViewDisplay> displays)  displays,required TResult Function( int width,  int height)  resized,required TResult Function( int x,  int y,  bool visible,  CursorImage? image)  cursor,required TResult Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros,  bool hevc)  stats,required TResult Function()  inputBlocked,required TResult Function( int pad,  int heavy,  int light)  rumble,required TResult Function()  noController,required TResult Function( ViewEnd reason,  String detail)  ended,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<ViewDisplay> displays)  displays,required TResult Function( int width,  int height)  resized,required TResult Function( int x,  int y,  bool visible,  CursorImage? image)  cursor,required TResult Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros,  bool hevc)  stats,required TResult Function()  inputBlocked,required TResult Function( int number)  protected,required TResult Function( int pad,  int heavy,  int light)  rumble,required TResult Function()  noController,required TResult Function( ViewEnd reason,  String detail)  ended,}) {final _that = this;
 switch (_that) {
 case ViewEvent_Displays():
 return displays(_that.displays);case ViewEvent_Resized():
 return resized(_that.width,_that.height);case ViewEvent_Cursor():
 return cursor(_that.x,_that.y,_that.visible,_that.image);case ViewEvent_Stats():
 return stats(_that.fps,_that.bitsPerSecond,_that.transferMicros,_that.decodeMicros,_that.hevc);case ViewEvent_InputBlocked():
-return inputBlocked();case ViewEvent_Rumble():
+return inputBlocked();case ViewEvent_Protected():
+return protected(_that.number);case ViewEvent_Rumble():
 return rumble(_that.pad,_that.heavy,_that.light);case ViewEvent_NoController():
 return noController();case ViewEvent_Ended():
 return ended(_that.reason,_that.detail);}
@@ -190,14 +195,15 @@ return ended(_that.reason,_that.detail);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<ViewDisplay> displays)?  displays,TResult? Function( int width,  int height)?  resized,TResult? Function( int x,  int y,  bool visible,  CursorImage? image)?  cursor,TResult? Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros,  bool hevc)?  stats,TResult? Function()?  inputBlocked,TResult? Function( int pad,  int heavy,  int light)?  rumble,TResult? Function()?  noController,TResult? Function( ViewEnd reason,  String detail)?  ended,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<ViewDisplay> displays)?  displays,TResult? Function( int width,  int height)?  resized,TResult? Function( int x,  int y,  bool visible,  CursorImage? image)?  cursor,TResult? Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros,  bool hevc)?  stats,TResult? Function()?  inputBlocked,TResult? Function( int number)?  protected,TResult? Function( int pad,  int heavy,  int light)?  rumble,TResult? Function()?  noController,TResult? Function( ViewEnd reason,  String detail)?  ended,}) {final _that = this;
 switch (_that) {
 case ViewEvent_Displays() when displays != null:
 return displays(_that.displays);case ViewEvent_Resized() when resized != null:
 return resized(_that.width,_that.height);case ViewEvent_Cursor() when cursor != null:
 return cursor(_that.x,_that.y,_that.visible,_that.image);case ViewEvent_Stats() when stats != null:
 return stats(_that.fps,_that.bitsPerSecond,_that.transferMicros,_that.decodeMicros,_that.hevc);case ViewEvent_InputBlocked() when inputBlocked != null:
-return inputBlocked();case ViewEvent_Rumble() when rumble != null:
+return inputBlocked();case ViewEvent_Protected() when protected != null:
+return protected(_that.number);case ViewEvent_Rumble() when rumble != null:
 return rumble(_that.pad,_that.heavy,_that.light);case ViewEvent_NoController() when noController != null:
 return noController();case ViewEvent_Ended() when ended != null:
 return ended(_that.reason,_that.detail);case _:
@@ -536,6 +542,74 @@ String toString() {
 
 
 
+
+/// @nodoc
+
+
+class ViewEvent_Protected extends ViewEvent {
+  const ViewEvent_Protected({required this.number}): super._();
+  
+
+ final  int number;
+
+/// Create a copy of ViewEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ViewEvent_ProtectedCopyWith<ViewEvent_Protected> get copyWith => _$ViewEvent_ProtectedCopyWithImpl<ViewEvent_Protected>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ViewEvent_Protected&&(identical(other.number, number) || other.number == number));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,number);
+}
+
+@override
+String toString() {
+    return 'ViewEvent.protected(number: $number)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ViewEvent_ProtectedCopyWith<$Res> implements $ViewEventCopyWith<$Res> {
+  factory $ViewEvent_ProtectedCopyWith(ViewEvent_Protected value, $Res Function(ViewEvent_Protected) _then) = _$ViewEvent_ProtectedCopyWithImpl;
+@useResult
+$Res call({
+ int number
+});
+
+
+
+
+}
+/// @nodoc
+class _$ViewEvent_ProtectedCopyWithImpl<$Res>
+    implements $ViewEvent_ProtectedCopyWith<$Res> {
+  _$ViewEvent_ProtectedCopyWithImpl(this._self, this._then);
+
+  final ViewEvent_Protected _self;
+  final $Res Function(ViewEvent_Protected) _then;
+
+/// Create a copy of ViewEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? number = null,}) {
+  return _then(ViewEvent_Protected(
+number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
 
 /// @nodoc
 

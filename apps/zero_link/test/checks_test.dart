@@ -30,11 +30,11 @@ void main() {
     final driver = FakeDriver()..brings = 4;
     await pumpApp(tester, desktop, firewall: firewall, extraDisplay: driver);
     await _open(tester, 'Settings', 'Check now');
-    expect(find.text('Not ready'), findsNWidgets(2));
+    expect(find.text('Not ready'), findsNWidgets(3));
 
     await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
-    expect(find.text('Not ready'), findsNWidgets(2), reason: 'not agreed');
+    expect(find.text('Not ready'), findsNWidgets(3), reason: 'not agreed');
     firewall.userAgrees = true;
     await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
@@ -42,7 +42,11 @@ void main() {
     await tester.pumpAndSettle();
     // With the video extension and the controller driver, which were there.
     expect(find.text('Ready'), findsNWidgets(4));
-    expect(find.byType(FilledButton), findsNothing);
+    // Nobody controls this PC yet.
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('First allow a linked device'), findsOneWidget);
+    expect(find.byType(FilledButton), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();

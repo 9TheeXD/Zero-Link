@@ -5,6 +5,7 @@ mod checks;
 mod deck;
 mod frb_generated;
 mod hid;
+mod guard;
 mod keystore;
 mod screen;
 mod share;

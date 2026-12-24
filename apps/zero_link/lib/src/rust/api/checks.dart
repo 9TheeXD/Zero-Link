@@ -32,4 +32,7 @@ enum LinuxNeed {
 
   /// BlueZ, to control an iPhone or iPad.
   bluetooth,
+
+  /// `xdg-open`, for the files and addresses that other devices open here.
+  open,
 }

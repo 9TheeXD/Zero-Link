@@ -1,5 +1,6 @@
 //! Desktop duplication of one display, and the loop that turns it into frames.
 use super::cursor::{self, Raw};
+use super::elsewhere::{Away, Elsewhere};
 use super::gpu::{Gpu, describe};
 use super::mft::MediaFoundation;
 use super::pipeline::{Choice, Layout, Pipeline};
@@ -24,9 +25,11 @@ const IDLE: Duration = Duration::from_millis(10);
 const SETTLE: u32 = 10;
 /// A display may be gone this long, for example while a dock or a mode change settles.
 const GONE: Duration = Duration::from_secs(10);
+/// How often to try again while Windows keeps the display from this process.
+const LOOK_AGAIN: Duration = Duration::from_millis(50);
 
 pub struct Duplication {
-    gpu: Gpu,
+    pub gpu: Gpu,
     output: IDXGIOutput,
     /// Windows allows one per display in a process, so the old one goes before a new one comes.
     frames: Option<IDXGIOutputDuplication>,
@@ -35,14 +38,17 @@ pub struct Duplication {
     peak: f32,
 }
 
-struct Update {
+pub struct Update {
     /// None when only the pointer moved.
-    image: Option<(ID3D11Texture2D, u64)>,
-    cursor: Option<Cursor>,
+    pub image: Option<(ID3D11Texture2D, u64)>,
+    pub cursor: Option<Cursor>,
+    pub quarter_turns: i32,
 }
 
 impl Duplication {
-    pub fn open(display: &str) -> Result<Self> {
+    /// Only to encode it, the GPU needs support for `video`. With `elsewhere` it is no error that Windows
+    /// keeps the display from this process.
+    pub fn open(display: &str, video: bool, elsewhere: bool) -> Result<Self> {
         let factory: IDXGIFactory1 = unsafe { CreateDXGIFactory1() }?;
         let (adapter, output) = super::outputs(&factory)
             .find(|(_, output)| {
@@ -50,12 +56,15 @@ impl Duplication {
                     .is_ok_and(|desc| super::text(&desc.DeviceName) == display)
             })
             .with_context(|| format!("display {display} is not connected"))?;
-        let gpu = Gpu::on(&adapter.cast()?)?;
-        let frames = duplicate(&gpu, &output).context("cannot capture this display")?;
+        let gpu = Gpu::on(&adapter.cast()?, video)?;
+        let frames = match duplicate(&gpu, &output) {
+            Err(e) if elsewhere && e.code() == E_ACCESSDENIED => None,
+            result => Some(result.context("cannot capture this display")?),
+        };
         let mut this = Self {
             gpu,
             output,
-            frames: Some(frames),
+            frames,
             quarter_turns: 0,
             white: 1.0,
             peak: 1.0,
@@ -90,7 +99,7 @@ impl Duplication {
     }
 
     /// `want_image` also takes an image that Windows does not call new.
-    fn acquire(
+    pub fn acquire(
         &self,
         timeout: Duration,
         want_image: bool,
@@ -119,7 +128,11 @@ impl Duplication {
                 0 => (image, clock::now()),
                 time => (image, clock::micros(time)),
             });
-        let result = take(Update { image, cursor });
+        let result = take(Update {
+            image,
+            cursor,
+            quarter_turns: self.quarter_turns,
+        });
         // A failure shows again on the next acquire.
         let _ = unsafe { frames.ReleaseFrame() };
         result.map(|()| Acquired::Something)
@@ -179,7 +192,7 @@ fn cursor_shape(frames: &IDXGIOutputDuplication, size: u32) -> Option<crate::Cur
     })
 }
 
-enum Acquired {
+pub enum Acquired {
     Something,
     Nothing,
     Lost,
@@ -215,10 +228,10 @@ fn duplicate(gpu: &Gpu, output: &IDXGIOutput) -> windows::core::Result<IDXGIOutp
 }
 
 /// Makes this thread and process fit for a steady 60 frames a second while alive.
-struct Boost;
+pub struct Boost;
 
 impl Boost {
-    fn new() -> Self {
+    pub fn new() -> Self {
         // The app is usually minimised while it shares, when Windows would slow it down and round
         // its waits up to 16 ms.
         let state = PROCESS_POWER_THROTTLING_STATE {
@@ -250,7 +263,8 @@ impl Drop for Boost {
     }
 }
 
-/// Runs until `control.stop`. `started` hears first whether the display can be captured.
+/// Runs until `control.stop`. `started` hears first whether the display can be captured. `elsewhere`
+/// shows it while Windows keeps it from this process.
 pub fn run(
     display: &str,
     settings: Settings,
@@ -258,9 +272,11 @@ pub fn run(
     started: impl FnOnce(Result<()>),
     ready: impl Fn() -> bool,
     output: &mut dyn FnMut(Result<Output>),
+    elsewhere: Option<Box<dyn Elsewhere>>,
 ) -> Result<()> {
     let _boost = Boost::new();
-    let opened = MediaFoundation::start().and_then(|mf| Ok((mf, Duplication::open(display)?)));
+    let opened = MediaFoundation::start()
+        .and_then(|mf| Ok((mf, Duplication::open(display, true, elsewhere.is_some())?)));
     // Dropped last, after everything that uses it.
     let (_media, duplication) = match opened {
         Ok(opened) => opened,
@@ -278,6 +294,8 @@ pub fn run(
         pipeline: None,
         choice: Choice::default(),
         recovered: None,
+        away: elsewhere.map(Away::new),
+        looked: Instant::now(),
     }
     .run(ready, output)
 }
@@ -291,6 +309,9 @@ struct Loop<'a> {
     duplication: Duplication,
     choice: Choice,
     recovered: Option<Instant>,
+    away: Option<Away>,
+    /// When it last tried to see the display again while it is `away`.
+    looked: Instant,
 }
 
 impl Loop<'_> {
@@ -372,15 +393,24 @@ impl Loop<'_> {
 
             // Zero means due but not ready, and nothing tells when that changes.
             let timeout = wait.min(IDLE);
+            if self.away.is_some()
+                && self.duplication.frames.is_none()
+                && self.looked.elapsed() > LOOK_AGAIN
+            {
+                self.recover(false)?;
+                self.looked = Instant::now();
+            }
             let Self {
                 pipeline,
                 duplication,
                 choice,
                 settings,
+                away,
+                display,
                 ..
             } = &mut self;
             let first = pipeline.is_none();
-            let acquired = duplication.acquire(timeout, first, &mut pointer, &mut |update| {
+            let mut take = |update: Update| {
                 if let Some(cursor) = update.cursor {
                     output(Ok(Output::Cursor(cursor)));
                 }
@@ -391,7 +421,7 @@ impl Loop<'_> {
                 let layout = Layout {
                     size: (desc.Width, desc.Height),
                     format: desc.Format,
-                    quarter_turns: duplication.quarter_turns,
+                    quarter_turns: update.quarter_turns,
                     white: duplication.white,
                     peak: duplication.peak,
                 };
@@ -410,7 +440,13 @@ impl Loop<'_> {
                     changed = Some(time);
                 }
                 Ok(())
-            });
+            };
+            let acquired = match away {
+                Some(away) if duplication.frames.is_none() => {
+                    away.acquire(&duplication.gpu, display, timeout, &mut take)
+                }
+                _ => duplication.acquire(timeout, first, &mut pointer, &mut take),
+            };
             match acquired {
                 Ok(Acquired::Lost) => self.recover(false)?,
                 Ok(_) => {}
@@ -434,8 +470,8 @@ impl Loop<'_> {
         unsafe { self.duplication.gpu.device.GetDeviceRemovedReason() }.is_err()
     }
 
-    /// Waits until the display can be captured again. The encoder and the last image stay unless
-    /// everything has to be made again.
+    /// Waits until the display can be captured again, or it is shown `away`. The encoder and the last
+    /// image stay unless everything has to be made again.
     fn recover(&mut self, mut everything: bool) -> Result<()> {
         let mut since = Instant::now();
         // A full screen switch can end several duplications in a row.
@@ -449,7 +485,7 @@ impl Loop<'_> {
             let result = if everything {
                 self.pipeline = None;
                 self.duplication.frames = None;
-                Duplication::open(self.display).map(|new| {
+                Duplication::open(self.display, true, self.away.is_some()).map(|new| {
                     self.duplication = new;
                     self.choice.skip = 0;
                 })
@@ -458,12 +494,20 @@ impl Loop<'_> {
             };
             let Err(e) = result else {
                 self.recovered = Some(Instant::now());
+                if let Some(away) = &mut self.away
+                    // A new GPU device cannot read what the one before opened.
+                    && (everything || self.duplication.frames.is_some())
+                {
+                    away.over();
+                }
                 return Ok(());
             };
             let denied = e
                 .downcast_ref::<windows::core::Error>()
                 .is_some_and(|e| e.code() == E_ACCESSDENIED);
-            if denied {
+            if denied && self.away.is_some() {
+                return Ok(());
+            } else if denied {
                 // The lock screen or a UAC prompt, for as long as the user takes.
                 since = Instant::now();
             } else if since.elapsed() > GONE {

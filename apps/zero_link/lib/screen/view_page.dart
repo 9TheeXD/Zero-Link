@@ -355,7 +355,18 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
               ),
             ),
           ),
-        if (showing && _screen.inputBlocked)
+        if (showing && _screen.protected != 0)
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: _Protected(
+              screen: _screen,
+              onUse: () {
+                _screen.useProtected();
+                if (_onPc) _keys.requestFocus();
+              },
+            ),
+          )
+        else if (showing && _screen.inputBlocked)
           Align(
             alignment: Alignment.bottomCenter,
             child: IgnorePointer(
@@ -369,7 +380,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
                       widget.peer.name,
                       l10n.controlTitle,
                     ),
-                    _ => l10n.inputBlocked(widget.peer.name),
+                    _ => l10n.inputBlocked(l10n.guardTitle, widget.peer.name),
                   }),
                 ),
               ),
@@ -730,6 +741,62 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
 }
 
 /// A line over the picture.
+/// Nothing done here reaches a protected screen before the person here agreed to use this one: the
+/// picture could be a false one, made to get a click on a question behind it.
+class _Protected extends StatelessWidget {
+  const _Protected({required this.screen, required this.onUse});
+
+  final RemoteScreen screen;
+  final VoidCallback onUse;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final theme = Theme.of(context);
+    final name = screen.peer.name;
+    if (screen.usesProtected) {
+      return IgnorePointer(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Semantics(
+            liveRegion: true,
+            child: _Note(l10n.protectedUsed(name)),
+          ),
+        ),
+      );
+    }
+    return SingleChildScrollView(
+      reverse: true,
+      padding: const EdgeInsets.all(12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Material(
+          color: theme.colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.protectedAsk(name),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                FilledButton(onPressed: onUse, child: Text(l10n.protectedUse)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Note extends StatelessWidget {
   const _Note(this.text);
 

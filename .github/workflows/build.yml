@@ -201,6 +201,8 @@ jobs:
       - run: cargo test -p core-net -p core-input -p core-ssh -p core-system --locked -- --nocapture
       # One capture per display in a process, so one test at a time.
       - run: cargo test -p core-media --locked -- --nocapture --test-threads=1
+      - run: cargo test -p core-guard --locked -- --nocapture
+      - run: cargo test -p core-guard --test installed --locked -- --ignored --nocapture
       - name: Extra display
         shell: pwsh
         run: |
@@ -255,6 +257,13 @@ jobs:
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" | Sort-Object FullName | Select-Object -Last 1
           Copy-Item "$crt\msvcp140.dll", "$crt\vcruntime140.dll", "$crt\vcruntime140_1.dll" "$env:APP\build\windows\x64\runner\Release"
+      # With nothing to load but Windows' own files.
+      - name: The service for protected screens
+        run: |
+          cargo build -p core-guard --bin zero_link_guard --release --locked --target-dir target/guard
+          cp target/guard/release/zero_link_guard.exe "$APP/build/windows/x64/runner/Release"
+        shell: bash
+        env: { RUSTFLAGS: -C target-feature=+crt-static }
       - name: Bundle the driver of the extra display
         shell: bash
         run: tools/extra-display.sh "$APP/build/windows/x64/runner/Release/extra-display"
@@ -265,7 +274,7 @@ jobs:
         run: |
           $release = "$env:APP\build\windows\x64\runner\Release"
           $own = New-Item -ItemType Directory own
-          'zero_link.exe', 'rust_lib_zero_link.dll', 'zl_video_plugin.dll' | ForEach-Object { Copy-Item "$release\$_" $own }
+          'zero_link.exe', 'zero_link_guard.exe', 'rust_lib_zero_link.dll', 'zl_video_plugin.dll' | ForEach-Object { Copy-Item "$release\$_" $own }
           foreach ($file in Get-ChildItem $own) {
             if ($file.VersionInfo.ProductName -ne 'Zero Link' -or $file.VersionInfo.ProductVersion -ne $env:ZL_VERSION) {
               throw "$($file.Name) says it is $($file.VersionInfo.ProductName) $($file.VersionInfo.ProductVersion)"
@@ -384,7 +393,7 @@ jobs:
           $installing = Start-Process $exe '--extra-display install' -Wait -PassThru
           if ($installing.ExitCode -or -not (Get-Extra)) { throw 'no extra display' }
           if ($env:SIGN -eq 'true') {
-            foreach ($file in (Get-Item dist\*.exe), "$dir\zero_link.exe", "$dir\rust_lib_zero_link.dll", "$dir\zl_video_plugin.dll", "$dir\uninstall.exe") {
+            foreach ($file in (Get-Item dist\*.exe), "$dir\zero_link.exe", "$dir\zero_link_guard.exe", "$dir\rust_lib_zero_link.dll", "$dir\zl_video_plugin.dll", "$dir\uninstall.exe") {
               $signature = Get-AuthenticodeSignature $file
               if ($signature.Status -ne 'Valid') { throw "$file is not signed: $($signature.StatusMessage)" }
             }
@@ -394,6 +403,7 @@ jobs:
           Start-Sleep 10
           if (Get-Extra) { throw 'uninstall left the extra display behind' }
           if (Test-Path $exe) { throw 'uninstall left the app behind' }
+          if (Test-Path "$dir\zero_link_guard.exe") { throw 'uninstall left the service behind' }
       - name: Closing the window leaves it in the tray, and a second start shows it again
         shell: pwsh
         run: |

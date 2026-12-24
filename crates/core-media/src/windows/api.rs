@@ -1,4 +1,5 @@
 use super::capture;
+use super::elsewhere::Elsewhere;
 use crate::{Display, Output, Settings};
 use anyhow::{Context, Result};
 use std::collections::VecDeque;
@@ -56,7 +57,18 @@ impl Capture {
         display: &str,
         settings: Settings,
         ready: impl Fn() -> bool + Send + 'static,
+        output: impl FnMut(Result<Output>) + Send + 'static,
+    ) -> Result<Self> {
+        Self::start_with(display, settings, ready, output, None)
+    }
+
+    /// `elsewhere` shows the display while Windows keeps it from this process.
+    pub fn start_with(
+        display: &str,
+        settings: Settings,
+        ready: impl Fn() -> bool + Send + 'static,
         mut output: impl FnMut(Result<Output>) + Send + 'static,
+        elsewhere: Option<Box<dyn Elsewhere>>,
     ) -> Result<Self> {
         // They come from the viewer.
         let settings = Settings {
@@ -76,9 +88,15 @@ impl Capture {
                 let started = |result| {
                     let _ = started.send(result);
                 };
-                if let Err(e) =
-                    capture::run(&display, settings, &shared, started, ready, &mut output)
-                {
+                if let Err(e) = capture::run(
+                    &display,
+                    settings,
+                    &shared,
+                    started,
+                    ready,
+                    &mut output,
+                    elsewhere,
+                ) {
                     output(Err(e));
                 }
             })?;

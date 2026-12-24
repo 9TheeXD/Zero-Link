@@ -6,10 +6,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'android.dart';
 import 'app_state.dart';
+import 'guard.dart';
 import 'l10n/l10n.dart';
 import 'screen/iphone.dart' show sharesScreen;
 import 'screen/controllers.dart' show controllerDriverPage;
 import 'src/rust/api/checks.dart';
+import 'src/rust/api/guard.dart';
 import 'src/rust/api/screen.dart'
     show ExtraDisplay, hasControllerDriver, ownExtraDisplays;
 
@@ -61,7 +63,7 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
       look: firewall.isAllowed,
       fix: (l10n.firewallAllow, state.allowFirewall),
     ),
-  if (state.extraDisplay case final driver?)
+  if (state.extraDisplay case final driver?) ...[
     DeviceCheck(
       title: l10n.extraDisplay,
       what: l10n.checkExtraWhat,
@@ -69,6 +71,13 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
           (await ownExtraDisplays()).extra != ExtraDisplay.notInstalled,
       fix: (l10n.checkInstall, driver.install),
     ),
+    DeviceCheck(
+      title: l10n.guardTitle,
+      what: l10n.guardWhat,
+      look: () async => (await guardState()).installed,
+      fix: (l10n.guardOn, () => turnOnGuard(state, l10n)),
+    ),
+  ],
   ...switch (defaultTargetPlatform) {
     TargetPlatform.windows => [
       DeviceCheck.ownerInstalls(

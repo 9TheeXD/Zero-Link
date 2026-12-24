@@ -1,4 +1,5 @@
 //! Shares this screen with peers and shows theirs: joins the link, the media and the input.
+use crate::guard::{self, Guard, Sealing, PROTECTED, SEALED};
 use anyhow::{bail, Context, Result};
 use core_input::{Coalescer, Input, MAX_PADS, MAX_TEXT};
 use core_media::sound::{Ear, Fill, Heard, Packer};
@@ -29,7 +30,7 @@ mod tests;
 /// From the viewer: the view it belongs to (u64), then every `Input`.
 const INPUT: u8 = 5;
 /// From the sharer, empty: the OS kept some input from it.
-const BLOCKED: u8 = 6;
+pub(crate) const BLOCKED: u8 = 6;
 const INPUT_PRIORITY: i32 = 30;
 /// From the viewer: the view it belongs to (u64), then the bits per second (u32) at every change. It
 /// gets the sound until the stream ends. A device without sound refuses it.
@@ -65,6 +66,8 @@ pub struct Machine {
     pub(crate) sound: Box<dyn Fn(Heard) -> Result<Sounding> + Send + Sync>,
     /// None where displays stay as they are.
     pub(crate) arranger: Option<Box<dyn Arranger>>,
+    /// For what only a helper of this app may see and control.
+    pub(crate) guard: Option<Box<dyn Guard>>,
 }
 
 impl Machine {
@@ -73,10 +76,13 @@ impl Machine {
     pub fn this(data_dir: &Path) -> Option<Self> {
         use core_input::{Blocked, Injector, NoController};
         use core_media::windows::{displays, Capture};
+        let guard = Arc::<guard::Windows>::default();
+        let doors = guard.clone();
         Some(Self {
             displays: Box::new(displays),
-            capture: Box::new(|display, settings, ready, sink| {
-                let capture = Capture::start(display, settings, ready, sink)?;
+            capture: Box::new(move |display, settings, ready, sink| {
+                let elsewhere = doors.elsewhere(display);
+                let capture = Capture::start_with(display, settings, ready, sink, elsewhere)?;
                 Ok(Box::new(move |control| match control {
                     Control::Keyframe => capture.request_keyframe(),
                     Control::Bitrate(bits) => capture.set_bitrate(bits),
@@ -101,6 +107,7 @@ impl Machine {
                 )?))
             }),
             arranger: Some(Box::new(displays::Windows::new(data_dir))),
+            guard: Some(Box::new(guard)),
         })
     }
 
@@ -129,6 +136,7 @@ impl Machine {
                 Ok(Box::new(core_media::linux::sound::Listener::start(heard)?))
             }),
             arranger: Some(Box::new(displays::Linux)),
+            guard: None,
         })
     }
 
@@ -167,12 +175,13 @@ fn rumbles(feel: &Feel) -> core_input::Rumble {
 }
 
 /// The view that a peer has of this screen.
-type Shown = Arc<Mutex<String>>;
+pub(crate) type Shown = Arc<Mutex<String>>;
 
 struct Sharing {
     view: u64,
     inputs: mpsc::Sender<RecvStream>,
     listens: mpsc::Sender<RecvStream>,
+    sealed: mpsc::Sender<RecvStream>,
     /// The display that the viewer sees.
     shown: Shown,
     /// Whether it got a picture.
@@ -192,9 +201,19 @@ struct View {
     streams: mpsc::UnboundedSender<(u8, RecvStream)>,
     commands: mpsc::UnboundedSender<Command>,
     inputs: mpsc::UnboundedSender<Input>,
+    offers: mpsc::Sender<RecvStream>,
+    guarded: Arc<Guarded>,
     /// The bits per second to play it in. None for no sound.
     sound: watch::Sender<Option<u32>>,
     hearing: Arc<Hearing>,
+}
+
+/// What this device seals with its input.
+#[derive(Default)]
+struct Guarded {
+    /// The number of the protected screen that its owner agreed to use.
+    agreed: AtomicU32,
+    shown: Mutex<String>,
 }
 
 #[derive(Default)]
@@ -214,6 +233,9 @@ pub enum Update {
     Stats(Stats),
     /// The other device's OS kept some input from it.
     InputBlocked,
+    /// Its system shows a protected screen: a question for administrator rights or the lock screen. It
+    /// takes input once the owner of this device agreed to use this one. 0 when it is gone.
+    Protected(u32),
     Feedback(Feedback),
 }
 
@@ -226,7 +248,7 @@ pub enum Feedback {
 }
 
 pub struct Screen {
-    node: Node,
+    pub(crate) node: Node,
     machine: Option<Machine>,
     /// By the peer that views.
     sharing: Mutex<HashMap<String, Sharing>>,
@@ -289,7 +311,14 @@ impl Screen {
     fn take(self: &Arc<Self>, peer: String, kind: u8, stream: RecvStream) {
         match kind {
             REQUESTS => self.share(peer, stream),
-            INPUT | LISTEN => drop(tokio::spawn(self.clone().join_view(peer, kind, stream))),
+            INPUT | LISTEN | SEALED => {
+                drop(tokio::spawn(self.clone().join_view(peer, kind, stream)))
+            }
+            PROTECTED => {
+                if let Some(view) = lock(&self.views).values().find(|v| v.peer == peer) {
+                    let _ = view.offers.try_send(stream);
+                }
+            }
             REPLIES | FRAME | CURSOR | BLOCKED | FEEL => {
                 if let Some(view) = lock(&self.views).values().find(|v| v.peer == peer) {
                     let _ = view.streams.send((kind, stream));
@@ -341,19 +370,21 @@ impl Screen {
         let requests_id = requests.id().index();
         let (inputs, input) = mpsc::channel(1);
         let (listens, listen) = mpsc::channel(1);
+        let (sealed, seal) = mpsc::channel(1);
         let (shown, seen) = (Shown::default(), Arc::<AtomicBool>::default());
         let over = Arc::<AtomicBool>::default();
         let restoring = Restoring(self.clone(), over.clone());
         let served = (shown.clone(), seen.clone());
         let stop = Arc::<Notify>::default();
-        let serving = self
-            .clone()
-            .serve(link, requests, input, listen, served, stop.clone());
+        let serving =
+            self.clone()
+                .serve(link, requests, input, (listen, seal), served, stop.clone());
         let waits = turn.clone();
         let sharer = Sharing {
             view: requests_id,
             inputs,
             listens,
+            sealed,
             shown,
             seen,
             stop,
@@ -374,7 +405,7 @@ impl Screen {
         link: Link,
         requests: RecvStream,
         mut inputs: mpsc::Receiver<RecvStream>,
-        listens: mpsc::Receiver<RecvStream>,
+        (listens, sealed): (mpsc::Receiver<RecvStream>, mpsc::Receiver<RecvStream>),
         (shown, seen): (Shown, Arc<AtomicBool>),
         stop: Arc<Notify>,
     ) {
@@ -432,6 +463,11 @@ impl Screen {
             self.clone()
                 .share_sound(link.clone(), listens, seen.clone()),
         );
+        let guard = machine.guard.as_ref().filter(|_| link.minor >= 3);
+        if let Some(door) = guard.and_then(|guard| guard.door(&link.peer, &shown)) {
+            let serving = guard::serve(self.clone(), link.clone(), door, sealed, seen.clone());
+            sound.spawn(serving);
+        }
         tokio::select! {
             _ = shared => {}
             () = controlled => {}
@@ -488,6 +524,7 @@ impl Screen {
             if sharing.view == view {
                 let streams = match kind {
                     INPUT => &sharing.inputs,
+                    SEALED => &sharing.sealed,
                     _ => &sharing.listens,
                 };
                 let _ = streams.try_send(stream);
@@ -630,6 +667,8 @@ impl Screen {
         let (streams, streamed) = mpsc::unbounded_channel();
         let (commands, commanded) = mpsc::unbounded_channel();
         let (inputs, input) = mpsc::unbounded_channel();
+        let (offers, offered) = mpsc::channel(1);
+        let guarded = Arc::<Guarded>::default();
         let (sound, wanted) = watch::channel(None);
         let hearing = Arc::<Hearing>::default();
         let mut views = lock(&self.views);
@@ -639,6 +678,8 @@ impl Screen {
             streams,
             commands,
             inputs,
+            offers,
+            guarded: guarded.clone(),
             sound,
             hearing: hearing.clone(),
         };
@@ -669,7 +710,7 @@ impl Screen {
             sound.spawn(listen(link.clone(), view, wanted, hearing.clone(), speaker));
             tokio::select! {
                 () = watch(viewer, streamed, commanded, happened, &on_event) => {}
-                () = send_inputs(&node, &link, view, input) => {}
+                () = send_inputs(&node, &link, view, input, (offered, &guarded), &on_event) => {}
             }
             sound.shutdown().await;
             *lock(&hearing.ear) = None;
@@ -687,6 +728,9 @@ impl Screen {
 
     /// Starts the picture, or changes what it shows.
     pub fn show(&self, id: i64, display: String, settings: Settings) {
+        if let Some(view) = lock(&self.views).get(&id) {
+            lock(&view.guarded.shown).clone_from(&display);
+        }
         self.command(id, Command::Show(display, settings));
     }
 
@@ -700,6 +744,13 @@ impl Screen {
     pub fn set_sound(&self, id: i64, wanted: Option<u32>) {
         if let Some(view) = lock(&self.views).get(&id) {
             view.sound.send_replace(wanted);
+        }
+    }
+
+    /// The owner of this device agreed to use the protected screen with this number.
+    pub fn use_protected(&self, id: i64, number: u32) {
+        if let Some(view) = lock(&self.views).get(&id) {
+            view.guarded.agreed.store(number, Relaxed);
         }
     }
 
@@ -723,11 +774,11 @@ impl Screen {
     }
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn may_control(grants: &Grants) -> bool {
+pub(crate) fn may_control(grants: &Grants) -> bool {
     grants.view && grants.control
 }
 
@@ -867,6 +918,8 @@ async fn send_inputs(
     link: &Link,
     view: u64,
     mut inputs: mpsc::UnboundedReceiver<Input>,
+    (mut offers, guarded): (mpsc::Receiver<RecvStream>, &Guarded),
+    on_event: &impl Fn(Update) -> bool,
 ) {
     let allowed = || {
         let peers = node.peers();
@@ -877,6 +930,10 @@ async fn send_inputs(
     let mut coalescer = Coalescer::default();
     let mut stream: Option<SendStream> = None;
     let mut next_try = Instant::now();
+    let mut sealing: Option<Sealing> = None;
+    // Which protected screen is on there, and None once the helper there is gone.
+    let (tell, mut told) = mpsc::channel(8);
+    let mut listening = JoinSet::new();
     loop {
         let deadline = coalescer.deadline();
         let due = tokio::select! {
@@ -886,10 +943,54 @@ async fn send_inputs(
                 Some(input) => coalescer.push(input, Instant::now()),
                 None => return,
             },
+            Some(mut offer) = offers.recv() => {
+                listening.shutdown().await;
+                while told.try_recv().is_ok() {}
+                sealing = Sealing::answer(node, link, view, &mut offer).await.ok();
+                if sealing.is_some() {
+                    // Lets go of what was held on the way before.
+                    stream = None;
+                    let tell = tell.clone();
+                    listening.spawn(async move {
+                        while let Ok(number) = offer.read_u32().await {
+                            let _ = tell.send(Some(number)).await;
+                        }
+                        let _ = tell.send(None).await;
+                    });
+                }
+                continue;
+            }
+            Some(number) = told.recv() => {
+                if number.is_none() {
+                    sealing = None;
+                }
+                on_event(Update::Protected(number.unwrap_or_default()));
+                continue;
+            }
             () = tokio::time::sleep_until(deadline.unwrap_or_else(Instant::now).into()),
                 if deadline.is_some() => coalescer.take_due(Instant::now()),
         };
-        if due.is_empty() {
+        let mut rest = Vec::new();
+        for input in due {
+            let sealable = core_guard::seal::takes(&input);
+            let Some(sealed) = sealing.as_mut().filter(|_| sealable) else {
+                rest.push(input);
+                continue;
+            };
+            if input == Input::ReleaseAll {
+                rest.push(Input::ReleaseAll);
+            }
+            let agreed = guarded.agreed.load(Relaxed);
+            let display = lock(&guarded.shown).clone();
+            if sealed.send(agreed, display, input).await.is_err() {
+                sealing = None;
+            }
+        }
+        // Only to let go, there is no need to open it.
+        if stream.is_none() && rest == [Input::ReleaseAll] && sealing.is_some() {
+            continue;
+        }
+        if rest.is_empty() {
             continue;
         }
         if stream.is_none() && allowed() && Instant::now() >= next_try {
@@ -897,7 +998,7 @@ async fn send_inputs(
             stream = open_input(link, view).await.ok();
         }
         if let Some(open) = &mut stream {
-            let bytes: Vec<u8> = due.iter().flat_map(Input::encode).flatten().collect();
+            let bytes: Vec<u8> = rest.iter().flat_map(Input::encode).flatten().collect();
             // Refused or revoked. The other device released everything.
             if open.write_all(&bytes).await.is_err() {
                 stream = None;

@@ -637,6 +637,9 @@ void main() {
       await tester.pump();
       rust.view.add(const ViewEvent.inputBlocked());
       await settle(tester);
+      rust.view.add(const ViewEvent.protected(number: 1));
+      await settle(tester);
+      expect(find.textContaining('ป้องกัน'), findsOneWidget);
       for (final button in tester.widgetList(find.byType(IconButton))) {
         expect(
           tester.getSize(find.byWidget(button)).shortestSide,

@@ -197,6 +197,17 @@ impl Node {
         &self.0.identity
     }
 
+    /// How paired devices know this one.
+    pub fn fingerprint(&self) -> &str {
+        &self.identity().fingerprint
+    }
+
+    /// The certificate of this device, and `message` signed with its key. Say in the message what it is
+    /// for: links are proved with the same key.
+    pub fn sign(&self, message: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
+        self.identity().sign(message)
+    }
+
     pub(crate) fn name(&self) -> String {
         self.0.name.borrow().clone()
     }

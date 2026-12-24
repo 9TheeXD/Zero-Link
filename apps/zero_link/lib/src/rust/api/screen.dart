@@ -86,6 +86,16 @@ void sendInput({required PlatformInt64 textureId, required ViewInput input}) =>
       input: input,
     );
 
+/// Only after the person here said so: whatever is on that screen, a click there may give a program
+/// administrator rights.
+void useProtectedScreen({
+  required PlatformInt64 textureId,
+  required int number,
+}) => RustLib.instance.api.crateApiScreenUseProtectedScreen(
+  textureId: textureId,
+  number: number,
+);
+
 class CursorImage {
   final int width;
   final int height;
@@ -348,6 +358,11 @@ sealed class ViewEvent with _$ViewEvent {
   /// The other device's system keeps input from Zero Link there, for example while a window that
   /// runs as administrator is in front. At most once a second.
   const factory ViewEvent.inputBlocked() = ViewEvent_InputBlocked;
+
+  /// Its system shows a question for administrator rights or the lock screen, which takes input
+  /// after `use_protected_screen` with this number. 0 when it is gone.
+  const factory ViewEvent.protected({required int number}) =
+      ViewEvent_Protected;
 
   /// How strong the motors of that controller run from now on, 0 to 255.
   const factory ViewEvent.rumble({

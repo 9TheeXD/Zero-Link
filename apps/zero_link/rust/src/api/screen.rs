@@ -104,6 +104,9 @@ pub enum ViewEvent {
     /// The other device's system keeps input from Zero Link there, for example while a window that
     /// runs as administrator is in front. At most once a second.
     InputBlocked,
+    /// Its system shows a question for administrator rights or the lock screen, which takes input
+    /// after `use_protected_screen` with this number. 0 when it is gone.
+    Protected { number: u32 },
     /// How strong the motors of that controller run from now on, 0 to 255.
     Rumble { pad: u8, heavy: u8, light: u8 },
     /// The other device cannot have a controller until its owner installs the driver there.
@@ -396,6 +399,14 @@ pub fn send_input(texture_id: i64, input: ViewInput) -> Result<()> {
     Ok(())
 }
 
+/// Only after the person here said so: whatever is on that screen, a click there may give a program
+/// administrator rights.
+#[frb(sync)]
+pub fn use_protected_screen(texture_id: i64, number: u32) -> Result<()> {
+    screen()?.use_protected(texture_id, number);
+    Ok(())
+}
+
 fn event_for_dart(event: screen::Update) -> ViewEvent {
     let event = match event {
         screen::Update::Stream(event) => event,
@@ -409,6 +420,7 @@ fn event_for_dart(event: screen::Update) -> ViewEvent {
             };
         }
         screen::Update::InputBlocked => return ViewEvent::InputBlocked,
+        screen::Update::Protected(number) => return ViewEvent::Protected { number },
         screen::Update::Feedback(Feedback::NoController) => return ViewEvent::NoController,
         screen::Update::Feedback(Feedback::Rumble { pad, heavy, light }) => {
             return ViewEvent::Rumble { pad, heavy, light };

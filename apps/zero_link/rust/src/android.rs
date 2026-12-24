@@ -546,5 +546,6 @@ pub fn machine() -> Machine {
         }),
         sound: Box::new(|heard| Ok(Box::new(Listener::start(heard)?))),
         arranger: None,
+        guard: None,
     }
 }
