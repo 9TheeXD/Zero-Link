@@ -535,7 +535,7 @@ pub fn camera() -> Machine {
             let capture = Capture::start(lens, settings, ready, sink)?;
             Ok(Box::new(move |control| capture.control(control)))
         }),
-        injector: Box::new(|| bail!("a camera takes no input")),
+        injector: Box::new(|_| bail!("a camera takes no input")),
         sound: Box::new(|heard| Ok(Box::new(Microphone::start(heard)?))),
         arranger: None,
     }

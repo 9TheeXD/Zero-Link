@@ -719,7 +719,7 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
         unsafe { GetCursorPos(&mut at) }.unwrap();
         (at.x, at.y)
     };
-    let mut injector = Injector::new()?;
+    let mut injector = Injector::new(std::sync::Arc::new(|_, _, _| {}))?;
     let home = Input::MoveTo {
         display: before[0].id.clone(),
         x: 0,
