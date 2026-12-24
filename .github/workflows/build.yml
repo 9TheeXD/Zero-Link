@@ -66,26 +66,36 @@ jobs:
 
   linux:
     needs: version
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # the oldest system the files are for: they need its glibc or a newer one
     env:
       ZL_VERSION: ${{ needs.version.outputs.name }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
-      - run: tools/apt-update.sh && sudo apt-get install -y ninja-build libgtk-3-dev liblzma-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      - run: |
+          tools/apt-update.sh
+          sudo apt-get install -y ninja-build libgtk-3-dev liblzma-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-pipewire gstreamer1.0-plugins-{bad,base,good} gstreamer1.0-tools patchelf zsync appstream desktop-file-utils
       - run: flutter build linux --release ${{ needs.version.outputs.flags }}
         working-directory: ${{ env.APP }}
       - name: Tarball
         run: |
           mkdir dist
           cp -r "$APP/build/linux/x64/release/bundle" dist/zero-link
-          cp "$APP/assets/icon/icon.png" dist/zero-link/zero-link.png
+          cp LICENSE packaging/linux/70-zero-link-uinput.rules dist/zero-link/
+          tools/linux-share.sh "$ZL_VERSION" dist/zero-link/share
+          appstreamcli validate --no-net dist/zero-link/share/metainfo/*.xml
+          desktop-file-validate dist/zero-link/share/applications/*.desktop
           tar -C dist -czf "packaging/arch/ZeroLink-$ZL_VERSION-Linux.tar.gz" zero-link
       - name: Arch package, installed and started until it listens for peers
         run: |
           docker run --rm -e ZL_VERSION -v "$PWD/packaging/arch:/pkg" archlinux:base-devel bash -euc '
             useradd builder && chown -R builder /pkg && cd /pkg
             pacman -Syu --noconfirm iproute2 gtk3 gst-plugins-base-libs mesa xorg-server-xvfb xorg-xauth
+            # With the tarball next to it, makepkg does not download it.
+            sum=$(sha256sum "ZeroLink-$ZL_VERSION-Linux.tar.gz" | cut -c1-64)
+            sed -i "s/^pkgver=.*/pkgver=$ZL_VERSION/; s/^sha256sums=.*/sha256sums=($(printf "\x27%s\x27" "$sum"))/" PKGBUILD
+            runuser -u builder -- makepkg --printsrcinfo > .SRCINFO
             runuser -u builder -- makepkg --nodeps
             pacman -U --noconfirm ./*.pkg.tar.zst
             xvfb-run -a zero-link &
@@ -95,10 +105,27 @@ jobs:
             done
             echo "zero-link never opened its port"; exit 1'
       - run: sudo mv packaging/arch/*.pkg.tar.zst "packaging/arch/ZeroLink-$ZL_VERSION-Arch.pkg.tar.zst"
+      - name: AppImage, started on another system until it listens for peers
+        run: |
+          image=appimage/ZeroLink-$ZL_VERSION-Linux-x86_64.AppImage
+          tools/appimage.sh dist/zero-link "$image"
+          tools/appimage-test.sh "$image"
       - uses: actions/upload-artifact@v7
         with: { path: packaging/arch/ZeroLink-*-Linux.tar.gz, archive: false, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
         with: { path: packaging/arch/ZeroLink-*-Arch.pkg.tar.zst, archive: false, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { path: appimage/ZeroLink-*.AppImage, archive: false, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { path: appimage/ZeroLink-*.AppImage.zsync, archive: false, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aur
+          path: |
+            packaging/arch/PKGBUILD
+            packaging/arch/.SRCINFO
+          include-hidden-files: true
+          if-no-files-found: error
 
   android:
     needs: version
@@ -210,8 +237,13 @@ jobs:
   windows:
     needs: version
     runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read # SignPath reads which build a file comes from
     env:
       ZL_VERSION: ${{ needs.version.outputs.name }}
+      # Once the owner has it set up (packaging/PUBLISHING.md). Until then all goes the same way, unsigned.
+      SIGN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
@@ -226,16 +258,77 @@ jobs:
       - name: Bundle the driver of the extra display
         shell: bash
         run: tools/extra-display.sh "$APP/build/windows/x64/runner/Release/extra-display"
+      # Only what this project builds is signed, never the files of others (packaging/signpath/app.xml has
+      # the same names). The uninstaller only exists inside setup, so a first one is made to take it out.
+      - name: Own programs, with the uninstaller
+        shell: pwsh
+        run: |
+          $release = "$env:APP\build\windows\x64\runner\Release"
+          $own = New-Item -ItemType Directory own
+          'zero_link.exe', 'rust_lib_zero_link.dll', 'zl_video_plugin.dll' | ForEach-Object { Copy-Item "$release\$_" $own }
+          foreach ($file in Get-ChildItem $own) {
+            if ($file.VersionInfo.ProductName -ne 'Zero Link' -or $file.VersionInfo.ProductVersion -ne $env:ZL_VERSION) {
+              throw "$($file.Name) says it is $($file.VersionInfo.ProductName) $($file.VersionInfo.ProductVersion)"
+            }
+          }
+          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress }
+          & $makensis -V2 "-DVERSION=$env:ZL_VERSION" "-DBUNDLE=$own" "-DOUT=$env:RUNNER_TEMP\first.exe" "-DUNINSTALLER_OUT=$own\uninstall.exe" packaging\windows\installer.nsi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Test-Path "$own\uninstall.exe")) { throw 'no uninstaller' }
+      - uses: actions/upload-artifact@v7
+        id: own
+        if: env.SIGN == 'true'
+        with: { name: unsigned-own, path: own, retention-days: 1, if-no-files-found: error }
+      # The owner has to approve each of the two requests at SignPath.
+      - uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        if: env.SIGN == 'true'
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: zero-link
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.own.outputs.artifact-id }}
+          parameters: |
+            version: "${{ env.ZL_VERSION }}"
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: own-signed
       - name: Installer and portable zip
         shell: pwsh
         run: |
+          $own = Resolve-Path $(if ($env:SIGN -eq 'true') { 'own-signed' } else { 'own' })
           $release = Resolve-Path "$env:APP\build\windows\x64\runner\Release"
           $dist = New-Item -ItemType Directory dist
-          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
-          if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress }
-          & $makensis -V2 "-DVERSION=$env:ZL_VERSION" "-DBUNDLE=$release" "-DOUT=$dist\ZeroLink-$env:ZL_VERSION-Windows.exe" packaging\windows\installer.nsi
+          Copy-Item "$own\*" $release -Exclude uninstall.exe -Force
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" -V2 "-DVERSION=$env:ZL_VERSION" "-DBUNDLE=$release" "-DOUT=$dist\ZeroLink-$env:ZL_VERSION-Windows.exe" "-DUNINSTALLER_IN=$own\uninstall.exe" packaging\windows\installer.nsi
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Compress-Archive "$release\*" "$dist\ZeroLink-$env:ZL_VERSION-Windows-Portable.zip"
+      - uses: actions/upload-artifact@v7
+        id: setup
+        if: env.SIGN == 'true'
+        with: { name: unsigned-setup, path: dist/*.exe, retention-days: 1, if-no-files-found: error }
+      - uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+        if: env.SIGN == 'true'
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: zero-link
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.setup.outputs.artifact-id }}
+          parameters: |
+            version: "${{ env.ZL_VERSION }}"
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: setup-signed
+      - name: The signed setup takes the place of the other
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: Copy-Item setup-signed\*.exe dist -Force
+      - name: winget accepts the manifest
+        run: |
+          tools/winget-manifest.sh "$ZL_VERSION" "dist/ZeroLink-$ZL_VERSION-Windows.exe" winget
+          if winget --version; then winget validate --manifest winget --disable-interactivity; else echo "::notice::No winget on this runner"; fi
       - name: The app's own firewall helper replaces a block rule
         shell: pwsh
         run: |
@@ -267,8 +360,9 @@ jobs:
             if (++$tries -gt 30) { throw 'app never opened its port' }
             Start-Sleep 1
           }
-          # The app updates itself with /UPDATE, up to 0.1.0 with /S /UPDATE. Setup has to end an app that stays open.
-          foreach ($how in '/S /UPDATE', '/UPDATE') {
+          # The app updates itself with /UPDATE, up to 0.1.0 with /S /UPDATE. winget and the Store use /S. Setup
+          # has to end an app that stays open.
+          foreach ($how in '/S /UPDATE', '/S', '/UPDATE') {
             Set-Content "$dir\data\old.txt" old
             $update = Start-Process (Get-Item dist\*.exe) $how -PassThru
             if (-not $update.WaitForExit(120000)) { throw "$how did not end" }
@@ -289,6 +383,12 @@ jobs:
           function Get-Extra { Get-CimInstance Win32_PnPEntity | Where-Object HardwareID -contains 'Root\MttVDD' }
           $installing = Start-Process $exe '--extra-display install' -Wait -PassThru
           if ($installing.ExitCode -or -not (Get-Extra)) { throw 'no extra display' }
+          if ($env:SIGN -eq 'true') {
+            foreach ($file in (Get-Item dist\*.exe), "$dir\zero_link.exe", "$dir\rust_lib_zero_link.dll", "$dir\zl_video_plugin.dll", "$dir\uninstall.exe") {
+              $signature = Get-AuthenticodeSignature $file
+              if ($signature.Status -ne 'Valid') { throw "$file is not signed: $($signature.StatusMessage)" }
+            }
+          }
           # The app is still open here too.
           Start-Process "$dir\uninstall.exe" /S -Wait
           Start-Sleep 10
@@ -355,13 +455,36 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       ZL_VERSION: ${{ needs.version.outputs.name }}
+      # Once the owner has set them (packaging/PUBLISHING.md).
+      WINGET: ${{ secrets.WINGET_TOKEN != '' }}
+      AUR: ${{ secrets.AUR_SSH_KEY != '' }}
     steps:
+      - uses: actions/checkout@v7
       # Without the last option it unpacks the portable .zip between the other files.
       - uses: actions/download-artifact@v8
-        with: { path: dist, merge-multiple: true, skip-decompress: true }
-      - run: |
+        with: { path: dist, pattern: ZeroLink-*, merge-multiple: true, skip-decompress: true }
+      - id: publish
+        run: |
           cd dist
           sha256sum -- * > SHA256SUMS.txt
           beta=() title="Zero Link $ZL_VERSION"
           if [[ $ZL_VERSION == 0.* ]]; then beta=(--prerelease) title+=" Beta"; fi
           gh release create "v$ZL_VERSION" --target "$GITHUB_SHA" --title "$title" --generate-notes "${beta[@]}" -- *
+      - name: Offer it to winget
+        if: env.WINGET == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          tools/winget-manifest.sh "$ZL_VERSION" "dist/ZeroLink-$ZL_VERSION-Windows.exe" winget
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/komac.tar.gz" https://github.com/russellbanks/Komac/releases/download/v2.9.0/komac-2.9.0-x86_64-unknown-linux-gnu.tar.gz
+          echo "d07a12831ad5418fee715488542a98ce3c0e591d05c850dd149fe78432be8c4c *$RUNNER_TEMP/komac.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/komac.tar.gz" -C "$RUNNER_TEMP" komac
+          "$RUNNER_TEMP/komac" submit --yes winget
+      - uses: actions/download-artifact@v8
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' && env.AUR == 'true' }}
+        with: { name: aur, path: aur }
+      - name: Update the AUR
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' && env.AUR == 'true' }}
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: tools/aur-push.sh aur

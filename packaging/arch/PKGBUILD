@@ -1,15 +1,17 @@
 # Maintainer: 9TheeXD
-# Repackages the CI-built Linux bundle. CI sets ZL_VERSION and puts the tarball next to this file.
+# The same file goes to the AUR. CI sets pkgver and the checksum for each release.
 pkgname=zero-link-bin
-pkgver=${ZL_VERSION:?}
+pkgver=0.0.0
 pkgrel=1
 pkgdesc='Low-latency screen and control link between PC and mobile'
 arch=('x86_64')
-url='https://github.com/9TheeXD/Zero-Link'
+url='https://zerolink.yumistack.net/'
 license=('MIT')
 depends=('gtk3' 'glibc' 'libstdc++' 'gst-plugins-base-libs' 'gst-plugins-good' 'gst-plugins-bad' 'gst-plugin-va'
-         'gst-plugin-pipewire' 'gst-libav' 'xdg-desktop-portal' 'libayatana-appindicator')
-optdepends=('xdg-desktop-portal-kde: share the screen on KDE'
+         'gst-plugin-pipewire' 'xdg-desktop-portal')
+optdepends=('libayatana-appindicator: keep running in the tray when the window is closed'
+            'gst-libav: decode faster on a PC without a usable GPU'
+            'xdg-desktop-portal-kde: share the screen on KDE'
             'xdg-desktop-portal-gnome: share the screen on GNOME'
             'xdg-desktop-portal-hyprland: share the screen on Hyprland'
             'xdg-desktop-portal-wlr: share the screen on Sway and other wlroots desktops'
@@ -19,16 +21,18 @@ optdepends=('xdg-desktop-portal-kde: share the screen on KDE'
 provides=('zero-link')
 conflicts=('zero-link')
 options=('!strip' '!debug')
-source=("ZeroLink-$pkgver-Linux.tar.gz" 'zero-link.desktop' '70-zero-link-uinput.rules')
-sha256sums=('SKIP' 'SKIP' 'SKIP')
+source=("https://github.com/9TheeXD/Zero-Link/releases/download/v$pkgver/ZeroLink-$pkgver-Linux.tar.gz")
+sha256sums=('SKIP')
 
 package() {
   install -d "$pkgdir/usr/lib" "$pkgdir/usr/bin"
-  cp -r "$srcdir/zero-link" "$pkgdir/usr/lib/zero-link"
-  ln -s /usr/lib/zero-link/zero_link "$pkgdir/usr/bin/zero-link"
+  cp -r zero-link "$pkgdir/usr/lib/zero-link"
+  cd "$pkgdir/usr/lib/zero-link"
+  mv share "$pkgdir/usr/share"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
   # Lets the person at this PC, and so the app, control it from another device.
   install -Dm644 70-zero-link-uinput.rules -t "$pkgdir/usr/lib/udev/rules.d"
+  rm LICENSE 70-zero-link-uinput.rules
   echo uinput | install -Dm644 /dev/stdin "$pkgdir/usr/lib/modules-load.d/zero-link.conf"
-  install -Dm644 zero-link.desktop "$pkgdir/usr/share/applications/io.github.theexd.zerolink.desktop"
-  install -Dm644 "$srcdir/zero-link/zero-link.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/zero-link.png"
+  ln -s /usr/lib/zero-link/zero_link "$pkgdir/usr/bin/zero-link"
 }
