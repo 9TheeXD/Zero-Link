@@ -143,7 +143,7 @@ mod phone {
                 let camera = Camera::start(lens, settings, ready, sink)?;
                 Ok(Box::new(move |control| camera.control(control)))
             }),
-            injector: Box::new(|| anyhow::bail!("a camera takes no input")),
+            injector: Box::new(|_| anyhow::bail!("a camera takes no input")),
             sound: Box::new(|heard| Ok(Box::new(Microphone::start(heard)?))),
             arranger: None,
         }

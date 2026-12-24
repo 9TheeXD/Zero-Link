@@ -29,6 +29,9 @@ final String? installableSuffix = Platform.isAndroid
     ? '-Windows.exe'
     : null;
 
+/// There Flatpak brings updates, and the app runs in a sandbox.
+final bool inFlatpak = Platform.environment.containsKey('FLATPAK_ID');
+
 /// Null for anything that isn't plain `X.Y.Z`, such as a development build.
 Version? parseVersion(String text) {
   final match = RegExp(r'^v?(\d{1,6})\.(\d{1,6})\.(\d{1,6})$').firstMatch(text);

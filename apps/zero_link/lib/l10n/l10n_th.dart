@@ -629,14 +629,14 @@ class L10nTh extends L10n {
 
   @override
   String get checkCameraWhat =>
-      'ใช้สแกนโค้ดเพื่อจับคู่ ถ้าไม่มีก็พิมพ์ตัวเลข 6 หลักได้';
+      'ใช้สแกนโค้ดเพื่อจับคู่ และเป็นกล้องให้คอมที่คุณอนุญาต';
 
   @override
   String get checkSound => 'เสียงของเครื่องนี้';
 
   @override
   String get checkSoundWhat =>
-      'ให้เครื่องที่ดูจอนี้ได้ยินเสียงด้วย Android เรียกสิทธิ์นี้ว่าไมโครโฟน แต่ไมค์ไม่ได้เปิด';
+      'ให้เครื่องที่ดูจอนี้ได้ยินเสียงด้วย Android เรียกสิทธิ์นี้ว่าไมโครโฟน แต่ไมค์จะเปิดเฉพาะตอนเป็นไมค์ให้คอมที่คุณอนุญาต';
 
   @override
   String get checkLocal => 'เครือข่ายภายใน';
@@ -2637,6 +2637,167 @@ class L10nTh extends L10n {
   String get mayCamera => 'เป็นกล้องและไมค์';
 
   @override
+  String get cameraOpen => 'ใช้กล้องและไมค์ของเครื่องนั้น';
+
+  @override
+  String cameraBe(String name) {
+    return 'เป็นกล้องและไมค์ให้ $name';
+  }
+
+  @override
+  String cameraBeHow(String setting, String name) {
+    return 'กดแล้วจะเปิด “$setting” ให้ $name ด้วย ระหว่างใช้ เครื่องนี้จะบอกตลอด และหยุดได้ทันที';
+  }
+
+  @override
+  String cameraAsked(String name) {
+    return 'ถามที่ $name แล้ว ไปกดตกลงที่เครื่องนั้นได้เลย';
+  }
+
+  @override
+  String cameraAskFailed(String name) {
+    return 'ถาม $name ไม่ได้ ลองอีกครั้ง หรือเปิดกล้องจากหน้าของเครื่องนี้บน $name';
+  }
+
+  @override
+  String cameraOffered(String name) {
+    return '$name ขอเป็นกล้องของเครื่องนี้';
+  }
+
+  @override
+  String get cameraOfferedHow =>
+      'โปรแกรมในเครื่องนี้ เช่น โปรแกรมประชุม จะใช้กล้องและไมค์ของเครื่องนั้นได้';
+
+  @override
+  String get cameraUse => 'ใช้เป็นกล้อง';
+
+  @override
+  String cameraUsedBy(String name) {
+    return '$name กำลังใช้กล้องหรือไมค์ของเครื่องนี้';
+  }
+
+  @override
+  String cameraIs(String name) {
+    return '$name เป็นกล้องของเครื่องนี้อยู่';
+  }
+
+  @override
+  String get cameraStop => 'หยุดใช้กล้องและไมค์';
+
+  @override
+  String get cameraSwitch => 'กล้อง';
+
+  @override
+  String get microphoneSwitch => 'ไมค์';
+
+  @override
+  String cameraChoose(String name) {
+    return 'ในโปรแกรมที่จะใช้ ให้เลือกชื่อ “$name”';
+  }
+
+  @override
+  String cameraNoOutlet(String error) {
+    return 'โปรแกรมอื่นยังใช้ไม่ได้: $error';
+  }
+
+  @override
+  String get cameraFlip => 'สลับกล้องหน้าหลัง';
+
+  @override
+  String get cameraTurn => 'หมุนภาพ';
+
+  @override
+  String get cameraTorch => 'ไฟฉาย';
+
+  @override
+  String get cameraSize => 'ความละเอียด';
+
+  @override
+  String get cameraGoesOn =>
+      'ปิดหน้านี้ได้ กล้องและไมค์ยังทำงานต่อจนกว่าจะกดหยุด';
+
+  @override
+  String get cameraNeeds =>
+      'โปรแกรมบางตัวในเครื่องนี้อาจต้องลงอย่างอื่นเพิ่มก่อน จึงจะเห็นกล้องหรือไมค์นี้';
+
+  @override
+  String cameraWaiting(String name) {
+    return 'รอภาพจาก $name ถ้าเครื่องนั้นถามสิทธิ์ใช้กล้อง ให้กดอนุญาต';
+  }
+
+  @override
+  String get cameraOff => 'ปิดกล้องอยู่';
+
+  @override
+  String cameraNotAllowed(String name) {
+    return '$name ยังไม่ให้เครื่องนี้ใช้กล้องและไมค์';
+  }
+
+  @override
+  String cameraAllowHow(String name, String setting) {
+    return 'เปิด Zero Link บน $name เลือกเครื่องนี้ แล้วเปิด “$setting”';
+  }
+
+  @override
+  String cameraBusy(String name) {
+    return 'คอมเครื่องอื่นกำลังใช้กล้องของ $name อยู่';
+  }
+
+  @override
+  String cameraNotInFront(String name) {
+    return 'เปิด Zero Link ให้อยู่บนหน้าจอของ $name แล้วลองอีกครั้ง';
+  }
+
+  @override
+  String cameraStopped(String name) {
+    return '$name หยุดให้ใช้กล้องและไมค์แล้ว';
+  }
+
+  @override
+  String cameraFailed(String name) {
+    return 'ใช้กล้องและไมค์ของ $name ไม่ได้';
+  }
+
+  @override
+  String get checkPhoneCamera => 'ใช้มือถือเป็นกล้อง';
+
+  @override
+  String get checkPhoneCameraWhat =>
+      'ส่งภาพจากมือถือไปยังโปรแกรมที่รับกล้องจาก PipeWire เช่น OBS';
+
+  @override
+  String get checkPhoneCameraWindows =>
+      'ต้องใช้ Windows 11 และลงแอปนี้ด้วยตัวติดตั้ง ไม่ใช่แบบ zip';
+
+  @override
+  String get checkLoopback => 'กล้องจากมือถือในทุกโปรแกรม';
+
+  @override
+  String get checkLoopbackWhat =>
+      'โปรแกรมอย่าง Zoom, Discord และ Chrome เห็นกล้องจากมือถือผ่านตัวนี้เท่านั้น';
+
+  @override
+  String get checkLoopbackWhy =>
+      'เป็นโมดูลที่ต้องตรงกับเคอร์เนลของเครื่อง จึงไม่ได้แถมมากับแอป ลงแล้วให้เปิดเครื่องใหม่';
+
+  @override
+  String get checkCable => 'ใช้มือถือเป็นไมค์';
+
+  @override
+  String get checkCableWhat => 'ไมค์เสมือนที่แอปนี้ส่งเสียงจากมือถือเข้าไป';
+
+  @override
+  String get checkCableWhy =>
+      'Windows ไม่มีไมค์เสมือนมาให้ ส่วนตัวนี้เป็นไดรเวอร์ของ VB-Audio ที่ต้องโหลดจากเว็บของเขาเอง ใช้ส่วนตัวได้ฟรี ถ้าใช้ในงานให้ดูเงื่อนไขของเขา';
+
+  @override
+  String get checkMicrophone => 'ไมค์';
+
+  @override
+  String get checkMicrophoneWhat =>
+      'ใช้เมื่อเครื่องนี้เป็นไมค์ให้คอมที่คุณอนุญาต';
+
+  @override
   String get sendClipboard => 'ส่งคลิปบอร์ด';
 
   @override
@@ -2920,6 +3081,110 @@ class L10nTh extends L10n {
 
   @override
   String get previewBroken => 'แสดงรูปนี้ไม่ได้';
+
+  @override
+  String get everyFinger => 'ส่งทุกนิ้วไปที่เครื่องนั้น';
+
+  @override
+  String get screenGesturesEvery =>
+      'ทุกนิ้วที่แตะที่นี่จะแตะที่เครื่องนั้นเหมือนกัน พร้อมกันได้สิบนิ้ว\nถ้าจะซูมภาพที่นี่ ให้ปิดโหมดนี้ก่อน';
+
+  @override
+  String get screenGesturesPen =>
+      'ปากกาจะวาดที่เครื่องนั้นได้ พร้อมน้ำหนักมือ ความเอียง และยางลบ';
+
+  @override
+  String get captureMouse => 'จับเมาส์ไว้สำหรับเล่นเกม';
+
+  @override
+  String mouseCaptured(String name) {
+    return 'ตอนนี้เมาส์ใช้ได้เฉพาะที่ $name กด Ctrl+Alt+Shift+Q เพื่อเอากลับมา';
+  }
+
+  @override
+  String get captureFailed =>
+      'เดสก์ท็อปของเครื่องนี้ไม่ให้แอปจับเมาส์ ถ้าเป็น Linux ต้องใช้เดสก์ท็อปแบบ Wayland';
+
+  @override
+  String get inputOptions => 'ตัวชี้และจอยเกม';
+
+  @override
+  String get pointerSpeed => 'ความเร็วตัวชี้';
+
+  @override
+  String get pointerAcceleration => 'ยิ่งขยับเร็ว ตัวชี้ยิ่งไปไกล';
+
+  @override
+  String get pointerCurve =>
+      'แนวนอนคือความเร็วมือ แนวตั้งคือความเร็วตัวชี้ ใช้กับโหมดทัชแพดและตอนจับเมาส์';
+
+  @override
+  String get showController => 'จอยเกมบนหน้าจอนี้';
+
+  @override
+  String get controllerSize => 'ขนาดจอยบนหน้าจอ';
+
+  @override
+  String get controllerHow =>
+      'จอยเกมที่ต่อกับเครื่องนี้ใช้ที่เครื่องนั้นได้ด้วย';
+
+  @override
+  String get controllerHowPhone =>
+      'จอยเกมที่ต่อกับเครื่องนี้และจอยบนหน้าจอนี้ใช้ที่เครื่องนั้นได้\nแตะก้านจอยแล้วแตะค้าง: กดก้านจอยลง';
+
+  @override
+  String get leftStick => 'ก้านจอยซ้าย';
+
+  @override
+  String get rightStick => 'ก้านจอยขวา';
+
+  @override
+  String get padUp => 'ขึ้น';
+
+  @override
+  String get padDown => 'ลง';
+
+  @override
+  String get padLeft => 'ซ้าย';
+
+  @override
+  String get padRight => 'ขวา';
+
+  @override
+  String get gyro => 'หมุนเครื่องนี้เพื่อบังคับ ขณะใช้จอยเกม';
+
+  @override
+  String get gyroStick => 'ก้านจอยขวา';
+
+  @override
+  String get gyroMouse => 'เมาส์';
+
+  @override
+  String get gyroSpeed => 'หมุนแล้วขยับมากแค่ไหน';
+
+  @override
+  String get gyroMissing => 'เครื่องนี้ไม่มีเซนเซอร์ที่บอกว่ากำลังหมุน';
+
+  @override
+  String controllerMissing(String name) {
+    return '$name ต้องมีไดรเวอร์สำหรับจอยเกมก่อน';
+  }
+
+  @override
+  String controllerNeeds(String name) {
+    return 'Zero Link เป็นจอยเกมให้ $name ได้ แต่ Windows ต้องมีไดรเวอร์ ViGEmBus ก่อน ติดตั้งที่ $name จากหน้าเว็บด้านล่าง แล้วเปิดจอยที่นี่อีกครั้ง';
+  }
+
+  @override
+  String get controllerDriverWhy =>
+      'ผู้พัฒนาเลิกดูแลไดรเวอร์นี้แล้ว แต่ยังใช้งานได้ Zero Link จึงไม่ได้ใส่มาให้ และให้คุณเลือกติดตั้งเอง';
+
+  @override
+  String get controllerCheck => 'จอยเกม';
+
+  @override
+  String get controllerDriverWhat =>
+      'ให้จอยเกมของเครื่องที่เชื่อมต่อใช้กับเกมบนคอมเครื่องนี้ได้';
 
   @override
   String get viewOptions => 'ภาพ เสียง และขนาดจอ';

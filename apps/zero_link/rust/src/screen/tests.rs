@@ -155,12 +155,24 @@ impl Fake {
                     let _ = &running;
                 }))
             }),
-            injector: Box::new(move || {
+            injector: Box::new(move |feel| {
                 anyhow::ensure!(!injected.no_injector.load(Relaxed), "no permission");
                 let running = Counted::new(&injected, |f| &f.injectors);
                 Ok(Box::new(move |display, input| {
                     assert!(display == "one" || display.starts_with("extra"));
                     let kept = input == KEPT;
+                    match input {
+                        Input::Pad { id: 3, .. } => feel(Feedback::NoController),
+                        Input::Pad {
+                            id: pad,
+                            pad: Some(asks),
+                        } => feel(Feedback::Rumble {
+                            pad,
+                            heavy: asks.left_trigger,
+                            light: asks.right_trigger,
+                        }),
+                        _ => {}
+                    }
                     lock(&running.0.applied).push(input);
                     !kept
                 }))
@@ -442,6 +454,61 @@ async fn control_lasts_as_long_as_it_is_allowed() {
     refused(&mut phone.forge(&pc, pc.shared_view(), &bytes).await).await;
     view.more_frames().await;
     assert_eq!(pc.fake.applied(), applied);
+}
+
+fn pad(id: u8, heavy: u8, light: u8) -> Input {
+    let pad = core_input::Pad {
+        left_trigger: heavy,
+        right_trigger: light,
+        ..Default::default()
+    };
+    let pad = Some(pad);
+    Input::Pad { id, pad }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_controller_feels_what_the_game_says() {
+    let (pc, phone) = pc_and_phone().await;
+    pc.allow(&phone, true, true).await;
+    let mut view = phone.watch(1, &pc).await;
+    let mut feels = async |wanted| loop {
+        let event = timeout(Duration::from_secs(5), view.events.recv()).await;
+        if let Update::Feedback(feedback) = event.unwrap().unwrap() {
+            // One that came before the newest may be left out.
+            if feedback == wanted {
+                return;
+            }
+        }
+    };
+    let rumble = |pad, heavy, light| Feedback::Rumble { pad, heavy, light };
+    phone.screen.input(1, pad(1, 200, 3));
+    feels(rumble(1, 200, 3)).await;
+    phone.screen.input(1, pad(3, 0, 0));
+    feels(Feedback::NoController).await;
+
+    // Whatever ends the control also ends the rumbling.
+    pc.allow(&phone, true, false).await;
+    feels(rumble(1, 0, 0)).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_older_device_gets_only_what_it_can_read() {
+    let (pc, phone) = pc_and_phone().await;
+    pc.allow(&phone, true, true).await;
+    let _view = phone.watch(1, &pc).await;
+    let mut link = phone.screen.node.link(&pc.fingerprint).unwrap();
+    link.minor = 2;
+    let (inputs, input) = mpsc::unbounded_channel();
+    for input in [pad(0, 1, 1), A] {
+        inputs.send(input).unwrap();
+    }
+    let sending = send_inputs(&phone.screen.node, &link, pc.shared_view(), input);
+    let arrived = eventually(|| !pc.fake.applied().is_empty());
+    tokio::select! {
+        () = sending => unreachable!(),
+        () = arrived => {}
+    }
+    assert_eq!(pc.fake.applied(), [A]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

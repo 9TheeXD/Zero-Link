@@ -70,6 +70,8 @@ fn in_terminal(command: Option<&str>, terminal: &Terminal) -> Result<(Control, O
         (None, None) => default_shell(),
     };
     builder.env_remove("SHELL"); // the one from passwd, not the one that started this app
+    #[cfg(target_os = "linux")]
+    APPIMAGE.iter().for_each(|name| builder.env_remove(name));
     builder.env("TERM", &terminal.term);
     if let Some(home) = home() {
         builder.cwd(home);
@@ -99,6 +101,10 @@ fn with_pipes(command: &str) -> Result<(Control, Output)> {
     {
         use std::os::unix::process::CommandExt;
         builder.arg(RUN).arg(command);
+        #[cfg(target_os = "linux")]
+        for name in APPIMAGE {
+            builder.env_remove(name);
+        }
         // SAFETY: setsid is async-signal-safe.
         unsafe { builder.pre_exec(|| Ok(rustix::process::setsid().map(drop)?)) };
     }
@@ -232,6 +238,18 @@ impl Output {
 pub fn home() -> Option<PathBuf> {
     std::env::home_dir().filter(|home| home.is_absolute())
 }
+
+/// What an AppImage sets for this app (`packaging/linux/AppRun`), not for the programs of its owner.
+#[cfg(target_os = "linux")]
+const APPIMAGE: [&str; 7] = [
+    "APPDIR",
+    "APPIMAGE",
+    "ARGV0",
+    "OWD",
+    "GST_PLUGIN_SCANNER_1_0",
+    "GST_PLUGIN_SYSTEM_PATH_1_0",
+    "GST_REGISTRY_1_0",
+];
 
 #[cfg(unix)]
 const RUN: &str = "-c";
@@ -460,5 +478,29 @@ mod tests {
             .collect();
         assert_eq!(distributions(&utf16), ["Ubuntu", "Debian 12"]);
         assert!(distributions(b"").is_empty());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn programs_do_not_see_what_an_appimage_sets() {
+        if std::env::var_os("APPDIR").is_none() {
+            let name = "process::tests::programs_do_not_see_what_an_appimage_sets";
+            let mut again = Command::new(std::env::current_exe().unwrap());
+            again.args(["--exact", name]).env("APPDIR", "/app");
+            return assert!(again.status().unwrap().success());
+        }
+        let terminal = Terminal {
+            term: "xterm".into(),
+            cols: 80,
+            rows: 24,
+        };
+        for terminal in [None, Some(&terminal)] {
+            let (_control, mut output) = start(Some("echo =${APPDIR-none}="), terminal).unwrap();
+            let mut said = Vec::new();
+            while let Some((_, bytes)) = output.next().await {
+                said.extend(bytes);
+            }
+            assert_eq!(String::from_utf8(said).unwrap().trim(), "=none=");
+        }
     }
 }

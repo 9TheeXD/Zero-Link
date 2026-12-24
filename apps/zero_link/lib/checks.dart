@@ -7,8 +7,11 @@ import 'package:url_launcher/url_launcher.dart';
 import 'android.dart';
 import 'app_state.dart';
 import 'l10n/l10n.dart';
+import 'screen/controllers.dart' show controllerDriverPage;
+import 'src/rust/api/camera.dart' show cameraOutlets;
 import 'src/rust/api/checks.dart';
-import 'src/rust/api/screen.dart' show ExtraDisplay, ownExtraDisplays;
+import 'src/rust/api/screen.dart'
+    show ExtraDisplay, hasControllerDriver, ownExtraDisplays;
 
 /// One thing that a feature needs from the system.
 class DeviceCheck {
@@ -67,6 +70,31 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
       fix: (l10n.checkInstall, driver.install),
     ),
   ...switch (defaultTargetPlatform) {
+    TargetPlatform.windows => [
+      DeviceCheck.ownerInstalls(
+        l10n,
+        title: l10n.controllerCheck,
+        what: l10n.controllerDriverWhat,
+        missing: 'ViGEmBus',
+        why: l10n.controllerDriverWhy,
+        page: controllerDriverPage,
+        look: hasControllerDriver,
+      ),
+      DeviceCheck(
+        title: l10n.checkPhoneCamera,
+        what: l10n.checkPhoneCameraWindows,
+        look: () async => (await cameraOutlets()).camera,
+      ),
+      DeviceCheck.ownerInstalls(
+        l10n,
+        title: l10n.checkCable,
+        what: l10n.checkCableWhat,
+        missing: 'VB-CABLE',
+        why: l10n.checkCableWhy,
+        page: Uri.parse('https://vb-audio.com/Cable/'),
+        look: () async => (await cameraOutlets()).microphone,
+      ),
+    ],
     TargetPlatform.linux => _linux(l10n, Platform.environment),
     TargetPlatform.android => _android(l10n),
     TargetPlatform.iOS => _ios(state, l10n),
@@ -131,6 +159,24 @@ List<DeviceCheck> _linux(L10n l10n, Map<String, String> environment) {
     packaged(l10n.mediaTitle, l10n.mediaWhat, LinuxNeed.volumes, const [
       'libpulse',
     ], 'https://www.freedesktop.org/wiki/Software/PulseAudio/'),
+    DeviceCheck.ownerInstalls(
+      l10n,
+      title: l10n.checkPhoneCamera,
+      what: l10n.checkPhoneCameraWhat,
+      missing: 'gst-plugin-pipewire, wireplumber',
+      why: l10n.checkSystemBrings,
+      page: Uri.parse('https://pipewire.org/'),
+      look: () async => (await cameraOutlets()).camera,
+    ),
+    DeviceCheck.ownerInstalls(
+      l10n,
+      title: l10n.checkLoopback,
+      what: l10n.checkLoopbackWhat,
+      missing: 'v4l2loopback',
+      why: l10n.checkLoopbackWhy,
+      page: Uri.parse('https://github.com/v4l2loopback/v4l2loopback'),
+      look: () async => (await cameraOutlets()).loopback,
+    ),
   ];
 }
 
@@ -219,4 +265,5 @@ List<DeviceCheck> _ios(AppState state, L10n l10n) => [
   ),
   _phone(l10n, l10n.checkNotices, l10n.checkNoticesWhat, 'notifications'),
   _phone(l10n, l10n.checkCamera, l10n.checkCameraWhat, 'camera'),
+  _phone(l10n, l10n.checkMicrophone, l10n.checkMicrophoneWhat, 'microphone'),
 ];

@@ -49,6 +49,8 @@ import UserNotifications
     switch name {
     case "camera":
       answer(AVCaptureDevice.authorizationStatus(for: .video) == .authorized)
+    case "microphone":
+      answer(AVCaptureDevice.authorizationStatus(for: .audio) == .authorized)
     case "notifications":
       UNUserNotificationCenter.current().getNotificationSettings { settings in
         DispatchQueue.main.async { answer(settings.authorizationStatus == .authorized) }
@@ -69,6 +71,8 @@ import UserNotifications
     switch name {
     case "camera" where AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined:
       AVCaptureDevice.requestAccess(for: .video) { asked($0, nil) }
+    case "microphone" where AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined:
+      AVCaptureDevice.requestAccess(for: .audio) { asked($0, nil) }
     case "notifications":
       let center = UNUserNotificationCenter.current()
       center.getNotificationSettings { settings in

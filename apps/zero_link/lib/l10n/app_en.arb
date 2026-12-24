@@ -292,9 +292,9 @@
   "checkBattery": "Battery",
   "checkBatteryWhat": "Links end in the background when Android restricts the battery use of this app.",
   "checkCamera": "Camera",
-  "checkCameraWhat": "Scans the code to pair. Six digits work without it.",
+  "checkCameraWhat": "Scans the code to pair, and is the camera of a computer that you allow.",
   "checkSound": "Sound of this device",
-  "checkSoundWhat": "For devices that view this screen. Android calls it the microphone, which stays off.",
+  "checkSoundWhat": "For devices that view this screen. Android calls it the microphone, which is on only for a computer that you allow to use it.",
   "checkLocal": "Local network",
   "checkLocalWhat": "Finds and reaches your other devices.",
   "appearance": "Appearance",
@@ -1596,6 +1596,164 @@
   "cameraTitle": "Camera and microphone",
   "cameraWhat": "Be the camera and microphone of this device, as if plugged in.",
   "mayCamera": "be its camera and microphone",
+  "cameraOpen": "Use its camera and microphone",
+  "cameraBe": "Be the camera of {name}",
+  "@cameraBe": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraBeHow": "This turns on “{setting}” for {name}. This device says so while it is used, and stops it at once.",
+  "@cameraBeHow": {
+    "placeholders": {
+      "setting": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraAsked": "{name} was asked. Agree there.",
+  "@cameraAsked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraAskFailed": "{name} could not be asked. Try again, or open the camera there, on the page of this device.",
+  "@cameraAskFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraOffered": "{name} offers to be the camera of this computer",
+  "@cameraOffered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraOfferedHow": "Programs here, like those for meetings, can use its camera and microphone.",
+  "cameraUse": "Use as camera",
+  "cameraUsedBy": "{name} uses the camera or microphone of this device",
+  "@cameraUsedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraIs": "{name} is the camera of this computer",
+  "@cameraIs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraStop": "Stop camera and microphone",
+  "cameraSwitch": "Camera",
+  "microphoneSwitch": "Microphone",
+  "cameraChoose": "In your program, choose “{name}”",
+  "@cameraChoose": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraNoOutlet": "Programs do not get it: {error}",
+  "@cameraNoOutlet": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraFlip": "Front or back camera",
+  "cameraTurn": "Turn the picture",
+  "cameraTorch": "Light",
+  "cameraSize": "Resolution",
+  "cameraGoesOn": "You can close this page. Camera and microphone go on until you stop them.",
+  "cameraNeeds": "Some programs of this computer may need something installed before they see it.",
+  "cameraWaiting": "Waiting for {name}. If it asks to use the camera, allow it there.",
+  "@cameraWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraOff": "The camera is off",
+  "cameraNotAllowed": "{name} does not let this computer use its camera",
+  "@cameraNotAllowed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraAllowHow": "Open Zero Link on {name}, choose this computer, and turn on “{setting}”.",
+  "@cameraAllowHow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "setting": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraBusy": "Another computer uses the camera of {name}",
+  "@cameraBusy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraNotInFront": "Open Zero Link on the screen of {name}, then try again",
+  "@cameraNotInFront": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraStopped": "{name} stopped its camera and microphone",
+  "@cameraStopped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraFailed": "The camera of {name} does not work",
+  "@cameraFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checkPhoneCamera": "A phone as the camera",
+  "checkPhoneCameraWhat": "For programs that take cameras from PipeWire, like OBS.",
+  "checkPhoneCameraWindows": "Needs Windows 11 and this app installed by its setup, not the zip.",
+  "checkLoopback": "A phone as the camera of every program",
+  "checkLoopbackWhat": "Programs like Zoom, Discord and Chrome see the phone only through it.",
+  "checkLoopbackWhy": "A module that has to fit your kernel, so this app does not bring it. Restart after installing it.",
+  "checkCable": "A phone as the microphone",
+  "checkCableWhat": "The virtual microphone that this app plays the phone into.",
+  "checkCableWhy": "Windows brings none. This driver is by VB-Audio, who gives it out alone: free for your own use, see its terms for use at work.",
+  "checkMicrophone": "Microphone",
+  "checkMicrophoneWhat": "For when this device is the microphone of a computer that you allow.",
   "sendClipboard": "Send clipboard",
   "clipboardSent": "Sent. Paste it on {name}.",
   "@clipboardSent": {
@@ -1843,6 +2001,39 @@
     }
   },
   "previewBroken": "This picture can't be shown.",
+  "everyFinger": "Send every finger",
+  "screenGesturesEvery": "Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, turn this off first",
+  "screenGesturesPen": "A pen draws there with its pressure, tilt and eraser",
+  "captureMouse": "Capture the mouse, for games",
+  "mouseCaptured": "The mouse works only on {name} now. Ctrl+Alt+Shift+Q gives it back.",
+  "@mouseCaptured": {"placeholders": {"name": {"type": "String"}}},
+  "captureFailed": "The desktop of this device does not let apps capture the mouse. On Linux it has to be a Wayland desktop.",
+  "inputOptions": "Pointer and controller",
+  "pointerSpeed": "Pointer speed",
+  "pointerAcceleration": "Faster when you move fast",
+  "pointerCurve": "To the right: how fast your hand moves. Up: how fast the pointer goes. For touchpad mode and a captured mouse.",
+  "showController": "Game controller on this screen",
+  "controllerSize": "Size of the on-screen controller",
+  "controllerHow": "A game controller connected to this device also works there",
+  "controllerHowPhone": "A game controller connected to this device also works there, and so does the one on this screen\nTap a stick, then hold it: press the stick in",
+  "leftStick": "Left stick",
+  "rightStick": "Right stick",
+  "padUp": "Up",
+  "padDown": "Down",
+  "padLeft": "Left",
+  "padRight": "Right",
+  "gyro": "Turn this device to steer, while a controller is in use",
+  "gyroStick": "Right stick",
+  "gyroMouse": "Mouse",
+  "gyroSpeed": "How much turning steers",
+  "gyroMissing": "This device cannot tell how it is turned.",
+  "controllerMissing": "{name} needs a driver for controllers",
+  "@controllerMissing": {"placeholders": {"name": {"type": "String"}}},
+  "controllerNeeds": "Zero Link can be a game controller for {name}, but Windows needs the ViGEmBus driver for that. Install it on {name} from the page below, then turn the controller on again here.",
+  "@controllerNeeds": {"placeholders": {"name": {"type": "String"}}},
+  "controllerDriverWhy": "Its maker no longer looks after it, though it still works. So Zero Link does not bring it, and you decide.",
+  "controllerCheck": "Game controllers",
+  "controllerDriverWhat": "Lets controllers of linked devices work in the games on this PC",
   "viewOptions": "Picture, sound and display",
   "receiveTitle": "What arrives here",
   "receiveHow": "More looks better and needs a faster link. If the picture fails on this device, choose a smaller one.",

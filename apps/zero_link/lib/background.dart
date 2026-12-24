@@ -8,7 +8,7 @@ import 'l10n/l10n.dart';
 class Background {
   static const _channel = MethodChannel('zero_link/background');
 
-  (bool, bool, String, String)? _told;
+  (bool, bool, String, String, String)? _told;
 
   /// When the owner ends it all from the notification.
   set onDisconnect(VoidCallback disconnect) =>
@@ -23,8 +23,9 @@ class Background {
     required bool hidden,
     required String title,
     required String text,
+    required String stop,
   }) {
-    final told = (stay, hidden, title, text);
+    final told = (stay, hidden, title, text, stop);
     if (_told == told) return;
     _told = told;
     _channel.invokeMethod<void>('update', {
@@ -32,7 +33,7 @@ class Background {
       'hidden': hidden,
       'title': title,
       'text': text,
-      'stopSharing': l10n.stopSharing,
+      'stopSharing': stop,
       'disconnect': l10n.disconnect,
       'channel': l10n.linksChannel,
     }).ignore();

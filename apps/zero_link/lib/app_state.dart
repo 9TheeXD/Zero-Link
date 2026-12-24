@@ -10,9 +10,11 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:path_provider/path_provider.dart';
 
 import 'background.dart';
+import 'camera/cameras.dart';
 import 'extra_display.dart';
 import 'firewall.dart';
 import 'l10n/l10n.dart';
+import 'screen/input_prefs.dart';
 import 'share.dart';
 import 'src/rust/api/link.dart' as link;
 import 'src/rust/api/screen.dart' show stopViewer, watchViewers;
@@ -47,6 +49,9 @@ class Peer {
 
   /// Its app knows files and clipboard text. Not known while it is not linked.
   bool shares = false;
+
+  /// The smaller half of its protocol's version: what it understands. 0 while it is not linked.
+  int minor = 0;
 
   /// A computer that told how to turn it on.
   bool wakes = false;
@@ -229,6 +234,7 @@ class AppState extends ChangeNotifier {
   final DateTime Function() now;
 
   late final sharing = Sharing(this);
+  late final cameras = Cameras(this)..addListener(notifyListeners);
 
   bool ready = false;
   String? startError;
@@ -257,6 +263,10 @@ class AppState extends ChangeNotifier {
 
   final _quality = <Quality, int>{};
   int quality(Quality of) => _quality[of] ?? of.usual;
+
+  late final input = InputPrefs(
+    (key, value) => _writeFile(_settings, key, value),
+  );
 
   UpdateStatus updateStatus = UpdateStatus.idle;
   Release? update;
@@ -327,6 +337,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _ticker?.cancel();
     sharing.dispose();
+    cameras.dispose();
     _stopSearch();
     _viewing?.cancel();
     _events?.cancel();
@@ -354,12 +365,14 @@ class AppState extends ChangeNotifier {
           final value = int.tryParse('${saved['view-${of.name}']}');
           if (of.choices.contains(value)) _quality[of] = value!;
         }
+        input.load(saved);
         notifyListeners();
         deviceName = _clean('${saved['name'] ?? ''}');
         if (deviceName.isEmpty) deviceName = await _readDeviceName();
         await link.start(dataDir: dir, deviceName: deviceName, kind: _kind);
         _events = link.events().listen(_onLinkEvent);
         unawaited(sharing.start());
+        cameras.start();
         _viewing = watchViewers().listen(_onViewers);
       }
       host = await link.startHost();
@@ -556,6 +569,7 @@ class AppState extends ChangeNotifier {
     ..granted = info.granted
     ..allowed = info.allowed
     ..shares = info.shares
+    ..minor = info.minor
     ..wakes = info.wakes;
 
   /// Throws when it could not be saved; it holds until the app closes even then.
@@ -820,18 +834,25 @@ class AppState extends ChangeNotifier {
     if (background == null) return;
     final l10n = Background.l10nFor(language);
     final viewer = viewers.lastOrNull;
+    final user = cameras.users.lastOrNull;
+    final used = [
+      if (user != null) cameraUserLine(l10n, user),
+      if (viewer != null) viewerLine(l10n, viewer),
+    ].join(' · ');
     background.update(
       l10n,
       stay: stay,
       hidden: _hidden,
-      title: viewer != null
-          ? viewerLine(l10n, viewer)
+      title: used.isNotEmpty
+          ? used
           : linked.isNotEmpty
           ? l10n.linkedTo(names(linked))
           : l10n.lookingFor(names(lost)),
-      text: viewer == null && linked.isEmpty
+      text: used.isEmpty && linked.isEmpty
           ? l10n.lookingForHow
           : l10n.linkedToHow,
+      // It ends both.
+      stop: user != null ? l10n.cameraStop : l10n.stopSharing,
     );
   }
 
@@ -998,6 +1019,7 @@ class AppState extends ChangeNotifier {
     if (!manual) {
       final last = DateTime.tryParse('${saved['checked']}');
       if (current == null ||
+          inFlatpak ||
           last != null && now().difference(last).abs().inDays < 1) {
         return;
       }

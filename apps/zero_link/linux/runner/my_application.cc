@@ -1,6 +1,7 @@
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
+#include <glib/gstdio.h>
 
 #include "flutter/generated_plugin_registrant.h"
 #include "tray.h"
@@ -30,7 +31,7 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
   gtk_window_set_default_size(window, 1040, 720);
-  gtk_window_set_icon_name(window, "zero-link");
+  gtk_window_set_icon_name(window, APPLICATION_ID);
 
   gtk_window_set_title(window, "Zero Link");
 
@@ -116,7 +117,22 @@ static void my_application_class_init(MyApplicationClass* klass) {
 
 static void my_application_init(MyApplication* self) {}
 
+// Up to 0.2 the app had an id that belongs to someone else on GitHub. Its
+// folder holds this device's identity and what it is paired with.
+static void take_old_data() {
+  const gchar* data = g_get_user_data_dir();
+  g_autofree gchar* old =
+      g_build_filename(data, "io.github.theexd.zerolink", nullptr);
+  g_autofree gchar* now = g_build_filename(data, APPLICATION_ID, nullptr);
+  if (!g_file_test(now, G_FILE_TEST_EXISTS) &&
+      g_file_test(old, G_FILE_TEST_IS_DIR) && g_rename(old, now) != 0) {
+    g_warning("Could not move %s to %s", old, now);
+  }
+}
+
 MyApplication* my_application_new() {
+  take_old_data();
+
   // Set the program name to the application ID, which helps various systems
   // like GTK and desktop environments map this running application to its
   // corresponding .desktop file. This ensures better integration by allowing

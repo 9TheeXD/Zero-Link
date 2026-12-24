@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'android.dart';
 import 'app_state.dart';
 import 'background.dart';
+import 'camera/camera_page.dart';
 import 'extra_display.dart';
 import 'firewall.dart';
 import 'l10n/l10n.dart';
@@ -21,6 +22,7 @@ import 'ssh/terminal_prefs.dart';
 import 'ssh/themes.dart';
 import 'theme.dart';
 import 'tray.dart';
+import 'update_check.dart' show inFlatpak;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,15 +54,17 @@ void main() {
     permissions: {
       if (Platform.isWindows || Platform.isLinux || Platform.isAndroid) ...{
         Permission.view,
-        Permission.control,
+        // A sandbox has no virtual keyboard unless its owner gave it one, and a shell and files of its own,
+        // which are not those of this PC.
+        if (!inFlatpak || File('/dev/uinput').existsSync()) Permission.control,
       },
       if (Platform.isWindows || Platform.isLinux) ...{
-        Permission.terminal,
-        Permission.files,
+        if (!inFlatpak) ...{Permission.terminal, Permission.files},
         Permission.forward,
         Permission.media,
         Permission.system,
       },
+      if (Platform.isAndroid || Platform.isIOS) Permission.camera,
       Permission.clipboard,
     },
     background: Platform.isAndroid || Platform.isIOS ? Background() : null,
@@ -112,6 +116,7 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
     state.sharing
       ..addListener(_ask)
       ..onEnded = _onEnded;
+    state.cameras.addListener(_ask);
     if (Platform.isAndroid) AndroidSharing.onShared = _lookForShared;
     if (state.isMobile) {
       _lifecycle = AppLifecycleListener(
@@ -144,7 +149,16 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
     final sharing = widget.state.sharing;
     final offer = sharing.offer;
     final context = _navigator.currentContext;
-    if (_asking || offer == null || context == null) return;
+    if (_asking || context == null) return;
+    if (offer == null) {
+      if (widget.state.cameras.offer case final phone?) {
+        _asking = true;
+        await askCamera(context, widget.state, phone);
+        _asking = false;
+        widget.state.cameras.answered();
+      }
+      return;
+    }
     _asking = true;
     final accept = await showDialog<bool>(
       context: context,
@@ -204,6 +218,7 @@ class _ZeroLinkAppState extends State<ZeroLinkApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     widget.state.removeListener(_onState);
     widget.state.sharing.removeListener(_ask);
+    widget.state.cameras.removeListener(_ask);
     if (Platform.isAndroid) AndroidSharing.onShared = null;
     _lifecycle?.dispose();
     super.dispose();

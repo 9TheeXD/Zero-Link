@@ -3,12 +3,12 @@
 use crate::camera::{sources, Source};
 use crate::screen::{Capturing, Machine};
 use anyhow::{bail, ensure, Context, Result};
-use core_input::Input;
+use core_input::{Finger, Input};
 use core_media::sound::{Fill, Heard};
 use core_media::stream::{Control, End, Ready, Sink};
 use core_media::{Display, Frame, Output, Settings};
 use jni::objects::{GlobalRef, JByteBuffer, JObject, JString, JValue, JValueOwned};
-use jni::sys::{jboolean, jint, jlong};
+use jni::sys::{jboolean, jfloat, jint, jlong};
 use jni::{JNIEnv, JavaVM};
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -410,8 +410,30 @@ fn apply(input: &Input) -> Result<bool> {
         ),
         Input::Text(text) => return type_text(text),
         Input::ReleaseAll => call(&CONTROL, "release", "()Z", &[]),
+        Input::Touch { fingers, .. } => return touch(fingers),
+        // Android lets no app be a pen or a controller, and no viewer offers them for one.
+        Input::Pen { .. } | Input::Pad { .. } => return Ok(true),
     };
     Ok(result?.z()?)
+}
+
+/// The id and the place of each, one after the other.
+fn touch(fingers: &[Finger]) -> Result<bool> {
+    let numbers: Vec<jfloat> = fingers
+        .iter()
+        .flat_map(|f| {
+            [
+                f.id.into(),
+                f32::from(f.x) / 65535.0,
+                f32::from(f.y) / 65535.0,
+            ]
+        })
+        .collect();
+    let Java(vm, _) = CONTROL.get().context("the app is not running")?;
+    let env = vm.attach_current_thread()?;
+    let array = env.new_float_array(numbers.len() as i32)?;
+    env.set_float_array_region(&array, 0, &numbers)?;
+    Ok(call(&CONTROL, "touch", "([F)Z", &[JValue::Object(&array)])?.z()?)
 }
 
 fn type_text(text: &str) -> Result<bool> {
@@ -483,7 +505,7 @@ pub fn machine() -> Machine {
             let capture = Capture::start(None, settings, ready, sink)?;
             Ok(Box::new(move |control| capture.control(control)))
         }),
-        injector: Box::new(|| {
+        injector: Box::new(|_| {
             let injector = Injector;
             Ok(Box::new(move |_, input| {
                 let _ = &injector;

@@ -636,14 +636,14 @@ class L10nEn extends L10n {
 
   @override
   String get checkCameraWhat =>
-      'Scans the code to pair. Six digits work without it.';
+      'Scans the code to pair, and is the camera of a computer that you allow.';
 
   @override
   String get checkSound => 'Sound of this device';
 
   @override
   String get checkSoundWhat =>
-      'For devices that view this screen. Android calls it the microphone, which stays off.';
+      'For devices that view this screen. Android calls it the microphone, which is on only for a computer that you allow to use it.';
 
   @override
   String get checkLocal => 'Local network';
@@ -2676,6 +2676,168 @@ class L10nEn extends L10n {
   String get mayCamera => 'be its camera and microphone';
 
   @override
+  String get cameraOpen => 'Use its camera and microphone';
+
+  @override
+  String cameraBe(String name) {
+    return 'Be the camera of $name';
+  }
+
+  @override
+  String cameraBeHow(String setting, String name) {
+    return 'This turns on “$setting” for $name. This device says so while it is used, and stops it at once.';
+  }
+
+  @override
+  String cameraAsked(String name) {
+    return '$name was asked. Agree there.';
+  }
+
+  @override
+  String cameraAskFailed(String name) {
+    return '$name could not be asked. Try again, or open the camera there, on the page of this device.';
+  }
+
+  @override
+  String cameraOffered(String name) {
+    return '$name offers to be the camera of this computer';
+  }
+
+  @override
+  String get cameraOfferedHow =>
+      'Programs here, like those for meetings, can use its camera and microphone.';
+
+  @override
+  String get cameraUse => 'Use as camera';
+
+  @override
+  String cameraUsedBy(String name) {
+    return '$name uses the camera or microphone of this device';
+  }
+
+  @override
+  String cameraIs(String name) {
+    return '$name is the camera of this computer';
+  }
+
+  @override
+  String get cameraStop => 'Stop camera and microphone';
+
+  @override
+  String get cameraSwitch => 'Camera';
+
+  @override
+  String get microphoneSwitch => 'Microphone';
+
+  @override
+  String cameraChoose(String name) {
+    return 'In your program, choose “$name”';
+  }
+
+  @override
+  String cameraNoOutlet(String error) {
+    return 'Programs do not get it: $error';
+  }
+
+  @override
+  String get cameraFlip => 'Front or back camera';
+
+  @override
+  String get cameraTurn => 'Turn the picture';
+
+  @override
+  String get cameraTorch => 'Light';
+
+  @override
+  String get cameraSize => 'Resolution';
+
+  @override
+  String get cameraGoesOn =>
+      'You can close this page. Camera and microphone go on until you stop them.';
+
+  @override
+  String get cameraNeeds =>
+      'Some programs of this computer may need something installed before they see it.';
+
+  @override
+  String cameraWaiting(String name) {
+    return 'Waiting for $name. If it asks to use the camera, allow it there.';
+  }
+
+  @override
+  String get cameraOff => 'The camera is off';
+
+  @override
+  String cameraNotAllowed(String name) {
+    return '$name does not let this computer use its camera';
+  }
+
+  @override
+  String cameraAllowHow(String name, String setting) {
+    return 'Open Zero Link on $name, choose this computer, and turn on “$setting”.';
+  }
+
+  @override
+  String cameraBusy(String name) {
+    return 'Another computer uses the camera of $name';
+  }
+
+  @override
+  String cameraNotInFront(String name) {
+    return 'Open Zero Link on the screen of $name, then try again';
+  }
+
+  @override
+  String cameraStopped(String name) {
+    return '$name stopped its camera and microphone';
+  }
+
+  @override
+  String cameraFailed(String name) {
+    return 'The camera of $name does not work';
+  }
+
+  @override
+  String get checkPhoneCamera => 'A phone as the camera';
+
+  @override
+  String get checkPhoneCameraWhat =>
+      'For programs that take cameras from PipeWire, like OBS.';
+
+  @override
+  String get checkPhoneCameraWindows =>
+      'Needs Windows 11 and this app installed by its setup, not the zip.';
+
+  @override
+  String get checkLoopback => 'A phone as the camera of every program';
+
+  @override
+  String get checkLoopbackWhat =>
+      'Programs like Zoom, Discord and Chrome see the phone only through it.';
+
+  @override
+  String get checkLoopbackWhy =>
+      'A module that has to fit your kernel, so this app does not bring it. Restart after installing it.';
+
+  @override
+  String get checkCable => 'A phone as the microphone';
+
+  @override
+  String get checkCableWhat =>
+      'The virtual microphone that this app plays the phone into.';
+
+  @override
+  String get checkCableWhy =>
+      'Windows brings none. This driver is by VB-Audio, who gives it out alone: free for your own use, see its terms for use at work.';
+
+  @override
+  String get checkMicrophone => 'Microphone';
+
+  @override
+  String get checkMicrophoneWhat =>
+      'For when this device is the microphone of a computer that you allow.';
+
+  @override
   String get sendClipboard => 'Send clipboard';
 
   @override
@@ -2966,6 +3128,110 @@ class L10nEn extends L10n {
 
   @override
   String get previewBroken => 'This picture can\'t be shown.';
+
+  @override
+  String get everyFinger => 'Send every finger';
+
+  @override
+  String get screenGesturesEvery =>
+      'Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, turn this off first';
+
+  @override
+  String get screenGesturesPen =>
+      'A pen draws there with its pressure, tilt and eraser';
+
+  @override
+  String get captureMouse => 'Capture the mouse, for games';
+
+  @override
+  String mouseCaptured(String name) {
+    return 'The mouse works only on $name now. Ctrl+Alt+Shift+Q gives it back.';
+  }
+
+  @override
+  String get captureFailed =>
+      'The desktop of this device does not let apps capture the mouse. On Linux it has to be a Wayland desktop.';
+
+  @override
+  String get inputOptions => 'Pointer and controller';
+
+  @override
+  String get pointerSpeed => 'Pointer speed';
+
+  @override
+  String get pointerAcceleration => 'Faster when you move fast';
+
+  @override
+  String get pointerCurve =>
+      'To the right: how fast your hand moves. Up: how fast the pointer goes. For touchpad mode and a captured mouse.';
+
+  @override
+  String get showController => 'Game controller on this screen';
+
+  @override
+  String get controllerSize => 'Size of the on-screen controller';
+
+  @override
+  String get controllerHow =>
+      'A game controller connected to this device also works there';
+
+  @override
+  String get controllerHowPhone =>
+      'A game controller connected to this device also works there, and so does the one on this screen\nTap a stick, then hold it: press the stick in';
+
+  @override
+  String get leftStick => 'Left stick';
+
+  @override
+  String get rightStick => 'Right stick';
+
+  @override
+  String get padUp => 'Up';
+
+  @override
+  String get padDown => 'Down';
+
+  @override
+  String get padLeft => 'Left';
+
+  @override
+  String get padRight => 'Right';
+
+  @override
+  String get gyro => 'Turn this device to steer, while a controller is in use';
+
+  @override
+  String get gyroStick => 'Right stick';
+
+  @override
+  String get gyroMouse => 'Mouse';
+
+  @override
+  String get gyroSpeed => 'How much turning steers';
+
+  @override
+  String get gyroMissing => 'This device cannot tell how it is turned.';
+
+  @override
+  String controllerMissing(String name) {
+    return '$name needs a driver for controllers';
+  }
+
+  @override
+  String controllerNeeds(String name) {
+    return 'Zero Link can be a game controller for $name, but Windows needs the ViGEmBus driver for that. Install it on $name from the page below, then turn the controller on again here.';
+  }
+
+  @override
+  String get controllerDriverWhy =>
+      'Its maker no longer looks after it, though it still works. So Zero Link does not bring it, and you decide.';
+
+  @override
+  String get controllerCheck => 'Game controllers';
+
+  @override
+  String get controllerDriverWhat =>
+      'Lets controllers of linked devices work in the games on this PC';
 
   @override
   String get viewOptions => 'Picture, sound and display';

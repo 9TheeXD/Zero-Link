@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'android.dart';
 import 'app_state.dart';
 import 'background.dart';
+import 'camera/camera_page.dart';
+import 'camera/cameras.dart' show usesCameras;
 import 'cards.dart';
 import 'l10n/l10n.dart';
 import 'pairing.dart';
@@ -344,6 +346,7 @@ class PeerDetails extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
+        CameraSection(state: state, peer: peer),
         ComputerSection(state: state, peer: peer),
         ShareSection(state: state, peer: peer),
         if (peer.dialable)
@@ -401,7 +404,8 @@ class PeerDetails extends StatelessWidget {
         Text(l10n.permissionsHow, style: text.bodySmall),
         const SizedBox(height: 8),
         for (final permission in state.permissions)
-          _switch(context, l10n, permission),
+          if (permission != Permission.camera || usesCameras(peer))
+            _switch(context, l10n, permission),
         if (_isAndroid && peer.granted.control) const ControlSetup(),
         if (peer.status == PeerStatus.connected) ...[
           const SizedBox(height: 12),

@@ -12,6 +12,7 @@ import 'screen.dart';
 part 'camera.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `camera`
+// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `stop_all`
 
 Future<CameraOutlets> cameraOutlets() =>
     RustLib.instance.api.crateApiCameraCameraOutlets();

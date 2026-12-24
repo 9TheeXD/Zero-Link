@@ -1,6 +1,8 @@
 ; makensis -DVERSION=0.0.1 -DBUNDLE=<Release dir> -DOUT=<setup.exe> installer.nsi
 ; The app updates itself with `setup.exe /UPDATE`: only the progress is seen. Versions up to 0.1.0
 ; add /S and show nothing.
+; To sign the uninstaller, which only exists inside setup, setup is made twice: -DUNINSTALLER_OUT=<file>
+; takes it out, -DUNINSTALLER_IN=<file> puts the signed one back.
 Unicode true
 !include nsDialogs.nsh
 !include LogicLib.nsh
@@ -38,10 +40,17 @@ AutoCloseWindow true
 MiscButtonText "" "" "$(CLOSE)"
 ; A file that cannot be written ends setup. Skipped, it would leave a mix of two versions.
 AllowSkipFiles off
+!ifdef UNINSTALLER_OUT
+  !uninstfinalize 'cp "%1" "${UNINSTALLER_OUT}"' = 0
+!endif
+!ifdef UNINSTALLER_IN
+  !uninstfinalize 'cp "${UNINSTALLER_IN}" "%1"' = 0
+!endif
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey ProductName "Zero Link"
 VIAddVersionKey FileDescription "Zero Link Setup"
 VIAddVersionKey FileVersion "${VERSION}"
+VIAddVersionKey ProductVersion "${VERSION}"
 VIAddVersionKey LegalCopyright "9TheeXD"
 
 Page custom Start StartLeave
@@ -65,6 +74,7 @@ LoadLanguageFile "${NSISDIR}\Contrib\Language files\Thai.nlf"
 !insertmacro Say START_TEXT "See and control your devices from each other, over your own network.$\n$\nVersion ${VERSION}" "ดูและควบคุมอุปกรณ์ของคุณข้ามเครื่องกัน ผ่านเครือข่ายของคุณเอง$\n$\nเวอร์ชัน ${VERSION}"
 !insertmacro Say START_FOLDER "Folder" "โฟลเดอร์"
 !insertmacro Say START_CHANGE "Change..." "เปลี่ยน..."
+!insertmacro Say START_FIREWALL "Setup lets Zero Link through Windows Firewall, only for devices on your network." "ตัวติดตั้งจะเปิด Windows Firewall ให้ Zero Link เฉพาะเครื่องในเครือข่ายเดียวกัน"
 !insertmacro Say START_INSTALL "Install" "ติดตั้ง"
 !insertmacro Say START_BAD_FOLDER "Zero Link cannot be installed in this folder. Choose another one." "ติดตั้ง Zero Link ในโฟลเดอร์นี้ไม่ได้ เลือกโฟลเดอร์อื่น"
 !insertmacro Say UPDATE_TITLE "Update Zero Link" "อัปเดต Zero Link"
@@ -93,6 +103,7 @@ LoadLanguageFile "${NSISDIR}\Contrib\Language files\Thai.nlf"
 
 Var Update ; 1 when the app updates itself
 Var Agreed ; 1 when the user let setup close the app
+Var WasOpen ; 1 when setup had to wait for the app or end it
 Var Dpi
 Var Title
 Var Text
@@ -315,6 +326,7 @@ Function ${UN}CloseApp
     ${If} $0 = 0
       Return
     ${EndIf}
+    StrCpy $WasOpen 1
     ${If} $7 >= 10
     ${OrIf} $Agreed = 1
       Call ${UN}EndApp
@@ -353,6 +365,7 @@ Function .onInit
   SetRegView 64
   StrCpy $Agreed 0
   StrCpy $Update 0
+  StrCpy $WasOpen 0
   ${GetParameters} $0
   ClearErrors
   ${GetOptions} $0 "/UPDATE" $1
@@ -393,6 +406,11 @@ Function Start
     !insertmacro Place $1 300 25 106 32
     !insertmacro Dress $1
     ${NSD_OnClick} $1 ChooseFolder
+    ${NSD_CreateLabel} 0 0 0 0 "$(START_FIREWALL)"
+    Pop $1
+    !insertmacro Place $1 0 72 406 48
+    !insertmacro Dress $1
+    SetCtlColors $1 ${SOFT_INK} ${PAPER}
   ${EndIf}
   GetDlgItem $0 $HWNDPARENT 1
   ${NSD_SetFocus} $0
@@ -472,6 +490,9 @@ Section
   WriteRegDWORD HKLM "${KEY}" "NoRepair" 1
 
   ${If} $Update = 1
+    Call LaunchAsUser
+  ${ElseIf} ${Silent} ; winget and the like: as it was before
+  ${AndIf} $WasOpen = 1
     Call LaunchAsUser
   ${EndIf}
 SectionEnd
