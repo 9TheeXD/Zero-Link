@@ -336,7 +336,7 @@ mod tests {
         assert!(open_loopback(Path::new("/dev/null"), (640, 360)).is_err());
     }
 
-    /// Needs PipeWire with a session manager, and says when there is none.
+    /// Needs PipeWire with a session manager and `gst-launch-1.0`, and says when there is none.
     #[test]
     fn programs_see_the_camera_and_its_size_stays() {
         let mut webcam = match Webcam::start((1280, 720)) {
@@ -363,40 +363,44 @@ mod tests {
                 appear(&mut webcam);
             }
             let surface = picture(width, height);
-            let program = gst::parse::launch(
-                "pipewiresrc target-object=zero-link-camera ! videoconvert \
-                 ! video/x-raw,format=RGB ! appsink name=out sync=false max-buffers=1 drop=true",
-            );
-            let program = program.unwrap().downcast::<gst::Pipeline>().unwrap();
-            let out = program.by_name("out").unwrap();
-            let out = out.downcast::<gstreamer_app::AppSink>().unwrap();
-            let _ = program.set_state(gst::State::Playing);
-            let (start, mut matched) = (Instant::now(), false);
-            while !matched && start.elapsed() < Duration::from_secs(10) {
+            // A process of its own, as every program is. It gets no other size.
+            let pipeline = "pipewiresrc target-object=zero-link-camera ! videoconvert \
+                            ! video/x-raw,format=RGB,width=1280,height=720 ! fdsink sync=false";
+            let mut program = Command::new("gst-launch-1.0");
+            program.arg("-q").args(pipeline.split_whitespace());
+            let mut program = program
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+                .unwrap();
+            let mut out = program.stdout.take().unwrap();
+            let (red, blue, black) = ([true, false, false], [false, false, true], [false; 3]);
+            // An upright picture gets borders.
+            let edges = if width > height {
+                [red, blue]
+            } else {
+                [black; 2]
+            };
+            let right = std::thread::spawn(move || {
+                let mut data = vec![0; 1280 * 720 * 3];
+                while std::io::Read::read_exact(&mut out, &mut data).is_ok() {
+                    let at = |x: usize| {
+                        let i = (360 * 1280 + x) * 3;
+                        [data[i] > 128, data[i + 1] > 128, data[i + 2] > 128]
+                    };
+                    if [at(100), at(600), at(680), at(1180)] == [edges[0], red, blue, edges[1]] {
+                        return true;
+                    }
+                }
+                false
+            });
+            let start = Instant::now();
+            while !right.is_finished() && start.elapsed() < Duration::from_secs(10) {
                 webcam.push(&surface).unwrap();
                 std::thread::sleep(Duration::from_millis(30));
-                let Some(sample) = out.try_pull_sample(gst::ClockTime::ZERO) else {
-                    continue;
-                };
-                let caps = sample.caps().unwrap().structure(0).unwrap();
-                assert_eq!(caps.get::<i32>("width"), Ok(1280));
-                assert_eq!(caps.get::<i32>("height"), Ok(720));
-                let data = sample.buffer().unwrap().map_readable().unwrap();
-                let at = |x: usize| {
-                    let i = (360 * 1280 + x) * 3;
-                    let pixel = &data[i..i + 3];
-                    [pixel[0] > 128, pixel[1] > 128, pixel[2] > 128]
-                };
-                let (red, blue, black) = ([true, false, false], [false, false, true], [false; 3]);
-                // An upright picture gets borders.
-                let edges = if width > height {
-                    [red, blue]
-                } else {
-                    [black; 2]
-                };
-                matched = [at(100), at(600), at(680), at(1180)] == [edges[0], red, blue, edges[1]];
             }
-            let _ = program.set_state(gst::State::Null);
+            program.kill().unwrap();
+            program.wait().unwrap();
+            let matched = right.join().unwrap();
             assert!(matched, "{width} x {height} did not arrive");
         }
     }
