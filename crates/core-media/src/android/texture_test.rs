@@ -1,4 +1,4 @@
-//! Plays two small clips to a texture, for `integration_test/texture_test.dart` in `zl_video`.
+//! Plays three small clips to a texture, for `integration_test/texture_test.dart` in `zl_video`.
 #![cfg(target_os = "android")]
 use core_media::{Decoded, Decoder, Frame};
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering::Relaxed};
@@ -6,10 +6,12 @@ use std::sync::{Arc, Mutex};
 use std::thread::{JoinHandle, sleep, spawn};
 use std::time::{Duration, Instant};
 
-/// Left and right half: red and green, then blue and white.
-const CLIPS: [(u16, u16, &[u8]); 2] = [
-    (320, 180, include_bytes!("testdata/small.h264")),
-    (640, 360, include_bytes!("testdata/large.h264")),
+/// Left and right half: red and green, then blue and white, and red and green again in HEVC. The
+/// last number is what starts their access units.
+const CLIPS: [(u16, u16, &[u8], u8); 3] = [
+    (320, 180, include_bytes!("testdata/small.h264"), 9),
+    (640, 360, include_bytes!("testdata/large.h264"), 9),
+    (312, 170, include_bytes!("testdata/small.h265"), 35 << 1),
 ];
 
 static CLIP: AtomicI32 = AtomicI32::new(0);
@@ -21,8 +23,8 @@ static PLAYING: AtomicBool = AtomicBool::new(false);
 static PLAYER: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
 
 /// Every access unit of the clips starts with a delimiter.
-fn access_units(clip: &'static [u8]) -> Vec<&'static [u8]> {
-    let delimiter = [0, 0, 0, 1, 9];
+fn access_units(clip: &'static [u8], kind: u8) -> Vec<&'static [u8]> {
+    let delimiter = [0, 0, 0, 1, kind];
     let starts = (0..clip.len()).filter(|&i| clip[i..].starts_with(&delimiter));
     let mut starts: Vec<_> = starts.chain([clip.len()]).collect();
     starts.dedup();
@@ -38,7 +40,7 @@ fn play(texture: i64) -> anyhow::Result<()> {
         }
     };
     let mut decoder = Decoder::new(texture, Arc::new(events))?;
-    let clips = CLIPS.map(|(width, height, clip)| (width, height, access_units(clip)));
+    let clips = CLIPS.map(|(width, height, clip, kind)| (width, height, access_units(clip, kind)));
     let begun = Instant::now();
     let (mut playing, mut next) = (0, 0);
     while PLAYING.load(Relaxed) {
@@ -49,7 +51,7 @@ fn play(texture: i64) -> anyhow::Result<()> {
         }
         decoder.push(Frame {
             keyframe: next == 0,
-            hevc: false,
+            hevc: wanted == 2,
             time: begun.elapsed().as_micros() as u64,
             width: *width,
             height: *height,

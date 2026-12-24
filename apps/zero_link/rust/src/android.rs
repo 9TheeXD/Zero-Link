@@ -116,6 +116,7 @@ extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_encoded(
     env: JNIEnv,
     _: JObject,
     id: jlong,
+    hevc: jboolean,
     buffer: JByteBuffer,
     offset: jint,
     size: jint,
@@ -136,11 +137,13 @@ extern "system" fn Java_io_github_theexd_zerolink_ScreenShare_encoded(
         return;
     };
     with(id, |running| {
-        let Some((data, keyframe)) = core_media::access_unit(data, &mut running.sets) else {
+        let hevc = hevc != 0;
+        let Some((data, keyframe)) = core_media::unit(data, &mut running.sets, hevc) else {
             return;
         };
         (running.output)(Ok(Output::Frame(Frame {
             keyframe,
+            hevc,
             time: time as u64,
             width: width as u16,
             height: height as u16,
@@ -189,8 +192,14 @@ impl Capture {
         call(
             &SHARE,
             "start",
-            "(JIII)V",
-            &[JValue::Long(id), size, fps, bits],
+            "(JIIIZ)V",
+            &[
+                JValue::Long(id),
+                size,
+                fps,
+                bits,
+                JValue::Bool(settings.hevc.into()),
+            ],
         )?;
         Ok(capture)
     }
