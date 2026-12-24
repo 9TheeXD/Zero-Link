@@ -35,6 +35,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Inbound UDP is allowed on Windows by a rule named `Zero Link (<full exe path>)`: this program only, any profile (Windows calls most home networks Public), local subnet only.
 - Drop video frames before the encoder, never after: later frames reference them.
 - On a computer, closing the window hides the app in the tray, so a polite close never ends it. Where there is no tray, closing ends it. Only one copy runs.
+- What a feature needs from the system gets an entry in `lib/checks.dart` ("Check this device"). What the owner has to install is a `DeviceCheck.ownerInstalls` and a line in README.
 - Enter does the main thing and Esc goes back in every form, dialog and page (`FormKeys` in `widgets.dart`). For a dangerous question Enter is the safe answer.
 
 ## Link contract
@@ -55,6 +56,8 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Input stays on the display that is viewed, wherever the pointer was before.
 - One device at a time views a display. On Windows several devices view different displays at once; elsewhere one device views at a time.
 - The extra displays on Windows, as many as wanted, are made by the signed Virtual Display Driver (MIT), fetched at build time by `tools/extra-display.sh`. Its owner installs it once, and agrees again when all of them are in use and more are wanted; the uninstaller removes it only when this app installed it.
+- A device always says who sees or controls it, every viewer by name, with a way to end it at once: a computer in the app and its tray, Android in a notification.
+- An extra display that is lent to a viewer never comes back as the owner's.
 - Being paired is not permission. Viewing this screen and controlling this device are allowed per paired device, off until its owner turns them on.
 
 ## Files and clipboard contract

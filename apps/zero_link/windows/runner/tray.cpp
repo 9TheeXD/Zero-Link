@@ -3,6 +3,7 @@
 #include <flutter/standard_method_codec.h>
 #include <shellapi.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <variant>
 
@@ -11,7 +12,7 @@
 namespace {
 
 constexpr UINT kIconMessage = WM_APP + 1;
-constexpr UINT_PTR kOpen = 1, kQuit = 2;
+constexpr UINT_PTR kOpen = 1, kQuit = 2, kStop = 3;
 
 std::wstring Utf16(const std::string& text) {
   const int from = static_cast<int>(text.size());
@@ -52,9 +53,20 @@ Tray::Tray(HWND window, flutter::FlutterEngine* engine)
   channel_->SetMethodCallHandler([this](const auto& call, auto result) {
     const auto& labels =
         std::get<flutter::EncodableList>(*call.arguments());
-    open_ = Utf16(std::get<std::string>(labels[0]));
-    quit_ = Utf16(std::get<std::string>(labels[1]));
+    std::vector<std::wstring> texts;
+    for (const auto& label : labels) {
+      texts.push_back(Utf16(std::get<std::string>(label)));
+    }
+    open_ = texts[0];
+    quit_ = texts[1];
+    stop_ = texts.size() > 2 ? texts[2] : L"";
+    const std::vector<std::wstring> viewers(
+        texts.begin() + std::min<size_t>(texts.size(), 3), texts.end());
+    std::wstring told;
+    if (viewers.size() > viewers_.size()) told = viewers.back();
+    viewers_ = viewers;
     if (!shown_) AddIcon();
+    Say(told);
     result->Success();
   });
 }
@@ -84,8 +96,35 @@ void Tray::AddIcon() {
                          std::make_unique<flutter::EncodableValue>(shown_));
 }
 
+void Tray::Say(const std::wstring& told) {
+  std::wstring tip = viewers_.empty() ? L"Zero Link" : L"";
+  for (const auto& viewer : viewers_) {
+    tip += (tip.empty() ? L"" : L"\n") + viewer;
+  }
+  NOTIFYICONDATAW data = IconData(window_);
+  data.uFlags = NIF_TIP | NIF_SHOWTIP;
+  ::lstrcpynW(data.szTip, tip.c_str(), ARRAYSIZE(data.szTip));
+  if (!told.empty()) {
+    data.uFlags |= NIF_INFO;
+    data.dwInfoFlags = NIIF_INFO | NIIF_NOSOUND;
+    ::lstrcpynW(data.szInfoTitle, L"Zero Link", ARRAYSIZE(data.szInfoTitle));
+    ::lstrcpynW(data.szInfo, told.c_str(), ARRAYSIZE(data.szInfo));
+  }
+  ::Shell_NotifyIconW(NIM_MODIFY, &data);
+}
+
 void Tray::ShowMenu(int x, int y) {
   HMENU menu = ::CreatePopupMenu();
+  if (!viewers_.empty()) {
+    for (const auto& viewer : viewers_) {
+      std::wstring text;
+      // One & would underline the letter after it.
+      for (const wchar_t c : viewer) text += c == L'&' ? L"&&" : std::wstring(1, c);
+      ::AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, text.c_str());
+    }
+    ::AppendMenuW(menu, MF_STRING, kStop, stop_.c_str());
+    ::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+  }
   ::AppendMenuW(menu, MF_STRING, kOpen, open_.c_str());
   ::AppendMenuW(menu, MF_STRING, kQuit, quit_.c_str());
   ::SetMenuDefaultItem(menu, kOpen, FALSE);
@@ -95,6 +134,7 @@ void Tray::ShowMenu(int x, int y) {
       menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, x, y, 0, window_,
       nullptr));
   ::DestroyMenu(menu);
+  if (chosen == kStop) channel_->InvokeMethod("stopSharing", nullptr);
   if (chosen == kOpen) ShowWindow();
   if (chosen == kQuit) ::PostQuitMessage(EXIT_SUCCESS);
 }
@@ -129,6 +169,7 @@ std::optional<LRESULT> Tray::HandleMessage(UINT message, WPARAM wparam,
   }
   if (message == TaskbarCreatedMessage() && !open_.empty()) {
     AddIcon();
+    Say(L"");
     // Not lost if the icon could not come back.
     if (!shown_) ShowWindow();
   }

@@ -946,6 +946,222 @@ abstract class L10n {
   /// **'Language'**
   String get language;
 
+  /// No description provided for @checkDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this device'**
+  String get checkDevice;
+
+  /// No description provided for @checkDeviceHow.
+  ///
+  /// In en, this message translates to:
+  /// **'What the features need from this device\'s system, and whether it is there.'**
+  String get checkDeviceHow;
+
+  /// No description provided for @checkNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get checkNow;
+
+  /// No description provided for @checkLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get checkLooking;
+
+  /// No description provided for @checkReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get checkReady;
+
+  /// No description provided for @checkMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ready'**
+  String get checkMissing;
+
+  /// No description provided for @checkUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The system does not say'**
+  String get checkUnknown;
+
+  /// No description provided for @checkPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open official page'**
+  String get checkPage;
+
+  /// No description provided for @checkSystemBrings.
+  ///
+  /// In en, this message translates to:
+  /// **'It has to fit your system, so it comes from there, where its name can differ. Still not ready? Sign in to this PC again.'**
+  String get checkSystemBrings;
+
+  /// No description provided for @checkOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get checkOpen;
+
+  /// No description provided for @checkInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get checkInstall;
+
+  /// No description provided for @checkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work: {error}'**
+  String checkFailed(String error);
+
+  /// No description provided for @checkNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs: {names}'**
+  String checkNeeds(String names);
+
+  /// No description provided for @checkFirewall.
+  ///
+  /// In en, this message translates to:
+  /// **'Firewall'**
+  String get checkFirewall;
+
+  /// No description provided for @checkFirewallWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets your other devices on this network reach this PC.'**
+  String get checkFirewallWhat;
+
+  /// No description provided for @checkExtraWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The driver that gives this PC more displays. Only needed when you want one.'**
+  String get checkExtraWhat;
+
+  /// No description provided for @checkScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this screen'**
+  String get checkScreen;
+
+  /// No description provided for @checkScreenWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen sharing of your desktop (its portal) and PipeWire, which bring the picture.'**
+  String get checkScreenWhat;
+
+  /// No description provided for @checkScreenWayland.
+  ///
+  /// In en, this message translates to:
+  /// **'Works on a Wayland desktop only, and this is another one.'**
+  String get checkScreenWayland;
+
+  /// No description provided for @checkControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Be controlled'**
+  String get checkControl;
+
+  /// No description provided for @checkInputWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Access to uinput, the virtual keyboard and mouse that devices you allow use here.'**
+  String get checkInputWhat;
+
+  /// No description provided for @checkServiceWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The accessibility service of Zero Link, which taps and types for devices you allow.'**
+  String get checkServiceWhat;
+
+  /// No description provided for @checkCodecs.
+  ///
+  /// In en, this message translates to:
+  /// **'Video codecs'**
+  String get checkCodecs;
+
+  /// No description provided for @checkCodecsWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The H.264 plugins of GStreamer, to see other screens and to share this one.'**
+  String get checkCodecsWhat;
+
+  /// No description provided for @checkSecrets.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyring'**
+  String get checkSecrets;
+
+  /// No description provided for @checkSecretsWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'A program such as GNOME Keyring or KWallet, which keeps SSH passwords and keys safe.'**
+  String get checkSecretsWhat;
+
+  /// No description provided for @checkNotices.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get checkNotices;
+
+  /// No description provided for @checkNoticesWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Say that links go on in the background, and that files wait for your answer.'**
+  String get checkNoticesWhat;
+
+  /// No description provided for @checkBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get checkBattery;
+
+  /// No description provided for @checkBatteryWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Links end in the background when Android restricts the battery use of this app.'**
+  String get checkBatteryWhat;
+
+  /// No description provided for @checkCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get checkCamera;
+
+  /// No description provided for @checkCameraWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Scans the code to pair. Six digits work without it.'**
+  String get checkCameraWhat;
+
+  /// No description provided for @checkSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound of this device'**
+  String get checkSound;
+
+  /// No description provided for @checkSoundWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'For devices that view this screen. Android calls it the microphone, which stays off.'**
+  String get checkSoundWhat;
+
+  /// No description provided for @checkLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local network'**
+  String get checkLocal;
+
+  /// No description provided for @checkLocalWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Finds and reaches your other devices.'**
+  String get checkLocalWhat;
+
   /// No description provided for @appearance.
   ///
   /// In en, this message translates to:
@@ -969,6 +1185,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Dark'**
   String get themeDark;
+
+  /// No description provided for @themeBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get themeBlack;
 
   /// No description provided for @permissionsTitle.
   ///

@@ -829,7 +829,7 @@ class _TerminalPaneState extends State<TerminalPane> {
       final session = widget.session;
       final state = session.state;
       final colors = terminalPrefs
-          .colors(_live.look.theme, Theme.of(context).brightness)
+          .colors(_live.look.theme, Theme.of(context).colorScheme)
           .theme;
       final before = !_live.hasOutput && state is! SshConnected;
       // Questions keep the app's own colours, whatever the user made of the terminal's.

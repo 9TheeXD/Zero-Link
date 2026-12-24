@@ -87,6 +87,11 @@ const CANDIDATES: [Candidate; 5] = [
     },
 ];
 
+/// By their names in GStreamer.
+pub fn elements() -> impl Iterator<Item = &'static str> {
+    CANDIDATES.iter().map(|candidate| candidate.element)
+}
+
 /// Stops when dropped.
 pub struct Pipeline {
     pipeline: gst::Pipeline,

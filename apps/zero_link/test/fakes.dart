@@ -14,6 +14,7 @@ import 'package:zero_link/background.dart';
 import 'package:zero_link/extra_display.dart';
 import 'package:zero_link/firewall.dart';
 import 'package:zero_link/main.dart';
+import 'package:zero_link/src/rust/api/checks.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
 import 'package:zero_link/src/rust/api/share.dart';
@@ -60,7 +61,7 @@ class FakeRust extends RustLibApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   late StreamController<LinkEvent> events;
-  late StreamController<String?> viewer;
+  late StreamController<List<String>> viewers;
   late StreamController<ShareEvent> share;
   late List<PeerInfo> paired;
   late List<String> calls;
@@ -81,7 +82,7 @@ class FakeRust extends RustLibApi {
 
   void reset() {
     events = StreamController();
-    viewer = StreamController();
+    viewers = StreamController.broadcast();
     share = StreamController();
     paired = [];
     calls = [];
@@ -90,6 +91,8 @@ class FakeRust extends RustLibApi {
     pairError = failSend = null;
     arrange = null;
     ownExtras = ownExtrasOn = 0;
+    lentExtras = [];
+    linux.clear();
     codes = 0;
     port = 51734;
     connectGate = null;
@@ -192,7 +195,11 @@ class FakeRust extends RustLibApi {
       calls.add('wake ${fingerprint[0]}');
 
   @override
-  Stream<String?> crateApiScreenWatchViewer() => viewer.stream;
+  Stream<List<String>> crateApiScreenWatchViewers() => viewers.stream;
+
+  @override
+  void crateApiScreenStopViewer({required String fingerprint}) =>
+      calls.add('stopViewer ${fingerprint[0]}');
 
   @override
   Future<HostInfo> crateApiLinkStartHost() async {
@@ -322,8 +329,16 @@ class FakeRust extends RustLibApi {
     return arrange(display, size, extra);
   }
 
+  /// What a Linux desktop has.
+  final linux = <LinuxNeed>{};
+
+  @override
+  Future<bool> crateApiChecksLinuxHas({required LinuxNeed need}) async =>
+      linux.contains(need);
+
   /// How many extra displays this device has, and how many are on. None without the driver.
   int ownExtras = 0, ownExtrasOn = 0;
+  List<String> lentExtras = [];
 
   @override
   Future<OwnExtras> crateApiScreenOwnExtraDisplays({bool? add}) async {
@@ -336,6 +351,7 @@ class FakeRust extends RustLibApi {
           : ExtraDisplay.present,
       count: ownExtrasOn,
       more: ownExtras > ownExtrasOn,
+      lent: lentExtras,
     );
   }
 

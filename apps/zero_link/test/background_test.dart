@@ -59,7 +59,7 @@ void main() {
     rust.calls.clear();
 
     _hide(tester);
-    rust.viewer.add(fpA);
+    rust.viewers.add([fpA]);
     await settle(tester);
     expect(_notice, 'desk sees this screen');
     expect(bonsoir.advertised, isNotNull);
@@ -70,7 +70,7 @@ void main() {
     );
     await settle(tester);
     expect(_notice, 'desk sees this screen and may control it');
-    rust.viewer.add(null);
+    rust.viewers.add([]);
 
     _show(tester);
     rust.events.add(LinkEvent.rtt(fingerprint: fpA, micros: 900));

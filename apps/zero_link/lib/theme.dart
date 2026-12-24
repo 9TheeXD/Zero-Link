@@ -51,6 +51,15 @@ const _dark = ColorScheme(
   onInverseSurface: Color(0xFF11201B),
 );
 
+/// For OLED screens, where black pixels are off. The layers above it start close to it.
+final _black = _dark.copyWith(
+  surface: const Color(0xFF000000),
+  surfaceContainerLow: const Color(0xFF0B1411),
+  surfaceContainer: const Color(0xFF101D18),
+  surfaceContainerHigh: const Color(0xFF15251F),
+  outlineVariant: const Color(0xFF22342D),
+);
+
 /// What tells things apart by colour. [IconTile] tints them for each theme.
 abstract final class TileColors {
   static const blue = Color(0xFF2A63D4);
@@ -63,6 +72,15 @@ abstract final class TileColors {
 
 final lightTheme = _theme(_light);
 final darkTheme = _theme(_dark);
+final blackTheme = _theme(_black);
+
+extension BlackScheme on ColorScheme {
+  bool get isBlack => surface == _black.surface;
+}
+
+/// Around a picture, dark is easier on the eyes.
+ThemeData darkThemeOf(BuildContext context) =>
+    Theme.of(context).colorScheme.isBlack ? blackTheme : darkTheme;
 
 ThemeData _theme(ColorScheme colors) {
   final base = ThemeData(

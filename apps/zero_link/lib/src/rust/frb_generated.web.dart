@@ -6,6 +6,7 @@
 // Static analysis wrongly picks the IO variant, thus ignore this
 // ignore_for_file: argument_type_not_assignable
 
+import 'api/checks.dart';
 import 'api/link.dart';
 import 'api/screen.dart';
 import 'api/share.dart';
@@ -56,10 +57,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<LinkEvent> dco_decode_StreamSink_link_event_Sse(dynamic raw);
 
   @protected
-  RustStreamSink<MediaState> dco_decode_StreamSink_media_state_Sse(dynamic raw);
+  RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(
+    dynamic raw,
+  );
 
   @protected
-  RustStreamSink<String?> dco_decode_StreamSink_opt_String_Sse(dynamic raw);
+  RustStreamSink<MediaState> dco_decode_StreamSink_media_state_Sse(dynamic raw);
 
   @protected
   RustStreamSink<ShareEvent> dco_decode_StreamSink_share_event_Sse(dynamic raw);
@@ -244,6 +247,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkEvent dco_decode_link_event(dynamic raw);
+
+  @protected
+  LinuxNeed dco_decode_linux_need(dynamic raw);
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
@@ -518,12 +524,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  RustStreamSink<MediaState> sse_decode_StreamSink_media_state_Sse(
+  RustStreamSink<List<String>> sse_decode_StreamSink_list_String_Sse(
     SseDeserializer deserializer,
   );
 
   @protected
-  RustStreamSink<String?> sse_decode_StreamSink_opt_String_Sse(
+  RustStreamSink<MediaState> sse_decode_StreamSink_media_state_Sse(
     SseDeserializer deserializer,
   );
 
@@ -724,6 +730,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkEvent sse_decode_link_event(SseDeserializer deserializer);
+
+  @protected
+  LinuxNeed sse_decode_linux_need(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
@@ -1025,14 +1034,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_StreamSink_media_state_Sse(
-    RustStreamSink<MediaState> self,
+  void sse_encode_StreamSink_list_String_Sse(
+    RustStreamSink<List<String>> self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_StreamSink_opt_String_Sse(
-    RustStreamSink<String?> self,
+  void sse_encode_StreamSink_media_state_Sse(
+    RustStreamSink<MediaState> self,
     SseSerializer serializer,
   );
 
@@ -1266,6 +1275,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_link_event(LinkEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_linux_need(LinuxNeed self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
