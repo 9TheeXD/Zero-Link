@@ -44,6 +44,7 @@ PeerInfo peer(
   bool? shares,
   int minor = 3,
   bool wakes = false,
+  LinkWay? way,
 }) => PeerInfo(
   fingerprint: fingerprint,
   name: name,
@@ -57,6 +58,7 @@ PeerInfo peer(
   shares: shares ?? connected,
   minor: connected ? minor : 0,
   wakes: wakes,
+  way: way,
 );
 
 class FakeRust extends RustLibApi {
@@ -291,6 +293,10 @@ class FakeRust extends RustLibApi {
       addresses: const ['192.168.1.20'],
     );
   }
+
+  @override
+  Future<void> crateApiLinkSetOutside({required bool wanted}) async =>
+      calls.add('outside $wanted');
 
   @override
   Future<void> crateApiLinkStopHost() async {
@@ -621,12 +627,18 @@ class FakeCamera extends MobileScannerPlatform {
 }
 
 class FakeFirewall extends Firewall {
-  bool allowed = false, userAgrees = true;
+  bool allowed = false, openOutside = false, userAgrees = true;
 
   @override
   Future<bool> isAllowed() async => allowed;
   @override
-  Future<void> allow() async => allowed = userAgrees;
+  Future<bool> isOpenOutside() async => openOutside;
+  @override
+  Future<void> allow({bool outside = false}) async {
+    if (!userAgrees) return;
+    allowed = true;
+    openOutside = outside;
+  }
 }
 
 mixin _FakeLink on SshLink {

@@ -1,6 +1,6 @@
 # Zero Link
 
-Low-latency screen and control link between any two devices: Windows, Arch Linux, Android, iOS, iPadOS. Links between devices are LAN/USB only for now; the SSH client reaches any server.
+Low-latency screen and control link between any two devices: Windows, Arch Linux, Android, iOS, iPadOS. Devices pair in one local network. Paired ones also link over a USB cable, a VPN and, where the owner turned it on, the internet; the SSH client reaches any server.
 
 ## Layout
 
@@ -31,7 +31,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Everything is on GitHub Releases, Android as a sideloaded `.apk` and iOS as an unsigned `.ipa`. Google Play, the Microsoft Store and package managers come beside it, never instead.
 - Google Play Protect stops people from installing an APK with an accessibility service, a notification listener or SMS permissions from a browser or file manager. So `-Android.apk` never has one, and only `-Android-Control.apk` (`--dart-define=CONTROLLABLE=true`) can be controlled.
 - Everything from the network is untrusted until the peer's certificate fingerprint is pinned.
-- Inbound UDP is allowed on Windows by a rule named `Zero Link (<full exe path>)`: this program only, any profile (Windows calls most home networks Public), local subnet only.
+- Inbound UDP is allowed on Windows by a rule named `Zero Link (<full exe path>)`: this program only, any profile (Windows calls most home networks Public), local subnet only. A second one, `Zero Link outside (<full exe path>)`, lets any address in, and is there only while "Links from outside" is on. Setup keeps it, never makes it.
 - Drop video frames before the encoder, never after: later frames reference them.
 - On a computer, closing the window hides the app in the tray, so a polite close never ends it. Where there is no tray, closing ends it. Only one copy runs.
 - What a feature needs from the system gets an entry in `lib/checks.dart` ("Check this device"). What the owner has to install is a `DeviceCheck.ownerInstalls` and a line in README.
@@ -43,6 +43,9 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - No fixed port. The OS assigns one, free on both IPv4 and IPv6, and the device tries it again next time. QR, mDNS and the address on screen carry it. Never depend on a port being free or ask the user to close another app.
 - Pairing URI: `zerolink://pair?h=<ip,ip>&p=<port>&f=<fp>&t=<one-time token>&n=<name>`. The QR code has the same after the `#` of a web page (`docs/pair/`, GitHub Pages) that opens it, so any scanner works. Links from outside the app pair only after the user agrees.
 - Six digits (SPAKE2, bound to both certificate fingerprints, both sides confirm) pair devices without a camera. Three wrong tries lock the digits until the user asks for new ones. The QR token is separate.
+- A USB cable is a network like any other: tethering of Android, the hotspot of an iPhone. It is told by its driver or name (`lan.rs`) and dialled first. No adb.
+- "Links from outside" is on the device to be reached, off until its owner turns it on. It asks the router for a port (UPnP, else NAT-PMP), closes it when turned off and when the app ends, and tells its addresses only to linked devices (`Reach`), which remember them. No server is asked, not even STUN: without a port of the router (CGNAT) only a VPN helps, and the app says so.
+- A caller from outside gets nothing at all while that is off, and otherwise a Retry, a handshake, and an answer only with the certificate of a paired device: never a pairing, by code or digits. Callers are limited in number and rate apart from local ones, which they must not crowd out. What counts as local is `lan::is_local`; `tools/outside-check.sh` tries it all through a real router.
 - Every device is equal: each one hosts, dials, advertises and browses, so any pair links (PC, phone, tablet, any OS). Desktop does mDNS with `mdns-sd` in Rust. Mobile does it with the OS service (`bonsoir` in Dart), because raw multicast on iOS needs an Apple entitlement and on Android a multicast lock.
 
 ## Media and input contract

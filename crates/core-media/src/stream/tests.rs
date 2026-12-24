@@ -15,15 +15,18 @@ const SETTINGS: Settings = Settings {
     hevc: false,
 };
 
-/// A link whose speed the test sets. Holds 50 ms of data like a router would, then loses it.
+/// A link whose speed and length the test sets. Holds 50 ms of data like a router would, then loses
+/// it.
 struct Relay {
     bits_per_second: AtomicU32,
+    round_trip_ms: AtomicU32,
 }
 
 impl Relay {
     async fn start(server: SocketAddr) -> (SocketAddr, Arc<Self>) {
         let relay = Arc::new(Self {
             bits_per_second: u32::MAX.into(),
+            round_trip_ms: 0.into(),
         });
         let front = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let back = UdpSocket::bind("127.0.0.1:0").await.unwrap();
@@ -59,7 +62,9 @@ impl Relay {
                         }
                         free = free.max(now)
                             + Duration::from_secs_f64(size as f64 * 8.0 / f64::from(speed));
-                        let _ = queue.send((free, (down[..size].to_vec(), client.unwrap())));
+                        let way = settings.round_trip_ms.load(Ordering::Relaxed);
+                        let there = free + Duration::from_millis(way.into());
+                        let _ = queue.send((there, (down[..size].to_vec(), client.unwrap())));
                     }
                 }
             }
@@ -526,6 +531,28 @@ async fn the_bitrate_follows_a_slow_link() {
     while let Ok(frame) = seen.frames.recv_timeout(Duration::ZERO) {
         last = Some(number(&frame, last));
     }
+}
+
+/// Over the internet, with room for the picture: all frames come, and in full quality.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_long_way_costs_neither_frames_nor_quality() {
+    let link = link().await;
+    link.relay.round_trip_ms.store(80, Ordering::Relaxed);
+    link.relay
+        .bits_per_second
+        .store(16_000_000, Ordering::Relaxed);
+    let capture = FakeCapture::new();
+    share_fake(&link.sharer, &capture);
+    let (viewer, _seen) = view(&link.viewer).await;
+    viewer.start("one", SETTINGS);
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    viewer.stats();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let stats = viewer.stats();
+    let bitrate = capture.bitrate.load(Ordering::Relaxed);
+    println!("{stats:?} {bitrate}");
+    assert!(stats.fps > 45.0, "{stats:?}");
+    assert!(bitrate > SETTINGS.bits_per_second / 2, "{bitrate}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

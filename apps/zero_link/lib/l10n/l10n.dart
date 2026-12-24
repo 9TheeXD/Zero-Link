@@ -586,6 +586,102 @@ abstract class L10n {
   /// **'VPN is off on both.'**
   String get noAnswerVpn;
 
+  /// No description provided for @noAnswerOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device does not answer over the internet. It may be off, or the address of its home has changed. Then link once more at home, or use a VPN such as Tailscale or WireGuard.'**
+  String get noAnswerOutside;
+
+  /// No description provided for @wayCable.
+  ///
+  /// In en, this message translates to:
+  /// **'USB cable'**
+  String get wayCable;
+
+  /// No description provided for @wayNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi / LAN'**
+  String get wayNetwork;
+
+  /// No description provided for @wayInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet'**
+  String get wayInternet;
+
+  /// No description provided for @cableHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Links a computer and a phone or tablet by cable, faster and steadier than Wi-Fi.\n\n1. Plug in the cable and unlock the phone.\n2. Android: look for “USB tethering” in its settings and turn it on.\niPhone and iPad: turn on Personal Hotspot and tap Trust for this computer. Windows needs the Apple Devices app or iTunes.\n3. Open Zero Link on both and connect. If they are linked over Wi-Fi, disconnect first.\n\nThe computer may use the phone\'s internet meanwhile. To avoid the cost, keep Android on Wi-Fi or turn its mobile data off.'**
+  String get cableHow;
+
+  /// No description provided for @outsideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Links from outside'**
+  String get outsideTitle;
+
+  /// No description provided for @outsideHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets paired devices link to this one over the internet while Zero Link is open. It asks the router to open one port, and closes it afterwards. After turning this on, link once at home, so that the other device knows the way back.'**
+  String get outsideHow;
+
+  /// No description provided for @outsideLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking the router…'**
+  String get outsideLooking;
+
+  /// No description provided for @outsideOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready. If the address of this home changes, link once more at home.'**
+  String get outsideOpen;
+
+  /// No description provided for @outsideOnlyIpv6.
+  ///
+  /// In en, this message translates to:
+  /// **'Works only from places with IPv6, and if the router lets it in. If it does not, use a VPN such as Tailscale or WireGuard.'**
+  String get outsideOnlyIpv6;
+
+  /// No description provided for @outsideShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct links from outside cannot work: this connection has no address of its own on the internet (CGNAT, or a second router). Use a VPN such as Tailscale or WireGuard on both devices, then link once at home.'**
+  String get outsideShared;
+
+  /// No description provided for @outsideClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The router opens no port. Try turning on UPnP in its settings, or use a VPN such as Tailscale or WireGuard on both devices, then link once at home.'**
+  String get outsideClosed;
+
+  /// No description provided for @outsideFirewall.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows Firewall still keeps devices from outside away.'**
+  String get outsideFirewall;
+
+  /// No description provided for @outsideFirewallLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows Firewall still lets devices from outside in.'**
+  String get outsideFirewallLeft;
+
+  /// No description provided for @outsideFirewallFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Change it in Windows'**
+  String get outsideFirewallFix;
+
+  /// No description provided for @checkOutsideWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired devices link to this one from other networks.'**
+  String get checkOutsideWhat;
+
   /// No description provided for @scanHow.
   ///
   /// In en, this message translates to:
@@ -1060,24 +1156,6 @@ abstract class L10n {
   /// **'Works on a Wayland desktop only, and this is another one.'**
   String get checkScreenWayland;
 
-  /// No description provided for @checkIphone.
-  ///
-  /// In en, this message translates to:
-  /// **'Control an iPhone or iPad'**
-  String get checkIphone;
-
-  /// No description provided for @checkIphoneWhat.
-  ///
-  /// In en, this message translates to:
-  /// **'Bluetooth, over which this PC acts as their mouse and keyboard.'**
-  String get checkIphoneWhat;
-
-  /// No description provided for @checkExtensionWhat.
-  ///
-  /// In en, this message translates to:
-  /// **'The part of the app that iOS sends the picture of the screen to.'**
-  String get checkExtensionWhat;
-
   /// No description provided for @checkControl.
   ///
   /// In en, this message translates to:
@@ -1107,24 +1185,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The H.264 plugins of GStreamer, to see other screens and to share this one.'**
   String get checkCodecsWhat;
-
-  /// No description provided for @checkHevc.
-  ///
-  /// In en, this message translates to:
-  /// **'HEVC video'**
-  String get checkHevc;
-
-  /// No description provided for @checkHevcWhat.
-  ///
-  /// In en, this message translates to:
-  /// **'Sees other screens with less data. Without it H.264 is used, and everything works.'**
-  String get checkHevcWhat;
-
-  /// No description provided for @checkHevcWhy.
-  ///
-  /// In en, this message translates to:
-  /// **'Microsoft sells it in its store, so this app cannot bring it. The graphics chip has to know HEVC too.'**
-  String get checkHevcWhy;
 
   /// No description provided for @checkSecrets.
   ///
@@ -4419,468 +4479,6 @@ abstract class L10n {
   /// **'Its system doesn\'t tell'**
   String get loadUnknown;
 
-  /// No description provided for @checkDeckWhat.
-  ///
-  /// In en, this message translates to:
-  /// **'Another device opens files and websites here.'**
-  String get checkDeckWhat;
-
-  /// No description provided for @deckOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Button deck'**
-  String get deckOpen;
-
-  /// No description provided for @deckOf.
-  ///
-  /// In en, this message translates to:
-  /// **'Buttons for {name}'**
-  String deckOf(String name);
-
-  /// No description provided for @deckEdit.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit the buttons'**
-  String get deckEdit;
-
-  /// No description provided for @deckStop.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop what runs'**
-  String get deckStop;
-
-  /// No description provided for @deckMore.
-  ///
-  /// In en, this message translates to:
-  /// **'More'**
-  String get deckMore;
-
-  /// No description provided for @deckGrid.
-  ///
-  /// In en, this message translates to:
-  /// **'Size of the grid'**
-  String get deckGrid;
-
-  /// No description provided for @deckColumns.
-  ///
-  /// In en, this message translates to:
-  /// **'Buttons across'**
-  String get deckColumns;
-
-  /// No description provided for @deckRows.
-  ///
-  /// In en, this message translates to:
-  /// **'Rows on the screen'**
-  String get deckRows;
-
-  /// No description provided for @deckExport.
-  ///
-  /// In en, this message translates to:
-  /// **'Save as a file'**
-  String get deckExport;
-
-  /// No description provided for @deckExportTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Send as a file to {name}'**
-  String deckExportTo(String name);
-
-  /// No description provided for @deckExported.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved'**
-  String get deckExported;
-
-  /// No description provided for @deckExportFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'The file could not be written'**
-  String get deckExportFailed;
-
-  /// No description provided for @deckImport.
-  ///
-  /// In en, this message translates to:
-  /// **'Add from a file'**
-  String get deckImport;
-
-  /// No description provided for @deckImportHow.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a file that Zero Link saved. You see what its buttons do before anything is kept.'**
-  String get deckImportHow;
-
-  /// No description provided for @deckImportRisky.
-  ///
-  /// In en, this message translates to:
-  /// **'Its buttons press keys, type, or open programs, which can do anything on the computer. Keep it only if you trust where it is from.'**
-  String get deckImportRisky;
-
-  /// No description provided for @deckImportAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Add this page} other{Add these {count} pages}}'**
-  String deckImportAdd(int count);
-
-  /// No description provided for @deckImportEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No button'**
-  String get deckImportEmpty;
-
-  /// No description provided for @deckNotOne.
-  ///
-  /// In en, this message translates to:
-  /// **'This is not a deck that Zero Link saved, or the file is damaged.'**
-  String get deckNotOne;
-
-  /// No description provided for @deckTooBig.
-  ///
-  /// In en, this message translates to:
-  /// **'This is larger than a deck can be.'**
-  String get deckTooBig;
-
-  /// No description provided for @deckUnknownAct.
-  ///
-  /// In en, this message translates to:
-  /// **'This version does not know the action “{what}”. Nothing was added.'**
-  String deckUnknownAct(String what);
-
-  /// No description provided for @deckWrongAct.
-  ///
-  /// In en, this message translates to:
-  /// **'An action “{what}” is not written right.'**
-  String deckWrongAct(String what);
-
-  /// No description provided for @deckSamePage.
-  ///
-  /// In en, this message translates to:
-  /// **'Two pages are named “{what}”.'**
-  String deckSamePage(String what);
-
-  /// No description provided for @deckNotAllowed.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} does not allow: {what}'**
-  String deckNotAllowed(String name, String what);
-
-  /// No description provided for @deckNoPage.
-  ///
-  /// In en, this message translates to:
-  /// **'There is no page “{what}”.'**
-  String deckNoPage(String what);
-
-  /// No description provided for @deckAway.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} is not connected'**
-  String deckAway(String name);
-
-  /// No description provided for @deckEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No button here yet'**
-  String get deckEmpty;
-
-  /// No description provided for @deckMoveHow.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a button to change it. Hold it and drag to move it.'**
-  String get deckMoveHow;
-
-  /// No description provided for @deckNewButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a button'**
-  String get deckNewButton;
-
-  /// No description provided for @deckNoName.
-  ///
-  /// In en, this message translates to:
-  /// **'Button without a name'**
-  String get deckNoName;
-
-  /// No description provided for @deckEditButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit button'**
-  String get deckEditButton;
-
-  /// No description provided for @deckEditPage.
-  ///
-  /// In en, this message translates to:
-  /// **'Name and program of this page'**
-  String get deckEditPage;
-
-  /// No description provided for @deckEarlier.
-  ///
-  /// In en, this message translates to:
-  /// **'Move earlier'**
-  String get deckEarlier;
-
-  /// No description provided for @deckLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Move later'**
-  String get deckLater;
-
-  /// No description provided for @deckLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Name on the button'**
-  String get deckLabel;
-
-  /// No description provided for @deckIcon.
-  ///
-  /// In en, this message translates to:
-  /// **'Icon'**
-  String get deckIcon;
-
-  /// No description provided for @deckColor.
-  ///
-  /// In en, this message translates to:
-  /// **'Colour'**
-  String get deckColor;
-
-  /// No description provided for @deckColorName.
-  ///
-  /// In en, this message translates to:
-  /// **'{color, select, blue{Blue} teal{Teal} orange{Orange} pink{Pink} violet{Violet} other{Grey}}'**
-  String deckColorName(String color);
-
-  /// No description provided for @deckDoes.
-  ///
-  /// In en, this message translates to:
-  /// **'What it does, in this order'**
-  String get deckDoes;
-
-  /// No description provided for @deckAddAct.
-  ///
-  /// In en, this message translates to:
-  /// **'Add an action'**
-  String get deckAddAct;
-
-  /// No description provided for @deckAct.
-  ///
-  /// In en, this message translates to:
-  /// **'Action'**
-  String get deckAct;
-
-  /// No description provided for @deckKind.
-  ///
-  /// In en, this message translates to:
-  /// **'{kind, select, keys{Press keys} text{Type text} player{Music and video} volume{Volume} power{Lock and power} open{Open a program, file or website} page{Go to a page} wait{Wait} other{Script}}'**
-  String deckKind(String kind);
-
-  /// No description provided for @deckKindTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Action'**
-  String get deckKindTitle;
-
-  /// No description provided for @deckChoose.
-  ///
-  /// In en, this message translates to:
-  /// **'What to do with it'**
-  String get deckChoose;
-
-  /// No description provided for @deckKey.
-  ///
-  /// In en, this message translates to:
-  /// **'Key'**
-  String get deckKey;
-
-  /// No description provided for @deckKeyNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Only the ones above'**
-  String get deckKeyNone;
-
-  /// No description provided for @deckKeyMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose at least one key'**
-  String get deckKeyMissing;
-
-  /// No description provided for @deckText.
-  ///
-  /// In en, this message translates to:
-  /// **'Text'**
-  String get deckText;
-
-  /// No description provided for @deckMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'This is missing or too long'**
-  String get deckMissing;
-
-  /// No description provided for @deckLouder.
-  ///
-  /// In en, this message translates to:
-  /// **'Louder'**
-  String get deckLouder;
-
-  /// No description provided for @deckQuieter.
-  ///
-  /// In en, this message translates to:
-  /// **'Quieter'**
-  String get deckQuieter;
-
-  /// No description provided for @deckVolumeTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Set to'**
-  String get deckVolumeTo;
-
-  /// No description provided for @deckMute.
-  ///
-  /// In en, this message translates to:
-  /// **'Mute or unmute'**
-  String get deckMute;
-
-  /// No description provided for @deckPercent.
-  ///
-  /// In en, this message translates to:
-  /// **'Percent'**
-  String get deckPercent;
-
-  /// No description provided for @deckPercentWrong.
-  ///
-  /// In en, this message translates to:
-  /// **'From 0 to 100'**
-  String get deckPercentWrong;
-
-  /// No description provided for @deckOfProgram.
-  ///
-  /// In en, this message translates to:
-  /// **'Program (optional)'**
-  String get deckOfProgram;
-
-  /// No description provided for @deckOfProgramHow.
-  ///
-  /// In en, this message translates to:
-  /// **'Empty for all sound, or a program such as spotify'**
-  String get deckOfProgramHow;
-
-  /// No description provided for @deckOpenWhat.
-  ///
-  /// In en, this message translates to:
-  /// **'Program, file, folder or web address'**
-  String get deckOpenWhat;
-
-  /// No description provided for @deckOpenHow.
-  ///
-  /// In en, this message translates to:
-  /// **'As it is named on that computer, such as notepad, firefox, /home/me/run.sh or https://example.com'**
-  String get deckOpenHow;
-
-  /// No description provided for @deckArguments.
-  ///
-  /// In en, this message translates to:
-  /// **'Arguments of the program (optional)'**
-  String get deckArguments;
-
-  /// No description provided for @deckPage.
-  ///
-  /// In en, this message translates to:
-  /// **'Page'**
-  String get deckPage;
-
-  /// No description provided for @deckSeconds.
-  ///
-  /// In en, this message translates to:
-  /// **'Seconds'**
-  String get deckSeconds;
-
-  /// No description provided for @deckSecondsWrong.
-  ///
-  /// In en, this message translates to:
-  /// **'From 0 to 600'**
-  String get deckSecondsWrong;
-
-  /// No description provided for @deckScript.
-  ///
-  /// In en, this message translates to:
-  /// **'Script'**
-  String get deckScript;
-
-  /// No description provided for @deckScriptHow.
-  ///
-  /// In en, this message translates to:
-  /// **'Runs on this device and can only do what buttons do. It ends by itself after 10 minutes.'**
-  String get deckScriptHow;
-
-  /// No description provided for @deckScriptFor.
-  ///
-  /// In en, this message translates to:
-  /// **'Where a value can be unknown, it is ().'**
-  String get deckScriptFor;
-
-  /// No description provided for @scriptLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Line {line}: {why}'**
-  String scriptLine(int line, String why);
-
-  /// No description provided for @deckSaysOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Opens {what}'**
-  String deckSaysOpen(String what);
-
-  /// No description provided for @deckSaysPage.
-  ///
-  /// In en, this message translates to:
-  /// **'Goes to “{what}”'**
-  String deckSaysPage(String what);
-
-  /// No description provided for @deckSaysWait.
-  ///
-  /// In en, this message translates to:
-  /// **'Waits {seconds} s'**
-  String deckSaysWait(String seconds);
-
-  /// No description provided for @deckSaysVolume.
-  ///
-  /// In en, this message translates to:
-  /// **'Volume: {what}'**
-  String deckSaysVolume(String what);
-
-  /// No description provided for @deckPageName.
-  ///
-  /// In en, this message translates to:
-  /// **'Name of the page'**
-  String get deckPageName;
-
-  /// No description provided for @deckPageNameWrong.
-  ///
-  /// In en, this message translates to:
-  /// **'It needs a name that no other page has'**
-  String get deckPageNameWrong;
-
-  /// No description provided for @deckProgram.
-  ///
-  /// In en, this message translates to:
-  /// **'Program (optional)'**
-  String get deckProgram;
-
-  /// No description provided for @deckProgramHow.
-  ///
-  /// In en, this message translates to:
-  /// **'The page comes up by itself while this program is in front on the computer.'**
-  String get deckProgramHow;
-
-  /// No description provided for @deckSeen.
-  ///
-  /// In en, this message translates to:
-  /// **'In front lately:'**
-  String get deckSeen;
-
-  /// No description provided for @deckDeletePageBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Its buttons go with it.'**
-  String get deckDeletePageBody;
-
   /// No description provided for @powerTitle.
   ///
   /// In en, this message translates to:
@@ -5649,24 +5247,6 @@ abstract class L10n {
   /// **'Picture quality'**
   String get pictureQuality;
 
-  /// No description provided for @videoFormat.
-  ///
-  /// In en, this message translates to:
-  /// **'Video format'**
-  String get videoFormat;
-
-  /// No description provided for @videoAutomatic.
-  ///
-  /// In en, this message translates to:
-  /// **'Automatic'**
-  String get videoAutomatic;
-
-  /// No description provided for @videoFormatHow.
-  ///
-  /// In en, this message translates to:
-  /// **'HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.'**
-  String get videoFormatHow;
-
   /// No description provided for @soundQuality.
   ///
   /// In en, this message translates to:
@@ -5828,6 +5408,522 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The display was not changed: {error}'**
   String displayNotChanged(String error);
+
+  /// No description provided for @checkIphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Control an iPhone or iPad'**
+  String get checkIphone;
+
+  /// No description provided for @checkIphoneWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth, over which this PC acts as their mouse and keyboard.'**
+  String get checkIphoneWhat;
+
+  /// No description provided for @checkExtensionWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The part of the app that iOS sends the picture of the screen to.'**
+  String get checkExtensionWhat;
+
+  /// No description provided for @checkHevc.
+  ///
+  /// In en, this message translates to:
+  /// **'HEVC video'**
+  String get checkHevc;
+
+  /// No description provided for @checkHevcWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sees other screens with less data. Without it H.264 is used, and everything works.'**
+  String get checkHevcWhat;
+
+  /// No description provided for @checkHevcWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft sells it in its store, so this app cannot bring it. The graphics chip has to know HEVC too.'**
+  String get checkHevcWhy;
+
+  /// No description provided for @checkDeckWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device opens files and websites here.'**
+  String get checkDeckWhat;
+
+  /// No description provided for @deckOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Button deck'**
+  String get deckOpen;
+
+  /// No description provided for @deckOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons for {name}'**
+  String deckOf(String name);
+
+  /// No description provided for @deckEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the buttons'**
+  String get deckEdit;
+
+  /// No description provided for @deckStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop what runs'**
+  String get deckStop;
+
+  /// No description provided for @deckMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get deckMore;
+
+  /// No description provided for @deckGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Size of the grid'**
+  String get deckGrid;
+
+  /// No description provided for @deckColumns.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons across'**
+  String get deckColumns;
+
+  /// No description provided for @deckRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows on the screen'**
+  String get deckRows;
+
+  /// No description provided for @deckExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a file'**
+  String get deckExport;
+
+  /// No description provided for @deckExportTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send as a file to {name}'**
+  String deckExportTo(String name);
+
+  /// No description provided for @deckExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get deckExported;
+
+  /// No description provided for @deckExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be written'**
+  String get deckExportFailed;
+
+  /// No description provided for @deckImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from a file'**
+  String get deckImport;
+
+  /// No description provided for @deckImportHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file that Zero Link saved. You see what its buttons do before anything is kept.'**
+  String get deckImportHow;
+
+  /// No description provided for @deckImportRisky.
+  ///
+  /// In en, this message translates to:
+  /// **'Its buttons press keys, type, or open programs, which can do anything on the computer. Keep it only if you trust where it is from.'**
+  String get deckImportRisky;
+
+  /// No description provided for @deckImportAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add this page} other{Add these {count} pages}}'**
+  String deckImportAdd(int count);
+
+  /// No description provided for @deckImportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No button'**
+  String get deckImportEmpty;
+
+  /// No description provided for @deckNotOne.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a deck that Zero Link saved, or the file is damaged.'**
+  String get deckNotOne;
+
+  /// No description provided for @deckTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'This is larger than a deck can be.'**
+  String get deckTooBig;
+
+  /// No description provided for @deckUnknownAct.
+  ///
+  /// In en, this message translates to:
+  /// **'This version does not know the action “{what}”. Nothing was added.'**
+  String deckUnknownAct(String what);
+
+  /// No description provided for @deckWrongAct.
+  ///
+  /// In en, this message translates to:
+  /// **'An action “{what}” is not written right.'**
+  String deckWrongAct(String what);
+
+  /// No description provided for @deckSamePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Two pages are named “{what}”.'**
+  String deckSamePage(String what);
+
+  /// No description provided for @deckNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} does not allow: {what}'**
+  String deckNotAllowed(String name, String what);
+
+  /// No description provided for @deckNoPage.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no page “{what}”.'**
+  String deckNoPage(String what);
+
+  /// No description provided for @deckAway.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not connected'**
+  String deckAway(String name);
+
+  /// No description provided for @deckEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No button here yet'**
+  String get deckEmpty;
+
+  /// No description provided for @deckMoveHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a button to change it. Hold it and drag to move it.'**
+  String get deckMoveHow;
+
+  /// No description provided for @deckNewButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a button'**
+  String get deckNewButton;
+
+  /// No description provided for @deckNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Button without a name'**
+  String get deckNoName;
+
+  /// No description provided for @deckEditButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit button'**
+  String get deckEditButton;
+
+  /// No description provided for @deckEditPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and program of this page'**
+  String get deckEditPage;
+
+  /// No description provided for @deckEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Move earlier'**
+  String get deckEarlier;
+
+  /// No description provided for @deckLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Move later'**
+  String get deckLater;
+
+  /// No description provided for @deckLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name on the button'**
+  String get deckLabel;
+
+  /// No description provided for @deckIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get deckIcon;
+
+  /// No description provided for @deckColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get deckColor;
+
+  /// No description provided for @deckColorName.
+  ///
+  /// In en, this message translates to:
+  /// **'{color, select, blue{Blue} teal{Teal} orange{Orange} pink{Pink} violet{Violet} other{Grey}}'**
+  String deckColorName(String color);
+
+  /// No description provided for @deckDoes.
+  ///
+  /// In en, this message translates to:
+  /// **'What it does, in this order'**
+  String get deckDoes;
+
+  /// No description provided for @deckAddAct.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an action'**
+  String get deckAddAct;
+
+  /// No description provided for @deckAct.
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get deckAct;
+
+  /// No description provided for @deckKind.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, keys{Press keys} text{Type text} player{Music and video} volume{Volume} power{Lock and power} open{Open a program, file or website} page{Go to a page} wait{Wait} other{Script}}'**
+  String deckKind(String kind);
+
+  /// No description provided for @deckKindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get deckKindTitle;
+
+  /// No description provided for @deckChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do with it'**
+  String get deckChoose;
+
+  /// No description provided for @deckKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get deckKey;
+
+  /// No description provided for @deckKeyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the ones above'**
+  String get deckKeyNone;
+
+  /// No description provided for @deckKeyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one key'**
+  String get deckKeyMissing;
+
+  /// No description provided for @deckText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get deckText;
+
+  /// No description provided for @deckMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This is missing or too long'**
+  String get deckMissing;
+
+  /// No description provided for @deckLouder.
+  ///
+  /// In en, this message translates to:
+  /// **'Louder'**
+  String get deckLouder;
+
+  /// No description provided for @deckQuieter.
+  ///
+  /// In en, this message translates to:
+  /// **'Quieter'**
+  String get deckQuieter;
+
+  /// No description provided for @deckVolumeTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Set to'**
+  String get deckVolumeTo;
+
+  /// No description provided for @deckMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute or unmute'**
+  String get deckMute;
+
+  /// No description provided for @deckPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent'**
+  String get deckPercent;
+
+  /// No description provided for @deckPercentWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'From 0 to 100'**
+  String get deckPercentWrong;
+
+  /// No description provided for @deckOfProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program (optional)'**
+  String get deckOfProgram;
+
+  /// No description provided for @deckOfProgramHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty for all sound, or a program such as spotify'**
+  String get deckOfProgramHow;
+
+  /// No description provided for @deckOpenWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Program, file, folder or web address'**
+  String get deckOpenWhat;
+
+  /// No description provided for @deckOpenHow.
+  ///
+  /// In en, this message translates to:
+  /// **'As it is named on that computer, such as notepad, firefox, /home/me/run.sh or https://example.com'**
+  String get deckOpenHow;
+
+  /// No description provided for @deckArguments.
+  ///
+  /// In en, this message translates to:
+  /// **'Arguments of the program (optional)'**
+  String get deckArguments;
+
+  /// No description provided for @deckPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get deckPage;
+
+  /// No description provided for @deckSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds'**
+  String get deckSeconds;
+
+  /// No description provided for @deckSecondsWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'From 0 to 600'**
+  String get deckSecondsWrong;
+
+  /// No description provided for @deckScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Script'**
+  String get deckScript;
+
+  /// No description provided for @deckScriptHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on this device and can only do what buttons do. It ends by itself after 10 minutes.'**
+  String get deckScriptHow;
+
+  /// No description provided for @deckScriptFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Where a value can be unknown, it is ().'**
+  String get deckScriptFor;
+
+  /// No description provided for @scriptLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line {line}: {why}'**
+  String scriptLine(int line, String why);
+
+  /// No description provided for @deckSaysOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens {what}'**
+  String deckSaysOpen(String what);
+
+  /// No description provided for @deckSaysPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to “{what}”'**
+  String deckSaysPage(String what);
+
+  /// No description provided for @deckSaysWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits {seconds} s'**
+  String deckSaysWait(String seconds);
+
+  /// No description provided for @deckSaysVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume: {what}'**
+  String deckSaysVolume(String what);
+
+  /// No description provided for @deckPageName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the page'**
+  String get deckPageName;
+
+  /// No description provided for @deckPageNameWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'It needs a name that no other page has'**
+  String get deckPageNameWrong;
+
+  /// No description provided for @deckProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program (optional)'**
+  String get deckProgram;
+
+  /// No description provided for @deckProgramHow.
+  ///
+  /// In en, this message translates to:
+  /// **'The page comes up by itself while this program is in front on the computer.'**
+  String get deckProgramHow;
+
+  /// No description provided for @deckSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'In front lately:'**
+  String get deckSeen;
+
+  /// No description provided for @deckDeletePageBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its buttons go with it.'**
+  String get deckDeletePageBody;
+
+  /// No description provided for @videoFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Video format'**
+  String get videoFormat;
+
+  /// No description provided for @videoAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get videoAutomatic;
+
+  /// No description provided for @videoFormatHow.
+  ///
+  /// In en, this message translates to:
+  /// **'HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.'**
+  String get videoFormatHow;
 
   /// No description provided for @viewWhatIos.
   ///

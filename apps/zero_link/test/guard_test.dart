@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zero_link/guard.dart';
 import 'package:zero_link/src/rust/api/guard.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
 
@@ -89,4 +90,7 @@ void main() {
   });
 }
 
-final _switch = find.byType(SwitchListTile);
+final _switch = find.descendant(
+  of: find.byType(GuardSetting),
+  matching: find.byType(SwitchListTile),
+);

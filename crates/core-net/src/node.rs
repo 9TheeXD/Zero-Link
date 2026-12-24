@@ -1,12 +1,14 @@
+use crate::lan::Way;
 use crate::link::Link;
 use crate::messages::{self, detailed};
-use crate::session::{How, MAX_UNAUTHENTICATED};
+use crate::outside::{Opener, Outside, OutsideState, usable};
+use crate::session::{Door, How};
 use crate::store::{Store, StoredPeer};
 use crate::uri::PairingUri;
 use crate::{clean_name, discovery::Mdns, file, identity::Identity, is_hex, lan};
 use crate::{pairing, pairing::Code, pairing::PairingCode, tls};
 use anyhow::{Context, Result, bail, ensure};
-use core_proto::{DeviceKind, DeviceOs, Grants};
+use core_proto::{DeviceKind, DeviceOs, Grants, Reach};
 use quinn::{Connection, Endpoint, EndpointConfig, RecvStream, SendStream, TokioRuntime};
 use socket2::{Domain, Socket, Type};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
@@ -14,11 +16,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use std::{collections::BTreeMap, fs, io, path::Path, path::PathBuf};
 use tokio::time::{Instant, sleep, timeout, timeout_at};
-use tokio::{
-    runtime::Handle,
-    sync::{Semaphore, watch},
-    task::JoinHandle,
-};
+use tokio::{runtime::Handle, sync::watch, task::JoinHandle};
 
 /// How long a connection that lost to a newer one stays open, so that both sides have switched
 /// before it closes and neither sees a disconnect.
@@ -48,6 +46,8 @@ pub struct Peer {
     pub minor: u32,
     /// `Node::wake` knows how.
     pub wakes: bool,
+    /// How the current link goes, while there is one.
+    pub way: Option<Way>,
 }
 
 pub struct HostInfo {
@@ -83,6 +83,8 @@ pub enum Event {
     },
     CodeUsed,
     CodeLocked,
+    /// How this device can be reached from outside.
+    Outside(OutsideState),
 }
 
 pub(crate) type StreamHandler = Arc<dyn Fn(String, u8, RecvStream) + Send + Sync>;
@@ -98,6 +100,10 @@ struct Inner {
     /// Every link watches it, to tell the peer.
     name: watch::Sender<String>,
     kind: DeviceKind,
+    /// Every link watches it, to tell the peer.
+    outside: watch::Sender<Outside>,
+    /// Held while `outside` is turned on or off.
+    changing_outside: tokio::sync::Mutex<()>,
     instance: u64,
     /// Remembers the port, so that the addresses our peers stored stay good.
     port_file: PathBuf,
@@ -119,6 +125,8 @@ pub(crate) struct State {
     /// Counts across codes, until the user asks for a new one.
     pub(crate) wrong_tries: u8,
     pub(crate) host: Option<Host>,
+    /// Keeps this device reachable from outside.
+    pub(crate) opener: Option<Opener>,
     /// The last host letting go of its sockets.
     closing: Option<JoinHandle<()>>,
     /// By fingerprint: the mDNS service it came from, and the event that told of it.
@@ -151,6 +159,7 @@ pub(crate) struct Route {
     pub(crate) allowed: Grants,
     /// The peer's `PROTOCOL_MINOR`.
     pub(crate) minor: u32,
+    pub(crate) way: Way,
 }
 
 impl Route {
@@ -171,6 +180,8 @@ impl Node {
             identity: Identity::load_or_create(data_dir)?,
             name: watch::Sender::new(clean_name(name)),
             kind,
+            outside: watch::Sender::default(),
+            changing_outside: tokio::sync::Mutex::new(()),
             instance: u64::from_be_bytes(pairing::random()?),
             port_file: data_dir.join("port.json"),
             starting: tokio::sync::Mutex::new(()),
@@ -182,6 +193,7 @@ impl Node {
                 code: None,
                 wrong_tries: 0,
                 host: None,
+                opener: None,
                 closing: None,
                 nearby: BTreeMap::new(),
                 listener: None,
@@ -225,6 +237,19 @@ impl Node {
             .map_or(Ok(()), |(mdns, port)| mdns.advertise(self, port))
     }
 
+    pub(crate) fn outside(&self) -> &watch::Sender<Outside> {
+        &self.0.outside
+    }
+
+    pub(crate) async fn changing_outside(&self) -> tokio::sync::MutexGuard<'_, ()> {
+        self.0.changing_outside.lock().await
+    }
+
+    /// Where it listens, while it does.
+    pub(crate) fn port(&self) -> Option<u16> {
+        self.state().host.as_ref().map(|host| host.port)
+    }
+
     pub(crate) fn kind(&self) -> DeviceKind {
         self.0.kind
     }
@@ -237,13 +262,17 @@ impl Node {
         self.0.state.lock().unwrap()
     }
 
-    /// Replaces the listener, and tells it which devices are nearby already. It runs under the
+    /// Replaces the listener, and tells it which devices are nearby and how outside stands. It runs under the
     /// node's lock: it must not block or call the node.
     pub fn listen(&self, listener: impl Fn(Event) + Send + 'static) {
         let mut state = self.state();
         state.listener = Some(Box::new(listener));
         for (_, event) in state.nearby.values() {
             state.emit(event.clone());
+        }
+        let outside = self.0.outside.borrow().state;
+        if outside != OutsideState::Off {
+            state.emit(Event::Outside(outside));
         }
     }
 
@@ -254,10 +283,9 @@ impl Node {
             let started = self.listen_for_peers().await;
             started.map_err(|e| detailed(messages::CANNOT_HOST, e))?;
         }
-        let port = self.state().host.as_ref().map(|host| host.port);
         Ok(HostInfo {
             fingerprint: self.identity().fingerprint.clone(),
-            port: port.context(messages::CANNOT_HOST)?,
+            port: self.port().context(messages::CANNOT_HOST)?,
             addresses: lan::addresses(),
         })
     }
@@ -292,9 +320,9 @@ impl Node {
             let _ = file::write(&self.0.port_file, &port);
         }
         let mut state = self.state();
-        let slots = Arc::new(Semaphore::new(MAX_UNAUTHENTICATED));
+        let door = Arc::new(Door::default());
         for endpoint in &endpoints {
-            tokio::spawn(self.clone().accept_peers(endpoint.clone(), slots.clone()));
+            tokio::spawn(self.clone().accept_peers(endpoint.clone(), door.clone()));
         }
         let mdns = Mdns::start(self, port)
             .inspect_err(|e| eprintln!("mDNS is off, pairing by code still works: {e:#}"))
@@ -320,10 +348,7 @@ impl Node {
         for fingerprint in std::mem::take(&mut state.nearby).into_keys() {
             state.emit(Event::NearbyGone { fingerprint });
         }
-        let links = state.links.iter();
-        let inbound = links.filter(|(peer, link)| !link.dialed_by_us(peer));
-        let inbound: Vec<_> = inbound.map(|(peer, _)| peer.clone()).collect();
-        for peer in inbound {
+        for peer in state.inbound(|_| true) {
             state.end(&peer, "stopped listening", false);
         }
         for endpoint in &host.endpoints {
@@ -379,6 +404,7 @@ impl Node {
         let known = known.context(messages::NOT_PAIRED)?;
         let mut all: Vec<SocketAddr> = addresses.iter().filter_map(|a| a.parse().ok()).collect();
         all.extend(known.addresses);
+        all.extend(known.elsewhere);
         self.dial(How::Paired(fingerprint.into()), all).await
     }
 
@@ -500,19 +526,27 @@ impl State {
             os: stored.os.try_into().unwrap_or_default(),
             kind: stored.kind.try_into().unwrap_or_default(),
             connected: link.is_some(),
-            dialable: !stored.addresses.is_empty(),
+            dialable: !stored.addresses.is_empty() || !stored.elsewhere.is_empty(),
             dialed_by_us: link.is_some_and(|l| l.dialed_by_us(fingerprint)),
             granted: stored.grants,
             allowed: link.map(|l| l.allowed).unwrap_or_default(),
             shares: link.is_some_and(|l| l.minor >= 1),
             minor: link.map_or(0, |l| l.minor),
             wakes: !stored.cards.is_empty(),
+            way: link.map(|l| l.way),
         })
     }
 
     fn grants(&self, fingerprint: &str) -> Grants {
         let stored = self.store.peers().get(fingerprint);
         stored.map(|p| p.grants).unwrap_or_default()
+    }
+
+    /// The peers whose link came in through our host.
+    pub(crate) fn inbound(&self, which: impl Fn(&Route) -> bool) -> Vec<String> {
+        let links = self.links.iter();
+        let inbound = links.filter(|(peer, link)| !link.dialed_by_us(peer) && which(link));
+        inbound.map(|(peer, _)| peer.clone()).collect()
     }
 
     fn cards(&self, fingerprint: &str) -> Vec<[u8; 6]> {
@@ -566,6 +600,30 @@ impl State {
         self.tell_change(fingerprint, before);
     }
 
+    /// What the peer says of this link and of itself.
+    pub(crate) fn set_reach(&mut self, fingerprint: &str, link: &Connection, reach: &Reach) {
+        let stored = self.store.peers().get(fingerprint).cloned();
+        let Some(stored) = stored.filter(|_| self.is_current(fingerprint, link)) else {
+            return;
+        };
+        let before = self.peer(fingerprint);
+        let elsewhere = usable(&reach.addresses);
+        // Not saved is not lost: the next link brings it again.
+        let _ = self.store.insert(
+            fingerprint,
+            StoredPeer {
+                elsewhere,
+                ..stored
+            },
+        );
+        if let Some(route) = self.links.get_mut(fingerprint)
+            && reach.cable
+        {
+            route.way = Way::Cable;
+        }
+        self.tell_change(fingerprint, before);
+    }
+
     pub(crate) fn next_generation(&mut self, peer: &str) -> u64 {
         let last = self.generations.entry(peer.into()).or_default();
         *last = last.saturating_add(1);
@@ -598,8 +656,10 @@ impl State {
         }
         let before = self.peer(fingerprint);
         let name = clean_name(name);
+        let known = self.store.peers().get(fingerprint);
         let stored = StoredPeer {
             name,
+            elsewhere: known.map(|k| k.elsewhere.clone()).unwrap_or_default(),
             os,
             kind,
             addresses,

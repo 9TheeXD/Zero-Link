@@ -36,6 +36,31 @@ pub struct PeerInfo {
     pub minor: u32,
     /// `wake` knows how to turn it on.
     pub wakes: bool,
+    /// How the link goes, while there is one.
+    pub way: Option<LinkWay>,
+}
+
+pub enum LinkWay {
+    /// A phone that shares its connection over USB.
+    Cable,
+    /// The same Wi-Fi or wired network.
+    Network,
+    Vpn,
+    Internet,
+}
+
+/// Whether paired devices can link to this one from another network.
+pub enum OutsideState {
+    Off,
+    /// The router is being asked.
+    Looking,
+    Open,
+    /// Only from where there is IPv6, and if the router lets it in.
+    OnlyIpv6,
+    /// The home has no address of its own on the internet.
+    Shared,
+    /// The router opens no port.
+    Closed,
 }
 
 pub enum DeviceOs {
@@ -124,6 +149,9 @@ pub enum LinkEvent {
     CodeUsed,
     /// Too many wrong digits. Only the QR code works until the user asks for a new code.
     CodeLocked,
+    Outside {
+        state: OutsideState,
+    },
 }
 
 /// Loads or creates this device's identity in `data_dir`. Call once, before anything else.
@@ -174,6 +202,22 @@ pub async fn start_host() -> Result<HostInfo> {
 pub fn stop_host() -> Result<()> {
     node()?.stop_host();
     Ok(())
+}
+
+/// Lets paired devices link to this one over the internet, or no longer. Returns when the port of the
+/// router is closed again, which may take a few seconds. How it goes comes as `Outside`.
+pub async fn set_outside(wanted: bool) -> Result<()> {
+    node()?.set_outside(wanted).await;
+    Ok(())
+}
+
+/// The runner of a computer calls it as the last thing of the app: closes the port of the router.
+#[flutter_rust_bridge::frb(ignore)]
+#[no_mangle]
+pub extern "C" fn zero_link_quit() {
+    if let Ok(node) = node() {
+        core_net::close_outside(&node);
+    }
 }
 
 /// Replaces the last code. `by_user` also lifts the lock after too many wrong digits.
@@ -239,6 +283,12 @@ impl From<Peer> for PeerInfo {
             shares: peer.shares,
             minor: peer.minor,
             wakes: peer.wakes,
+            way: peer.way.map(|way| match way {
+                core_net::Way::Cable => LinkWay::Cable,
+                core_net::Way::Network => LinkWay::Network,
+                core_net::Way::Vpn => LinkWay::Vpn,
+                core_net::Way::Internet => LinkWay::Internet,
+            }),
         }
     }
 }
@@ -340,6 +390,16 @@ impl From<Event> for LinkEvent {
             Event::NearbyGone { fingerprint } => Self::NearbyGone { fingerprint },
             Event::CodeUsed => Self::CodeUsed,
             Event::CodeLocked => Self::CodeLocked,
+            Event::Outside(state) => Self::Outside {
+                state: match state {
+                    core_net::OutsideState::Off => OutsideState::Off,
+                    core_net::OutsideState::Looking => OutsideState::Looking,
+                    core_net::OutsideState::Open => OutsideState::Open,
+                    core_net::OutsideState::OnlyIpv6 => OutsideState::OnlyIpv6,
+                    core_net::OutsideState::Shared => OutsideState::Shared,
+                    core_net::OutsideState::Closed => OutsideState::Closed,
+                },
+            },
         }
     }
 }

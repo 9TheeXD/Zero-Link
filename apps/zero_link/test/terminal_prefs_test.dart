@@ -645,6 +645,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Shortcuts'));
       await tester.tap(find.text('Shortcuts'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Next tab'));

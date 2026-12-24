@@ -1,11 +1,13 @@
 //! The life of one connection: dial or accept, `Hello` and its answer, then pings until it ends.
+use crate::lan::{self, Way};
 use crate::messages::{self, detailed};
 use crate::node::{Event, Node, Peer, Route};
+use crate::outside::{Callers, OutsideState};
 use crate::pairing::{self, Attempt, CLIENT_PROOF, HOST_PROOF};
 use crate::{frame, frame::CONTROL_PRIORITY, named, tls, tls::Expected};
 use anyhow::{Context, Error, Result, anyhow, bail, ensure};
 use core_proto::{
-    Body, DeviceOs, Grants, Hello, PROTOCOL_MINOR, PROTOCOL_VERSION, RejectReason, Welcome,
+    Body, DeviceOs, Grants, Hello, PROTOCOL_MINOR, PROTOCOL_VERSION, Reach, RejectReason, Welcome,
 };
 use quinn::{Connection, ConnectionError, Endpoint, Incoming, RecvStream, SendStream};
 use std::env::consts::OS;
@@ -17,14 +19,33 @@ use tokio::sync::Semaphore;
 use tokio::time::{MissedTickBehavior, interval, timeout};
 
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
-// shortcut: one cap for the whole LAN, so a flooder can block logins; cap per address before
-// opening this to the internet.
-pub(crate) const MAX_UNAUTHENTICATED: usize = 32;
+// shortcut: one cap for the whole LAN, so a flooder there can block logins; cap per address there too
+// when that happens. Callers from the internet have their own slots and `Callers`.
+const MAX_UNAUTHENTICATED: usize = 32;
+const MAX_UNAUTHENTICATED_OUTSIDE: usize = 8;
 const MAX_STORED_ADDRESSES: usize = 8;
 const PING_INTERVAL: Duration = Duration::from_secs(1);
 
+/// What callers have to share until we know who they are.
+pub(crate) struct Door {
+    inside: Arc<Semaphore>,
+    outside: Arc<Semaphore>,
+    callers: Mutex<Callers>,
+}
+
+impl Default for Door {
+    fn default() -> Self {
+        Self {
+            inside: Arc::new(Semaphore::new(MAX_UNAUTHENTICATED)),
+            outside: Arc::new(Semaphore::new(MAX_UNAUTHENTICATED_OUTSIDE)),
+            callers: Mutex::default(),
+        }
+    }
+}
+
 struct Session {
     peer: String,
+    way: Way,
     connection: Connection,
     send: SendStream,
     recv: RecvStream,
@@ -39,16 +60,38 @@ pub(crate) enum How {
 }
 
 impl Node {
-    pub(crate) async fn accept_peers(self, endpoint: Endpoint, slots: Arc<Semaphore>) {
+    pub(crate) async fn accept_peers(self, endpoint: Endpoint, door: Arc<Door>) {
         while let Some(incoming) = endpoint.accept().await {
+            let caller = incoming.remote_address().ip();
+            let outside = !lan::is_local(caller, incoming.local_ip());
+            if outside {
+                if self.outside().borrow().state == OutsideState::Off {
+                    incoming.ignore();
+                    continue;
+                }
+                // Whoever lies about its address never gets more than this one small packet, and
+                // costs us nothing.
+                if !incoming.remote_address_validated() {
+                    let _ = incoming.retry();
+                    continue;
+                }
+                if !door.callers.lock().unwrap().may_try(caller) {
+                    incoming.ignore();
+                    continue;
+                }
+            }
+            let slots = if outside { &door.outside } else { &door.inside };
             let Ok(slot) = slots.clone().try_acquire_owned() else {
                 incoming.refuse();
                 continue;
             };
-            let node = self.clone();
+            let (node, door) = (self.clone(), door.clone());
             tokio::spawn(async move {
-                let guest = timeout(HANDSHAKE_TIMEOUT, node.authorize(incoming)).await;
+                let guest = timeout(HANDSHAKE_TIMEOUT, node.authorize(incoming, outside)).await;
                 drop(slot);
+                if outside && matches!(guest, Ok(Ok(_))) {
+                    door.callers.lock().unwrap().proven(caller);
+                }
                 if let Ok(Ok((session, welcome))) = guest {
                     node.run(session, Some(Body::Welcome(welcome))).await;
                 }
@@ -56,13 +99,21 @@ impl Node {
         }
     }
 
-    async fn authorize(&self, incoming: Incoming) -> Result<(Session, Welcome)> {
+    async fn authorize(&self, incoming: Incoming, outside: bool) -> Result<(Session, Welcome)> {
         let connection = incoming.await?;
         let peer = tls::peer_fingerprint(&connection)?;
+        // The internet gets nothing but the handshake without a certificate that we know.
+        let known = self.state().store.peers().contains_key(&peer);
+        ensure!(known || !outside, "a stranger from outside");
+        let way = match outside {
+            true => Way::Internet,
+            false => lan::way(connection.remote_address().ip()),
+        };
         let (send, recv) = connection.accept_bi().await?;
         let _ = send.set_priority(CONTROL_PRIORITY);
         let mut session = Session {
             peer,
+            way,
             connection,
             send,
             recv,
@@ -86,6 +137,11 @@ impl Node {
         };
         if hello.version != PROTOCOL_VERSION {
             return Ok(Err(RejectReason::VersionMismatch));
+        }
+        // Pairing is for devices that are here.
+        let pairs = hello.digits_message.is_some() || hello.pairing_token.is_some();
+        if pairs && session.way == Way::Internet {
+            return Ok(Err(RejectReason::NotPaired));
         }
         let mut proof = None;
         if let Some(message) = &hello.digits_message {
@@ -128,6 +184,7 @@ impl Node {
             rank: (hello.generation, session.peer.clone()),
             allowed: Grants::default(),
             minor: hello.minor,
+            way: session.way,
         };
         let addresses = known.map(|k| k.addresses).unwrap_or_default();
         let (os, kind) = (hello.os, hello.kind);
@@ -219,12 +276,14 @@ impl Node {
             let proven = key.is_some_and(|key| pairing::proves(&key, HOST_PROOF, &proof));
             ensure!(proven, messages::WRONG_DIGITS);
         }
+        let way = lan::way(address.ip());
         let route = Route {
             connection: connection.clone(),
             instance: welcome.instance,
             rank: (generation, us.clone()),
             allowed: Grants::default(),
             minor: welcome.minor,
+            way,
         };
         let peer = {
             let mut state = self.state();
@@ -233,13 +292,20 @@ impl Node {
             if matches!(how, How::Paired(_)) && known.is_none() {
                 bail!(messages::NOT_PAIRED);
             }
+            let known = known.as_ref();
             // Only addresses from the QR code or that proved themselves are worth keeping.
             let old = match how {
                 How::Token(..) => addresses,
-                _ => known.map(|k| k.addresses).unwrap_or_default(),
+                _ => known.map(|k| k.addresses.clone()).unwrap_or_default(),
             };
-            let mut keep = vec![address];
+            let elsewhere = known.is_some_and(|k| k.elsewhere.contains(&address));
+            let mut keep = if elsewhere { Vec::new() } else { vec![address] };
             for mut other in old {
+                if elsewhere {
+                    // It has a port of its own, which says nothing about the others.
+                    keep.push(other);
+                    continue;
+                }
                 // A host has one port for all its addresses, and it may have moved.
                 other.set_port(address.port());
                 if !keep.contains(&other) {
@@ -257,6 +323,7 @@ impl Node {
         // Even a link on its way out has to run: dropping its streams would end it too early.
         let session = Session {
             peer: host,
+            way,
             connection,
             send,
             recv,
@@ -269,6 +336,7 @@ impl Node {
     async fn run(&self, session: Session, first: Option<Body>) {
         let Session {
             peer,
+            way,
             connection,
             send,
             mut recv,
@@ -286,6 +354,10 @@ impl Node {
             let mut grants = self.watch_grants(&peer);
             grants.mark_changed();
             let mut name = self.watch_name();
+            let mut outside = self.outside().subscribe();
+            outside.mark_changed();
+            let link = self.link(&peer);
+            let knows = link.is_some_and(|link| link.minor >= 3);
             loop {
                 tokio::select! {
                     _ = ticks.tick() => {
@@ -300,6 +372,13 @@ impl Node {
                         }
                         let now = *grants.borrow();
                         frame::write(&mut *send.lock().await, Body::Allowed(now)).await?;
+                    }
+                    Ok(()) = outside.changed(), if knows => {
+                        outside.mark_unchanged();
+                        let addresses = self.elsewhere();
+                        let cable = way == Way::Cable;
+                        let now = Body::Reach(Reach { addresses, cable });
+                        frame::write(&mut *send.lock().await, now).await?;
                     }
                     Ok(()) = name.changed() => {
                         let now = name.borrow_and_update().clone();
@@ -324,6 +403,7 @@ impl Node {
                         }
                     }
                     Body::Allowed(now) => self.state().set_allowed(&peer, &connection, now),
+                    Body::Reach(now) => self.state().set_reach(&peer, &connection, &now),
                     Body::Renamed(name) => self.state().set_name(&peer, &connection, &name),
                     _ => break anyhow::Ok(()),
                 }

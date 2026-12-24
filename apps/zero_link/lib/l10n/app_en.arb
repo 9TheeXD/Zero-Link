@@ -131,6 +131,22 @@
   "localNetworkSetting": "In Settings, Privacy & Security, Local Network, Zero Link is turned on.",
   "notStarted": "Zero Link is not running properly. Close it and open it again.",
   "noAnswerVpn": "VPN is off on both.",
+  "noAnswerOutside": "The other device does not answer over the internet. It may be off, or the address of its home has changed. Then link once more at home, or use a VPN such as Tailscale or WireGuard.",
+  "wayCable": "USB cable",
+  "wayNetwork": "Wi-Fi / LAN",
+  "wayInternet": "Internet",
+  "cableHow": "Links a computer and a phone or tablet by cable, faster and steadier than Wi-Fi.\n\n1. Plug in the cable and unlock the phone.\n2. Android: look for “USB tethering” in its settings and turn it on.\niPhone and iPad: turn on Personal Hotspot and tap Trust for this computer. Windows needs the Apple Devices app or iTunes.\n3. Open Zero Link on both and connect. If they are linked over Wi-Fi, disconnect first.\n\nThe computer may use the phone's internet meanwhile. To avoid the cost, keep Android on Wi-Fi or turn its mobile data off.",
+  "outsideTitle": "Links from outside",
+  "outsideHow": "Lets paired devices link to this one over the internet while Zero Link is open. It asks the router to open one port, and closes it afterwards. After turning this on, link once at home, so that the other device knows the way back.",
+  "outsideLooking": "Asking the router…",
+  "outsideOpen": "Ready. If the address of this home changes, link once more at home.",
+  "outsideOnlyIpv6": "Works only from places with IPv6, and if the router lets it in. If it does not, use a VPN such as Tailscale or WireGuard.",
+  "outsideShared": "Direct links from outside cannot work: this connection has no address of its own on the internet (CGNAT, or a second router). Use a VPN such as Tailscale or WireGuard on both devices, then link once at home.",
+  "outsideClosed": "The router opens no port. Try turning on UPnP in its settings, or use a VPN such as Tailscale or WireGuard on both devices, then link once at home.",
+  "outsideFirewall": "Windows Firewall still keeps devices from outside away.",
+  "outsideFirewallLeft": "Windows Firewall still lets devices from outside in.",
+  "outsideFirewallFix": "Change it in Windows",
+  "checkOutsideWhat": "Paired devices link to this one from other networks.",
   "scanHow": "Point the camera at the code on the other device's screen.",
   "notOurCode": "That isn't a Zero Link code.",
   "enterInstead": "Enter the six digits instead",
@@ -280,17 +296,11 @@
   "checkScreen": "Share this screen",
   "checkScreenWhat": "The screen sharing of your desktop (its portal) and PipeWire, which bring the picture.",
   "checkScreenWayland": "Works on a Wayland desktop only, and this is another one.",
-  "checkIphone": "Control an iPhone or iPad",
-  "checkIphoneWhat": "Bluetooth, over which this PC acts as their mouse and keyboard.",
-  "checkExtensionWhat": "The part of the app that iOS sends the picture of the screen to.",
   "checkControl": "Be controlled",
   "checkInputWhat": "Access to uinput, the virtual keyboard and mouse that devices you allow use here.",
   "checkServiceWhat": "The accessibility service of Zero Link, which taps and types for devices you allow.",
   "checkCodecs": "Video codecs",
   "checkCodecsWhat": "The H.264 plugins of GStreamer, to see other screens and to share this one.",
-  "checkHevc": "HEVC video",
-  "checkHevcWhat": "Sees other screens with less data. Without it H.264 is used, and everything works.",
-  "checkHevcWhy": "Microsoft sells it in its store, so this app cannot bring it. The graphics chip has to know HEVC too.",
   "checkSecrets": "Keyring",
   "checkSecretsWhat": "A program such as GNOME Keyring or KWallet, which keeps SSH passwords and keys safe.",
   "checkNotices": "Notifications",
@@ -1565,201 +1575,6 @@
   "loadRead": "Read",
   "loadWrite": "Write",
   "loadUnknown": "Its system doesn't tell",
-  "checkDeckWhat": "Another device opens files and websites here.",
-  "deckOpen": "Button deck",
-  "deckOf": "Buttons for {name}",
-  "@deckOf": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "deckEdit": "Edit the buttons",
-  "deckStop": "Stop what runs",
-  "deckMore": "More",
-  "deckGrid": "Size of the grid",
-  "deckColumns": "Buttons across",
-  "deckRows": "Rows on the screen",
-  "deckExport": "Save as a file",
-  "deckExportTo": "Send as a file to {name}",
-  "@deckExportTo": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "deckExported": "Saved",
-  "deckExportFailed": "The file could not be written",
-  "deckImport": "Add from a file",
-  "deckImportHow": "Choose a file that Zero Link saved. You see what its buttons do before anything is kept.",
-  "deckImportRisky": "Its buttons press keys, type, or open programs, which can do anything on the computer. Keep it only if you trust where it is from.",
-  "deckImportAdd": "{count, plural, =1{Add this page} other{Add these {count} pages}}",
-  "@deckImportAdd": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "deckImportEmpty": "No button",
-  "deckNotOne": "This is not a deck that Zero Link saved, or the file is damaged.",
-  "deckTooBig": "This is larger than a deck can be.",
-  "deckUnknownAct": "This version does not know the action “{what}”. Nothing was added.",
-  "@deckUnknownAct": {
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
-  },
-  "deckWrongAct": "An action “{what}” is not written right.",
-  "@deckWrongAct": {
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
-  },
-  "deckSamePage": "Two pages are named “{what}”.",
-  "@deckSamePage": {
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
-  },
-  "deckNotAllowed": "{name} does not allow: {what}",
-  "@deckNotAllowed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "what": {
-        "type": "String"
-      }
-    }
-  },
-  "deckNoPage": "There is no page “{what}”.",
-  "@deckNoPage": {
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
-  },
-  "deckAway": "{name} is not connected",
-  "@deckAway": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "deckEmpty": "No button here yet",
-  "deckMoveHow": "Tap a button to change it. Hold it and drag to move it.",
-  "deckNewButton": "Add a button",
-  "deckNoName": "Button without a name",
-  "deckEditButton": "Edit button",
-  "deckEditPage": "Name and program of this page",
-  "deckEarlier": "Move earlier",
-  "deckLater": "Move later",
-  "deckLabel": "Name on the button",
-  "deckIcon": "Icon",
-  "deckColor": "Colour",
-  "deckColorName": "{color, select, blue{Blue} teal{Teal} orange{Orange} pink{Pink} violet{Violet} other{Grey}}",
-  "@deckColorName": {
-    "placeholders": {
-      "color": {
-        "type": "String"
-      }
-    }
-  },
-  "deckDoes": "What it does, in this order",
-  "deckAddAct": "Add an action",
-  "deckAct": "Action",
-  "deckKind": "{kind, select, keys{Press keys} text{Type text} player{Music and video} volume{Volume} power{Lock and power} open{Open a program, file or website} page{Go to a page} wait{Wait} other{Script}}",
-  "@deckKind": {
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      }
-    }
-  },
-  "deckKindTitle": "Action",
-  "deckChoose": "What to do with it",
-  "deckKey": "Key",
-  "deckKeyNone": "Only the ones above",
-  "deckKeyMissing": "Choose at least one key",
-  "deckText": "Text",
-  "deckMissing": "This is missing or too long",
-  "deckLouder": "Louder",
-  "deckQuieter": "Quieter",
-  "deckVolumeTo": "Set to",
-  "deckMute": "Mute or unmute",
-  "deckPercent": "Percent",
-  "deckPercentWrong": "From 0 to 100",
-  "deckOfProgram": "Program (optional)",
-  "deckOfProgramHow": "Empty for all sound, or a program such as spotify",
-  "deckOpenWhat": "Program, file, folder or web address",
-  "deckOpenHow": "As it is named on that computer, such as notepad, firefox, /home/me/run.sh or https://example.com",
-  "deckArguments": "Arguments of the program (optional)",
-  "deckPage": "Page",
-  "deckSeconds": "Seconds",
-  "deckSecondsWrong": "From 0 to 600",
-  "deckScript": "Script",
-  "deckScriptHow": "Runs on this device and can only do what buttons do. It ends by itself after 10 minutes.",
-  "deckScriptFor": "Where a value can be unknown, it is ().",
-  "scriptLine": "Line {line}: {why}",
-  "@scriptLine": {
-    "placeholders": {
-      "line": {
-        "type": "int"
-      },
-      "why": {
-        "type": "String"
-      }
-    }
-  },
-  "deckSaysOpen": "Opens {what}",
-  "@deckSaysOpen": {
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
-  },
-  "deckSaysPage": "Goes to “{what}”",
-  "@deckSaysPage": {
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
-  },
-  "deckSaysWait": "Waits {seconds} s",
-  "@deckSaysWait": {
-    "placeholders": {
-      "seconds": {
-        "type": "String"
-      }
-    }
-  },
-  "deckSaysVolume": "Volume: {what}",
-  "@deckSaysVolume": {
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
-  },
-  "deckPageName": "Name of the page",
-  "deckPageNameWrong": "It needs a name that no other page has",
-  "deckProgram": "Program (optional)",
-  "deckProgramHow": "The page comes up by itself while this program is in front on the computer.",
-  "deckSeen": "In front lately:",
-  "deckDeletePageBody": "Its buttons go with it.",
   "powerTitle": "Power",
   "powerNone": "This computer lets nothing be done here without a password.",
   "powerLock": "Lock",
@@ -2104,9 +1919,6 @@
   "pictureSize": "Picture size",
   "pictureRate": "Pictures per second",
   "pictureQuality": "Picture quality",
-  "videoFormat": "Video format",
-  "videoAutomatic": "Automatic",
-  "videoFormatHow": "HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.",
   "soundQuality": "Sound quality",
   "upToPixels": "Up to {pixels} pixels",
   "@upToPixels": {
@@ -2196,6 +2008,210 @@
       }
     }
   },
+  "checkIphone": "Control an iPhone or iPad",
+  "checkIphoneWhat": "Bluetooth, over which this PC acts as their mouse and keyboard.",
+  "checkExtensionWhat": "The part of the app that iOS sends the picture of the screen to.",
+  "checkHevc": "HEVC video",
+  "checkHevcWhat": "Sees other screens with less data. Without it H.264 is used, and everything works.",
+  "checkHevcWhy": "Microsoft sells it in its store, so this app cannot bring it. The graphics chip has to know HEVC too.",
+  "checkDeckWhat": "Another device opens files and websites here.",
+  "deckOpen": "Button deck",
+  "deckOf": "Buttons for {name}",
+  "@deckOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deckEdit": "Edit the buttons",
+  "deckStop": "Stop what runs",
+  "deckMore": "More",
+  "deckGrid": "Size of the grid",
+  "deckColumns": "Buttons across",
+  "deckRows": "Rows on the screen",
+  "deckExport": "Save as a file",
+  "deckExportTo": "Send as a file to {name}",
+  "@deckExportTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deckExported": "Saved",
+  "deckExportFailed": "The file could not be written",
+  "deckImport": "Add from a file",
+  "deckImportHow": "Choose a file that Zero Link saved. You see what its buttons do before anything is kept.",
+  "deckImportRisky": "Its buttons press keys, type, or open programs, which can do anything on the computer. Keep it only if you trust where it is from.",
+  "deckImportAdd": "{count, plural, =1{Add this page} other{Add these {count} pages}}",
+  "@deckImportAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deckImportEmpty": "No button",
+  "deckNotOne": "This is not a deck that Zero Link saved, or the file is damaged.",
+  "deckTooBig": "This is larger than a deck can be.",
+  "deckUnknownAct": "This version does not know the action “{what}”. Nothing was added.",
+  "@deckUnknownAct": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckWrongAct": "An action “{what}” is not written right.",
+  "@deckWrongAct": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSamePage": "Two pages are named “{what}”.",
+  "@deckSamePage": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckNotAllowed": "{name} does not allow: {what}",
+  "@deckNotAllowed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckNoPage": "There is no page “{what}”.",
+  "@deckNoPage": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckAway": "{name} is not connected",
+  "@deckAway": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deckEmpty": "No button here yet",
+  "deckMoveHow": "Tap a button to change it. Hold it and drag to move it.",
+  "deckNewButton": "Add a button",
+  "deckNoName": "Button without a name",
+  "deckEditButton": "Edit button",
+  "deckEditPage": "Name and program of this page",
+  "deckEarlier": "Move earlier",
+  "deckLater": "Move later",
+  "deckLabel": "Name on the button",
+  "deckIcon": "Icon",
+  "deckColor": "Colour",
+  "deckColorName": "{color, select, blue{Blue} teal{Teal} orange{Orange} pink{Pink} violet{Violet} other{Grey}}",
+  "@deckColorName": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "deckDoes": "What it does, in this order",
+  "deckAddAct": "Add an action",
+  "deckAct": "Action",
+  "deckKind": "{kind, select, keys{Press keys} text{Type text} player{Music and video} volume{Volume} power{Lock and power} open{Open a program, file or website} page{Go to a page} wait{Wait} other{Script}}",
+  "@deckKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "deckKindTitle": "Action",
+  "deckChoose": "What to do with it",
+  "deckKey": "Key",
+  "deckKeyNone": "Only the ones above",
+  "deckKeyMissing": "Choose at least one key",
+  "deckText": "Text",
+  "deckMissing": "This is missing or too long",
+  "deckLouder": "Louder",
+  "deckQuieter": "Quieter",
+  "deckVolumeTo": "Set to",
+  "deckMute": "Mute or unmute",
+  "deckPercent": "Percent",
+  "deckPercentWrong": "From 0 to 100",
+  "deckOfProgram": "Program (optional)",
+  "deckOfProgramHow": "Empty for all sound, or a program such as spotify",
+  "deckOpenWhat": "Program, file, folder or web address",
+  "deckOpenHow": "As it is named on that computer, such as notepad, firefox, /home/me/run.sh or https://example.com",
+  "deckArguments": "Arguments of the program (optional)",
+  "deckPage": "Page",
+  "deckSeconds": "Seconds",
+  "deckSecondsWrong": "From 0 to 600",
+  "deckScript": "Script",
+  "deckScriptHow": "Runs on this device and can only do what buttons do. It ends by itself after 10 minutes.",
+  "deckScriptFor": "Where a value can be unknown, it is ().",
+  "scriptLine": "Line {line}: {why}",
+  "@scriptLine": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSaysOpen": "Opens {what}",
+  "@deckSaysOpen": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSaysPage": "Goes to “{what}”",
+  "@deckSaysPage": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSaysWait": "Waits {seconds} s",
+  "@deckSaysWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSaysVolume": "Volume: {what}",
+  "@deckSaysVolume": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckPageName": "Name of the page",
+  "deckPageNameWrong": "It needs a name that no other page has",
+  "deckProgram": "Program (optional)",
+  "deckProgramHow": "The page comes up by itself while this program is in front on the computer.",
+  "deckSeen": "In front lately:",
+  "deckDeletePageBody": "Its buttons go with it.",
+  "videoFormat": "Video format",
+  "videoAutomatic": "Automatic",
+  "videoFormatHow": "HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.",
   "viewWhatIos": "Everything on it, including messages and passwords that appear, and what apps play. iOS asks you when someone starts to look, and only while Zero Link is open here. To stop, tap the red mark at the top of the screen.",
   "controlWhatIos": "Tap and type over Bluetooth, as iOS lets no app do that. The other device has to be close by, and you pair it in the Bluetooth settings of this one.",
   "iosExtensionMissing": "This copy of Zero Link can't show the screen: the tool that installed it left a part out. Install the .ipa again, and choose “Keep App Extensions” when SideStore or AltStore asks.",

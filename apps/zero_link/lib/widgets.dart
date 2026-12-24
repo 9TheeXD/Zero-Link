@@ -9,6 +9,7 @@ import 'update_check.dart';
 
 // shortcut: these are the sentences of core-net's messages.rs, matched as text; use an error enum once the bridge has one.
 const _noAnswer = 'No answer from the other device';
+const _noAnswerOutside = 'The other device does not answer over the internet';
 const _unreachable = 'The other device cannot be reached from this network';
 const _wrongDigits = 'The digits are wrong';
 const _digitsLocked = 'Too many wrong digits';
@@ -21,6 +22,7 @@ bool isDigitsFailure(String error) =>
 String explainFailure(L10n l10n, String error) =>
     switch (error.split('\n').first) {
       _noAnswer => l10n.noAnswer,
+      _noAnswerOutside => l10n.noAnswerOutside,
       _unreachable => l10n.unreachable,
       _wrongDigits => l10n.wrongDigits,
       _digitsLocked => l10n.lockedThere,

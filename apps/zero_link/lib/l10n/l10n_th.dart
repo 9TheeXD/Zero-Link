@@ -301,6 +301,63 @@ class L10nTh extends L10n {
   String get noAnswerVpn => 'ปิด VPN ทั้งสองเครื่อง';
 
   @override
+  String get noAnswerOutside =>
+      'อีกเครื่องไม่ตอบผ่านอินเทอร์เน็ต เครื่องนั้นอาจปิดอยู่ หรือเน็ตบ้านเปลี่ยนที่อยู่ไปแล้ว ถ้าเปลี่ยน ต้องลิงก์ในบ้านใหม่หนึ่งครั้ง หรือใช้ VPN อย่าง Tailscale หรือ WireGuard';
+
+  @override
+  String get wayCable => 'สาย USB';
+
+  @override
+  String get wayNetwork => 'Wi-Fi / LAN';
+
+  @override
+  String get wayInternet => 'อินเทอร์เน็ต';
+
+  @override
+  String get cableHow =>
+      'ต่อคอมกับมือถือหรือแท็บเล็ตด้วยสาย เร็วและนิ่งกว่า Wi-Fi\n\n1. เสียบสาย แล้วปลดล็อกมือถือ\n2. Android: ในการตั้งค่า หาคำว่า “USB” แล้วเปิดการแชร์อินเทอร์เน็ตผ่าน USB\niPhone และ iPad: เปิดฮอตสปอตส่วนบุคคล แล้วแตะ “เชื่อถือ” คอมเครื่องนี้ คอม Windows ต้องมีแอป Apple Devices หรือ iTunes\n3. เปิด Zero Link ทั้งสองเครื่อง แล้วเชื่อมต่อ ถ้าเชื่อมต่อผ่าน Wi-Fi อยู่ ให้ตัดการเชื่อมต่อก่อน\n\nระหว่างนั้นคอมอาจใช้เน็ตของมือถือด้วย ถ้าไม่อยากเสียค่าเน็ต ให้ Android ต่อ Wi-Fi ไว้หรือปิดเน็ตมือถือ';
+
+  @override
+  String get outsideTitle => 'ลิงก์จากนอกบ้าน';
+
+  @override
+  String get outsideHow =>
+      'ให้อุปกรณ์ที่จับคู่ไว้แล้วลิงก์มาที่เครื่องนี้ผ่านอินเทอร์เน็ตได้ ตอนที่ Zero Link เปิดอยู่ แอปจะขอให้เราเตอร์เปิดพอร์ตหนึ่งพอร์ต และปิดคืนเมื่อเลิกใช้ เปิดแล้วให้ลิงก์กันในบ้านหนึ่งครั้ง อุปกรณ์นั้นจะได้รู้ทางกลับมา';
+
+  @override
+  String get outsideLooking => 'กำลังถามเราเตอร์…';
+
+  @override
+  String get outsideOpen =>
+      'พร้อมแล้ว ถ้าเน็ตบ้านเปลี่ยนที่อยู่ ให้ลิงก์ในบ้านใหม่อีกครั้ง';
+
+  @override
+  String get outsideOnlyIpv6 =>
+      'ลิงก์ได้เฉพาะจากที่ที่มี IPv6 และต้องเป็นเราเตอร์ที่ยอมให้เข้า ถ้าลิงก์ไม่ได้ ใช้ VPN อย่าง Tailscale หรือ WireGuard แทน';
+
+  @override
+  String get outsideShared =>
+      'ลิงก์จากนอกบ้านตรง ๆ ไม่ได้ เพราะเน็ตนี้ไม่มีที่อยู่ของตัวเองบนอินเทอร์เน็ต (CGNAT หรือมีเราเตอร์ซ้อนกัน) ใช้ VPN อย่าง Tailscale หรือ WireGuard บนทั้งสองเครื่อง แล้วลิงก์ในบ้านหนึ่งครั้ง';
+
+  @override
+  String get outsideClosed =>
+      'เราเตอร์ไม่เปิดพอร์ตให้ ลองเปิด UPnP ในหน้าตั้งค่าของเราเตอร์ หรือใช้ VPN อย่าง Tailscale หรือ WireGuard บนทั้งสองเครื่อง แล้วลิงก์ในบ้านหนึ่งครั้ง';
+
+  @override
+  String get outsideFirewall => 'Windows Firewall ยังกันอุปกรณ์จากนอกบ้านไว้';
+
+  @override
+  String get outsideFirewallLeft =>
+      'Windows Firewall ยังเปิดให้อุปกรณ์จากนอกบ้านอยู่';
+
+  @override
+  String get outsideFirewallFix => 'แก้ใน Windows';
+
+  @override
+  String get checkOutsideWhat =>
+      'ให้อุปกรณ์ที่จับคู่ไว้ลิงก์มาจากเครือข่ายอื่น';
+
+  @override
   String get scanHow => 'เล็งกล้องไปที่รหัสบนหน้าจออีกเครื่อง';
 
   @override
@@ -586,16 +643,6 @@ class L10nTh extends L10n {
       'ใช้ได้เฉพาะเดสก์ท็อปแบบ Wayland แต่เครื่องนี้ใช้แบบอื่นอยู่';
 
   @override
-  String get checkIphone => 'ควบคุม iPhone หรือ iPad';
-
-  @override
-  String get checkIphoneWhat =>
-      'บลูทูธ ใช้ให้คอมเครื่องนี้ทำหน้าที่เป็นเมาส์และคีย์บอร์ดของเครื่องนั้น';
-
-  @override
-  String get checkExtensionWhat => 'ส่วนของแอปที่ iOS ส่งภาพหน้าจอมาให้';
-
-  @override
   String get checkControl => 'ให้เครื่องอื่นควบคุม';
 
   @override
@@ -612,17 +659,6 @@ class L10nTh extends L10n {
   @override
   String get checkCodecsWhat =>
       'ปลั๊กอิน H.264 ของ GStreamer ใช้ดูจอเครื่องอื่นและแชร์จอนี้';
-
-  @override
-  String get checkHevc => 'วิดีโอ HEVC';
-
-  @override
-  String get checkHevcWhat =>
-      'ดูจอเครื่องอื่นโดยใช้เน็ตน้อยลง ถ้าไม่มีก็ใช้ H.264 แทน ทุกอย่างยังใช้ได้';
-
-  @override
-  String get checkHevcWhy =>
-      'Microsoft ขายอยู่ในสโตร์ จึงแถมมากับแอปไม่ได้ และการ์ดจอต้องรองรับ HEVC ด้วย';
 
   @override
   String get checkSecrets => 'พวงกุญแจ';
@@ -2594,299 +2630,6 @@ class L10nTh extends L10n {
   String get loadUnknown => 'ระบบของเครื่องนั้นไม่บอก';
 
   @override
-  String get checkDeckWhat => 'ให้เครื่องอื่นเปิดไฟล์และเว็บบนเครื่องนี้';
-
-  @override
-  String get deckOpen => 'แผงปุ่มลัด';
-
-  @override
-  String deckOf(String name) {
-    return 'ปุ่มลัดของ $name';
-  }
-
-  @override
-  String get deckEdit => 'แก้ไขปุ่ม';
-
-  @override
-  String get deckStop => 'หยุดที่ทำอยู่';
-
-  @override
-  String get deckMore => 'เพิ่มเติม';
-
-  @override
-  String get deckGrid => 'ขนาดตาราง';
-
-  @override
-  String get deckColumns => 'จำนวนปุ่มแนวนอน';
-
-  @override
-  String get deckRows => 'จำนวนแถวต่อหน้าจอ';
-
-  @override
-  String get deckExport => 'บันทึกเป็นไฟล์';
-
-  @override
-  String deckExportTo(String name) {
-    return 'ส่งเป็นไฟล์ไปที่ $name';
-  }
-
-  @override
-  String get deckExported => 'บันทึกแล้ว';
-
-  @override
-  String get deckExportFailed => 'เขียนไฟล์ไม่สำเร็จ';
-
-  @override
-  String get deckImport => 'เพิ่มจากไฟล์';
-
-  @override
-  String get deckImportHow =>
-      'เลือกไฟล์ที่ Zero Link บันทึกไว้ จะเห็นก่อนว่าแต่ละปุ่มทำอะไร แล้วค่อยตัดสินใจเก็บ';
-
-  @override
-  String get deckImportRisky =>
-      'ปุ่มในไฟล์นี้กดคีย์บอร์ด พิมพ์ หรือเปิดโปรแกรมได้ ซึ่งทำอะไรกับคอมก็ได้ เก็บไว้เฉพาะเมื่อเชื่อใจที่มา';
-
-  @override
-  String deckImportAdd(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'เพิ่ม $count หน้านี้',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get deckImportEmpty => 'ไม่มีปุ่ม';
-
-  @override
-  String get deckNotOne => 'ไฟล์นี้ไม่ใช่แผงปุ่มของ Zero Link หรือไฟล์เสีย';
-
-  @override
-  String get deckTooBig => 'มีขนาดใหญ่เกินกว่าที่แผงปุ่มรับได้';
-
-  @override
-  String deckUnknownAct(String what) {
-    return 'เวอร์ชันนี้ไม่รู้จักคำสั่ง “$what” จึงไม่ได้เพิ่มอะไร';
-  }
-
-  @override
-  String deckWrongAct(String what) {
-    return 'คำสั่ง “$what” เขียนไม่ถูกต้อง';
-  }
-
-  @override
-  String deckSamePage(String what) {
-    return 'มีสองหน้าที่ชื่อ “$what” เหมือนกัน';
-  }
-
-  @override
-  String deckNotAllowed(String name, String what) {
-    return '$name ยังไม่ได้อนุญาต: $what';
-  }
-
-  @override
-  String deckNoPage(String what) {
-    return 'ไม่มีหน้า “$what”';
-  }
-
-  @override
-  String deckAway(String name) {
-    return '$name ไม่ได้เชื่อมต่ออยู่';
-  }
-
-  @override
-  String get deckEmpty => 'หน้านี้ยังไม่มีปุ่ม';
-
-  @override
-  String get deckMoveHow => 'แตะปุ่มเพื่อแก้ไข กดค้างแล้วลากเพื่อย้ายที่';
-
-  @override
-  String get deckNewButton => 'เพิ่มปุ่ม';
-
-  @override
-  String get deckNoName => 'ปุ่มไม่มีชื่อ';
-
-  @override
-  String get deckEditButton => 'แก้ไขปุ่ม';
-
-  @override
-  String get deckEditPage => 'ชื่อและโปรแกรมของหน้านี้';
-
-  @override
-  String get deckEarlier => 'ย้ายไปก่อนหน้า';
-
-  @override
-  String get deckLater => 'ย้ายไปถัดไป';
-
-  @override
-  String get deckLabel => 'ชื่อบนปุ่ม';
-
-  @override
-  String get deckIcon => 'ไอคอน';
-
-  @override
-  String get deckColor => 'สี';
-
-  @override
-  String deckColorName(String color) {
-    String _temp0 = intl.Intl.selectLogic(color, {
-      'blue': 'น้ำเงิน',
-      'teal': 'เขียว',
-      'orange': 'ส้ม',
-      'pink': 'ชมพู',
-      'violet': 'ม่วง',
-      'other': 'เทา',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String get deckDoes => 'สิ่งที่ปุ่มนี้ทำ เรียงตามลำดับ';
-
-  @override
-  String get deckAddAct => 'เพิ่มคำสั่ง';
-
-  @override
-  String get deckAct => 'คำสั่ง';
-
-  @override
-  String deckKind(String kind) {
-    String _temp0 = intl.Intl.selectLogic(kind, {
-      'keys': 'กดปุ่มคีย์บอร์ด',
-      'text': 'พิมพ์ข้อความ',
-      'player': 'เพลงและวิดีโอ',
-      'volume': 'ระดับเสียง',
-      'power': 'ล็อกและปิดเครื่อง',
-      'open': 'เปิดโปรแกรม ไฟล์ หรือเว็บ',
-      'page': 'ไปหน้าอื่น',
-      'wait': 'รอ',
-      'other': 'สคริปต์',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String get deckKindTitle => 'ชนิดคำสั่ง';
-
-  @override
-  String get deckChoose => 'สั่งให้ทำ';
-
-  @override
-  String get deckKey => 'ปุ่ม';
-
-  @override
-  String get deckKeyNone => 'เฉพาะปุ่มด้านบน';
-
-  @override
-  String get deckKeyMissing => 'เลือกอย่างน้อยหนึ่งปุ่ม';
-
-  @override
-  String get deckText => 'ข้อความ';
-
-  @override
-  String get deckMissing => 'ยังไม่ได้ใส่ หรือยาวเกินไป';
-
-  @override
-  String get deckLouder => 'เพิ่มเสียง';
-
-  @override
-  String get deckQuieter => 'ลดเสียง';
-
-  @override
-  String get deckVolumeTo => 'ตั้งเป็น';
-
-  @override
-  String get deckMute => 'ปิดหรือเปิดเสียง';
-
-  @override
-  String get deckPercent => 'เปอร์เซ็นต์';
-
-  @override
-  String get deckPercentWrong => 'ตั้งแต่ 0 ถึง 100';
-
-  @override
-  String get deckOfProgram => 'โปรแกรม (ไม่ใส่ก็ได้)';
-
-  @override
-  String get deckOfProgramHow =>
-      'เว้นว่างไว้คือเสียงทั้งเครื่อง หรือใส่ชื่อโปรแกรม เช่น spotify';
-
-  @override
-  String get deckOpenWhat => 'โปรแกรม ไฟล์ โฟลเดอร์ หรือที่อยู่เว็บ';
-
-  @override
-  String get deckOpenHow =>
-      'ตามชื่อบนคอมเครื่องนั้น เช่น notepad, firefox, /home/me/run.sh หรือ https://example.com';
-
-  @override
-  String get deckArguments => 'ตัวเลือกของโปรแกรม (ไม่ใส่ก็ได้)';
-
-  @override
-  String get deckPage => 'หน้า';
-
-  @override
-  String get deckSeconds => 'วินาที';
-
-  @override
-  String get deckSecondsWrong => 'ตั้งแต่ 0 ถึง 600';
-
-  @override
-  String get deckScript => 'สคริปต์';
-
-  @override
-  String get deckScriptHow =>
-      'รันบนเครื่องนี้ และทำได้เท่าที่ปุ่มทำได้ หยุดเองเมื่อครบ 10 นาที';
-
-  @override
-  String get deckScriptFor => 'ค่าที่เครื่องนั้นไม่บอกจะเป็น ()';
-
-  @override
-  String scriptLine(int line, String why) {
-    return 'บรรทัด $line: $why';
-  }
-
-  @override
-  String deckSaysOpen(String what) {
-    return 'เปิด $what';
-  }
-
-  @override
-  String deckSaysPage(String what) {
-    return 'ไปหน้า “$what”';
-  }
-
-  @override
-  String deckSaysWait(String seconds) {
-    return 'รอ $seconds วินาที';
-  }
-
-  @override
-  String deckSaysVolume(String what) {
-    return 'ระดับเสียง: $what';
-  }
-
-  @override
-  String get deckPageName => 'ชื่อหน้า';
-
-  @override
-  String get deckPageNameWrong => 'ต้องมีชื่อ และไม่ซ้ำกับหน้าอื่น';
-
-  @override
-  String get deckProgram => 'โปรแกรม (ไม่ใส่ก็ได้)';
-
-  @override
-  String get deckProgramHow =>
-      'หน้านี้จะขึ้นมาเองเมื่อโปรแกรมนี้อยู่หน้าสุดบนคอม';
-
-  @override
-  String get deckSeen => 'ที่เพิ่งอยู่หน้าสุด:';
-
-  @override
-  String get deckDeletePageBody => 'ปุ่มในหน้านี้จะหายไปด้วย';
-
-  @override
   String get powerTitle => 'เปิดปิดเครื่อง';
 
   @override
@@ -3360,16 +3103,6 @@ class L10nTh extends L10n {
   String get pictureQuality => 'คุณภาพภาพ';
 
   @override
-  String get videoFormat => 'รูปแบบวิดีโอ';
-
-  @override
-  String get videoAutomatic => 'อัตโนมัติ';
-
-  @override
-  String get videoFormatHow =>
-      'HEVC ให้ภาพเท่าเดิมโดยใช้ข้อมูลน้อยลง แบบอัตโนมัติจะใช้เมื่อชิปของทั้งสองเครื่องรองรับ ไม่อย่างนั้นใช้ H.264';
-
-  @override
   String get soundQuality => 'คุณภาพเสียง';
 
   @override
@@ -3475,6 +3208,330 @@ class L10nTh extends L10n {
   String displayNotChanged(String error) {
     return 'เปลี่ยนจอไม่สำเร็จ: $error';
   }
+
+  @override
+  String get checkIphone => 'ควบคุม iPhone หรือ iPad';
+
+  @override
+  String get checkIphoneWhat =>
+      'บลูทูธ ใช้ให้คอมเครื่องนี้ทำหน้าที่เป็นเมาส์และคีย์บอร์ดของเครื่องนั้น';
+
+  @override
+  String get checkExtensionWhat => 'ส่วนของแอปที่ iOS ส่งภาพหน้าจอมาให้';
+
+  @override
+  String get checkHevc => 'วิดีโอ HEVC';
+
+  @override
+  String get checkHevcWhat =>
+      'ดูจอเครื่องอื่นโดยใช้เน็ตน้อยลง ถ้าไม่มีก็ใช้ H.264 แทน ทุกอย่างยังใช้ได้';
+
+  @override
+  String get checkHevcWhy =>
+      'Microsoft ขายอยู่ในสโตร์ จึงแถมมากับแอปไม่ได้ และการ์ดจอต้องรองรับ HEVC ด้วย';
+
+  @override
+  String get checkDeckWhat => 'ให้เครื่องอื่นเปิดไฟล์และเว็บบนเครื่องนี้';
+
+  @override
+  String get deckOpen => 'แผงปุ่มลัด';
+
+  @override
+  String deckOf(String name) {
+    return 'ปุ่มลัดของ $name';
+  }
+
+  @override
+  String get deckEdit => 'แก้ไขปุ่ม';
+
+  @override
+  String get deckStop => 'หยุดที่ทำอยู่';
+
+  @override
+  String get deckMore => 'เพิ่มเติม';
+
+  @override
+  String get deckGrid => 'ขนาดตาราง';
+
+  @override
+  String get deckColumns => 'จำนวนปุ่มแนวนอน';
+
+  @override
+  String get deckRows => 'จำนวนแถวต่อหน้าจอ';
+
+  @override
+  String get deckExport => 'บันทึกเป็นไฟล์';
+
+  @override
+  String deckExportTo(String name) {
+    return 'ส่งเป็นไฟล์ไปที่ $name';
+  }
+
+  @override
+  String get deckExported => 'บันทึกแล้ว';
+
+  @override
+  String get deckExportFailed => 'เขียนไฟล์ไม่สำเร็จ';
+
+  @override
+  String get deckImport => 'เพิ่มจากไฟล์';
+
+  @override
+  String get deckImportHow =>
+      'เลือกไฟล์ที่ Zero Link บันทึกไว้ จะเห็นก่อนว่าแต่ละปุ่มทำอะไร แล้วค่อยตัดสินใจเก็บ';
+
+  @override
+  String get deckImportRisky =>
+      'ปุ่มในไฟล์นี้กดคีย์บอร์ด พิมพ์ หรือเปิดโปรแกรมได้ ซึ่งทำอะไรกับคอมก็ได้ เก็บไว้เฉพาะเมื่อเชื่อใจที่มา';
+
+  @override
+  String deckImportAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เพิ่ม $count หน้านี้',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deckImportEmpty => 'ไม่มีปุ่ม';
+
+  @override
+  String get deckNotOne => 'ไฟล์นี้ไม่ใช่แผงปุ่มของ Zero Link หรือไฟล์เสีย';
+
+  @override
+  String get deckTooBig => 'มีขนาดใหญ่เกินกว่าที่แผงปุ่มรับได้';
+
+  @override
+  String deckUnknownAct(String what) {
+    return 'เวอร์ชันนี้ไม่รู้จักคำสั่ง “$what” จึงไม่ได้เพิ่มอะไร';
+  }
+
+  @override
+  String deckWrongAct(String what) {
+    return 'คำสั่ง “$what” เขียนไม่ถูกต้อง';
+  }
+
+  @override
+  String deckSamePage(String what) {
+    return 'มีสองหน้าที่ชื่อ “$what” เหมือนกัน';
+  }
+
+  @override
+  String deckNotAllowed(String name, String what) {
+    return '$name ยังไม่ได้อนุญาต: $what';
+  }
+
+  @override
+  String deckNoPage(String what) {
+    return 'ไม่มีหน้า “$what”';
+  }
+
+  @override
+  String deckAway(String name) {
+    return '$name ไม่ได้เชื่อมต่ออยู่';
+  }
+
+  @override
+  String get deckEmpty => 'หน้านี้ยังไม่มีปุ่ม';
+
+  @override
+  String get deckMoveHow => 'แตะปุ่มเพื่อแก้ไข กดค้างแล้วลากเพื่อย้ายที่';
+
+  @override
+  String get deckNewButton => 'เพิ่มปุ่ม';
+
+  @override
+  String get deckNoName => 'ปุ่มไม่มีชื่อ';
+
+  @override
+  String get deckEditButton => 'แก้ไขปุ่ม';
+
+  @override
+  String get deckEditPage => 'ชื่อและโปรแกรมของหน้านี้';
+
+  @override
+  String get deckEarlier => 'ย้ายไปก่อนหน้า';
+
+  @override
+  String get deckLater => 'ย้ายไปถัดไป';
+
+  @override
+  String get deckLabel => 'ชื่อบนปุ่ม';
+
+  @override
+  String get deckIcon => 'ไอคอน';
+
+  @override
+  String get deckColor => 'สี';
+
+  @override
+  String deckColorName(String color) {
+    String _temp0 = intl.Intl.selectLogic(color, {
+      'blue': 'น้ำเงิน',
+      'teal': 'เขียว',
+      'orange': 'ส้ม',
+      'pink': 'ชมพู',
+      'violet': 'ม่วง',
+      'other': 'เทา',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get deckDoes => 'สิ่งที่ปุ่มนี้ทำ เรียงตามลำดับ';
+
+  @override
+  String get deckAddAct => 'เพิ่มคำสั่ง';
+
+  @override
+  String get deckAct => 'คำสั่ง';
+
+  @override
+  String deckKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'keys': 'กดปุ่มคีย์บอร์ด',
+      'text': 'พิมพ์ข้อความ',
+      'player': 'เพลงและวิดีโอ',
+      'volume': 'ระดับเสียง',
+      'power': 'ล็อกและปิดเครื่อง',
+      'open': 'เปิดโปรแกรม ไฟล์ หรือเว็บ',
+      'page': 'ไปหน้าอื่น',
+      'wait': 'รอ',
+      'other': 'สคริปต์',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get deckKindTitle => 'ชนิดคำสั่ง';
+
+  @override
+  String get deckChoose => 'สั่งให้ทำ';
+
+  @override
+  String get deckKey => 'ปุ่ม';
+
+  @override
+  String get deckKeyNone => 'เฉพาะปุ่มด้านบน';
+
+  @override
+  String get deckKeyMissing => 'เลือกอย่างน้อยหนึ่งปุ่ม';
+
+  @override
+  String get deckText => 'ข้อความ';
+
+  @override
+  String get deckMissing => 'ยังไม่ได้ใส่ หรือยาวเกินไป';
+
+  @override
+  String get deckLouder => 'เพิ่มเสียง';
+
+  @override
+  String get deckQuieter => 'ลดเสียง';
+
+  @override
+  String get deckVolumeTo => 'ตั้งเป็น';
+
+  @override
+  String get deckMute => 'ปิดหรือเปิดเสียง';
+
+  @override
+  String get deckPercent => 'เปอร์เซ็นต์';
+
+  @override
+  String get deckPercentWrong => 'ตั้งแต่ 0 ถึง 100';
+
+  @override
+  String get deckOfProgram => 'โปรแกรม (ไม่ใส่ก็ได้)';
+
+  @override
+  String get deckOfProgramHow =>
+      'เว้นว่างไว้คือเสียงทั้งเครื่อง หรือใส่ชื่อโปรแกรม เช่น spotify';
+
+  @override
+  String get deckOpenWhat => 'โปรแกรม ไฟล์ โฟลเดอร์ หรือที่อยู่เว็บ';
+
+  @override
+  String get deckOpenHow =>
+      'ตามชื่อบนคอมเครื่องนั้น เช่น notepad, firefox, /home/me/run.sh หรือ https://example.com';
+
+  @override
+  String get deckArguments => 'ตัวเลือกของโปรแกรม (ไม่ใส่ก็ได้)';
+
+  @override
+  String get deckPage => 'หน้า';
+
+  @override
+  String get deckSeconds => 'วินาที';
+
+  @override
+  String get deckSecondsWrong => 'ตั้งแต่ 0 ถึง 600';
+
+  @override
+  String get deckScript => 'สคริปต์';
+
+  @override
+  String get deckScriptHow =>
+      'รันบนเครื่องนี้ และทำได้เท่าที่ปุ่มทำได้ หยุดเองเมื่อครบ 10 นาที';
+
+  @override
+  String get deckScriptFor => 'ค่าที่เครื่องนั้นไม่บอกจะเป็น ()';
+
+  @override
+  String scriptLine(int line, String why) {
+    return 'บรรทัด $line: $why';
+  }
+
+  @override
+  String deckSaysOpen(String what) {
+    return 'เปิด $what';
+  }
+
+  @override
+  String deckSaysPage(String what) {
+    return 'ไปหน้า “$what”';
+  }
+
+  @override
+  String deckSaysWait(String seconds) {
+    return 'รอ $seconds วินาที';
+  }
+
+  @override
+  String deckSaysVolume(String what) {
+    return 'ระดับเสียง: $what';
+  }
+
+  @override
+  String get deckPageName => 'ชื่อหน้า';
+
+  @override
+  String get deckPageNameWrong => 'ต้องมีชื่อ และไม่ซ้ำกับหน้าอื่น';
+
+  @override
+  String get deckProgram => 'โปรแกรม (ไม่ใส่ก็ได้)';
+
+  @override
+  String get deckProgramHow =>
+      'หน้านี้จะขึ้นมาเองเมื่อโปรแกรมนี้อยู่หน้าสุดบนคอม';
+
+  @override
+  String get deckSeen => 'ที่เพิ่งอยู่หน้าสุด:';
+
+  @override
+  String get deckDeletePageBody => 'ปุ่มในหน้านี้จะหายไปด้วย';
+
+  @override
+  String get videoFormat => 'รูปแบบวิดีโอ';
+
+  @override
+  String get videoAutomatic => 'อัตโนมัติ';
+
+  @override
+  String get videoFormatHow =>
+      'HEVC ให้ภาพเท่าเดิมโดยใช้ข้อมูลน้อยลง แบบอัตโนมัติจะใช้เมื่อชิปของทั้งสองเครื่องรองรับ ไม่อย่างนั้นใช้ H.264';
 
   @override
   String get viewWhatIos =>

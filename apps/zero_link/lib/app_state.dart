@@ -55,6 +55,9 @@ class Peer {
 
   /// A computer that told how to turn it on.
   bool wakes = false;
+
+  /// How the link goes. Null while there is none.
+  link.LinkWay? way;
   String? connectError;
 }
 
@@ -260,6 +263,13 @@ class AppState extends ChangeNotifier {
 
   bool stayConnected = true;
 
+  /// Whether paired devices may link to this one over the internet, and how that goes.
+  bool outside = false;
+  link.OutsideState outsideState = link.OutsideState.off;
+
+  /// Windows Firewall is not as [outside] needs it: its question was answered with no, or not yet.
+  bool outsideFirewallDiffers = false;
+
   /// Whether a viewed screen is heard, too.
   bool sound = true;
 
@@ -363,6 +373,7 @@ class AppState extends ChangeNotifier {
         }
         stayConnected = saved['background'] != 'off';
         sound = saved['sound'] != 'off';
+        outside = saved['outside'] == 'on';
         for (final of in Quality.values) {
           final value = int.tryParse('${saved['view-${of.name}']}');
           if (of.choices.contains(value)) _quality[of] = value!;
@@ -394,6 +405,8 @@ class AppState extends ChangeNotifier {
     // Devices can show up before the paired ones are loaded.
     _autoConnect();
     unawaited(_checkFirewall());
+    if (outside) link.setOutside(wanted: true).ignore();
+    unawaited(_lookOutsideFirewall());
     unawaited(checkForUpdate());
   }
 
@@ -412,7 +425,7 @@ class AppState extends ChangeNotifier {
     firewallStatus = FirewallStatus.asking;
     notifyListeners();
     try {
-      await firewall!.allow();
+      await firewall!.allow(outside: outside);
       firewallStatus = await firewall!.isAllowed()
           ? FirewallStatus.allowed
           : FirewallStatus.refused;
@@ -420,6 +433,36 @@ class AppState extends ChangeNotifier {
       firewallStatus = FirewallStatus.refused;
     }
     notifyListeners();
+  }
+
+  void setOutside(bool value) {
+    outside = value;
+    _writeFile(_settings, 'outside', value ? 'on' : null);
+    notifyListeners();
+    link.setOutside(wanted: value).ignore();
+    fixOutsideFirewall();
+  }
+
+  Future<void> _lookOutsideFirewall() async {
+    try {
+      final open = await firewall?.isOpenOutside() ?? outside;
+      outsideFirewallDiffers = open != outside;
+    } on ProcessException {
+      // Can't tell.
+    }
+    notifyListeners();
+  }
+
+  /// Asks Windows to let the internet in while [outside] is on, and only then.
+  Future<void> fixOutsideFirewall() async {
+    await _lookOutsideFirewall();
+    if (!outsideFirewallDiffers) return;
+    try {
+      await firewall!.allow(outside: outside);
+    } on ProcessException {
+      // It stays as it is, which is what is looked for next.
+    }
+    await _lookOutsideFirewall();
   }
 
   void closeFirewallNotice() {
@@ -518,6 +561,8 @@ class AppState extends ChangeNotifier {
         if (pairingCode case final code?) {
           pairingCode = (uri: code.uri, digits: null, expires: code.expires);
         }
+      case link.LinkEvent_Outside(:final state):
+        outsideState = state;
     }
     notifyListeners();
   }
@@ -571,7 +616,8 @@ class AppState extends ChangeNotifier {
     ..allowed = info.allowed
     ..shares = info.shares
     ..minor = info.minor
-    ..wakes = info.wakes;
+    ..wakes = info.wakes
+    ..way = info.way;
 
   /// Throws when it could not be saved; it holds until the app closes even then.
   Future<void> setPermission(Peer peer, Permission permission, bool on) async {

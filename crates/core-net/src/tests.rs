@@ -1,3 +1,4 @@
+use crate::lan::{Network, Way};
 use crate::node::{bind, claim, endpoint, parse_address};
 use crate::pairing::{self, CLIENT_PROOF};
 use crate::uri::PairingUri;
@@ -17,6 +18,8 @@ use std::{fs, sync::Arc};
 use tempfile::TempDir;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use tokio::time::timeout;
+
+mod outside;
 
 const LOCALHOST: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 
@@ -73,6 +76,7 @@ impl Device {
             shares: true,
             minor: core_proto::PROTOCOL_MINOR,
             wakes: false,
+            way: Some(Way::Network),
         }
     }
 
@@ -97,7 +101,7 @@ impl Device {
             match self.next().await {
                 // Other devices on the network and codes have their own tests.
                 Event::Rtt { .. } | Event::Nearby { .. } | Event::NearbyGone { .. } => {}
-                Event::CodeUsed => {}
+                Event::CodeUsed | Event::Outside(_) => {}
                 event => return event,
             }
         }
@@ -178,6 +182,7 @@ async fn pairs_then_reconnects_after_restart_without_a_token() {
         dialed_by_us: false,
         shares: false,
         minor: 0,
+        way: None,
         ..host.peer(true)
     };
     assert_eq!(phone.node.peers(), [offline]);
@@ -1327,9 +1332,10 @@ async fn both_sides_learn_who_dialed_when_a_link_changes_direction() {
 
 #[test]
 fn real_networks_come_before_virtual_ones() {
-    let list = |entries: &[(&str, &str)]| -> Vec<(IpAddr, String)> {
-        let parse = |(name, ip): &(&str, &str)| (ip.parse().unwrap(), name.to_string());
-        entries.iter().map(parse).collect()
+    let list = |entries: &[(&str, &str)]| -> Vec<Network> {
+        let parse =
+            |(name, ip): &(&str, &str)| Network::new(ip.parse().unwrap(), 24, 1, name, false);
+        entries.iter().filter_map(parse).collect()
     };
     let windows = list(&[
         ("Radmin VPN", "26.1.2.3"),
@@ -1361,11 +1367,17 @@ fn real_networks_come_before_virtual_ones() {
         ("ccmni1", "10.1.1.2"),
         ("pdp_ip0", "10.1.1.3"),
         ("ap0", "192.168.43.1"),
+        ("rndis0", "192.168.42.129"),
         ("bridge100", "172.20.10.1"),
         ("swlan0", "192.168.44.1"),
     ]);
     let hotspot: Vec<_> = lan::best_first(phone, "10.1.1.1".parse().ok());
-    assert_eq!(hotspot.len(), 3, "{hotspot:?}");
+    assert_eq!(hotspot.len(), 4, "{hotspot:?}");
+    assert_eq!(
+        hotspot[0].to_string(),
+        "192.168.42.129",
+        "the cable is first"
+    );
 }
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]

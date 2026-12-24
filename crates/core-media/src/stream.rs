@@ -30,9 +30,9 @@ const MAX_FRAME: usize = 16 << 20;
 /// Fits a cursor of 512 x 512.
 const MAX_MESSAGE: usize = 2 << 20;
 
-// shortcut: a frame rate above two per round trip is out of reach, which is 200 fps at 10 ms;
-// let it grow with the round trip before opening this to the internet.
-const MAX_IN_FLIGHT: usize = 2;
+/// One that arrives while the next is on its way. A longer way holds more.
+const MIN_IN_FLIGHT: usize = 2;
+const MAX_IN_FLIGHT: usize = 32;
 const TICK: Duration = Duration::from_millis(250);
 const STUCK: Duration = Duration::from_millis(500);
 const MAX_STUCK: Duration = Duration::from_secs(4);
@@ -213,6 +213,15 @@ impl Rate {
         }
     }
 
+    /// As many as leave during one round trip, or a distant viewer would get only a few each second.
+    fn max_in_flight(&self) -> usize {
+        if self.fastest == Duration::MAX {
+            return MIN_IN_FLIGHT;
+        }
+        let on_the_way = self.fastest.as_nanos() / self.frame_interval.as_nanos().max(1);
+        (MIN_IN_FLIGHT + on_the_way as usize).min(MAX_IN_FLIGHT)
+    }
+
     /// The capture may ask many times about the same frame.
     fn skip(&mut self) {
         if self
@@ -283,7 +292,7 @@ impl Pacer {
     }
 
     fn ready(&mut self) -> bool {
-        let ready = self.in_flight.len() < MAX_IN_FLIGHT;
+        let ready = self.in_flight.len() < self.rate.max_in_flight();
         if !ready {
             self.rate.skip();
         }

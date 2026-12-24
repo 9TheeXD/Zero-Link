@@ -305,6 +305,64 @@ class L10nEn extends L10n {
   String get noAnswerVpn => 'VPN is off on both.';
 
   @override
+  String get noAnswerOutside =>
+      'The other device does not answer over the internet. It may be off, or the address of its home has changed. Then link once more at home, or use a VPN such as Tailscale or WireGuard.';
+
+  @override
+  String get wayCable => 'USB cable';
+
+  @override
+  String get wayNetwork => 'Wi-Fi / LAN';
+
+  @override
+  String get wayInternet => 'Internet';
+
+  @override
+  String get cableHow =>
+      'Links a computer and a phone or tablet by cable, faster and steadier than Wi-Fi.\n\n1. Plug in the cable and unlock the phone.\n2. Android: look for “USB tethering” in its settings and turn it on.\niPhone and iPad: turn on Personal Hotspot and tap Trust for this computer. Windows needs the Apple Devices app or iTunes.\n3. Open Zero Link on both and connect. If they are linked over Wi-Fi, disconnect first.\n\nThe computer may use the phone\'s internet meanwhile. To avoid the cost, keep Android on Wi-Fi or turn its mobile data off.';
+
+  @override
+  String get outsideTitle => 'Links from outside';
+
+  @override
+  String get outsideHow =>
+      'Lets paired devices link to this one over the internet while Zero Link is open. It asks the router to open one port, and closes it afterwards. After turning this on, link once at home, so that the other device knows the way back.';
+
+  @override
+  String get outsideLooking => 'Asking the router…';
+
+  @override
+  String get outsideOpen =>
+      'Ready. If the address of this home changes, link once more at home.';
+
+  @override
+  String get outsideOnlyIpv6 =>
+      'Works only from places with IPv6, and if the router lets it in. If it does not, use a VPN such as Tailscale or WireGuard.';
+
+  @override
+  String get outsideShared =>
+      'Direct links from outside cannot work: this connection has no address of its own on the internet (CGNAT, or a second router). Use a VPN such as Tailscale or WireGuard on both devices, then link once at home.';
+
+  @override
+  String get outsideClosed =>
+      'The router opens no port. Try turning on UPnP in its settings, or use a VPN such as Tailscale or WireGuard on both devices, then link once at home.';
+
+  @override
+  String get outsideFirewall =>
+      'Windows Firewall still keeps devices from outside away.';
+
+  @override
+  String get outsideFirewallLeft =>
+      'Windows Firewall still lets devices from outside in.';
+
+  @override
+  String get outsideFirewallFix => 'Change it in Windows';
+
+  @override
+  String get checkOutsideWhat =>
+      'Paired devices link to this one from other networks.';
+
+  @override
   String get scanHow =>
       'Point the camera at the code on the other device\'s screen.';
 
@@ -593,17 +651,6 @@ class L10nEn extends L10n {
       'Works on a Wayland desktop only, and this is another one.';
 
   @override
-  String get checkIphone => 'Control an iPhone or iPad';
-
-  @override
-  String get checkIphoneWhat =>
-      'Bluetooth, over which this PC acts as their mouse and keyboard.';
-
-  @override
-  String get checkExtensionWhat =>
-      'The part of the app that iOS sends the picture of the screen to.';
-
-  @override
   String get checkControl => 'Be controlled';
 
   @override
@@ -620,17 +667,6 @@ class L10nEn extends L10n {
   @override
   String get checkCodecsWhat =>
       'The H.264 plugins of GStreamer, to see other screens and to share this one.';
-
-  @override
-  String get checkHevc => 'HEVC video';
-
-  @override
-  String get checkHevcWhat =>
-      'Sees other screens with less data. Without it H.264 is used, and everything works.';
-
-  @override
-  String get checkHevcWhy =>
-      'Microsoft sells it in its store, so this app cannot bring it. The graphics chip has to know HEVC too.';
 
   @override
   String get checkSecrets => 'Keyring';
@@ -2630,302 +2666,6 @@ class L10nEn extends L10n {
   String get loadUnknown => 'Its system doesn\'t tell';
 
   @override
-  String get checkDeckWhat => 'Another device opens files and websites here.';
-
-  @override
-  String get deckOpen => 'Button deck';
-
-  @override
-  String deckOf(String name) {
-    return 'Buttons for $name';
-  }
-
-  @override
-  String get deckEdit => 'Edit the buttons';
-
-  @override
-  String get deckStop => 'Stop what runs';
-
-  @override
-  String get deckMore => 'More';
-
-  @override
-  String get deckGrid => 'Size of the grid';
-
-  @override
-  String get deckColumns => 'Buttons across';
-
-  @override
-  String get deckRows => 'Rows on the screen';
-
-  @override
-  String get deckExport => 'Save as a file';
-
-  @override
-  String deckExportTo(String name) {
-    return 'Send as a file to $name';
-  }
-
-  @override
-  String get deckExported => 'Saved';
-
-  @override
-  String get deckExportFailed => 'The file could not be written';
-
-  @override
-  String get deckImport => 'Add from a file';
-
-  @override
-  String get deckImportHow =>
-      'Choose a file that Zero Link saved. You see what its buttons do before anything is kept.';
-
-  @override
-  String get deckImportRisky =>
-      'Its buttons press keys, type, or open programs, which can do anything on the computer. Keep it only if you trust where it is from.';
-
-  @override
-  String deckImportAdd(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Add these $count pages',
-      one: 'Add this page',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get deckImportEmpty => 'No button';
-
-  @override
-  String get deckNotOne =>
-      'This is not a deck that Zero Link saved, or the file is damaged.';
-
-  @override
-  String get deckTooBig => 'This is larger than a deck can be.';
-
-  @override
-  String deckUnknownAct(String what) {
-    return 'This version does not know the action “$what”. Nothing was added.';
-  }
-
-  @override
-  String deckWrongAct(String what) {
-    return 'An action “$what” is not written right.';
-  }
-
-  @override
-  String deckSamePage(String what) {
-    return 'Two pages are named “$what”.';
-  }
-
-  @override
-  String deckNotAllowed(String name, String what) {
-    return '$name does not allow: $what';
-  }
-
-  @override
-  String deckNoPage(String what) {
-    return 'There is no page “$what”.';
-  }
-
-  @override
-  String deckAway(String name) {
-    return '$name is not connected';
-  }
-
-  @override
-  String get deckEmpty => 'No button here yet';
-
-  @override
-  String get deckMoveHow =>
-      'Tap a button to change it. Hold it and drag to move it.';
-
-  @override
-  String get deckNewButton => 'Add a button';
-
-  @override
-  String get deckNoName => 'Button without a name';
-
-  @override
-  String get deckEditButton => 'Edit button';
-
-  @override
-  String get deckEditPage => 'Name and program of this page';
-
-  @override
-  String get deckEarlier => 'Move earlier';
-
-  @override
-  String get deckLater => 'Move later';
-
-  @override
-  String get deckLabel => 'Name on the button';
-
-  @override
-  String get deckIcon => 'Icon';
-
-  @override
-  String get deckColor => 'Colour';
-
-  @override
-  String deckColorName(String color) {
-    String _temp0 = intl.Intl.selectLogic(color, {
-      'blue': 'Blue',
-      'teal': 'Teal',
-      'orange': 'Orange',
-      'pink': 'Pink',
-      'violet': 'Violet',
-      'other': 'Grey',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String get deckDoes => 'What it does, in this order';
-
-  @override
-  String get deckAddAct => 'Add an action';
-
-  @override
-  String get deckAct => 'Action';
-
-  @override
-  String deckKind(String kind) {
-    String _temp0 = intl.Intl.selectLogic(kind, {
-      'keys': 'Press keys',
-      'text': 'Type text',
-      'player': 'Music and video',
-      'volume': 'Volume',
-      'power': 'Lock and power',
-      'open': 'Open a program, file or website',
-      'page': 'Go to a page',
-      'wait': 'Wait',
-      'other': 'Script',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String get deckKindTitle => 'Action';
-
-  @override
-  String get deckChoose => 'What to do with it';
-
-  @override
-  String get deckKey => 'Key';
-
-  @override
-  String get deckKeyNone => 'Only the ones above';
-
-  @override
-  String get deckKeyMissing => 'Choose at least one key';
-
-  @override
-  String get deckText => 'Text';
-
-  @override
-  String get deckMissing => 'This is missing or too long';
-
-  @override
-  String get deckLouder => 'Louder';
-
-  @override
-  String get deckQuieter => 'Quieter';
-
-  @override
-  String get deckVolumeTo => 'Set to';
-
-  @override
-  String get deckMute => 'Mute or unmute';
-
-  @override
-  String get deckPercent => 'Percent';
-
-  @override
-  String get deckPercentWrong => 'From 0 to 100';
-
-  @override
-  String get deckOfProgram => 'Program (optional)';
-
-  @override
-  String get deckOfProgramHow =>
-      'Empty for all sound, or a program such as spotify';
-
-  @override
-  String get deckOpenWhat => 'Program, file, folder or web address';
-
-  @override
-  String get deckOpenHow =>
-      'As it is named on that computer, such as notepad, firefox, /home/me/run.sh or https://example.com';
-
-  @override
-  String get deckArguments => 'Arguments of the program (optional)';
-
-  @override
-  String get deckPage => 'Page';
-
-  @override
-  String get deckSeconds => 'Seconds';
-
-  @override
-  String get deckSecondsWrong => 'From 0 to 600';
-
-  @override
-  String get deckScript => 'Script';
-
-  @override
-  String get deckScriptHow =>
-      'Runs on this device and can only do what buttons do. It ends by itself after 10 minutes.';
-
-  @override
-  String get deckScriptFor => 'Where a value can be unknown, it is ().';
-
-  @override
-  String scriptLine(int line, String why) {
-    return 'Line $line: $why';
-  }
-
-  @override
-  String deckSaysOpen(String what) {
-    return 'Opens $what';
-  }
-
-  @override
-  String deckSaysPage(String what) {
-    return 'Goes to “$what”';
-  }
-
-  @override
-  String deckSaysWait(String seconds) {
-    return 'Waits $seconds s';
-  }
-
-  @override
-  String deckSaysVolume(String what) {
-    return 'Volume: $what';
-  }
-
-  @override
-  String get deckPageName => 'Name of the page';
-
-  @override
-  String get deckPageNameWrong => 'It needs a name that no other page has';
-
-  @override
-  String get deckProgram => 'Program (optional)';
-
-  @override
-  String get deckProgramHow =>
-      'The page comes up by itself while this program is in front on the computer.';
-
-  @override
-  String get deckSeen => 'In front lately:';
-
-  @override
-  String get deckDeletePageBody => 'Its buttons go with it.';
-
-  @override
   String get powerTitle => 'Power';
 
   @override
@@ -3409,16 +3149,6 @@ class L10nEn extends L10n {
   String get pictureQuality => 'Picture quality';
 
   @override
-  String get videoFormat => 'Video format';
-
-  @override
-  String get videoAutomatic => 'Automatic';
-
-  @override
-  String get videoFormatHow =>
-      'HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.';
-
-  @override
   String get soundQuality => 'Sound quality';
 
   @override
@@ -3527,6 +3257,334 @@ class L10nEn extends L10n {
   String displayNotChanged(String error) {
     return 'The display was not changed: $error';
   }
+
+  @override
+  String get checkIphone => 'Control an iPhone or iPad';
+
+  @override
+  String get checkIphoneWhat =>
+      'Bluetooth, over which this PC acts as their mouse and keyboard.';
+
+  @override
+  String get checkExtensionWhat =>
+      'The part of the app that iOS sends the picture of the screen to.';
+
+  @override
+  String get checkHevc => 'HEVC video';
+
+  @override
+  String get checkHevcWhat =>
+      'Sees other screens with less data. Without it H.264 is used, and everything works.';
+
+  @override
+  String get checkHevcWhy =>
+      'Microsoft sells it in its store, so this app cannot bring it. The graphics chip has to know HEVC too.';
+
+  @override
+  String get checkDeckWhat => 'Another device opens files and websites here.';
+
+  @override
+  String get deckOpen => 'Button deck';
+
+  @override
+  String deckOf(String name) {
+    return 'Buttons for $name';
+  }
+
+  @override
+  String get deckEdit => 'Edit the buttons';
+
+  @override
+  String get deckStop => 'Stop what runs';
+
+  @override
+  String get deckMore => 'More';
+
+  @override
+  String get deckGrid => 'Size of the grid';
+
+  @override
+  String get deckColumns => 'Buttons across';
+
+  @override
+  String get deckRows => 'Rows on the screen';
+
+  @override
+  String get deckExport => 'Save as a file';
+
+  @override
+  String deckExportTo(String name) {
+    return 'Send as a file to $name';
+  }
+
+  @override
+  String get deckExported => 'Saved';
+
+  @override
+  String get deckExportFailed => 'The file could not be written';
+
+  @override
+  String get deckImport => 'Add from a file';
+
+  @override
+  String get deckImportHow =>
+      'Choose a file that Zero Link saved. You see what its buttons do before anything is kept.';
+
+  @override
+  String get deckImportRisky =>
+      'Its buttons press keys, type, or open programs, which can do anything on the computer. Keep it only if you trust where it is from.';
+
+  @override
+  String deckImportAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add these $count pages',
+      one: 'Add this page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deckImportEmpty => 'No button';
+
+  @override
+  String get deckNotOne =>
+      'This is not a deck that Zero Link saved, or the file is damaged.';
+
+  @override
+  String get deckTooBig => 'This is larger than a deck can be.';
+
+  @override
+  String deckUnknownAct(String what) {
+    return 'This version does not know the action “$what”. Nothing was added.';
+  }
+
+  @override
+  String deckWrongAct(String what) {
+    return 'An action “$what” is not written right.';
+  }
+
+  @override
+  String deckSamePage(String what) {
+    return 'Two pages are named “$what”.';
+  }
+
+  @override
+  String deckNotAllowed(String name, String what) {
+    return '$name does not allow: $what';
+  }
+
+  @override
+  String deckNoPage(String what) {
+    return 'There is no page “$what”.';
+  }
+
+  @override
+  String deckAway(String name) {
+    return '$name is not connected';
+  }
+
+  @override
+  String get deckEmpty => 'No button here yet';
+
+  @override
+  String get deckMoveHow =>
+      'Tap a button to change it. Hold it and drag to move it.';
+
+  @override
+  String get deckNewButton => 'Add a button';
+
+  @override
+  String get deckNoName => 'Button without a name';
+
+  @override
+  String get deckEditButton => 'Edit button';
+
+  @override
+  String get deckEditPage => 'Name and program of this page';
+
+  @override
+  String get deckEarlier => 'Move earlier';
+
+  @override
+  String get deckLater => 'Move later';
+
+  @override
+  String get deckLabel => 'Name on the button';
+
+  @override
+  String get deckIcon => 'Icon';
+
+  @override
+  String get deckColor => 'Colour';
+
+  @override
+  String deckColorName(String color) {
+    String _temp0 = intl.Intl.selectLogic(color, {
+      'blue': 'Blue',
+      'teal': 'Teal',
+      'orange': 'Orange',
+      'pink': 'Pink',
+      'violet': 'Violet',
+      'other': 'Grey',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get deckDoes => 'What it does, in this order';
+
+  @override
+  String get deckAddAct => 'Add an action';
+
+  @override
+  String get deckAct => 'Action';
+
+  @override
+  String deckKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'keys': 'Press keys',
+      'text': 'Type text',
+      'player': 'Music and video',
+      'volume': 'Volume',
+      'power': 'Lock and power',
+      'open': 'Open a program, file or website',
+      'page': 'Go to a page',
+      'wait': 'Wait',
+      'other': 'Script',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get deckKindTitle => 'Action';
+
+  @override
+  String get deckChoose => 'What to do with it';
+
+  @override
+  String get deckKey => 'Key';
+
+  @override
+  String get deckKeyNone => 'Only the ones above';
+
+  @override
+  String get deckKeyMissing => 'Choose at least one key';
+
+  @override
+  String get deckText => 'Text';
+
+  @override
+  String get deckMissing => 'This is missing or too long';
+
+  @override
+  String get deckLouder => 'Louder';
+
+  @override
+  String get deckQuieter => 'Quieter';
+
+  @override
+  String get deckVolumeTo => 'Set to';
+
+  @override
+  String get deckMute => 'Mute or unmute';
+
+  @override
+  String get deckPercent => 'Percent';
+
+  @override
+  String get deckPercentWrong => 'From 0 to 100';
+
+  @override
+  String get deckOfProgram => 'Program (optional)';
+
+  @override
+  String get deckOfProgramHow =>
+      'Empty for all sound, or a program such as spotify';
+
+  @override
+  String get deckOpenWhat => 'Program, file, folder or web address';
+
+  @override
+  String get deckOpenHow =>
+      'As it is named on that computer, such as notepad, firefox, /home/me/run.sh or https://example.com';
+
+  @override
+  String get deckArguments => 'Arguments of the program (optional)';
+
+  @override
+  String get deckPage => 'Page';
+
+  @override
+  String get deckSeconds => 'Seconds';
+
+  @override
+  String get deckSecondsWrong => 'From 0 to 600';
+
+  @override
+  String get deckScript => 'Script';
+
+  @override
+  String get deckScriptHow =>
+      'Runs on this device and can only do what buttons do. It ends by itself after 10 minutes.';
+
+  @override
+  String get deckScriptFor => 'Where a value can be unknown, it is ().';
+
+  @override
+  String scriptLine(int line, String why) {
+    return 'Line $line: $why';
+  }
+
+  @override
+  String deckSaysOpen(String what) {
+    return 'Opens $what';
+  }
+
+  @override
+  String deckSaysPage(String what) {
+    return 'Goes to “$what”';
+  }
+
+  @override
+  String deckSaysWait(String seconds) {
+    return 'Waits $seconds s';
+  }
+
+  @override
+  String deckSaysVolume(String what) {
+    return 'Volume: $what';
+  }
+
+  @override
+  String get deckPageName => 'Name of the page';
+
+  @override
+  String get deckPageNameWrong => 'It needs a name that no other page has';
+
+  @override
+  String get deckProgram => 'Program (optional)';
+
+  @override
+  String get deckProgramHow =>
+      'The page comes up by itself while this program is in front on the computer.';
+
+  @override
+  String get deckSeen => 'In front lately:';
+
+  @override
+  String get deckDeletePageBody => 'Its buttons go with it.';
+
+  @override
+  String get videoFormat => 'Video format';
+
+  @override
+  String get videoAutomatic => 'Automatic';
+
+  @override
+  String get videoFormatHow =>
+      'HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.';
 
   @override
   String get viewWhatIos =>
