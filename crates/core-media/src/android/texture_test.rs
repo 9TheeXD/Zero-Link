@@ -49,6 +49,7 @@ fn play(texture: i64) -> anyhow::Result<()> {
         }
         decoder.push(Frame {
             keyframe: next == 0,
+            hevc: false,
             time: begun.elapsed().as_micros() as u64,
             width: *width,
             height: *height,

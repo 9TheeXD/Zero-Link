@@ -1,4 +1,4 @@
-//! H.264 through GStreamer, to pixels in main memory that Flutter can show.
+//! H.264 and HEVC through GStreamer, to pixels in main memory that Flutter can show.
 use crate::Frame;
 use crate::texture::Picture;
 use anyhow::{Context, Result, anyhow, ensure};
@@ -20,6 +20,19 @@ const CHOICES: [&str; 5] = [
     // when gst-libav can be counted on.
     "openh264dec ! videoconvert n-threads=4",
 ];
+
+/// For HEVC only what a graphics chip does.
+const HEVC_CHOICES: [&str; 3] = [
+    "vah265dec ! vapostproc",
+    "vah265dec ! videoconvert n-threads=4",
+    "nvh265dec ! videoconvert n-threads=4",
+];
+
+pub fn hevc_decoder(_by_hardware: bool) -> bool {
+    // The plugins only have those that the driver has.
+    let there = |name: &str| gst::ElementFactory::find(name).is_some();
+    gst::init().is_ok() && (there("vah265dec") || there("nvh265dec"))
+}
 
 /// RGBA without gaps between the rows.
 pub enum Surface {
@@ -71,16 +84,26 @@ pub struct Session {
 }
 
 impl Session {
-    pub const CHOICES: usize = CHOICES.len();
-    pub const HELP: &str = "No H.264 decoder works on this PC. GStreamer has them in the packages \
+    pub const HELP: &str = "No video decoder works on this PC. GStreamer has them in the packages \
          gst-plugin-va, gst-plugins-bad and gst-libav";
 
-    pub fn start(choice: usize, _: i64) -> Result<Self> {
+    pub fn choices(hevc: bool) -> usize {
+        if hevc {
+            HEVC_CHOICES.len()
+        } else {
+            CHOICES.len()
+        }
+    }
+
+    pub fn start(choice: usize, _: i64, hevc: bool) -> Result<Self> {
         gst::init().context("GStreamer does not work here")?;
+        let (codec, decoder) = match hevc {
+            true => ("h265", HEVC_CHOICES[choice]),
+            false => ("h264", CHOICES[choice]),
+        };
         let description = format!(
-            "h264parse name=in ! {} ! video/x-raw,format=RGBA \
-             ! appsink name=out sync=false async=false max-buffers=1 drop=true enable-last-sample=false",
-            CHOICES[choice]
+            "{codec}parse name=in ! {decoder} ! video/x-raw,format=RGBA \
+             ! appsink name=out sync=false async=false max-buffers=1 drop=true enable-last-sample=false"
         );
         let pipeline = gst::parse::launch(&description)?
             .downcast::<gst::Pipeline>()
@@ -109,8 +132,10 @@ impl Session {
             .link(&parser.static_pad("sink").context("no parser pad")?)?;
         session.pipeline.set_state(gst::State::Playing)?;
         session.input.set_active(true)?;
-        let caps = gst::Caps::builder("video/x-h264")
+        let caps = gst::Caps::builder(format!("video/x-{codec}"))
             .field("stream-format", "byte-stream")
+            // For a sender that does not write it into the stream.
+            .field("colorimetry", "bt709")
             .field("alignment", "au")
             .build();
         for event in [

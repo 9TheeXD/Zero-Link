@@ -1,5 +1,6 @@
 //! Desktop duplication, the D3D11 video processor and Media Foundation.
 mod cursor;
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) mod nal;
 mod plan;
 mod yuv;

@@ -12,6 +12,7 @@ const SETTINGS: Settings = Settings {
     max_size: 1280,
     fps: 60,
     bits_per_second: 4_000_000,
+    hevc: false,
 };
 /// One picture, then nothing for a long time, like a desktop where nothing moves.
 const STILL: &str = "videotestsrc is-live=true ! video/x-raw,width=2560,height=1440,framerate=1/99";
