@@ -116,7 +116,7 @@ impl Machine {
             sound: Box::new(|heard| {
                 Ok(Box::new(core_media::linux::sound::Listener::start(heard)?))
             }),
-            arranger: None,
+            arranger: Some(Box::new(displays::Linux)),
         })
     }
 

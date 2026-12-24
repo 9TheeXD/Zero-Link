@@ -167,6 +167,10 @@ impl Pipeline {
         }
     }
 
+    pub fn stop(&self) {
+        let _ = self.pipeline.set_state(gst::State::Null);
+    }
+
     pub async fn failure(&self) -> Error {
         let mut failed = self.failed.clone();
         let cause = failed.wait_for(Option::is_some).await;
@@ -177,7 +181,7 @@ impl Pipeline {
 
 impl Drop for Pipeline {
     fn drop(&mut self) {
-        let _ = self.pipeline.set_state(gst::State::Null);
+        self.stop();
     }
 }
 

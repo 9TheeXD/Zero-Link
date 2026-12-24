@@ -317,3 +317,77 @@ fn a_real_screen_can_be_shared_and_asks_once() {
         assert!(agreed.is_some(), "it will ask every time");
     }
 }
+
+/// `EXTRA=name` says what the desktop makes, for the log.
+#[test]
+#[ignore = "changes the displays of this PC"]
+fn extra_displays_come_change_and_go() {
+    use crate::mode::{Extra, Mode};
+    let names = || -> Vec<String> {
+        let outputs = core_input::outputs().unwrap();
+        outputs.into_iter().map(|output| output.name).collect()
+    };
+    let before = names();
+    let on = || extra::extra().on().to_vec();
+    assert!(matches!(extra::extra(), Extra::Installed { .. }));
+    let mode = |width, height| Mode {
+        width,
+        height,
+        hz: 60,
+    };
+    let pixels = |display: &str| {
+        let outputs = core_input::outputs().unwrap();
+        outputs.iter().find(|o| o.name == display).unwrap().pixels
+    };
+    let first = extra::add(mode(1561, 720)).unwrap();
+    let second = extra::add(mode(1280, 800)).unwrap();
+    println!("{first} and {second}, {:?}", core_input::outputs());
+    assert_eq!(on(), [&first[..], &second]);
+    assert_eq!(pixels(&first), (1560, 720));
+    assert_eq!(pixels(&second), (1280, 800));
+
+    let ours = extra::pictures(&first).is_some();
+    println!("without asking the owner: {ours}");
+    let capture = ours.then(|| {
+        let (sender, outputs) = channel();
+        let sink = Box::new(move |output| drop(sender.send(output)));
+        let memory = PathBuf::from("/nonexistent");
+        let capture = Capture::start(memory, &first, SETTINGS, Box::new(|| true), sink);
+        (capture.unwrap(), outputs)
+    });
+    let size = || {
+        let (capture, outputs) = capture.as_ref()?;
+        capture.control(Control::Keyframe);
+        // What still comes in the size before does not count.
+        std::thread::sleep(Duration::from_secs(1));
+        let last = outputs.try_iter().last().expect("no picture").unwrap();
+        capture.control(Control::Keyframe);
+        match last {
+            Output::Frame(frame) => Some((frame.width, frame.height)),
+            other => panic!("{other:?}"),
+        }
+    };
+    std::thread::sleep(Duration::from_secs(1));
+    assert!(
+        size().is_none_or(|size| size == (1280, 590)),
+        "{:?}",
+        size()
+    );
+    assert!(extra::change(&first, mode(1200, 900)).unwrap());
+    assert!(!extra::change(&first, mode(1200, 900)).unwrap());
+    std::thread::sleep(Duration::from_secs(2));
+    assert_eq!(pixels(&first), (1200, 900));
+    assert_eq!(extra::current(&first), Some(mode(1200, 900)));
+    assert!(
+        size().is_none_or(|size| size == (1200, 900)),
+        "{:?}",
+        size()
+    );
+    assert!(extra::change(&before[0], mode(1200, 900)).is_err());
+
+    drop(capture);
+    extra::remove(std::slice::from_ref(&second));
+    std::thread::sleep(Duration::from_secs(1));
+    assert_eq!(on(), [&first[..]]);
+    // The rest goes when this process ends, which who runs this test has to look at.
+}

@@ -4,6 +4,7 @@
 // viewer cannot follow it when zoomed in. Take DMA-BUFs and cursor metadata with a PipeWire client
 // of our own when 4K displays or that matter.
 mod encode;
+pub mod extra;
 // Shared with Windows, which uses more of them. Tests compile both.
 #[allow(dead_code, clippy::duplicate_mod)]
 #[path = "windows/nal.rs"]
@@ -16,7 +17,8 @@ pub mod sound;
 #[cfg(test)]
 mod tests;
 
-use crate::stream::{Control, Ready, Sink};
+use crate::mode::Mode;
+use crate::stream::{Control, End, Ready, Sink};
 use crate::{Display, Frame, Output, Settings};
 use anyhow::{Context, Result, ensure};
 use core_input::Output as Monitor;
@@ -29,10 +31,11 @@ use portal::Memory;
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::pin::pin;
+use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, oneshot, watch};
-use tokio::time::sleep;
+use tokio::time::{sleep, timeout};
 
 /// Every display. The primary one is what the owner agreed to last.
 pub fn displays(memory: &Path) -> Result<Vec<Display>> {
@@ -92,7 +95,7 @@ impl Capture {
     pub fn of_source(source: &str, settings: Settings, ready: Ready, output: Sink) -> Result<Self> {
         let source = source.to_owned();
         Self::spawn(settings, ready, output, async move |recorder| {
-            recorder.record(&source, None).await
+            recorder.record(&Source::start(&source)?, None).await
         })
     }
 
@@ -164,6 +167,9 @@ struct Recorder {
 
 impl Recorder {
     async fn screen(&mut self, memory: &Path, wanted: &str) -> Result<()> {
+        if let Some(pictures) = extra::pictures(wanted) {
+            return self.extra(wanted, pictures).await;
+        }
         let monitors = core_input::outputs()?;
         let session = portal::Session::open(memory, wanted, &monitors).await?;
         let token = session.token.as_deref();
@@ -191,6 +197,7 @@ impl Recorder {
                     wanted,
                 };
                 let recorded = async {
+                    let source = Source::start(&source)?;
                     let result = self.record(&source, unsure.then_some(check)).await;
                     // It also fails when the owner stops it, and then that is the reason to give.
                     sleep(Duration::from_millis(500)).await;
@@ -208,6 +215,31 @@ impl Recorder {
         }
     }
 
+    /// Goes on when its size changes.
+    async fn extra(
+        &mut self,
+        wanted: &str,
+        mut pictures: watch::Receiver<Arc<Source>>,
+    ) -> Result<()> {
+        loop {
+            let now = pictures.borrow_and_update().clone();
+            let result = tokio::select! {
+                changed = pictures.changed() => {
+                    changed.context("the extra display is gone")?;
+                    continue;
+                }
+                result = self.record(&now, None) => result,
+            };
+            // The pictures end a little before the new ones come.
+            if let Ok(Ok(())) = timeout(Duration::from_secs(3), pictures.changed()).await {
+                continue;
+            }
+            // Its owner can take it away in the desktop's own way.
+            ensure!(extra::current(wanted).is_some(), End::Stopped);
+            return result;
+        }
+    }
+
     /// Tells the viewer which displays there are instead of the one it wanted.
     fn others(&mut self, monitors: &[Monitor], names: &[&str]) {
         let monitors = monitors.iter().filter(|m| names.contains(&&m.name[..]));
@@ -215,9 +247,10 @@ impl Recorder {
         (self.output)(Ok(Output::Displays(displays.collect())));
     }
 
-    async fn record(&mut self, source: &str, mut check: Option<Check<'_>>) -> Result<()> {
-        let source = Source::start(source)?;
+    async fn record(&mut self, source: &Source, mut check: Option<Check<'_>>) -> Result<()> {
         let mut shots = source.shots.clone();
+        // One that is there already counts.
+        shots.mark_changed();
         let mut last: Option<gst::Sample> = None;
         let mut waiting = false;
         let mut encoder: Option<Encoder> = None;
@@ -241,7 +274,7 @@ impl Recorder {
                 changed = shots.changed() => {
                     changed.context("the desktop stopped sending pictures")?;
                     last.clone_from(&shots.borrow_and_update());
-                    waiting = true;
+                    waiting = last.is_some();
                 }
                 Some(control) = self.controls.recv() => match control {
                     Control::Bitrate(bits) => {
@@ -316,7 +349,7 @@ impl<'a> Check<'a> {
     }
 }
 
-struct Source {
+pub struct Source {
     pipeline: Pipeline,
     sink: AppSink,
     /// The newest picture.
@@ -324,6 +357,21 @@ struct Source {
 }
 
 impl Source {
+    /// Of a PipeWire node, in this size if it gives any.
+    fn of_node(node: u32, size: Option<Mode>) -> Result<Self> {
+        gst::init().context("GStreamer does not work here")?;
+        let mut source = format!("pipewiresrc path={node} do-timestamp=true");
+        if let Some(Mode { width, height, hz }) = size {
+            source += &format!(" ! video/x-raw,width={width},height={height},max-framerate={hz}/1");
+        }
+        Self::start(&source)
+    }
+
+    /// Before another one takes the pictures of the same node.
+    fn stop(&self) {
+        self.pipeline.stop();
+    }
+
     fn start(source: &str) -> Result<Self> {
         let pipeline = Pipeline::new(&format!(
             "{source} ! appsink name=out sync=false max-buffers=1 drop=true"
