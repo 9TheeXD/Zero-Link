@@ -211,6 +211,8 @@ jobs:
         continue-on-error: true
       # One capture per display in a process, so one test at a time.
       - run: cargo test -p core-media --locked -- --nocapture --test-threads=1
+      - run: cargo test -p core-guard --locked -- --nocapture
+      - run: cargo test -p core-guard --test installed --locked -- --ignored --nocapture
       - name: Extra display
         shell: pwsh
         run: |
@@ -265,6 +267,13 @@ jobs:
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
           $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" | Sort-Object FullName | Select-Object -Last 1
           Copy-Item "$crt\msvcp140.dll", "$crt\vcruntime140.dll", "$crt\vcruntime140_1.dll" "$env:APP\build\windows\x64\runner\Release"
+      # With nothing to load but Windows' own files.
+      - name: The service for protected screens
+        run: |
+          cargo build -p core-guard --bin zero_link_guard --release --locked --target-dir target/guard
+          cp target/guard/release/zero_link_guard.exe "$APP/build/windows/x64/runner/Release"
+        shell: bash
+        env: { RUSTFLAGS: -C target-feature=+crt-static }
       - name: Bundle the driver of the extra display
         shell: bash
         run: tools/extra-display.sh "$APP/build/windows/x64/runner/Release/extra-display"
@@ -275,7 +284,7 @@ jobs:
         run: |
           $release = "$env:APP\build\windows\x64\runner\Release"
           $own = New-Item -ItemType Directory own
-          'zero_link.exe', 'rust_lib_zero_link.dll', 'zl_video_plugin.dll' | ForEach-Object { Copy-Item "$release\$_" $own }
+          'zero_link.exe', 'zero_link_guard.exe', 'rust_lib_zero_link.dll', 'zl_video_plugin.dll' | ForEach-Object { Copy-Item "$release\$_" $own }
           foreach ($file in Get-ChildItem $own) {
             if ($file.VersionInfo.ProductName -ne 'Zero Link' -or $file.VersionInfo.ProductVersion -ne $env:ZL_VERSION) {
               throw "$($file.Name) says it is $($file.VersionInfo.ProductName) $($file.VersionInfo.ProductVersion)"
@@ -394,7 +403,7 @@ jobs:
           $installing = Start-Process $exe '--extra-display install' -Wait -PassThru
           if ($installing.ExitCode -or -not (Get-Extra)) { throw 'no extra display' }
           if ($env:SIGN -eq 'true') {
-            foreach ($file in (Get-Item dist\*.exe), "$dir\zero_link.exe", "$dir\rust_lib_zero_link.dll", "$dir\zl_video_plugin.dll", "$dir\uninstall.exe") {
+            foreach ($file in (Get-Item dist\*.exe), "$dir\zero_link.exe", "$dir\zero_link_guard.exe", "$dir\rust_lib_zero_link.dll", "$dir\zl_video_plugin.dll", "$dir\uninstall.exe") {
               $signature = Get-AuthenticodeSignature $file
               if ($signature.Status -ne 'Valid') { throw "$file is not signed: $($signature.StatusMessage)" }
             }
@@ -404,6 +413,7 @@ jobs:
           Start-Sleep 10
           if (Get-Extra) { throw 'uninstall left the extra display behind' }
           if (Test-Path $exe) { throw 'uninstall left the app behind' }
+          if (Test-Path "$dir\zero_link_guard.exe") { throw 'uninstall left the service behind' }
       - name: Closing the window leaves it in the tray, and a second start shows it again
         shell: pwsh
         run: |
@@ -445,12 +455,26 @@ jobs:
       - run: 'cargo test -p core-media --lib --locked ios::'
       - run: flutter build ios --release --no-codesign ${{ needs.version.outputs.flags }}
         working-directory: ${{ env.APP }}
-      - name: The video plugin finds its decoder
-        run: nm -gU "$APP/build/ios/iphoneos/Runner.app/Frameworks/rust_lib_zero_link.framework/rust_lib_zero_link" | grep _zl_video_set
+      - name: Swift finds the decoder and the screen in Rust
+        run: |
+          nm -gU "$APP/build/ios/iphoneos/Runner.app/Frameworks/rust_lib_zero_link.framework/rust_lib_zero_link" > symbols
+          grep _zl_video_set symbols
+          grep _zl_broadcast_open symbols
+      # The tools that install it sign it anew. They read from this signature of nobody that the app
+      # and its extension share a folder, without which no screen can be shared.
       - name: Unsigned .ipa
         run: |
           mkdir -p dist Payload
           cp -R "$APP/build/ios/iphoneos/Runner.app" Payload/
+          app=Payload/Runner.app extension=Payload/Runner.app/PlugIns/Broadcast.appex
+          for key in CFBundleShortVersionString CFBundleVersion; do
+            [ "$(plutil -extract $key raw $app/Info.plist)" = "$(plutil -extract $key raw $extension/Info.plist)" ]
+          done
+          codesign --force --sign - $app/Frameworks/*
+          for signed in $extension $app; do
+            codesign --force --sign - --entitlements "$APP/ios/Broadcast/Groups.entitlements" $signed
+            codesign -d --entitlements - --xml $signed | grep group.io.github.theexd.zerolink
+          done
           zip -qry "dist/ZeroLink-$ZL_VERSION-iOS.ipa" Payload
       - uses: actions/upload-artifact@v7
         with: { path: dist/*.ipa, archive: false, if-no-files-found: error }

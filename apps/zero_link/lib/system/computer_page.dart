@@ -84,8 +84,8 @@ class ComputerPage extends StatefulWidget {
 }
 
 class _ComputerPageState extends State<ComputerPage> {
-  late final _media = _Watch(watchMedia, _changed, _ended);
-  late final _system = _Watch(watchSystem, _changed, _ended);
+  late final _media = Watch(watchMedia, _changed, _ended);
+  late final _system = Watch(watchSystem, _changed, _ended);
   late final AppLifecycleListener _lifecycle;
   Timer? _retry;
   bool _hidden = false;
@@ -267,8 +267,8 @@ class _ComputerPageState extends State<ComputerPage> {
 }
 
 /// The newest of what a computer tells, for as long as it is wanted.
-class _Watch<T> {
-  _Watch(this._open, this._onChange, this._onEnd);
+class Watch<T> {
+  Watch(this._open, this._onChange, this._onEnd);
 
   final Stream<T> Function({required String fingerprint}) _open;
   final VoidCallback _onChange, _onEnd;

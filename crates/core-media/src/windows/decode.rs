@@ -1,11 +1,11 @@
-//! H.264 through Microsoft's decoder, into textures that Flutter can show.
+//! H.264 and HEVC through Microsoft's decoders, into textures that Flutter can show.
 use super::gpu::{Convert, Gpu, Scaler, describe};
 use super::mft::{self, MediaFoundation};
 use super::yuv::to_bgra;
 use crate::Frame;
 use crate::texture::Picture;
 use anyhow::{Context, Result, ensure};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use windows::Win32::Foundation::{HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
@@ -56,11 +56,49 @@ impl Shared {
 /// The transform alone, which also runs on a PC without a GPU.
 pub struct Codec(IMFTransform);
 
+/// The decoder for HEVC, which on some PCs has to be bought in the store.
+fn hevc_extension() -> Result<IMFActivate> {
+    let formats = (&MFVideoFormat_HEVC, &MFVideoFormat_NV12);
+    let found = mft::list(
+        MFT_CATEGORY_VIDEO_DECODER,
+        MFT_ENUM_FLAG_SYNCMFT,
+        formats,
+        None,
+    )?;
+    let first = found.into_iter().next();
+    first.context("this Windows has no HEVC decoder")
+}
+
+/// Its owner may install it at any time.
+pub fn has_hevc_extension() -> bool {
+    MediaFoundation::start().is_ok_and(|_media| hevc_extension().is_ok())
+}
+
+/// Asks the default GPU, which is nearly always the one that Flutter draws with.
+pub fn hevc_decoder(by_hardware: bool) -> bool {
+    // It may load a driver, and the answer stays the same.
+    static GPU: OnceLock<Option<bool>> = OnceLock::new();
+    let asked = || {
+        let video: ID3D11VideoDevice = Gpu::of_flutter(0, true).ok()?.device.cast().ok()?;
+        let has = (0..unsafe { video.GetVideoDecoderProfileCount() })
+            .filter_map(|i| unsafe { video.GetVideoDecoderProfile(i) }.ok())
+            .any(|profile| profile == D3D11_DECODER_PROFILE_HEVC_VLD_MAIN);
+        Some(has)
+    };
+    has_hevc_extension()
+        && GPU
+            .get_or_init(asked)
+            .is_some_and(|has| has || !by_hardware)
+}
+
 impl Codec {
-    pub fn new(gpu: Option<&Gpu>) -> Result<Self> {
-        let mft: IMFTransform =
+    pub fn new(gpu: Option<&Gpu>, hevc: bool) -> Result<Self> {
+        let mft: IMFTransform = if hevc {
+            unsafe { hevc_extension()?.ActivateObject() }.context("HEVC decoder")?
+        } else {
             unsafe { CoCreateInstance(&CLSID_MSH264DecoderMFT, None, CLSCTX_INPROC_SERVER) }
-                .context("this Windows has no H.264 decoder")?;
+                .context("this Windows has no H.264 decoder")?
+        };
         unsafe {
             // Show each frame at once instead of filling the reorder buffer first.
             mft.GetAttributes()?.SetUINT32(&MF_LOW_LATENCY, 1)?;
@@ -71,7 +109,12 @@ impl Codec {
             // A GPU that cannot decode leaves it to the CPU.
             let _ = unsafe { mft.ProcessMessage(MFT_MESSAGE_SET_D3D_MANAGER, manager) };
         }
-        let kind = mft::video_type(&MFVideoFormat_H264, (1920, 1080), 60)?;
+        let format = if hevc {
+            MFVideoFormat_HEVC
+        } else {
+            MFVideoFormat_H264
+        };
+        let kind = mft::video_type(&format, (1920, 1080), 60)?;
         unsafe { mft.SetInputType(0, &kind, 0) }.context("decoder input")?;
         choose_nv12(&mft)?;
         unsafe { mft.ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, 0) }?;
@@ -139,15 +182,19 @@ pub struct Session {
 unsafe impl Send for Session {}
 
 impl Session {
-    /// The GPU, then the CPU, which also works without a graphics driver.
-    pub const CHOICES: usize = 2;
-    pub const HELP: &str = "No H.264 decoder works on this PC";
+    pub const HELP: &str = "No video decoder works on this PC";
 
-    pub fn start(choice: usize, adapter: i64) -> Result<Self> {
+    /// The GPU, then the CPU, which also works without a graphics driver. HEVC gives way to H.264
+    /// instead.
+    pub fn choices(hevc: bool) -> usize {
+        if hevc { 1 } else { 2 }
+    }
+
+    pub fn start(choice: usize, adapter: i64, hevc: bool) -> Result<Self> {
         let media = MediaFoundation::start()?;
         let hardware = choice == 0;
         let gpu = Gpu::of_flutter(adapter, hardware)?;
-        let codec = Codec::new(hardware.then_some(&gpu))?;
+        let codec = Codec::new(hardware.then_some(&gpu), hevc)?;
         let drawn = unsafe { Owned::new(CreateEventW(None, false, false, None)?) };
         Ok(Self {
             codec,

@@ -2,6 +2,8 @@
 //! the link is lost: the sender offers it again, and the receiver says how much it has.
 use crate::api::notices::notices;
 use crate::api::share::{ShareEvent, TransferInfo, TransferState};
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+use crate::deck::{self, DECK};
 use crate::notices::NOTICES;
 use crate::screen::{Screen, DISPLAYS};
 use crate::ssh::LAST;
@@ -132,6 +134,8 @@ impl Share {
         let ssh = |_: String, _: u8, _: SendStream, _: RecvStream| {};
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         let system = Served::new(node.clone(), system::This);
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let deck = deck::Served::new(node.clone(), deck::This::default());
         let others = move |peer, kind, send, recv| match kind {
             DISPLAYS => drop(tokio::spawn(screen.clone().take_ask(peer, send, recv))),
             NOTICES => {
@@ -141,6 +145,8 @@ impl Share {
             }
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             MEDIA | SYSTEM => drop(tokio::spawn(system.clone().take(peer, kind, send, recv))),
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            DECK => drop(tokio::spawn(deck.clone().take(peer, send, recv))),
             _ => ssh(peer, kind, send, recv),
         };
         let clipboard = Arc::new(OnceLock::<Clipboard>::new());

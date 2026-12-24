@@ -13,6 +13,10 @@ pub use android::Decoder;
 mod ios;
 #[cfg(target_vendor = "apple")]
 pub use ios::{Decoder, sound::Speaker};
+// Its half in Rust runs wherever there are Unix sockets, so it is tested on Linux.
+#[cfg(any(target_os = "ios", all(test, target_os = "linux")))]
+#[path = "ios/broadcast.rs"]
+pub mod broadcast;
 #[cfg(target_os = "linux")]
 pub mod linux;
 #[cfg(target_os = "linux")]
@@ -20,12 +24,12 @@ pub mod linux;
 mod linux_decode;
 #[cfg(target_os = "linux")]
 pub use linux::sound::Speaker;
-#[cfg(any(target_os = "linux", target_os = "android"))]
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "ios"))]
 #[allow(dead_code, clippy::duplicate_mod)]
 #[path = "windows/nal.rs"]
 mod nal;
 #[cfg(target_os = "android")]
-pub use nal::access_unit;
+pub use nal::unit;
 #[cfg(any(windows, target_os = "linux"))]
 mod texture;
 #[cfg(any(windows, target_os = "linux"))]
@@ -35,14 +39,45 @@ pub use texture::Decoder;
 mod sps;
 
 use bytes::Bytes;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::Duration;
 
-/// One access unit, Annex B, no B-frames. SPS and PPS come in front of every keyframe.
+/// Set when the decoder for it failed, so that later views do not try it again.
+static HEVC_FAILED: AtomicBool = AtomicBool::new(false);
+
+/// Whether this device shows HEVC, and `by_hardware` or also by its processor.
+pub fn shows_hevc(by_hardware: bool) -> bool {
+    !HEVC_FAILED.load(Relaxed) && hevc_decoder(by_hardware)
+}
+
+#[cfg(target_os = "android")]
+use android::hevc_decoder;
+#[cfg(target_vendor = "apple")]
+use ios::hevc_decoder;
+#[cfg(target_os = "linux")]
+use linux_decode::hevc_decoder;
+#[cfg(windows)]
+use windows::decode::hevc_decoder;
+
+/// HEVC needs about a third less for the same picture, and the bitrate is what H.264 would get.
+#[allow(dead_code)]
+fn bits(bits_per_second: u32, hevc: bool) -> u32 {
+    if hevc {
+        bits_per_second / 3 * 2
+    } else {
+        bits_per_second
+    }
+}
+
+/// One access unit, Annex B, no B-frames. The parameter sets come in front of every keyframe.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Frame {
     pub keyframe: bool,
+    /// Otherwise H.264. Its pictures may have more columns and lines than `width` and `height`,
+    /// which are not shown.
+    pub hevc: bool,
     /// Capture time, microseconds, on the sender's monotonic clock.
     pub time: u64,
     pub width: u16,
@@ -94,6 +129,14 @@ pub struct Settings {
     pub max_size: u32,
     pub fps: u32,
     pub bits_per_second: u32,
+    /// The viewer shows HEVC too, and gets it when this device has hardware for it. Stays the last
+    /// one: devices before 0.3 do not send it, and do not read it.
+    #[serde(deserialize_with = "or_false")]
+    pub hevc: bool,
+}
+
+fn or_false<'de, D: Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
+    Ok(bool::deserialize(deserializer).unwrap_or(false))
 }
 
 /// What a decoder reports, from any thread.
@@ -124,13 +167,14 @@ pub type DecoderEvents = Arc<dyn Fn(Decoded) + Send + Sync>;
 //       pub fn set_bitrate(&self, bits_per_second: u32)
 //   }
 // Every viewing OS module provides:
+//   fn hevc_decoder(by_hardware: bool) -> bool
 //   pub struct Decoder;
 //   impl Decoder {
 //       /// `target` is what that OS renders to.
 //       pub fn new(target, events: DecoderEvents) -> Result<Self>
 //       /// Shows the newest frame, without a queue. Blocks while the decoder is full, which is
 //       /// what slows the sender down. Ignores frames until a keyframe when it has no state. An
-//       /// error is final.
+//       /// error is final for that codec, and the other one may follow.
 //       pub fn push(&mut self, frame: Frame) -> Result<()>
 //   }
 

@@ -20,6 +20,7 @@ fn frames((width, height, clip): Clip) -> Vec<Frame> {
         .enumerate()
         .map(|(i, data)| Frame {
             keyframe: i == 0,
+            hevc: false,
             time: u64::MAX - i as u64,
             width,
             height,
@@ -254,7 +255,7 @@ fn a_size_that_does_not_match_the_stream_is_harmless() {
 #[cfg(target_os = "linux")]
 #[test]
 fn all_installed_decoders_work() {
-    for choice in 0..Session::CHOICES {
+    for choice in 0..Session::choices(false) {
         let mut view = View::new(5);
         view.decoder.choice = choice;
         let clip = frames(SMALL);
@@ -272,7 +273,7 @@ fn all_installed_decoders_work() {
         if shown > 0 {
             let events: Vec<_> = view.events.try_iter().collect();
             // The last resort needs a second frame to let go of the first.
-            let late = usize::from(choice == Session::CHOICES - 1);
+            let late = usize::from(choice == Session::choices(false) - 1);
             let all = events[late..]
                 .iter()
                 .all(|e| matches!(e, Decoded::Shown(_)));
@@ -280,4 +281,50 @@ fn all_installed_decoders_work() {
             view.check((320, 180), RED_GREEN);
         }
     }
+}
+
+/// Coded in 320 x 176, as a sender pads it.
+#[test]
+fn hevc_shows_and_h264_after_it() {
+    if !crate::shows_hevc(false) {
+        println!("skipped: this PC has no decoder for HEVC");
+        return;
+    }
+    let clip = include_bytes!("../android/testdata/small.h265");
+    let starts = (0..clip.len()).filter(|&i| clip[i..].starts_with(&[0, 0, 0, 1, 35 << 1]));
+    let starts: Vec<_> = starts.chain([clip.len()]).collect();
+    let units: Vec<_> = starts
+        .windows(2)
+        .map(|w| hevc::access_unit(&clip[w[0]..w[1]], &mut Vec::new()).unwrap())
+        .map(|(data, keyframe)| Frame {
+            keyframe,
+            hevc: true,
+            time: 0,
+            width: 312,
+            height: 170,
+            data: data.into(),
+        })
+        .collect();
+    assert_eq!(units.len(), 20);
+    let mut view = View::new(6);
+    view.show(frames(SMALL)[0].clone());
+    assert_eq!(view.push(units[1].clone()), [], "nothing to build on yet");
+    for frame in &units {
+        view.show(frame.clone());
+    }
+    view.check((312, 170), RED_GREEN);
+    // Without parameter sets, and with a broken one.
+    let nals = split(&units[0].data);
+    let slices = hevc::join(nals.into_iter().filter(|nal| !hevc::is_set(nal)));
+    for data in [slices, units[0].data[..60].to_vec()] {
+        let data = data.into();
+        let bad = Frame {
+            data,
+            ..units[0].clone()
+        };
+        assert_eq!(view.push(bad), [Decoded::NeedKeyframe]);
+        view.show(units[0].clone());
+    }
+    view.show(frames(SMALL)[0].clone());
+    view.check((320, 180), RED_GREEN);
 }

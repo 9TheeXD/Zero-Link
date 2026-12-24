@@ -14,11 +14,14 @@ import 'package:zero_link/background.dart';
 import 'package:zero_link/extra_display.dart';
 import 'package:zero_link/firewall.dart';
 import 'package:zero_link/main.dart';
+import 'package:zero_link/src/rust/api/deck.dart';
 import 'package:zero_link/src/rust/api/checks.dart';
+import 'package:zero_link/src/rust/api/guard.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/notices.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
 import 'package:zero_link/src/rust/api/share.dart';
+import 'package:zero_link/src/rust/api/hid.dart';
 import 'package:zero_link/src/rust/api/system.dart';
 import 'package:zero_link/src/rust/frb_generated.dart';
 import 'package:zero_link/ssh/files.dart';
@@ -40,6 +43,7 @@ PeerInfo peer(
   DeviceOs os = DeviceOs.unknown,
   DeviceKind kind = DeviceKind.unknown,
   bool? shares,
+  int minor = 3,
   bool wakes = false,
 }) => PeerInfo(
   fingerprint: fingerprint,
@@ -52,7 +56,7 @@ PeerInfo peer(
   granted: granted,
   allowed: allowed,
   shares: shares ?? connected,
-  minor: connected ? 3 : 0,
+  minor: connected ? minor : 0,
   wakes: wakes,
 );
 
@@ -75,6 +79,10 @@ class FakeRust extends RustLibApi {
   late StreamController<ViewEvent> view;
   final inputs = <ViewInput>[];
 
+  /// Of Bluetooth, and what went through it.
+  late StreamController<HidEvent> hid;
+  final taps = <(ViewInput, HidPlace)>[];
+
   /// Whether controllers of other devices are possible here.
   bool controllerDriver = true;
 
@@ -94,6 +102,10 @@ class FakeRust extends RustLibApi {
     paired = [];
     calls = [];
     inputs.clear();
+    taps.clear();
+    scripts.clear();
+    said.clear();
+    stopped = Completer();
     controllerDriver = true;
     failStart = failConnect = failSave = locked = false;
     pairError = failSend = null;
@@ -238,6 +250,68 @@ class FakeRust extends RustLibApi {
   Future<void> crateApiSystemWake({required String fingerprint}) async =>
       calls.add('wake ${fingerprint[0]}');
 
+  /// The program in front, as a linked computer tells a deck.
+  late StreamController<String?> front;
+
+  /// What a script asks for, by its text. It ends when [stopped] does, too.
+  final scripts = <String, List<String>>{};
+  final said = <String>[];
+  Completer<void> stopped = Completer();
+
+  @override
+  Stream<String?> crateApiDeckWatchFront({required String fingerprint}) =>
+      (front = StreamController()).stream;
+
+  @override
+  Future<void> crateApiDeckPressKeys({
+    required String fingerprint,
+    required List<int> usages,
+  }) async {
+    calls.add('keys ${fingerprint[0]} $usages');
+    if (pairError case final error?) throw AnyhowException(error);
+  }
+
+  @override
+  Future<void> crateApiDeckTypeText({
+    required String fingerprint,
+    required String text,
+  }) async => calls.add('type ${fingerprint[0]} $text');
+
+  @override
+  Future<void> crateApiDeckOpenThere({
+    required String fingerprint,
+    required String what,
+    required String arguments,
+  }) async => calls.add('open ${fingerprint[0]} $what|$arguments');
+
+  @override
+  ScriptFailure? crateApiDeckCheckScript({required String script}) =>
+      script.contains('wrong')
+      ? const ScriptFailure(line: 2, why: "Expecting '}'")
+      : null;
+
+  @override
+  Future<ScriptFailure?> crateApiDeckRunScript({
+    required int run,
+    required String fingerprint,
+    required String script,
+    required FutureOr<String> Function(String) act,
+  }) async {
+    for (final ask in scripts[script] ?? const <String>[]) {
+      said.add(await act(ask));
+      if (stopped.isCompleted) return null;
+      if (said.last.isNotEmpty) return ScriptFailure(line: 1, why: said.last);
+    }
+    if (script == 'wait') await stopped.future;
+    return null;
+  }
+
+  @override
+  void crateApiDeckStopScript({required int run}) {
+    calls.add('stop');
+    if (!stopped.isCompleted) stopped.complete();
+  }
+
   @override
   Stream<List<String>> crateApiScreenWatchViewers() => viewers.stream;
 
@@ -376,6 +450,12 @@ class FakeRust extends RustLibApi {
   /// What a Linux desktop has.
   final linux = <LinuxNeed>{};
 
+  /// Of a Windows PC.
+  bool hevcExtension = true;
+
+  @override
+  Future<bool> crateApiChecksHasHevcExtension() async => hevcExtension;
+
   @override
   Future<bool> crateApiChecksLinuxHas({required LinuxNeed need}) async =>
       linux.contains(need);
@@ -399,6 +479,35 @@ class FakeRust extends RustLibApi {
     );
   }
 
+  /// The service for protected screens of this device.
+  GuardState guard = const GuardState(
+    possible: true,
+    installed: false,
+    devices: [],
+  );
+  bool guardAgreed = true;
+
+  @override
+  Future<GuardState> crateApiGuardGuardState() async => guard;
+
+  @override
+  Future<bool> crateApiGuardSetGuard({required bool wanted}) async {
+    if (!guardAgreed) return false;
+    final may = paired.where((p) => p.granted.view && p.granted.control);
+    guard = GuardState(
+      possible: true,
+      installed: wanted,
+      devices: [if (wanted) ...may.map((peer) => peer.fingerprint)],
+    );
+    return true;
+  }
+
+  @override
+  void crateApiScreenUseProtectedScreen({
+    required int textureId,
+    required int number,
+  }) => calls.add('useProtected $number');
+
   @override
   void crateApiScreenListDisplays({required int textureId}) =>
       calls.add('listDisplays');
@@ -410,7 +519,8 @@ class FakeRust extends RustLibApi {
     required ViewSettings settings,
   }) => calls.add(
     'showDisplay $display ${settings.maxSize} ${settings.fps} '
-    '${settings.bitsPerSecond ~/ 1000000}',
+    '${settings.bitsPerSecond ~/ 1000000}'
+    '${settings.codec == ViewCodec.automatic ? '' : ' ${settings.codec.name}'}',
   );
 
   @override
@@ -418,6 +528,28 @@ class FakeRust extends RustLibApi {
     required int textureId,
     required ViewInput input,
   }) => inputs.add(input);
+
+  @override
+  bool crateApiHidHidSupported() => true;
+
+  @override
+  Stream<HidEvent> crateApiHidStartHid() {
+    calls.add('startHid');
+    hid = StreamController();
+    return hid.stream;
+  }
+
+  @override
+  void crateApiHidStopHid() => calls.add('stopHid');
+
+  @override
+  void crateApiHidAnswerHid({required bool yes}) => calls.add('answerHid $yes');
+
+  @override
+  void crateApiHidSendHidInput({
+    required ViewInput input,
+    required HidPlace place,
+  }) => taps.add((input, place));
 }
 
 class FakeBonsoir extends BonsoirPlatformInterface {

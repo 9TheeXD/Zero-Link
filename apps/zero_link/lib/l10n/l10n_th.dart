@@ -409,9 +409,6 @@ class L10nTh extends L10n {
   String get licences => 'สัญญาอนุญาต';
 
   @override
-  String get privacyPolicy => 'นโยบายความเป็นส่วนตัว';
-
-  @override
   String get devices => 'อุปกรณ์';
 
   @override
@@ -589,6 +586,16 @@ class L10nTh extends L10n {
       'ใช้ได้เฉพาะเดสก์ท็อปแบบ Wayland แต่เครื่องนี้ใช้แบบอื่นอยู่';
 
   @override
+  String get checkIphone => 'ควบคุม iPhone หรือ iPad';
+
+  @override
+  String get checkIphoneWhat =>
+      'บลูทูธ ใช้ให้คอมเครื่องนี้ทำหน้าที่เป็นเมาส์และคีย์บอร์ดของเครื่องนั้น';
+
+  @override
+  String get checkExtensionWhat => 'ส่วนของแอปที่ iOS ส่งภาพหน้าจอมาให้';
+
+  @override
   String get checkControl => 'ให้เครื่องอื่นควบคุม';
 
   @override
@@ -605,6 +612,17 @@ class L10nTh extends L10n {
   @override
   String get checkCodecsWhat =>
       'ปลั๊กอิน H.264 ของ GStreamer ใช้ดูจอเครื่องอื่นและแชร์จอนี้';
+
+  @override
+  String get checkHevc => 'วิดีโอ HEVC';
+
+  @override
+  String get checkHevcWhat =>
+      'ดูจอเครื่องอื่นโดยใช้เน็ตน้อยลง ถ้าไม่มีก็ใช้ H.264 แทน ทุกอย่างยังใช้ได้';
+
+  @override
+  String get checkHevcWhy =>
+      'Microsoft ขายอยู่ในสโตร์ จึงแถมมากับแอปไม่ได้ และการ์ดจอต้องรองรับ HEVC ด้วย';
 
   @override
   String get checkSecrets => 'พวงกุญแจ';
@@ -710,34 +728,6 @@ class L10nTh extends L10n {
       'ถ้า Android ขึ้นว่า “การตั้งค่าที่จำกัด” เป็นเพราะแอปนี้ไม่ได้ติดตั้งจาก Play Store ให้เปิดข้อมูลแอป แตะ ⋮ ที่มุมจอ เลือก “อนุญาตการตั้งค่าที่จำกัด” แล้วกลับมาเปิด Zero Link อีกครั้ง';
 
   @override
-  String get shellWhat =>
-      'แอปฟรีชื่อ Shizuku ช่วยให้ Zero Link แตะและพิมพ์ที่เครื่องนี้ได้ เฉพาะตอนที่เครื่องที่คุณอนุญาตกำลังควบคุมอยู่ Android ไม่ให้สิทธิ์นี้กับแอปทั่วไป Shizuku เป็นตัวส่งต่อให้ โดยไม่ต้อง root';
-
-  @override
-  String get shellMissing =>
-      'เครื่องนี้ยังไม่มี Shizuku ลงแล้วให้เปิดแอปและเริ่มด้วย “การแก้ไขข้อบกพร่องผ่าน Wi-Fi” (Android 11 ขึ้นไป) ในแอปบอกทีละขั้น';
-
-  @override
-  String get shellStopped =>
-      'Shizuku ยังไม่ทำงาน ให้เปิดแอปและเริ่มด้วย “การแก้ไขข้อบกพร่องผ่าน Wi-Fi” ในแอปบอกทีละขั้น ต้องทำใหม่ทุกครั้งที่ปิดเปิดเครื่องนี้';
-
-  @override
-  String get shellUnasked =>
-      'Shizuku ทำงานแล้ว เหลือแค่อนุญาตให้ Zero Link ใช้';
-
-  @override
-  String get shellGet => 'โหลด Shizuku';
-
-  @override
-  String get shellOpen => 'เปิด Shizuku';
-
-  @override
-  String get shellAsk => 'อนุญาต Zero Link';
-
-  @override
-  String get shellSetUp => 'ตั้งค่า Shizuku';
-
-  @override
   String get openAppInfo => 'เปิดข้อมูลแอป';
 
   @override
@@ -794,7 +784,8 @@ class L10nTh extends L10n {
   String get terminalTitle => 'เปิดเทอร์มินัล';
 
   @override
-  String get terminalWhat => 'สั่งคำสั่งใดก็ได้ด้วยบัญชีของคุณ โดยไม่ถามก่อน';
+  String get terminalWhat =>
+      'สั่งคำสั่งหรือเปิดโปรแกรมใดก็ได้ด้วยบัญชีของคุณ โดยไม่ถามก่อน';
 
   @override
   String get filesTitle => 'ใช้ไฟล์';
@@ -1289,7 +1280,7 @@ class L10nTh extends L10n {
 
   @override
   String screenNotInFrontHow(String name) {
-    return 'Android ถามได้เฉพาะตอนที่เปิด Zero Link อยู่บนเครื่องนั้น ให้เปิดแอปบน $name แล้วลองอีกครั้ง';
+    return 'ระบบของเครื่องนั้นถามได้เฉพาะตอนที่เปิด Zero Link อยู่ ให้เปิดแอปบน $name แล้วลองอีกครั้ง';
   }
 
   @override
@@ -1328,8 +1319,8 @@ class L10nTh extends L10n {
   }
 
   @override
-  String inputBlocked(String name) {
-    return 'ตอนนี้ $name ไม่รับการแตะและการพิมพ์สำหรับสิ่งที่อยู่ด้านหน้า มักเกิดกับหน้าจอล็อก และโปรแกรมที่เปิดด้วยสิทธิ์ผู้ดูแลระบบ';
+  String inputBlocked(String setting, String name) {
+    return 'ตอนนี้ $name ไม่รับการแตะและการพิมพ์สำหรับสิ่งที่อยู่ด้านหน้า มักเกิดกับหน้าจอล็อก และโปรแกรมที่เปิดด้วยสิทธิ์ผู้ดูแลระบบ เปิดให้ใช้ได้ที่ตั้งค่าของ Zero Link บนเครื่องนั้น หัวข้อ “$setting”';
   }
 
   @override
@@ -2505,7 +2496,7 @@ class L10nTh extends L10n {
 
   @override
   String get systemWhat =>
-      'ดูว่าเครื่องนี้ทำงานหนักแค่ไหน และสั่งล็อก พักเครื่อง รีสตาร์ต หรือปิดเครื่องได้';
+      'ดูว่าเครื่องนี้ทำงานหนักแค่ไหนและโปรแกรมไหนอยู่หน้าสุด และสั่งล็อก พักเครื่อง รีสตาร์ต หรือปิดเครื่องได้';
 
   @override
   String get maySystem => 'ดูการทำงาน ล็อก และปิดเครื่อง';
@@ -2597,6 +2588,299 @@ class L10nTh extends L10n {
 
   @override
   String get loadUnknown => 'ระบบของเครื่องนั้นไม่บอก';
+
+  @override
+  String get checkDeckWhat => 'ให้เครื่องอื่นเปิดไฟล์และเว็บบนเครื่องนี้';
+
+  @override
+  String get deckOpen => 'แผงปุ่มลัด';
+
+  @override
+  String deckOf(String name) {
+    return 'ปุ่มลัดของ $name';
+  }
+
+  @override
+  String get deckEdit => 'แก้ไขปุ่ม';
+
+  @override
+  String get deckStop => 'หยุดที่ทำอยู่';
+
+  @override
+  String get deckMore => 'เพิ่มเติม';
+
+  @override
+  String get deckGrid => 'ขนาดตาราง';
+
+  @override
+  String get deckColumns => 'จำนวนปุ่มแนวนอน';
+
+  @override
+  String get deckRows => 'จำนวนแถวต่อหน้าจอ';
+
+  @override
+  String get deckExport => 'บันทึกเป็นไฟล์';
+
+  @override
+  String deckExportTo(String name) {
+    return 'ส่งเป็นไฟล์ไปที่ $name';
+  }
+
+  @override
+  String get deckExported => 'บันทึกแล้ว';
+
+  @override
+  String get deckExportFailed => 'เขียนไฟล์ไม่สำเร็จ';
+
+  @override
+  String get deckImport => 'เพิ่มจากไฟล์';
+
+  @override
+  String get deckImportHow =>
+      'เลือกไฟล์ที่ Zero Link บันทึกไว้ จะเห็นก่อนว่าแต่ละปุ่มทำอะไร แล้วค่อยตัดสินใจเก็บ';
+
+  @override
+  String get deckImportRisky =>
+      'ปุ่มในไฟล์นี้กดคีย์บอร์ด พิมพ์ หรือเปิดโปรแกรมได้ ซึ่งทำอะไรกับคอมก็ได้ เก็บไว้เฉพาะเมื่อเชื่อใจที่มา';
+
+  @override
+  String deckImportAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เพิ่ม $count หน้านี้',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deckImportEmpty => 'ไม่มีปุ่ม';
+
+  @override
+  String get deckNotOne => 'ไฟล์นี้ไม่ใช่แผงปุ่มของ Zero Link หรือไฟล์เสีย';
+
+  @override
+  String get deckTooBig => 'มีขนาดใหญ่เกินกว่าที่แผงปุ่มรับได้';
+
+  @override
+  String deckUnknownAct(String what) {
+    return 'เวอร์ชันนี้ไม่รู้จักคำสั่ง “$what” จึงไม่ได้เพิ่มอะไร';
+  }
+
+  @override
+  String deckWrongAct(String what) {
+    return 'คำสั่ง “$what” เขียนไม่ถูกต้อง';
+  }
+
+  @override
+  String deckSamePage(String what) {
+    return 'มีสองหน้าที่ชื่อ “$what” เหมือนกัน';
+  }
+
+  @override
+  String deckNotAllowed(String name, String what) {
+    return '$name ยังไม่ได้อนุญาต: $what';
+  }
+
+  @override
+  String deckNoPage(String what) {
+    return 'ไม่มีหน้า “$what”';
+  }
+
+  @override
+  String deckAway(String name) {
+    return '$name ไม่ได้เชื่อมต่ออยู่';
+  }
+
+  @override
+  String get deckEmpty => 'หน้านี้ยังไม่มีปุ่ม';
+
+  @override
+  String get deckMoveHow => 'แตะปุ่มเพื่อแก้ไข กดค้างแล้วลากเพื่อย้ายที่';
+
+  @override
+  String get deckNewButton => 'เพิ่มปุ่ม';
+
+  @override
+  String get deckNoName => 'ปุ่มไม่มีชื่อ';
+
+  @override
+  String get deckEditButton => 'แก้ไขปุ่ม';
+
+  @override
+  String get deckEditPage => 'ชื่อและโปรแกรมของหน้านี้';
+
+  @override
+  String get deckEarlier => 'ย้ายไปก่อนหน้า';
+
+  @override
+  String get deckLater => 'ย้ายไปถัดไป';
+
+  @override
+  String get deckLabel => 'ชื่อบนปุ่ม';
+
+  @override
+  String get deckIcon => 'ไอคอน';
+
+  @override
+  String get deckColor => 'สี';
+
+  @override
+  String deckColorName(String color) {
+    String _temp0 = intl.Intl.selectLogic(color, {
+      'blue': 'น้ำเงิน',
+      'teal': 'เขียว',
+      'orange': 'ส้ม',
+      'pink': 'ชมพู',
+      'violet': 'ม่วง',
+      'other': 'เทา',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get deckDoes => 'สิ่งที่ปุ่มนี้ทำ เรียงตามลำดับ';
+
+  @override
+  String get deckAddAct => 'เพิ่มคำสั่ง';
+
+  @override
+  String get deckAct => 'คำสั่ง';
+
+  @override
+  String deckKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'keys': 'กดปุ่มคีย์บอร์ด',
+      'text': 'พิมพ์ข้อความ',
+      'player': 'เพลงและวิดีโอ',
+      'volume': 'ระดับเสียง',
+      'power': 'ล็อกและปิดเครื่อง',
+      'open': 'เปิดโปรแกรม ไฟล์ หรือเว็บ',
+      'page': 'ไปหน้าอื่น',
+      'wait': 'รอ',
+      'other': 'สคริปต์',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get deckKindTitle => 'ชนิดคำสั่ง';
+
+  @override
+  String get deckChoose => 'สั่งให้ทำ';
+
+  @override
+  String get deckKey => 'ปุ่ม';
+
+  @override
+  String get deckKeyNone => 'เฉพาะปุ่มด้านบน';
+
+  @override
+  String get deckKeyMissing => 'เลือกอย่างน้อยหนึ่งปุ่ม';
+
+  @override
+  String get deckText => 'ข้อความ';
+
+  @override
+  String get deckMissing => 'ยังไม่ได้ใส่ หรือยาวเกินไป';
+
+  @override
+  String get deckLouder => 'เพิ่มเสียง';
+
+  @override
+  String get deckQuieter => 'ลดเสียง';
+
+  @override
+  String get deckVolumeTo => 'ตั้งเป็น';
+
+  @override
+  String get deckMute => 'ปิดหรือเปิดเสียง';
+
+  @override
+  String get deckPercent => 'เปอร์เซ็นต์';
+
+  @override
+  String get deckPercentWrong => 'ตั้งแต่ 0 ถึง 100';
+
+  @override
+  String get deckOfProgram => 'โปรแกรม (ไม่ใส่ก็ได้)';
+
+  @override
+  String get deckOfProgramHow =>
+      'เว้นว่างไว้คือเสียงทั้งเครื่อง หรือใส่ชื่อโปรแกรม เช่น spotify';
+
+  @override
+  String get deckOpenWhat => 'โปรแกรม ไฟล์ โฟลเดอร์ หรือที่อยู่เว็บ';
+
+  @override
+  String get deckOpenHow =>
+      'ตามชื่อบนคอมเครื่องนั้น เช่น notepad, firefox, /home/me/run.sh หรือ https://example.com';
+
+  @override
+  String get deckArguments => 'ตัวเลือกของโปรแกรม (ไม่ใส่ก็ได้)';
+
+  @override
+  String get deckPage => 'หน้า';
+
+  @override
+  String get deckSeconds => 'วินาที';
+
+  @override
+  String get deckSecondsWrong => 'ตั้งแต่ 0 ถึง 600';
+
+  @override
+  String get deckScript => 'สคริปต์';
+
+  @override
+  String get deckScriptHow =>
+      'รันบนเครื่องนี้ และทำได้เท่าที่ปุ่มทำได้ หยุดเองเมื่อครบ 10 นาที';
+
+  @override
+  String get deckScriptFor => 'ค่าที่เครื่องนั้นไม่บอกจะเป็น ()';
+
+  @override
+  String scriptLine(int line, String why) {
+    return 'บรรทัด $line: $why';
+  }
+
+  @override
+  String deckSaysOpen(String what) {
+    return 'เปิด $what';
+  }
+
+  @override
+  String deckSaysPage(String what) {
+    return 'ไปหน้า “$what”';
+  }
+
+  @override
+  String deckSaysWait(String seconds) {
+    return 'รอ $seconds วินาที';
+  }
+
+  @override
+  String deckSaysVolume(String what) {
+    return 'ระดับเสียง: $what';
+  }
+
+  @override
+  String get deckPageName => 'ชื่อหน้า';
+
+  @override
+  String get deckPageNameWrong => 'ต้องมีชื่อ และไม่ซ้ำกับหน้าอื่น';
+
+  @override
+  String get deckProgram => 'โปรแกรม (ไม่ใส่ก็ได้)';
+
+  @override
+  String get deckProgramHow =>
+      'หน้านี้จะขึ้นมาเองเมื่อโปรแกรมนี้อยู่หน้าสุดบนคอม';
+
+  @override
+  String get deckSeen => 'ที่เพิ่งอยู่หน้าสุด:';
+
+  @override
+  String get deckDeletePageBody => 'ปุ่มในหน้านี้จะหายไปด้วย';
 
   @override
   String get powerTitle => 'เปิดปิดเครื่อง';
@@ -3072,6 +3356,16 @@ class L10nTh extends L10n {
   String get pictureQuality => 'คุณภาพภาพ';
 
   @override
+  String get videoFormat => 'รูปแบบวิดีโอ';
+
+  @override
+  String get videoAutomatic => 'อัตโนมัติ';
+
+  @override
+  String get videoFormatHow =>
+      'HEVC ให้ภาพเท่าเดิมโดยใช้ข้อมูลน้อยลง แบบอัตโนมัติจะใช้เมื่อชิปของทั้งสองเครื่องรองรับ ไม่อย่างนั้นใช้ H.264';
+
+  @override
   String get soundQuality => 'คุณภาพเสียง';
 
   @override
@@ -3177,6 +3471,183 @@ class L10nTh extends L10n {
   String displayNotChanged(String error) {
     return 'เปลี่ยนจอไม่สำเร็จ: $error';
   }
+
+  @override
+  String get viewWhatIos =>
+      'เห็นทุกอย่างบนหน้าจอ รวมถึงข้อความและรหัสผ่านที่แสดงขึ้นมา และได้ยินเสียงที่แอปเล่น iOS จะถามคุณเมื่อมีเครื่องเริ่มดู และถามได้เฉพาะตอนที่เปิด Zero Link อยู่บนเครื่องนี้ ถ้าต้องการหยุด ให้แตะสัญลักษณ์สีแดงที่ขอบบนของหน้าจอ';
+
+  @override
+  String get controlWhatIos =>
+      'แตะและพิมพ์ผ่านบลูทูธ เพราะ iOS ไม่ให้แอปไหนทำแทนได้ อีกเครื่องต้องอยู่ใกล้ ๆ และคุณต้องจับคู่ในการตั้งค่าบลูทูธของเครื่องนี้ก่อน';
+
+  @override
+  String get iosExtensionMissing =>
+      'Zero Link ที่ติดตั้งอยู่นี้แสดงหน้าจอให้เครื่องอื่นดูไม่ได้ เพราะเครื่องมือที่ใช้ติดตั้งตัดบางส่วนของแอปออก ให้ติดตั้งไฟล์ .ipa ใหม่ และเลือก “Keep App Extensions” เมื่อ SideStore หรือ AltStore ถาม';
+
+  @override
+  String iphoneControl(String name) {
+    return 'ควบคุม $name ผ่านบลูทูธ';
+  }
+
+  @override
+  String get iphoneWhy =>
+      'iOS ไม่ให้แอปไหนแตะหรือพิมพ์แทนได้ แต่รับจอสัมผัส เมาส์ และคีย์บอร์ดบลูทูธ เครื่องนี้จึงทำหน้าที่เป็นอุปกรณ์เหล่านั้น';
+
+  @override
+  String get iphoneStarting => 'กำลังเตรียมบลูทูธ…';
+
+  @override
+  String iphoneWaiting(String name) {
+    return 'กำลังรอ $name…';
+  }
+
+  @override
+  String iphonePair(String name, String own) {
+    return 'บน $name เปิด การตั้งค่า > บลูทูธ แล้วแตะ “$own”';
+  }
+
+  @override
+  String get iphoneZoom =>
+      'ให้แตะได้ ต้องเปิด การตั้งค่า > การช่วยการเข้าถึง > ซูม บนเครื่องนั้น ถ้าหน้าจอขยายขึ้น ให้แตะสองครั้งด้วยสามนิ้ว';
+
+  @override
+  String iphonePointer(String mouse) {
+    return 'ถ้าแตะแล้วไม่มีอะไรเกิดขึ้น ให้เปิด การตั้งค่า > การช่วยการเข้าถึง > สัมผัส > AssistiveTouch บนเครื่องนั้น แล้วเลือก “$mouse” ข้างภาพ';
+  }
+
+  @override
+  String iphoneAgain(String own) {
+    return 'ถ้ามี “$own” ในรายการแล้วแต่เชื่อมต่อไม่ได้ ให้เลือกลืมอุปกรณ์นี้บนเครื่องนั้น แล้วจับคู่ใหม่';
+  }
+
+  @override
+  String iphoneAsks(String name) {
+    return '$name แสดงตัวเลขนี้ใช่ไหม';
+  }
+
+  @override
+  String iphoneAsksPlain(String name) {
+    return 'มีอุปกรณ์ขอจับคู่ผ่านบลูทูธ ใช่ $name หรือไม่';
+  }
+
+  @override
+  String iphoneConnected(String device) {
+    return 'เชื่อมต่อกับ “$device” แล้ว การแตะและการพิมพ์จะไปที่เครื่องนั้น';
+  }
+
+  @override
+  String get iphoneOff => 'บลูทูธปิดอยู่ เปิดแล้วลองอีกครั้ง';
+
+  @override
+  String get iphoneRefused =>
+      'Zero Link ยังไม่ได้รับอนุญาตให้ใช้บลูทูธ ให้อนุญาต “อุปกรณ์ที่อยู่ใกล้เคียง” ในการตั้งค่าของเครื่องนี้ แล้วลองอีกครั้ง';
+
+  @override
+  String iphoneUnsupported(String name) {
+    return 'บลูทูธของเครื่องนี้ทำหน้าที่เป็นคีย์บอร์ดไม่ได้ ให้ใช้คอมหรือเครื่อง Android เครื่องอื่นควบคุม $name';
+  }
+
+  @override
+  String get iphoneFailed => 'เริ่มใช้บลูทูธไม่ได้';
+
+  @override
+  String iphoneNotFromHere(String name) {
+    return 'iOS ไม่ให้แอปทำหน้าที่เป็นเมาส์และคีย์บอร์ดบลูทูธ ถ้าต้องการควบคุม $name ให้ใช้ Zero Link บน Windows, Linux หรือ Android';
+  }
+
+  @override
+  String get iphoneAsMouse => 'ใช้เป็นเมาส์';
+
+  @override
+  String get iphoneAsFinger => 'ใช้แทนนิ้ว';
+
+  @override
+  String get iphoneGestures =>
+      'แตะ: แตะตรงนั้น\nกดค้าง: กดค้างที่เครื่องนั้น\nกดค้างแล้วเลื่อน: ลาก\nเลื่อนสองนิ้ว: เลื่อนหน้า\nเลื่อนนิ้ว: เลื่อนภาพที่ซูมอยู่\nบีบหรือกางนิ้ว: ซูม';
+
+  @override
+  String get iphoneKeys =>
+      'Win คือ Cmd บนเครื่องนั้น: Win+C คัดลอก กด Win อย่างเดียวไปหน้าแรก';
+
+  @override
+  String get guardTitle => 'คำถามผู้ดูแลระบบและหน้าจอลงชื่อเข้าใช้';
+
+  @override
+  String get guardHow =>
+      'ให้อุปกรณ์ที่ควบคุมพีซีเครื่องนี้ กดยืนยันคำถามขอสิทธิ์ผู้ดูแลระบบของ Windows ใช้โปรแกรมที่เปิดด้วยสิทธิ์ผู้ดูแลระบบ และใช้หน้าจอล็อกกับหน้าจอลงชื่อเข้าใช้ได้ด้วย ใครที่ถืออุปกรณ์นั้นจะทำได้ทุกอย่างเหมือนผู้ดูแลเครื่องนี้ เมื่อเปิดจะติดตั้งบริการเล็ก ๆ ของ Windows เมื่อปิดจะลบออกให้';
+
+  @override
+  String get guardWhat =>
+      'ใช้เมื่ออยากควบคุมคำถามขอสิทธิ์ผู้ดูแลระบบ โปรแกรมที่เปิดด้วยสิทธิ์ผู้ดูแลระบบ และหน้าจอล็อกจากอุปกรณ์อื่น ถ้าไม่ได้ใช้ ปิดไว้ดีกว่า';
+
+  @override
+  String get guardOn => 'เปิดใช้';
+
+  @override
+  String get guardPlace =>
+      'ใช้ได้เมื่อติดตั้ง Zero Link ไว้ใน Program Files ซึ่งโปรแกรมอื่นแก้ไขไม่ได้ ให้เปิดตัวติดตั้งอีกครั้งแล้วใช้โฟลเดอร์ที่ตัวติดตั้งเลือกให้';
+
+  @override
+  String get guardNobody =>
+      'ต้องอนุญาตให้อุปกรณ์ที่เชื่อมต่อดูและควบคุมพีซีเครื่องนี้ก่อน';
+
+  @override
+  String guardMay(String names) {
+    return 'อนุญาตแล้ว: $names';
+  }
+
+  @override
+  String guardAlso(String names) {
+    return 'อนุญาต $names ด้วย';
+  }
+
+  @override
+  String get guardNotChanged =>
+      'ไม่มีอะไรเปลี่ยน เพราะคำถามของ Windows หรือของ Zero Link ถูกตอบว่าไม่';
+
+  @override
+  String protectedAsk(String name) {
+    return '$name กำลังแสดงหน้าจอที่ Windows ป้องกันไว้ เช่น คำถามขอสิทธิ์ผู้ดูแลระบบ หรือหน้าจอล็อก การกดในหน้านี้อาจให้สิทธิ์เต็มที่กับโปรแกรมบนเครื่องนั้น ไปต่อเฉพาะเมื่อคุณรู้ว่ามันขึ้นมาเพราะอะไร';
+  }
+
+  @override
+  String get protectedUse => 'ใช้หน้าจอนี้';
+
+  @override
+  String protectedUsed(String name) {
+    return 'คุณกำลังใช้หน้าจอที่ Windows ป้องกันไว้ของ $name';
+  }
+
+  @override
+  String get privacyPolicy => 'นโยบายความเป็นส่วนตัว';
+
+  @override
+  String get shellWhat =>
+      'แอปฟรีชื่อ Shizuku ช่วยให้ Zero Link แตะและพิมพ์ที่เครื่องนี้ได้ เฉพาะตอนที่เครื่องที่คุณอนุญาตกำลังควบคุมอยู่ Android ไม่ให้สิทธิ์นี้กับแอปทั่วไป Shizuku เป็นตัวส่งต่อให้ โดยไม่ต้อง root';
+
+  @override
+  String get shellMissing =>
+      'เครื่องนี้ยังไม่มี Shizuku ลงแล้วให้เปิดแอปและเริ่มด้วย “การแก้ไขข้อบกพร่องผ่าน Wi-Fi” (Android 11 ขึ้นไป) ในแอปบอกทีละขั้น';
+
+  @override
+  String get shellStopped =>
+      'Shizuku ยังไม่ทำงาน ให้เปิดแอปและเริ่มด้วย “การแก้ไขข้อบกพร่องผ่าน Wi-Fi” ในแอปบอกทีละขั้น ต้องทำใหม่ทุกครั้งที่ปิดเปิดเครื่องนี้';
+
+  @override
+  String get shellUnasked =>
+      'Shizuku ทำงานแล้ว เหลือแค่อนุญาตให้ Zero Link ใช้';
+
+  @override
+  String get shellGet => 'โหลด Shizuku';
+
+  @override
+  String get shellOpen => 'เปิด Shizuku';
+
+  @override
+  String get shellAsk => 'อนุญาต Zero Link';
+
+  @override
+  String get shellSetUp => 'ตั้งค่า Shizuku';
 
   @override
   String get checkReadNotices => 'อ่านการแจ้งเตือน';

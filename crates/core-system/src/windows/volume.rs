@@ -76,7 +76,7 @@ fn programs(output: &IMMDevice) -> Win<BTreeMap<String, (Volume, Vec<ISimpleAudi
 }
 
 /// The name of its file, without the ending.
-fn program(process: u32) -> Option<String> {
+pub fn program(process: u32) -> Option<String> {
     let mut path = [0; 1024];
     let mut len = path.len() as u32;
     // SAFETY: `len` is that of the buffer.

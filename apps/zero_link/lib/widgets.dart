@@ -516,9 +516,25 @@ class _FormKeysState extends State<FormKeys> {
     super.dispose();
   }
 
+  void _escape() => switch (widget.onEscape) {
+    final escape? => escape(),
+    null => Navigator.of(context).maybePop(),
+  };
+
+  /// A Scaffold without an open drawer, or a closed menu, keeps Esc from all that is above it.
+  static bool _swallowsEscape(BuildContext focused) {
+    final field = focused.findAncestorStateOfType<EditableTextState>();
+    // Nothing else tells that the menu of a field is open, which Esc closes first.
+    // ignore: invalid_use_of_visible_for_testing_member
+    if (field?.selectionOverlay?.toolbarIsVisible ?? false) return false;
+    // A field hands it on to what is above.
+    final next = Actions.maybeFind<DismissIntent>(field?.context ?? focused);
+    return next != null && !next.isEnabled(const DismissIntent());
+  }
+
   @override
   Widget build(BuildContext context) => EscapeKey(
-    onEscape: widget.onEscape ?? () => Navigator.of(context).maybePop(),
+    onEscape: _escape,
     child: CallbackShortcuts(
       bindings: {
         if (widget.onSubmit case final submit?)
@@ -534,6 +550,12 @@ class _FormKeysState extends State<FormKeys> {
       child: FocusScope(
         node: _scope,
         onKeyEvent: (node, event) {
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.escape &&
+              _swallowsEscape(FocusManager.instance.primaryFocus!.context!)) {
+            _escape();
+            return KeyEventResult.handled;
+          }
           final enter =
               event is KeyDownEvent &&
               (event.logicalKey == LogicalKeyboardKey.enter ||

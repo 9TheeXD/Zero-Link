@@ -1,4 +1,4 @@
-//! Locks this computer and turns it off. `media`, `volume` and `meter` do the rest.
+//! Locks this computer and turns it off. The modules do the rest.
 use anyhow::{Result, bail, ensure};
 use core_proto::{MediaAct, MediaState, SystemAct};
 use std::time::Duration;
@@ -13,11 +13,15 @@ use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{Error, Owned};
 
+mod front;
 mod media;
 mod meter;
+mod open;
 mod volume;
 
+pub use front::front;
 pub use meter::{Meter, cards};
+pub use open::open;
 
 /// COM blocks, so it has threads of its own.
 async fn with_com<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Result<T> {

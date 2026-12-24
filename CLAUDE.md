@@ -4,8 +4,8 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 ## Layout
 
-- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. `crates/core-system`: players, volumes, load and power of a computer. Add a crate only when there is code for it.
-- `apps/zero_link`: Flutter app. `rust/src/api/` is the only Rust surface Dart sees: `link.rs` forwards to `core-net`, `screen.rs` to `src/screen.rs`, `share.rs` to `src/share.rs`, `system.rs` to `src/system.rs`.
+- `crates/core-proto`: wire messages. `crates/core-net`: identity, pairing, QUIC, mDNS. `crates/core-media`: capture, encode, decode. `crates/core-input`: input events and injection. `crates/core-ssh`: SSH, SFTP, forwarding, saved hosts, sessions. `crates/core-guard`: the Windows service for protected screens. `crates/core-system`: players, volumes, load and power of a computer, what it opens, and which program is in front. Add a crate only when there is code for it.
+- `apps/zero_link`: Flutter app. `rust/src/api/` is the only Rust surface Dart sees: `link.rs` forwards to `core-net`, `screen.rs` to `src/screen.rs`, `share.rs` to `src/share.rs`, `system.rs` to `src/system.rs`, `deck.rs` to `src/deck.rs`.
 - `docs/`: the website (GitHub Pages from `main` at `zerolink.yumistack.net`, plain HTML). `index.html` is Thai with the English in `data-en`; run `tools/site-en.py` after changing it. `docs/pair/` opens the app from a QR code. Its table of what each system can do must stay true.
 - Video frames never cross the FFI bridge. They go out as GPU texture handles.
 - After changing `rust/src/api`, run `flutter_rust_bridge_codegen generate` (2.13.0) in `apps/zero_link` and commit the output.
@@ -52,17 +52,22 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 
 ## Media and input contract
 
-- H.264 everywhere, through the OS encoder and decoder (Media Foundation, GStreamer, MediaCodec, VideoToolbox), so one path covers every GPU vendor.
+- H.264 everywhere, through the OS encoder and decoder (Media Foundation, GStreamer, MediaCodec, VideoToolbox), so one path covers every GPU vendor. HEVC only where the hardware of both sides has it; anything that fails goes on in H.264 by itself. HEVC on Windows needs an extension from its store, which the owner installs.
+- Pictures reach the viewer in SDR: Flutter's textures show no HDR. An HDR desktop on Windows is captured as FP16 and tone-mapped on the GPU.
 - Each frame is one QUIC unidirectional stream. The sender skips frames before encoding while earlier ones are still in flight; a lost reference asks for a keyframe.
 - Input goes on its own reliable stream with a higher priority than video. Anything held is released when the link ends.
 - Sound is part of viewing: Opus in QUIC datagrams, 10 ms each, never sent again. It flows only while the viewer keeps a stream open that asks for it, so older versions still work. Never wait for it, and never let it wait in a queue.
-- The viewer chooses size, rate and quality of what it receives. With control it also changes the shared display (Windows), until the view ends: then everything there is as before.
+- The viewer chooses size, rate and quality of what it receives. With control it also changes the shared display (on Linux only an extra one), until the view ends: then everything there is as before.
+- iOS shares its screen through the extension `Broadcast` (50 MB), which encodes and hands the stream to the app through their app group. Tools that sideload rename that group, so ask for its name, never write it out.
+- No app can control iOS. The viewing device is a Bluetooth HID device instead (`rust/src/hid.rs`): Windows, Linux and Android. After changing the report map, every iPhone has to pair again.
 - Pens, every finger as it is, and controllers came with minor 3; `Input::minor` says so, and an older peer never gets them. Controllers are uinput on Linux and ViGEmBus on Windows, which its owner installs: it is unmaintained, so never bundle or fetch it, and say what is missing. Rumble and that a controller is not possible come back on the one-way stream 11.
 - The speed and acceleration of the pointer are computed where the hand is, and only for steps: a touchpad and a captured mouse.
 - Input stays on the display that is viewed, wherever the pointer was before.
-- One device at a time views a display. On Windows several devices view different displays at once; elsewhere one device views at a time.
+- One device at a time views a display. On Windows and Linux several devices view different displays at once; on a phone one device views at a time.
 - The extra displays on Windows, as many as wanted, are made by the signed Virtual Display Driver (MIT), fetched at build time by `tools/extra-display.sh`. Its owner installs it once, and agrees again when all of them are in use and more are wanted; the uninstaller removes it only when this app installed it.
+- On Linux the desktop makes them (`core-media/src/linux/extra.rs`: KDE, GNOME, sway, Hyprland), only for a viewer, and they go when the view or this app ends, also after a crash. KDE up to Plasma 6.7 allows it only to an app whose desktop file asks for it with its full path.
 - A device always says who sees or controls it, every viewer by name, with a way to end it at once: a computer in the app and its tray, Android in a notification.
+- UAC questions, elevated windows and the lock screen of Windows go through the service `ZeroLinkGuard` (`crates/core-guard`, off until its owner turns it on, only in Program Files). It does not trust the app: input counts only when a device on its own list sealed it, and on a protected screen only after the person at that device agreed to this very one (one-way streams 12 and 13). Never give the service a network, a path, a command or an unsealed input.
 - An extra display that is lent to a viewer never comes back as the owner's.
 - Being paired is not permission. Viewing this screen and controlling this device are allowed per paired device, off until its owner turns them on.
 
@@ -78,6 +83,13 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Any device can look after a computer, never a phone. Media (`media`) and load and power (`system`) are separate permissions, checked on every stream and watched while it is open. Nothing is read while no page is open there.
 - What a system does not tell is absent, never 0. Only the power actions that work now without a password are offered. Restart and shut down ask on the asking device first.
 - A computer tells its network cards only with `system`, and the other device forgets them once that is taken back. The magic packet is a broadcast, which iOS forbids without an entitlement, so waking is not there.
+
+## Deck contract
+
+- A deck is kept on the device that shows it, one for all computers (`lib/deck/`). Its file is untrusted: `MacroDeck.read` refuses it whole, and an import shows what every button does before it is kept.
+- Every act is its own request with its own permission, checked on the computer each time: keys and text `control`, players and volumes `media`, power and the program in front `system`, opening anything `terminal`. Nothing is opened through a shell.
+- Scripts (rhai) run on the device with the deck, in `src/deck/script.rs`, which has their limits. They hand the same acts to the same code as buttons, so a new act is for both.
+- The program in front is told as its name only, never the title of a window, and not at all where the desktop does not tell (GNOME on Wayland).
 
 ## SSH contract
 

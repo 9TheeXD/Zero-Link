@@ -49,6 +49,13 @@ impl Identity {
         Ok(())
     }
 
+    /// The certificate, and `message` signed with its key.
+    pub fn sign(&self, message: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
+        let key = ring::signature::Ed25519KeyPair::from_pkcs8_maybe_unchecked(&self.key)
+            .map_err(|_| anyhow::anyhow!("the key is corrupt"))?;
+        Ok((self.cert.clone(), key.sign(message).as_ref().to_vec()))
+    }
+
     pub fn tls(&self) -> (Vec<CertificateDer<'static>>, PrivateKeyDer<'static>) {
         let key = PrivatePkcs8KeyDer::from(self.key.clone());
         (vec![self.cert.clone().into()], key.into())

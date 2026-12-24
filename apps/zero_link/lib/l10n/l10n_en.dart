@@ -414,9 +414,6 @@ class L10nEn extends L10n {
   String get licences => 'Licences';
 
   @override
-  String get privacyPolicy => 'Privacy policy';
-
-  @override
   String get devices => 'Devices';
 
   @override
@@ -596,6 +593,17 @@ class L10nEn extends L10n {
       'Works on a Wayland desktop only, and this is another one.';
 
   @override
+  String get checkIphone => 'Control an iPhone or iPad';
+
+  @override
+  String get checkIphoneWhat =>
+      'Bluetooth, over which this PC acts as their mouse and keyboard.';
+
+  @override
+  String get checkExtensionWhat =>
+      'The part of the app that iOS sends the picture of the screen to.';
+
+  @override
   String get checkControl => 'Be controlled';
 
   @override
@@ -612,6 +620,17 @@ class L10nEn extends L10n {
   @override
   String get checkCodecsWhat =>
       'The H.264 plugins of GStreamer, to see other screens and to share this one.';
+
+  @override
+  String get checkHevc => 'HEVC video';
+
+  @override
+  String get checkHevcWhat =>
+      'Sees other screens with less data. Without it H.264 is used, and everything works.';
+
+  @override
+  String get checkHevcWhy =>
+      'Microsoft sells it in its store, so this app cannot bring it. The graphics chip has to know HEVC too.';
 
   @override
   String get checkSecrets => 'Keyring';
@@ -718,33 +737,6 @@ class L10nEn extends L10n {
       'Does Android say “Restricted setting”? It does that with apps from outside the Play Store. Open App info, tap ⋮ in the corner, choose “Allow restricted settings”, then turn Zero Link on again.';
 
   @override
-  String get shellWhat =>
-      'The free app Shizuku lets Zero Link tap and type here, only while a device you allow controls this one. Android gives this right to no ordinary app. Shizuku passes it on, without root.';
-
-  @override
-  String get shellMissing =>
-      'It is not on this device yet. After installing it, open it and start it with “Start via Wireless debugging” (Android 11 or newer). It shows each step.';
-
-  @override
-  String get shellStopped =>
-      'It is not running. Open it and choose “Start via Wireless debugging”. It shows each step. Do this again whenever this device was restarted.';
-
-  @override
-  String get shellUnasked => 'It is running. Now allow Zero Link to use it.';
-
-  @override
-  String get shellGet => 'Get Shizuku';
-
-  @override
-  String get shellOpen => 'Open Shizuku';
-
-  @override
-  String get shellAsk => 'Allow Zero Link';
-
-  @override
-  String get shellSetUp => 'Set up Shizuku';
-
-  @override
   String get openAppInfo => 'Open App info';
 
   @override
@@ -802,7 +794,7 @@ class L10nEn extends L10n {
 
   @override
   String get terminalWhat =>
-      'Run any command with your account, without asking you.';
+      'Run any command and open any program with your account, without asking you.';
 
   @override
   String get filesTitle => 'Use files';
@@ -1300,7 +1292,7 @@ class L10nEn extends L10n {
 
   @override
   String screenNotInFrontHow(String name) {
-    return 'Android only asks while Zero Link is open there. Open it on $name, then try again.';
+    return 'Its system only asks while Zero Link is open there. Open it on $name, then try again.';
   }
 
   @override
@@ -1339,8 +1331,8 @@ class L10nEn extends L10n {
   }
 
   @override
-  String inputBlocked(String name) {
-    return '$name does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator.';
+  String inputBlocked(String setting, String name) {
+    return '$name does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator. The settings of Zero Link there can allow it: “$setting”.';
   }
 
   @override
@@ -2539,7 +2531,7 @@ class L10nEn extends L10n {
 
   @override
   String get systemWhat =>
-      'See how busy this device is, and lock it, put it to sleep, restart it or shut it down.';
+      'See how busy this device is and which program is in front, and lock it, put it to sleep, restart it or shut it down.';
 
   @override
   String get maySystem => 'see how it runs, lock it and turn it off';
@@ -2632,6 +2624,302 @@ class L10nEn extends L10n {
 
   @override
   String get loadUnknown => 'Its system doesn\'t tell';
+
+  @override
+  String get checkDeckWhat => 'Another device opens files and websites here.';
+
+  @override
+  String get deckOpen => 'Button deck';
+
+  @override
+  String deckOf(String name) {
+    return 'Buttons for $name';
+  }
+
+  @override
+  String get deckEdit => 'Edit the buttons';
+
+  @override
+  String get deckStop => 'Stop what runs';
+
+  @override
+  String get deckMore => 'More';
+
+  @override
+  String get deckGrid => 'Size of the grid';
+
+  @override
+  String get deckColumns => 'Buttons across';
+
+  @override
+  String get deckRows => 'Rows on the screen';
+
+  @override
+  String get deckExport => 'Save as a file';
+
+  @override
+  String deckExportTo(String name) {
+    return 'Send as a file to $name';
+  }
+
+  @override
+  String get deckExported => 'Saved';
+
+  @override
+  String get deckExportFailed => 'The file could not be written';
+
+  @override
+  String get deckImport => 'Add from a file';
+
+  @override
+  String get deckImportHow =>
+      'Choose a file that Zero Link saved. You see what its buttons do before anything is kept.';
+
+  @override
+  String get deckImportRisky =>
+      'Its buttons press keys, type, or open programs, which can do anything on the computer. Keep it only if you trust where it is from.';
+
+  @override
+  String deckImportAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add these $count pages',
+      one: 'Add this page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deckImportEmpty => 'No button';
+
+  @override
+  String get deckNotOne =>
+      'This is not a deck that Zero Link saved, or the file is damaged.';
+
+  @override
+  String get deckTooBig => 'This is larger than a deck can be.';
+
+  @override
+  String deckUnknownAct(String what) {
+    return 'This version does not know the action “$what”. Nothing was added.';
+  }
+
+  @override
+  String deckWrongAct(String what) {
+    return 'An action “$what” is not written right.';
+  }
+
+  @override
+  String deckSamePage(String what) {
+    return 'Two pages are named “$what”.';
+  }
+
+  @override
+  String deckNotAllowed(String name, String what) {
+    return '$name does not allow: $what';
+  }
+
+  @override
+  String deckNoPage(String what) {
+    return 'There is no page “$what”.';
+  }
+
+  @override
+  String deckAway(String name) {
+    return '$name is not connected';
+  }
+
+  @override
+  String get deckEmpty => 'No button here yet';
+
+  @override
+  String get deckMoveHow =>
+      'Tap a button to change it. Hold it and drag to move it.';
+
+  @override
+  String get deckNewButton => 'Add a button';
+
+  @override
+  String get deckNoName => 'Button without a name';
+
+  @override
+  String get deckEditButton => 'Edit button';
+
+  @override
+  String get deckEditPage => 'Name and program of this page';
+
+  @override
+  String get deckEarlier => 'Move earlier';
+
+  @override
+  String get deckLater => 'Move later';
+
+  @override
+  String get deckLabel => 'Name on the button';
+
+  @override
+  String get deckIcon => 'Icon';
+
+  @override
+  String get deckColor => 'Colour';
+
+  @override
+  String deckColorName(String color) {
+    String _temp0 = intl.Intl.selectLogic(color, {
+      'blue': 'Blue',
+      'teal': 'Teal',
+      'orange': 'Orange',
+      'pink': 'Pink',
+      'violet': 'Violet',
+      'other': 'Grey',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get deckDoes => 'What it does, in this order';
+
+  @override
+  String get deckAddAct => 'Add an action';
+
+  @override
+  String get deckAct => 'Action';
+
+  @override
+  String deckKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'keys': 'Press keys',
+      'text': 'Type text',
+      'player': 'Music and video',
+      'volume': 'Volume',
+      'power': 'Lock and power',
+      'open': 'Open a program, file or website',
+      'page': 'Go to a page',
+      'wait': 'Wait',
+      'other': 'Script',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get deckKindTitle => 'Action';
+
+  @override
+  String get deckChoose => 'What to do with it';
+
+  @override
+  String get deckKey => 'Key';
+
+  @override
+  String get deckKeyNone => 'Only the ones above';
+
+  @override
+  String get deckKeyMissing => 'Choose at least one key';
+
+  @override
+  String get deckText => 'Text';
+
+  @override
+  String get deckMissing => 'This is missing or too long';
+
+  @override
+  String get deckLouder => 'Louder';
+
+  @override
+  String get deckQuieter => 'Quieter';
+
+  @override
+  String get deckVolumeTo => 'Set to';
+
+  @override
+  String get deckMute => 'Mute or unmute';
+
+  @override
+  String get deckPercent => 'Percent';
+
+  @override
+  String get deckPercentWrong => 'From 0 to 100';
+
+  @override
+  String get deckOfProgram => 'Program (optional)';
+
+  @override
+  String get deckOfProgramHow =>
+      'Empty for all sound, or a program such as spotify';
+
+  @override
+  String get deckOpenWhat => 'Program, file, folder or web address';
+
+  @override
+  String get deckOpenHow =>
+      'As it is named on that computer, such as notepad, firefox, /home/me/run.sh or https://example.com';
+
+  @override
+  String get deckArguments => 'Arguments of the program (optional)';
+
+  @override
+  String get deckPage => 'Page';
+
+  @override
+  String get deckSeconds => 'Seconds';
+
+  @override
+  String get deckSecondsWrong => 'From 0 to 600';
+
+  @override
+  String get deckScript => 'Script';
+
+  @override
+  String get deckScriptHow =>
+      'Runs on this device and can only do what buttons do. It ends by itself after 10 minutes.';
+
+  @override
+  String get deckScriptFor => 'Where a value can be unknown, it is ().';
+
+  @override
+  String scriptLine(int line, String why) {
+    return 'Line $line: $why';
+  }
+
+  @override
+  String deckSaysOpen(String what) {
+    return 'Opens $what';
+  }
+
+  @override
+  String deckSaysPage(String what) {
+    return 'Goes to “$what”';
+  }
+
+  @override
+  String deckSaysWait(String seconds) {
+    return 'Waits $seconds s';
+  }
+
+  @override
+  String deckSaysVolume(String what) {
+    return 'Volume: $what';
+  }
+
+  @override
+  String get deckPageName => 'Name of the page';
+
+  @override
+  String get deckPageNameWrong => 'It needs a name that no other page has';
+
+  @override
+  String get deckProgram => 'Program (optional)';
+
+  @override
+  String get deckProgramHow =>
+      'The page comes up by itself while this program is in front on the computer.';
+
+  @override
+  String get deckSeen => 'In front lately:';
+
+  @override
+  String get deckDeletePageBody => 'Its buttons go with it.';
 
   @override
   String get powerTitle => 'Power';
@@ -3117,6 +3405,16 @@ class L10nEn extends L10n {
   String get pictureQuality => 'Picture quality';
 
   @override
+  String get videoFormat => 'Video format';
+
+  @override
+  String get videoAutomatic => 'Automatic';
+
+  @override
+  String get videoFormatHow =>
+      'HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.';
+
+  @override
   String get soundQuality => 'Sound quality';
 
   @override
@@ -3225,6 +3523,182 @@ class L10nEn extends L10n {
   String displayNotChanged(String error) {
     return 'The display was not changed: $error';
   }
+
+  @override
+  String get viewWhatIos =>
+      'Everything on it, including messages and passwords that appear, and what apps play. iOS asks you when someone starts to look, and only while Zero Link is open here. To stop, tap the red mark at the top of the screen.';
+
+  @override
+  String get controlWhatIos =>
+      'Tap and type over Bluetooth, as iOS lets no app do that. The other device has to be close by, and you pair it in the Bluetooth settings of this one.';
+
+  @override
+  String get iosExtensionMissing =>
+      'This copy of Zero Link can\'t show the screen: the tool that installed it left a part out. Install the .ipa again, and choose “Keep App Extensions” when SideStore or AltStore asks.';
+
+  @override
+  String iphoneControl(String name) {
+    return 'Control $name over Bluetooth';
+  }
+
+  @override
+  String get iphoneWhy =>
+      'iOS lets no app tap or type, but it accepts a Bluetooth touch screen, mouse and keyboard. This device acts as one.';
+
+  @override
+  String get iphoneStarting => 'Getting Bluetooth ready…';
+
+  @override
+  String iphoneWaiting(String name) {
+    return 'Waiting for $name…';
+  }
+
+  @override
+  String iphonePair(String name, String own) {
+    return 'On $name, open Settings > Bluetooth and tap “$own”.';
+  }
+
+  @override
+  String get iphoneZoom =>
+      'For taps, turn on Settings > Accessibility > Zoom there. If everything gets larger, double-tap with three fingers.';
+
+  @override
+  String iphonePointer(String mouse) {
+    return 'If taps do nothing, turn on Settings > Accessibility > Touch > AssistiveTouch there, and choose “$mouse” beside the picture.';
+  }
+
+  @override
+  String iphoneAgain(String own) {
+    return 'If “$own” is in that list but does not connect, forget it there and pair again.';
+  }
+
+  @override
+  String iphoneAsks(String name) {
+    return 'Does $name show this number?';
+  }
+
+  @override
+  String iphoneAsksPlain(String name) {
+    return 'A device wants to pair over Bluetooth. Is it $name?';
+  }
+
+  @override
+  String iphoneConnected(String device) {
+    return 'Connected to “$device”. Taps and keys go there.';
+  }
+
+  @override
+  String get iphoneOff => 'Bluetooth is off. Turn it on, then try again.';
+
+  @override
+  String get iphoneRefused =>
+      'Zero Link may not use Bluetooth. Allow “Nearby devices” for it in the settings of this device, then try again.';
+
+  @override
+  String iphoneUnsupported(String name) {
+    return 'The Bluetooth of this device can\'t act as a keyboard. Use another computer or Android device to control $name.';
+  }
+
+  @override
+  String get iphoneFailed => 'Bluetooth did not start.';
+
+  @override
+  String iphoneNotFromHere(String name) {
+    return 'iOS lets no app act as a Bluetooth mouse and keyboard. To control $name, use Zero Link on Windows, Linux or Android.';
+  }
+
+  @override
+  String get iphoneAsMouse => 'Use as a mouse';
+
+  @override
+  String get iphoneAsFinger => 'Use as a finger';
+
+  @override
+  String get iphoneGestures =>
+      'Tap: tap there\nHold: long press\nHold, then slide: drag\nSlide with two fingers: scroll\nSlide: move the zoomed picture\nPinch: zoom';
+
+  @override
+  String get iphoneKeys =>
+      'Win is Cmd there: Win+C copies, Win alone goes Home';
+
+  @override
+  String get guardTitle => 'Administrator questions and sign-in screen';
+
+  @override
+  String get guardHow =>
+      'Lets the devices that control this PC also confirm Windows\' administrator questions, use programs that run as administrator, and use the lock and sign-in screen. Whoever holds such a device can then do everything here that an administrator can. Installs a small Windows service; turning this off removes it.';
+
+  @override
+  String get guardWhat =>
+      'For controlling administrator questions, programs that run as administrator, and the lock screen from another device. Leave it off if you do not need that.';
+
+  @override
+  String get guardOn => 'Turn on';
+
+  @override
+  String get guardPlace =>
+      'Only possible when Zero Link is installed in Program Files, where other programs cannot change it. Run the installer again and keep the folder that it suggests.';
+
+  @override
+  String get guardNobody =>
+      'First allow a linked device to see and control this PC.';
+
+  @override
+  String guardMay(String names) {
+    return 'Allowed: $names';
+  }
+
+  @override
+  String guardAlso(String names) {
+    return 'Also allow $names';
+  }
+
+  @override
+  String get guardNotChanged =>
+      'Nothing was changed. Windows, or Zero Link after it, was answered with No.';
+
+  @override
+  String protectedAsk(String name) {
+    return '$name shows a protected screen: an administrator question, or the lock screen. A click there can give a program full rights on that PC. Go on only if you expected it.';
+  }
+
+  @override
+  String get protectedUse => 'Use this screen';
+
+  @override
+  String protectedUsed(String name) {
+    return 'You are using a protected screen of $name';
+  }
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get shellWhat =>
+      'The free app Shizuku lets Zero Link tap and type here, only while a device you allow controls this one. Android gives this right to no ordinary app. Shizuku passes it on, without root.';
+
+  @override
+  String get shellMissing =>
+      'It is not on this device yet. After installing it, open it and start it with “Start via Wireless debugging” (Android 11 or newer). It shows each step.';
+
+  @override
+  String get shellStopped =>
+      'It is not running. Open it and choose “Start via Wireless debugging”. It shows each step. Do this again whenever this device was restarted.';
+
+  @override
+  String get shellUnasked => 'It is running. Now allow Zero Link to use it.';
+
+  @override
+  String get shellGet => 'Get Shizuku';
+
+  @override
+  String get shellOpen => 'Open Shizuku';
+
+  @override
+  String get shellAsk => 'Allow Zero Link';
+
+  @override
+  String get shellSetUp => 'Set up Shizuku';
 
   @override
   String get checkReadNotices => 'Read notifications';

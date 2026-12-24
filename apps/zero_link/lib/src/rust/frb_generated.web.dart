@@ -7,6 +7,9 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api/checks.dart';
+import 'api/deck.dart';
+import 'api/guard.dart';
+import 'api/hid.dart';
 import 'api/link.dart';
 import 'api/notices.dart';
 import 'api/screen.dart';
@@ -49,10 +52,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FutureOr<String> Function(String)
+  dco_decode_DartFn_Inputs_String_Output_String_AnyhowException(dynamic raw);
+
+  @protected
+  Object dco_decode_DartOpaque(dynamic raw);
+
+  @protected
   SshCopy
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSshCopy(
     dynamic raw,
   );
+
+  @protected
+  RustStreamSink<HidEvent> dco_decode_StreamSink_hid_event_Sse(dynamic raw);
 
   @protected
   RustStreamSink<LinkEvent> dco_decode_StreamSink_link_event_Sse(dynamic raw);
@@ -69,6 +82,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<NoticeEvent> dco_decode_StreamSink_notice_event_Sse(
     dynamic raw,
   );
+
+  @protected
+  RustStreamSink<String?> dco_decode_StreamSink_opt_String_Sse(dynamic raw);
 
   @protected
   RustStreamSink<ShareEvent> dco_decode_StreamSink_share_event_Sse(dynamic raw);
@@ -114,6 +130,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Group dco_decode_box_autoadd_group(dynamic raw);
 
   @protected
+  HidPlace dco_decode_box_autoadd_hid_place(dynamic raw);
+
+  @protected
   Host dco_decode_box_autoadd_host(dynamic raw);
 
   @protected
@@ -151,6 +170,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SavedForward dco_decode_box_autoadd_saved_forward(dynamic raw);
+
+  @protected
+  ScriptFailure dco_decode_box_autoadd_script_failure(dynamic raw);
 
   @protected
   Snippet dco_decode_box_autoadd_snippet(dynamic raw);
@@ -231,6 +253,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Group dco_decode_group(dynamic raw);
 
   @protected
+  GuardState dco_decode_guard_state(dynamic raw);
+
+  @protected
+  HidEvent dco_decode_hid_event(dynamic raw);
+
+  @protected
+  HidPlace dco_decode_hid_place(dynamic raw);
+
+  @protected
+  HidTrouble dco_decode_hid_trouble(dynamic raw);
+
+  @protected
   Host dco_decode_host(dynamic raw);
 
   @protected
@@ -247,6 +281,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_i_8(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_isize(dynamic raw);
 
   @protected
   Keep dco_decode_keep(dynamic raw);
@@ -307,6 +344,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PowerAction> dco_decode_list_power_action(dynamic raw);
+
+  @protected
+  List<int> dco_decode_list_prim_u_32_loose(dynamic raw);
+
+  @protected
+  Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
 
   @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
@@ -382,6 +425,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Rule? dco_decode_opt_box_autoadd_rule(dynamic raw);
+
+  @protected
+  ScriptFailure? dco_decode_opt_box_autoadd_script_failure(dynamic raw);
 
   @protected
   SshEvent? dco_decode_opt_box_autoadd_ssh_event(dynamic raw);
@@ -465,6 +511,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SavedForward dco_decode_saved_forward(dynamic raw);
 
   @protected
+  ScriptFailure dco_decode_script_failure(dynamic raw);
+
+  @protected
   Settings dco_decode_settings(dynamic raw);
 
   @protected
@@ -513,6 +562,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_usize(dynamic raw);
 
   @protected
+  ViewCodec dco_decode_view_codec(dynamic raw);
+
+  @protected
   ViewDisplay dco_decode_view_display(dynamic raw);
 
   @protected
@@ -558,8 +610,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Object sse_decode_DartOpaque(SseDeserializer deserializer);
+
+  @protected
   SshCopy
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSshCopy(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<HidEvent> sse_decode_StreamSink_hid_event_Sse(
     SseDeserializer deserializer,
   );
 
@@ -580,6 +640,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<NoticeEvent> sse_decode_StreamSink_notice_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<String?> sse_decode_StreamSink_opt_String_Sse(
     SseDeserializer deserializer,
   );
 
@@ -631,6 +696,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Group sse_decode_box_autoadd_group(SseDeserializer deserializer);
 
   @protected
+  HidPlace sse_decode_box_autoadd_hid_place(SseDeserializer deserializer);
+
+  @protected
   Host sse_decode_box_autoadd_host(SseDeserializer deserializer);
 
   @protected
@@ -670,6 +738,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SavedForward sse_decode_box_autoadd_saved_forward(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ScriptFailure sse_decode_box_autoadd_script_failure(
     SseDeserializer deserializer,
   );
 
@@ -758,6 +831,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Group sse_decode_group(SseDeserializer deserializer);
 
   @protected
+  GuardState sse_decode_guard_state(SseDeserializer deserializer);
+
+  @protected
+  HidEvent sse_decode_hid_event(SseDeserializer deserializer);
+
+  @protected
+  HidPlace sse_decode_hid_place(SseDeserializer deserializer);
+
+  @protected
+  HidTrouble sse_decode_hid_trouble(SseDeserializer deserializer);
+
+  @protected
   Host sse_decode_host(SseDeserializer deserializer);
 
   @protected
@@ -774,6 +859,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_i_8(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_isize(SseDeserializer deserializer);
 
   @protected
   Keep sse_decode_keep(SseDeserializer deserializer);
@@ -834,6 +922,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PowerAction> sse_decode_list_power_action(SseDeserializer deserializer);
+
+  @protected
+  List<int> sse_decode_list_prim_u_32_loose(SseDeserializer deserializer);
+
+  @protected
+  Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
 
   @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
@@ -925,6 +1019,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Rule? sse_decode_opt_box_autoadd_rule(SseDeserializer deserializer);
 
   @protected
+  ScriptFailure? sse_decode_opt_box_autoadd_script_failure(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SshEvent? sse_decode_opt_box_autoadd_ssh_event(SseDeserializer deserializer);
 
   @protected
@@ -1012,6 +1111,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SavedForward sse_decode_saved_forward(SseDeserializer deserializer);
 
   @protected
+  ScriptFailure sse_decode_script_failure(SseDeserializer deserializer);
+
+  @protected
   Settings sse_decode_settings(SseDeserializer deserializer);
 
   @protected
@@ -1058,6 +1160,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
+
+  @protected
+  ViewCodec sse_decode_view_codec(SseDeserializer deserializer);
 
   @protected
   ViewDisplay sse_decode_view_display(SseDeserializer deserializer);
@@ -1110,9 +1215,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_DartFn_Inputs_String_Output_String_AnyhowException(
+    FutureOr<String> Function(String) self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_DartOpaque(Object self, SseSerializer serializer);
+
+  @protected
   void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSshCopy(
     SshCopy self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_hid_event_Sse(
+    RustStreamSink<HidEvent> self,
     SseSerializer serializer,
   );
 
@@ -1137,6 +1257,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_notice_event_Sse(
     RustStreamSink<NoticeEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_opt_String_Sse(
+    RustStreamSink<String?> self,
     SseSerializer serializer,
   );
 
@@ -1198,6 +1324,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_group(Group self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_hid_place(
+    HidPlace self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_host(Host self, SseSerializer serializer);
 
   @protected
@@ -1251,6 +1383,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_saved_forward(
     SavedForward self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_script_failure(
+    ScriptFailure self,
     SseSerializer serializer,
   );
 
@@ -1351,6 +1489,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_group(Group self, SseSerializer serializer);
 
   @protected
+  void sse_encode_guard_state(GuardState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_hid_event(HidEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_hid_place(HidPlace self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_hid_trouble(HidTrouble self, SseSerializer serializer);
+
+  @protected
   void sse_encode_host(Host self, SseSerializer serializer);
 
   @protected
@@ -1367,6 +1517,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_8(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_isize(PlatformInt64 self, SseSerializer serializer);
 
   @protected
   void sse_encode_keep(Keep self, SseSerializer serializer);
@@ -1434,6 +1587,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_power_action(
     List<PowerAction> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_u_32_loose(
+    List<int> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_u_32_strict(
+    Uint32List self,
     SseSerializer serializer,
   );
 
@@ -1546,6 +1711,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_rule(Rule? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_script_failure(
+    ScriptFailure? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_ssh_event(
     SshEvent? self,
     SseSerializer serializer,
@@ -1654,6 +1825,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_saved_forward(SavedForward self, SseSerializer serializer);
 
   @protected
+  void sse_encode_script_failure(ScriptFailure self, SseSerializer serializer);
+
+  @protected
   void sse_encode_settings(Settings self, SseSerializer serializer);
 
   @protected
@@ -1700,6 +1874,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_view_codec(ViewCodec self, SseSerializer serializer);
 
   @protected
   void sse_encode_view_display(ViewDisplay self, SseSerializer serializer);
