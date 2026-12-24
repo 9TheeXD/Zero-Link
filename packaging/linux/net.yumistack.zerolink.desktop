@@ -4,6 +4,7 @@ Name=Zero Link
 Comment=Link this PC with your phone
 Comment[th]=เชื่อมคอมเครื่องนี้กับมือถือ
 Exec=zero-link
+X-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1
 Icon=net.yumistack.zerolink
 Categories=Network;RemoteAccess;
 StartupWMClass=net.yumistack.zerolink

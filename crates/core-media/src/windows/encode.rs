@@ -1,4 +1,5 @@
-//! H.264 through Media Foundation: the hardware encoder of the GPU, or Microsoft's software one.
+//! H.264 and HEVC through Media Foundation: the hardware encoder of the GPU, or for H.264
+//! Microsoft's software one.
 use super::gpu::Gpu;
 use super::{mft, nal};
 use crate::Frame;
@@ -10,7 +11,6 @@ use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{E_NOTIMPL, LUID, VARIANT_BOOL};
 use windows::Win32::Graphics::Dxgi::IDXGIDevice;
 use windows::Win32::Media::MediaFoundation::*;
-use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Variant::*;
 use windows::core::{GUID, InRef, Interface, implement};
 
@@ -21,7 +21,10 @@ const KEYFRAME_WITHIN: u32 = 8;
 
 #[derive(Clone, Copy)]
 pub struct Config {
+    /// What is shown.
     pub size: (u32, u32),
+    /// The viewer shows HEVC too.
+    pub hevc: bool,
     pub fps: u32,
     pub bits_per_second: u32,
 }
@@ -50,6 +53,7 @@ pub struct Encoder {
     /// Frames it keeps back before the first one comes out. Each costs a frame of delay.
     pub held: usize,
     config: Config,
+    hevc: bool,
     mft: IMFTransform,
     codec: ICodecAPI,
     /// Only asynchronous transforms, which all hardware encoders are.
@@ -73,23 +77,26 @@ impl Encoder {
         skip: usize,
         notes: &mut Notes,
     ) -> Result<(Self, usize)> {
-        for (index, activate) in candidates(gpu)?.into_iter().enumerate().skip(skip) {
+        let candidates = candidates(gpu, config.hevc)?;
+        for (index, (activate, hevc)) in candidates.into_iter().enumerate().skip(skip) {
             let name = name(&activate);
-            match Self::start(gpu, config, activate, name.clone(), notes) {
+            match Self::start(gpu, config, activate, hevc, name.clone(), notes) {
                 Ok(encoder) => return Ok((encoder, index)),
                 Err(e) => notes.add(format!("{name}: {e:#}")),
             }
         }
-        bail!("no H.264 encoder works: {}", notes.0.join("; "))
+        bail!("no video encoder works: {}", notes.0.join("; "))
     }
 
     fn start(
         gpu: &Gpu,
-        config: Config,
+        mut config: Config,
         activate: IMFActivate,
+        hevc: bool,
         name: String,
         notes: &mut Notes,
     ) -> Result<Self> {
+        config.bits_per_second = crate::bits(config.bits_per_second, hevc);
         let mft: IMFTransform = unsafe { activate.ActivateObject() }.context("activate")?;
         let active = Active(activate, mft.clone());
         let attributes = unsafe { mft.GetAttributes() }.ok();
@@ -161,11 +168,16 @@ impl Encoder {
         }
 
         let fps = config.fps;
-        let coded = mft::video_type(&MFVideoFormat_H264, config.size, fps)?;
-        let raw = mft::video_type(&MFVideoFormat_NV12, config.size, fps)?;
+        let (subtype, profile) = match hevc {
+            true => (MFVideoFormat_HEVC, eAVEncH265VProfile_Main_420_8.0),
+            false => (MFVideoFormat_H264, eAVEncH264VProfile_High.0),
+        };
+        let size = picture_size(config.size, hevc);
+        let coded = mft::video_type(&subtype, size, fps)?;
+        let raw = mft::video_type(&MFVideoFormat_NV12, size, fps)?;
         unsafe {
             coded.SetUINT32(&MF_MT_AVG_BITRATE, config.bits_per_second)?;
-            coded.SetUINT32(&MF_MT_MPEG2_PROFILE, eAVEncH264VProfile_High.0 as u32)?;
+            coded.SetUINT32(&MF_MT_MPEG2_PROFILE, profile as u32)?;
             mft.SetOutputType(streams.1, &coded, 0)
                 .context("output type")?;
             mft.SetInputType(streams.0, &raw, 0).context("input type")?;
@@ -184,6 +196,7 @@ impl Encoder {
             name,
             held: 0,
             config,
+            hevc,
             mft,
             codec,
             events,
@@ -197,7 +210,13 @@ impl Encoder {
         })
     }
 
+    /// Of the pictures it takes.
+    pub fn picture_size(&self) -> (u32, u32) {
+        picture_size(self.config.size, self.hevc)
+    }
+
     pub fn set_bitrate(&mut self, bits_per_second: u32) -> Result<()> {
+        let bits_per_second = crate::bits(bits_per_second, self.hevc);
         self.config.bits_per_second = bits_per_second;
         unsafe {
             let _ = self.codec.SetValue(
@@ -310,11 +329,11 @@ impl Encoder {
         if self.sets.is_empty() {
             // For encoders that never put them in the stream itself.
             if let Ok(header) = unsafe { sequence_header(&self.mft, stream) } {
-                nal::access_unit(&header, &mut self.sets);
+                nal::unit(&header, &mut self.sets, self.hevc);
             }
         }
         let Some((data, keyframe)) =
-            mft::with_bytes(&sample, |data| nal::access_unit(data, &mut self.sets))?
+            mft::with_bytes(&sample, |data| nal::unit(data, &mut self.sets, self.hevc))?
         else {
             return Ok(true);
         };
@@ -333,6 +352,7 @@ impl Encoder {
         }
         output(Frame {
             keyframe,
+            hevc: self.hevc,
             time,
             width: self.config.size.0 as u16,
             height: self.config.size.1 as u16,
@@ -342,8 +362,17 @@ impl Encoder {
     }
 }
 
-/// Hardware encoders of this GPU, then software.
-pub fn candidates(gpu: &Gpu) -> Result<Vec<IMFActivate>> {
+/// See `nal::hevc`.
+fn picture_size((width, height): (u32, u32), hevc: bool) -> (u32, u32) {
+    if hevc {
+        (width.next_multiple_of(16), height.next_multiple_of(16))
+    } else {
+        (width, height)
+    }
+}
+
+/// Hardware encoders of this GPU, those for HEVC first, then software. With whether it is HEVC.
+pub fn candidates(gpu: &Gpu, hevc: bool) -> Result<Vec<(IMFActivate, bool)>> {
     let mut attributes = None;
     let luid = unsafe {
         MFCreateAttributes(&mut attributes, 1)?;
@@ -357,35 +386,21 @@ pub fn candidates(gpu: &Gpu) -> Result<Vec<IMFActivate>> {
     let LUID { LowPart, HighPart } = luid;
     let luid = u64::from(LowPart) | (HighPart as u32 as u64) << 32;
     unsafe { attributes.SetBlob(&MFT_ENUM_ADAPTER_LUID, &luid.to_le_bytes()) }?;
-    let mut found = enumerate(MFT_ENUM_FLAG_HARDWARE, Some(&attributes))?;
-    found.extend(enumerate(MFT_ENUM_FLAG_SYNCMFT, None)?);
-    Ok(found)
-}
-
-fn enumerate(kind: MFT_ENUM_FLAG, attributes: Option<&IMFAttributes>) -> Result<Vec<IMFActivate>> {
-    let video = |subtype| MFT_REGISTER_TYPE_INFO {
-        guidMajorType: MFMediaType_Video,
-        guidSubtype: subtype,
+    let list = |kind, format, attributes| {
+        let formats = (&MFVideoFormat_NV12, format);
+        mft::list(MFT_CATEGORY_VIDEO_ENCODER, kind, formats, attributes)
     };
-    let (mut list, mut count) = (std::ptr::null_mut(), 0);
-    unsafe {
-        MFTEnum2(
-            MFT_CATEGORY_VIDEO_ENCODER,
-            kind | MFT_ENUM_FLAG_SORTANDFILTER,
-            Some(&video(MFVideoFormat_NV12)),
-            Some(&video(MFVideoFormat_H264)),
-            attributes,
-            &mut list,
-            &mut count,
-        )
-        .context("list encoders")?;
-        // Reading moves each reference out, so only the array itself is left to free.
-        let found = (0..count as usize)
-            .filter_map(|i| list.add(i).read())
-            .collect();
-        CoTaskMemFree(Some(list.cast()));
-        Ok(found)
+    let mut found = Vec::new();
+    let hardware = (MFT_ENUM_FLAG_HARDWARE, Some(&attributes));
+    if hevc {
+        let encoders = list(hardware.0, &MFVideoFormat_HEVC, hardware.1)?;
+        found.extend(encoders.into_iter().map(|encoder| (encoder, true)));
     }
+    for (kind, attributes) in [hardware, (MFT_ENUM_FLAG_SYNCMFT, None)] {
+        let encoders = list(kind, &MFVideoFormat_H264, attributes)?;
+        found.extend(encoders.into_iter().map(|encoder| (encoder, false)));
+    }
+    Ok(found)
 }
 
 fn name(activate: &IMFActivate) -> String {

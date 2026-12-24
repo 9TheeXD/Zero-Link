@@ -1,4 +1,5 @@
-//! What plays on this computer and how loud, how busy it is, and turning it off.
+//! What plays on this computer and how loud, how busy it is, turning it off, opening things on it and
+//! which program is in front.
 #![cfg(any(windows, target_os = "linux"))]
 use anyhow::{Context, Result};
 use core_proto::{MediaState, Player, Volume, VolumeChange};
@@ -12,7 +13,10 @@ mod windows;
 #[cfg(windows)]
 use windows as os;
 
-pub use os::{Meter, act, cards, media, power};
+pub use os::{Meter, act, cards, front, media, open, power};
+
+/// Asks which program has the focus. None once the system does not tell any more.
+pub type Front = Box<dyn FnMut() -> Option<String> + Send>;
 
 /// The one with this id. Without one, the first that plays, or else the first.
 fn player<'a>(state: &'a MediaState, id: &str) -> Result<&'a Player> {

@@ -37,11 +37,13 @@ const SDR: Layout = Layout {
     format: DXGI_FORMAT_B8G8R8A8_UNORM,
     quarter_turns: 0,
     white: 1.0,
+    peak: 1.0,
 };
 const SETTINGS: Settings = Settings {
     max_size: 4096,
     fps: 60,
     bits_per_second: 8_000_000,
+    hevc: false,
 };
 
 fn corner(at: (u32, u32), size: (u32, u32)) -> usize {
@@ -108,7 +110,7 @@ impl Sender {
     fn new(layout: Layout, settings: Settings, encoder: Option<usize>) -> Result<Self> {
         let media = MediaFoundation::start()?;
         let gpu = Gpu::default()?;
-        let software = candidates(&gpu)?.len().saturating_sub(1);
+        let software = candidates(&gpu, settings.hevc)?.len().saturating_sub(1);
         let mut choice = Choice {
             skip: encoder.unwrap_or(software),
             ..Default::default()
@@ -272,7 +274,7 @@ fn noise(seed: u32, x: u32, y: u32) -> [u8; 4] {
 #[ignore = "needs a GPU with video support"]
 fn the_encoders_of_this_pc_work() -> Result<()> {
     let _media = MediaFoundation::start()?;
-    let count = candidates(&Gpu::default()?)?.len();
+    let count = candidates(&Gpu::default()?, crate::shows_hevc(false))?.len();
     let failed: Vec<_> = (0..count)
         .filter_map(|i| Some(format!("{i}: {:#}", try_encoder(i).err()?)))
         .collect();
@@ -285,7 +287,11 @@ fn the_encoders_of_this_pc_work() -> Result<()> {
 
 fn try_encoder(number: usize) -> Result<()> {
     let size = (1920, 1080);
-    let mut sender = Sender::new(Layout { size, ..SDR }, SETTINGS, Some(number))?;
+    let settings = Settings {
+        hevc: crate::shows_hevc(false),
+        ..SETTINGS
+    };
+    let mut sender = Sender::new(Layout { size, ..SDR }, settings, Some(number))?;
     fill(&sender.gpu, &sender.pipeline.image, |x, y| {
         let [r, g, b] = CORNERS[corner((x, y), size)];
         [b, g, r, 255]
@@ -369,6 +375,7 @@ impl Software {
         let media = MediaFoundation::start()?;
         let config = Config {
             size: SIZE,
+            hevc: false,
             fps: SETTINGS.fps,
             bits_per_second: SETTINGS.bits_per_second,
         };
@@ -404,7 +411,7 @@ impl Software {
 #[test]
 fn software_sends_each_frame_at_once_and_keyframes_on_request() -> Result<()> {
     let mut sender = Software::new()?;
-    let decoder = Codec::new(None)?;
+    let decoder = Codec::new(None, false)?;
     let mut references = References::default();
     for i in 0..30 {
         let wanted = i % 10 == 5;
@@ -427,7 +434,7 @@ fn software_sends_each_frame_at_once_and_keyframes_on_request() -> Result<()> {
         // A viewer may join at any keyframe.
         if frame.keyframe {
             assert!(
-                Codec::new(None)?.decode(&frame)?.is_some(),
+                Codec::new(None, false)?.decode(&frame)?.is_some(),
                 "frame {i} alone"
             );
         }
@@ -539,7 +546,7 @@ fn hdr_white_becomes_white() -> Result<()> {
     let hdr = gpu.texture(SIZE, HDR.format, none)?;
     let sdr = gpu.texture(SIZE, SDR.format, none)?;
     fill_hdr(&gpu, &hdr);
-    ToneMap::new(&gpu, &hdr, &sdr, HDR.white)?.run(&gpu);
+    ToneMap::new(&gpu, &hdr, &sdr, HDR.white, HDR.peak)?.run(&gpu);
     let (data, pitch) = read(&gpu, &sdr)?;
     for (i, want) in HDR_SHOWN.into_iter().enumerate() {
         let at = (90 + 180 * (i / 2)) * pitch + (160 + 320 * (i % 2)) * 4;
@@ -547,6 +554,39 @@ fn hdr_white_becomes_white() -> Result<()> {
         let near = got.iter().zip(want).all(|(&a, b)| a.abs_diff(b) <= 1);
         assert!(near, "corner {i} is {got:?}, not {want:?}");
     }
+    Ok(())
+}
+
+#[test]
+fn hdr_highlights_are_neither_cut_off_nor_grey() -> Result<()> {
+    let gpu = Gpu::warp()?;
+    let none = D3D11_RESOURCE_MISC_FLAG(0);
+    let hdr = gpu.texture(SIZE, HDR.format, none)?;
+    let sdr = gpu.texture(SIZE, SDR.format, none)?;
+    // Half floats of times 80 nits: 2.5 is white here, 3.75, 6 and 12.5 are the highlights, of
+    // which the third has a colour.
+    let (white, brighter, orange, peak) =
+        ([0x4100; 3], [0x4380; 3], [0x4600, 0x4200, 0], [0x4a40; 3]);
+    let levels: [[u16; 3]; 4] = [white, brighter, orange, peak];
+    fill(&gpu, &hdr, |x, y| {
+        let [r, g, b] = levels[corner((x, y), SIZE)].map(u16::to_le_bytes);
+        [r[0], r[1], g[0], g[1], b[0], b[1], 0, 0x3c]
+    });
+    ToneMap::new(&gpu, &hdr, &sdr, HDR.white, 5.0)?.run(&gpu);
+    let (data, pitch) = read(&gpu, &sdr)?;
+    let [white, brighter, orange, peak] = [0, 1, 2, 3].map(|i| {
+        let at = (90 + 180 * (i / 2)) * pitch + (160 + 320 * (i % 2)) * 4;
+        [data[at + 2], data[at + 1], data[at]]
+    });
+    println!("{white:?} {brighter:?} {orange:?} {peak:?}");
+    assert!((240..250).contains(&white[0]), "{white:?}");
+    assert!(
+        brighter[0] > white[0] + 4 && brighter[0] < 254,
+        "{brighter:?}"
+    );
+    assert!(peak[0] >= 254, "{peak:?}");
+    // Half as much green as red is 188 of 255 in sRGB.
+    assert!(orange[1].abs_diff(186) < 5 && orange[2] == 0, "{orange:?}");
     Ok(())
 }
 
@@ -644,8 +684,8 @@ fn full_hd_decodes_on_the_gpu_and_on_the_cpu() -> Result<()> {
     let frames: Vec<_> = (0..120)
         .map(|_| sender.send(false))
         .collect::<Result<_>>()?;
-    for choice in 0..Session::CHOICES {
-        let mut session = Session::start(choice, 0)?;
+    for choice in 0..Session::choices(false) {
+        let mut session = Session::start(choice, 0, false)?;
         let mut times = Vec::new();
         for frame in &frames {
             let start = Instant::now();
@@ -719,7 +759,7 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
         unsafe { GetCursorPos(&mut at) }.unwrap();
         (at.x, at.y)
     };
-    let mut injector = Injector::new()?;
+    let mut injector = Injector::new(std::sync::Arc::new(|_, _, _| {}))?;
     let home = Input::MoveTo {
         display: before[0].id.clone(),
         x: 0,

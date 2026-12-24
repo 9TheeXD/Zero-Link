@@ -36,12 +36,21 @@ pub struct ViewDisplay {
     pub primary: bool,
 }
 
+pub enum ViewCodec {
+    /// HEVC where hardware here and there does it, which needs less data for the same picture.
+    Automatic,
+    H264,
+    /// Also when this device has to decode it by its processor.
+    Hevc,
+}
+
 pub struct ViewSettings {
     /// Longest side of the picture, in pixels.
     pub max_size: u32,
     pub fps: u32,
     /// Where the bitrate starts. It adapts to the link.
     pub bits_per_second: u32,
+    pub codec: ViewCodec,
 }
 
 pub struct CursorImage {
@@ -89,10 +98,15 @@ pub enum ViewEvent {
         /// From the first byte of a frame to its last. Half of the round trip comes on top.
         transfer_micros: u32,
         decode_micros: u32,
+        /// Otherwise H.264.
+        hevc: bool,
     },
     /// The other device's system keeps input from Zero Link there, for example while a window that
     /// runs as administrator is in front. At most once a second.
     InputBlocked,
+    /// Its system shows a question for administrator rights or the lock screen, which takes input
+    /// after `use_protected_screen` with this number. 0 when it is gone.
+    Protected { number: u32 },
     /// How strong the motors of that controller run from now on, 0 to 255.
     Rumble { pad: u8, heavy: u8, light: u8 },
     /// The other device cannot have a controller until its owner installs the driver there.
@@ -249,6 +263,11 @@ pub fn show_display(texture_id: i64, display: String, settings: ViewSettings) ->
         max_size: settings.max_size,
         fps: settings.fps,
         bits_per_second: settings.bits_per_second,
+        hevc: match settings.codec {
+            ViewCodec::Automatic => core_media::shows_hevc(true),
+            ViewCodec::H264 => false,
+            ViewCodec::Hevc => core_media::shows_hevc(false),
+        },
     };
     screen()?.show(texture_id, display, settings);
     Ok(())
@@ -380,6 +399,14 @@ pub fn send_input(texture_id: i64, input: ViewInput) -> Result<()> {
     Ok(())
 }
 
+/// Only after the person here said so: whatever is on that screen, a click there may give a program
+/// administrator rights.
+#[frb(sync)]
+pub fn use_protected_screen(texture_id: i64, number: u32) -> Result<()> {
+    screen()?.use_protected(texture_id, number);
+    Ok(())
+}
+
 fn event_for_dart(event: screen::Update) -> ViewEvent {
     let event = match event {
         screen::Update::Stream(event) => event,
@@ -389,9 +416,11 @@ fn event_for_dart(event: screen::Update) -> ViewEvent {
                 bits_per_second: stats.bits_per_second,
                 transfer_micros: stats.transfer.as_micros() as u32,
                 decode_micros: stats.decode.as_micros() as u32,
+                hevc: stats.hevc,
             };
         }
         screen::Update::InputBlocked => return ViewEvent::InputBlocked,
+        screen::Update::Protected(number) => return ViewEvent::Protected { number },
         screen::Update::Feedback(Feedback::NoController) => return ViewEvent::NoController,
         screen::Update::Feedback(Feedback::Rumble { pad, heavy, light }) => {
             return ViewEvent::Rumble { pad, heavy, light };

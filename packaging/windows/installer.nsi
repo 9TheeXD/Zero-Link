@@ -467,6 +467,21 @@ Section
   ${DisableX64FSRedirection}
   SetRegView 64
   Call .CloseApp
+  ; The service for protected screens, where the owner turned it on. It takes a moment to let go.
+  ${If} ${FileExists} "$INSTDIR\zero_link_guard.exe"
+    nsExec::Exec '"$SYSDIR\net.exe" stop ZeroLinkGuard'
+    StrCpy $7 0
+    ${Do}
+      ClearErrors
+      FileOpen $1 "$INSTDIR\zero_link_guard.exe" a
+      ${IfNot} ${Errors}
+        FileClose $1
+        ${ExitDo}
+      ${EndIf}
+      IntOp $7 $7 + 1
+      Sleep 250
+    ${LoopUntil} $7 > 40
+  ${EndIf}
   ; Clears files an older version shipped and this one does not. User data lives in %APPDATA%.
   ${If} ${FileExists} "$INSTDIR\zero_link.exe"
     RMDir /r "$INSTDIR\data"
@@ -475,6 +490,7 @@ Section
   SetOutPath "$INSTDIR"
   File /r "${BUNDLE}\*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  nsExec::Exec '"$SYSDIR\net.exe" start ZeroLinkGuard' ; fails where it is not turned on
   Delete "$SMPROGRAMS\Zero-Link.lnk" ; its name in the first builds
   CreateShortcut "$SMPROGRAMS\Zero Link.lnk" "$INSTDIR\zero_link.exe"
 
@@ -570,12 +586,14 @@ Section Uninstall
   Call un.CloseApp
   ; Only what this copy of the app installed. One that was there before stays.
   ExecWait '"$INSTDIR\zero_link.exe" --extra-display remove'
+  ExecWait '"$INSTDIR\zero_link_guard.exe" remove'
   nsExec::Exec 'netsh advfirewall firewall delete rule name=all dir=in program="$INSTDIR\zero_link.exe"'
   Delete "$SMPROGRAMS\Zero Link.lnk"
   RMDir /r "$INSTDIR\data"
   RMDir /r "$INSTDIR\extra-display"
   Delete "$INSTDIR\*.dll"
   Delete "$INSTDIR\zero_link.exe"
+  Delete "$INSTDIR\zero_link_guard.exe"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKLM "${KEY}"

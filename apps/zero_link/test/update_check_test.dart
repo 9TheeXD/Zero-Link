@@ -122,6 +122,7 @@ void main() {
     await pumpApp(tester, desktop);
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Check for updates'));
     await tester.tap(find.text('Check for updates'));
     await tester.pumpAndSettle();
     expect(find.textContaining("Couldn't check for updates"), findsOneWidget);

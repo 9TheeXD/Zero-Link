@@ -10,6 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:path_provider/path_provider.dart';
 
 import 'background.dart';
+import 'deck/deck.dart';
 import 'extra_display.dart';
 import 'firewall.dart';
 import 'l10n/l10n.dart';
@@ -131,6 +132,9 @@ enum Quality {
 
   /// In Mbit/s, which the link can bring down.
   picture([5, 15, 40, 80], 15),
+
+  /// The index of a `ViewCodec`.
+  codec([0, 1, 2], 0),
 
   /// In kbit/s.
   sound([64, 128, 256], 128);
@@ -361,6 +365,7 @@ class AppState extends ChangeNotifier {
       if (_events == null) {
         final dir = _dataDir = (await getApplicationSupportDirectory()).path;
         terminalPrefs.load(dir);
+        deckStore.load(dir);
         final saved = _readFile(_settings);
         if (saved['language'] case 'th' || 'en') language = saved['language'];
         if (saved['theme'] case 'light' || 'dark' || 'black') {

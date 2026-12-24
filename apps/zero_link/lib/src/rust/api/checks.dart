@@ -7,6 +7,10 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+/// Whether this Windows can decode HEVC, which is an extension from its store. False on other systems.
+Future<bool> hasHevcExtension() =>
+    RustLib.instance.api.crateApiChecksHasHevcExtension();
+
 /// Asks nobody anything. False on other systems.
 Future<bool> linuxHas({required LinuxNeed need}) =>
     RustLib.instance.api.crateApiChecksLinuxHas(need: need);
@@ -25,4 +29,10 @@ enum LinuxNeed {
 
   /// `pactl`, for the volumes that other devices set.
   volumes,
+
+  /// BlueZ, to control an iPhone or iPad.
+  bluetooth,
+
+  /// `xdg-open`, for the files and addresses that other devices open here.
+  open,
 }

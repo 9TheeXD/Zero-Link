@@ -1,4 +1,7 @@
 //! The little of H.264 syntax needed to keep decoders from buffering and to notice lost references.
+#[path = "hevc.rs"]
+pub mod hevc;
+
 const SLICE: u8 = 1;
 const IDR: u8 = 5;
 const SPS: u8 = 7;
@@ -74,6 +77,15 @@ pub fn access_unit(data: &[u8], sets: &mut Vec<Vec<u8>>) -> Option<(Vec<u8>, boo
         out.extend(nal);
     }
     picture.then_some((out, keyframe))
+}
+
+/// `access_unit` of either codec.
+pub fn unit(data: &[u8], sets: &mut Vec<Vec<u8>>, hevc: bool) -> Option<(Vec<u8>, bool)> {
+    if hevc {
+        hevc::access_unit(data, sets)
+    } else {
+        access_unit(data, sets)
+    }
 }
 
 pub struct Sps {

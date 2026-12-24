@@ -1,14 +1,18 @@
-//! logind locks this computer and turns it off. `media` and `meter` do the rest.
+//! logind locks this computer and turns it off. The modules do the rest.
 use anyhow::{Result, bail};
 use core_proto::SystemAct;
 use zbus::{Connection, OwnedVariant};
 
+mod front;
 mod media;
 mod meter;
 mod nvidia;
+mod open;
 
+pub use front::front;
 pub use media::{act, media};
 pub use meter::{Meter, cards};
+pub use open::open;
 
 const LOGIND: Option<&str> = Some("org.freedesktop.login1");
 const MANAGER: &str = "/org/freedesktop/login1";

@@ -86,6 +86,15 @@ void main() {
     expect(left, closeToColor(0, 0, 255));
     expect(right, closeToColor(255, 255, 255));
 
+    // HEVC, coded in 320 x 176.
+    play(texture.id, 2);
+    await framesShown(20);
+    [left, right] = await halves(texture, const Size(312, 170));
+    expect(left, closeToColor(255, 0, 0));
+    expect(right, closeToColor(0, 255, 0));
+    play(texture.id, 1);
+    await framesShown(20);
+
     // To the background and back.
     binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);

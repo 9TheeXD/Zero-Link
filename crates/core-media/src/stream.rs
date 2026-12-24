@@ -1,12 +1,13 @@
 //! Video from the device that shares to the one that views, over QUIC streams somebody else opens
 //! and hands over. Every frame has its own stream, and the viewer confirms each frame it took:
 //! QUIC acknowledges data that nobody has read yet, so its own answer would hide a queue.
-use crate::{Cursor, Decoded, DecoderEvents, Display, Frame, Output, Settings};
+use crate::{Cursor, Decoded, DecoderEvents, Display, Frame, HEVC_FAILED, Output, Settings};
 use anyhow::{Result, bail, ensure};
 use bytes::{Buf, BufMut, Bytes, BytesMut};
 use quinn::{ReadToEndError, RecvStream, SendStream};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::collections::{BTreeMap, VecDeque};
+use std::sync::atomic::Ordering::Relaxed;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -137,6 +138,7 @@ struct Header {
     view: u64,
     sequence: u64,
     keyframe: bool,
+    hevc: bool,
     time: u64,
     width: u16,
     height: u16,
@@ -150,7 +152,7 @@ impl Header {
         let mut out = BytesMut::with_capacity(Self::SIZE);
         out.put_u64(self.view);
         out.put_u64(self.sequence);
-        out.put_u8(self.keyframe.into());
+        out.put_u8(u8::from(self.keyframe) | u8::from(self.hevc) << 1);
         out.put_u64(self.time);
         out.put_u16(self.width);
         out.put_u16(self.height);
@@ -160,14 +162,13 @@ impl Header {
 
     fn decode(data: &[u8; Self::SIZE]) -> Result<Self> {
         let mut data = data.as_slice();
+        let (view, sequence, flags) = (data.get_u64(), data.get_u64(), data.get_u8());
+        ensure!(flags < 4, "frame flags {flags}");
         let header = Self {
-            view: data.get_u64(),
-            sequence: data.get_u64(),
-            keyframe: match data.get_u8() {
-                0 => false,
-                1 => true,
-                other => bail!("keyframe flag {other}"),
-            },
+            view,
+            sequence,
+            keyframe: flags & 1 != 0,
+            hevc: flags & 2 != 0,
             time: data.get_u64(),
             width: data.get_u16(),
             height: data.get_u16(),
@@ -350,6 +351,7 @@ impl Outgoing {
     async fn send(self, view: u64, mut stream: SendStream) {
         let Frame {
             keyframe,
+            hevc,
             time,
             width,
             height,
@@ -359,6 +361,7 @@ impl Outgoing {
             view,
             sequence: self.sequence,
             keyframe,
+            hevc,
             time,
             width,
             height,
@@ -597,6 +600,7 @@ pub struct Stats {
     /// of the round trip.
     pub transfer: Duration,
     pub decode: Duration,
+    pub hevc: bool,
 }
 
 struct Counters {
@@ -606,6 +610,7 @@ struct Counters {
     transfer: Duration,
     shown: u32,
     decode: Duration,
+    hevc: bool,
 }
 
 impl Counters {
@@ -617,6 +622,7 @@ impl Counters {
             transfer: Duration::ZERO,
             shown: 0,
             decode: Duration::ZERO,
+            hevc: false,
         }
     }
 }
@@ -625,6 +631,8 @@ enum Command {
     Send(Request),
     NeedKeyframe,
     GotKeyframe,
+    /// The decoder for it does not work.
+    NoHevc,
 }
 
 struct Received {
@@ -752,6 +760,7 @@ impl Viewer {
             bits_per_second: (c.bytes as f64 * 8.0 / seconds) as u32,
             transfer: c.transfer / c.received.max(1),
             decode: c.decode / c.shown.max(1),
+            hevc: c.hevc,
         }
     }
 
@@ -768,8 +777,15 @@ fn pump(
     on_event: &impl Fn(Event),
 ) -> Result<()> {
     let mut size = (0, 0);
+    let mut no_hevc = false;
     while let Some(received) = frames.blocking_recv() {
         let frame = received.frame;
+        let hevc = frame.hevc;
+        if hevc && no_hevc {
+            // Until the first H.264 one.
+            let _ = commands.send(Command::Send(Request::Received(received.sequence)));
+            continue;
+        }
         if frame.keyframe {
             let _ = commands.send(Command::GotKeyframe);
         }
@@ -778,13 +794,21 @@ fn pump(
             counters.received += 1;
             counters.bytes += frame.data.len() as u64;
             counters.transfer += received.transfer;
+            counters.hevc = hevc;
         }
         if size != (frame.width, frame.height) {
             size = (frame.width, frame.height);
             let (width, height) = size;
             on_event(Event::Resized { width, height });
         }
-        decode(frame)?;
+        if let Err(error) = decode(frame) {
+            if !hevc {
+                return Err(error);
+            }
+            no_hevc = true;
+            HEVC_FAILED.store(true, Relaxed);
+            let _ = commands.send(Command::NoHevc);
+        }
         let _ = commands.send(Command::Send(Request::Received(received.sequence)));
     }
     Ok(())
@@ -796,10 +820,26 @@ async fn send_requests(mut stream: SendStream, mut commands: mpsc::UnboundedRece
     let send = async {
         let mut keyframe_wanted = false;
         let mut next_keyframe = tokio::time::Instant::now();
+        let mut no_hevc = false;
+        let mut started = None;
         loop {
             let request = tokio::select! {
                 Some(command) = commands.recv() => match command {
+                    Command::Send(Request::Start { display, mut settings }) => {
+                        settings.hevc &= !no_hevc;
+                        started = Some((display.clone(), settings));
+                        Request::Start { display, settings }
+                    }
                     Command::Send(request) => request,
+                    Command::NoHevc => {
+                        no_hevc = true;
+                        let Some((display, mut settings)) = started.take() else {
+                            continue;
+                        };
+                        settings.hevc = false;
+                        started = Some((display.clone(), settings));
+                        Request::Start { display, settings }
+                    }
                     Command::NeedKeyframe => {
                         keyframe_wanted = true;
                         continue;
@@ -899,6 +939,7 @@ async fn read_frame(view: u64, mut stream: RecvStream, since: Instant) -> Result
         transfer: since.elapsed(),
         frame: Frame {
             keyframe: header.keyframe,
+            hevc: header.hevc,
             time: header.time,
             width: header.width,
             height: header.height,

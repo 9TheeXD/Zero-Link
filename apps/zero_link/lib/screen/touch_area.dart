@@ -182,7 +182,8 @@ class _TouchAreaState extends State<TouchArea> {
 
   /// Whether [event] is about a pen, which goes there as one.
   bool _penAt(PointerEvent event) {
-    if (!_screen.takesPens) {
+    if (!_screen.takesPens || _screen.protected != 0) {
+      if (_pen != null) _screen.pen(null);
       _pen?.cancel();
       _pen = null;
       _penDown = false;
@@ -233,7 +234,8 @@ class _TouchAreaState extends State<TouchArea> {
       return;
     }
     _mouse.value = null;
-    if (widget.every && _screen.takesFingers) {
+    // A protected screen takes only what a mouse and a keyboard do.
+    if (widget.every && _screen.takesFingers && _screen.protected == 0) {
       if (_numbers.length == 10 || !_view.rect.contains(event.localPosition)) {
         return;
       }
