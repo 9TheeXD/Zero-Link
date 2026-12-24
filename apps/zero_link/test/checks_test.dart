@@ -40,8 +40,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Install'));
     await tester.pumpAndSettle();
-    // With the video extension that was there.
-    expect(find.text('Ready'), findsNWidgets(3));
+    // With the video extension and the controller driver, which were there.
+    expect(find.text('Ready'), findsNWidgets(4));
     expect(find.byType(FilledButton), findsNothing);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -59,6 +59,17 @@ void main() {
     hideAndShow(tester);
     await tester.pumpAndSettle();
     expect(find.text('Open official page'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('a PC without the driver for controllers names it', (
+    tester,
+  ) async {
+    rust.controllerDriver = false;
+    await pumpApp(tester, desktop);
+    await _open(tester, 'Settings', 'Check now');
+    expect(find.textContaining('Needs: ViGEmBus'), findsOneWidget);
+    expect(find.text('Open official page'), findsOneWidget);
+    expect(find.text('Install'), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('a Linux desktop says what it has', (tester) async {

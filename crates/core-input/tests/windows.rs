@@ -1,13 +1,14 @@
 //! One test, because there is only one cursor and one keyboard focus.
 #![cfg(windows)]
-use core_input::{Button, Injector, Input};
+use core_input::{Button, Finger, Injector, Input, Pen};
 use std::{
+    sync::Arc,
     thread::sleep,
     time::{Duration, Instant},
 };
 use windows::{
     Win32::{
-        Foundation::{HWND, POINT},
+        Foundation::{HWND, POINT, RECT},
         Graphics::Gdi::{
             GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFOEXW, MonitorFromPoint,
         },
@@ -16,7 +17,10 @@ use windows::{
         },
         UI::{
             HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext},
-            Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_LEFT, VK_PAUSE, VK_SHIFT},
+            Input::{
+                KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_LEFT, VK_PAUSE, VK_SHIFT},
+                Pointer::{GetPointerPenInfo, POINTER_PEN_INFO},
+            },
             WindowsAndMessaging::*,
         },
     },
@@ -30,12 +34,14 @@ fn send_input() {
         Err(error) => return println!("skipped: no input desktop: {error}"),
     }
     unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
-    let mut injector = Injector::new().unwrap();
+    let mut injector = Injector::new(Arc::new(|_, _, _| {})).unwrap();
     pointer(&mut injector);
     typing(&mut injector);
+    touching(&mut injector);
 }
 
-fn pointer(injector: &mut Injector) {
+/// The first display and where it is.
+fn first() -> (String, RECT) {
     let mut info = MONITORINFOEXW::default();
     info.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;
     unsafe {
@@ -44,8 +50,12 @@ fn pointer(injector: &mut Injector) {
     }
     let end = info.szDevice.iter().position(|&c| c == 0).unwrap();
     let display = String::from_utf16(&info.szDevice[..end]).unwrap();
-    let area = info.monitorInfo.rcMonitor;
-    println!("{display} {area:?}");
+    println!("{display} {:?}", info.monitorInfo.rcMonitor);
+    (display, info.monitorInfo.rcMonitor)
+}
+
+fn pointer(injector: &mut Injector) {
+    let (display, area) = first();
     let mut to = |x, y| {
         let display = display.clone();
         injector.apply(Input::MoveTo { display, x, y }).unwrap();
@@ -154,6 +164,82 @@ fn typing(injector: &mut Injector) {
     unsafe { DestroyWindow(edit).unwrap() };
 }
 
+fn touching(injector: &mut Injector) {
+    let (display, area) = first();
+    let window = unsafe {
+        CreateWindowExW(
+            WS_EX_TOPMOST,
+            w!("EDIT"),
+            w!(""),
+            WS_POPUP | WS_VISIBLE,
+            area.left,
+            area.top,
+            600,
+            400,
+            None,
+            None,
+            None,
+            None,
+        )
+    }
+    .unwrap();
+    pump(Duration::from_millis(500));
+    let mut fingers = |at: &[(u8, u16)]| {
+        let finger = |&(id, x)| Finger { id, x, y: 5000 };
+        let fingers = at.iter().map(finger).collect();
+        let display = display.clone();
+        injector.apply(Input::Touch { display, fingers }).unwrap();
+        // Longer than Windows waits for a finger it hears nothing of.
+        messages(Duration::from_millis(300))
+    };
+    let count = |seen: &[MSG], what| seen.iter().filter(|m| m.message == what).count();
+    let both = fingers(&[(0, 5000), (7, 9000)]);
+    assert_eq!(
+        (count(&both, WM_POINTERDOWN), count(&both, WM_POINTERUP)),
+        (2, 0)
+    );
+    let one = fingers(&[(7, 9500)]);
+    assert_eq!(
+        (count(&one, WM_POINTERDOWN), count(&one, WM_POINTERUP)),
+        (0, 1)
+    );
+    assert_eq!(count(&fingers(&[]), WM_POINTERUP), 1);
+
+    let mut pen = |pen| {
+        let display = display.clone();
+        injector.apply(Input::Pen { display, pen }).unwrap();
+    };
+    let drawn = Pen {
+        x: 6000,
+        y: 6000,
+        pressure: 700,
+        tilt_x: 30,
+        tilt_y: -20,
+        ..Pen::default()
+    };
+    pen(Some(Pen {
+        pressure: 0,
+        ..drawn
+    }));
+    pen(Some(drawn));
+    let mut info = POINTER_PEN_INFO::default();
+    let down = messages(Duration::from_millis(100))
+        .into_iter()
+        .find(|m| m.message == WM_POINTERDOWN)
+        .expect("the pen came down");
+    unsafe { GetPointerPenInfo(down.wParam.0 as u32 & 0xffff, &mut info).unwrap() };
+    assert_eq!((info.pressure, info.tiltX, info.tiltY), (700, 30, -20));
+    let wide = f64::from(area.right - area.left - 1);
+    let x = area.left + (6000.0 / 65535.0 * wide).round() as i32;
+    assert_eq!(info.pointerInfo.ptPixelLocation.x, x);
+    pen(None);
+    assert_eq!(
+        count(&messages(Duration::from_millis(100)), WM_POINTERUP),
+        1
+    );
+    unsafe { DestroyWindow(window).unwrap() };
+}
+
 fn cursor() -> (i32, i32) {
     let mut at = POINT::default();
     unsafe { GetCursorPos(&mut at).unwrap() };
@@ -161,6 +247,11 @@ fn cursor() -> (i32, i32) {
 }
 
 fn pump(time: Duration) {
+    messages(time);
+}
+
+fn messages(time: Duration) -> Vec<MSG> {
+    let mut seen = Vec::new();
     let end = Instant::now() + time;
     while Instant::now() < end {
         let mut message = MSG::default();
@@ -169,9 +260,11 @@ fn pump(time: Duration) {
                 let _ = TranslateMessage(&message);
                 DispatchMessageW(&message);
             }
+            seen.push(message);
         }
         sleep(Duration::from_millis(5));
     }
+    seen
 }
 
 fn expect(edit: HWND, wanted: &str) {

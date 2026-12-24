@@ -46,6 +46,9 @@ object Control {
 
     fun text(text: String) = with { type(text) }
 
+    /** The id and the place, from 0 to 1, of every finger there is. */
+    fun touch(fingers: FloatArray) = with { touch(fingers) }
+
     fun release() = with { release() }
 }
 
@@ -53,6 +56,7 @@ object Control {
 class ControlService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private val finger = Finger(this)
+    private val hand = if (Build.VERSION.SDK_INT >= 26) Hand(this) else null
     private val lift = Runnable { endScroll() }
 
     /** Where the mouse would be, in pixels of the screen. */
@@ -132,7 +136,25 @@ class ControlService : AccessibilityService() {
         finger.up()
     }
 
+    // shortcut: before Android 8 only the first finger counts, because no gesture goes on after its
+    // first piece there; nothing to do until Android 7 is dropped.
+    fun touch(fingers: FloatArray) {
+        endScroll()
+        val screen = screenMetrics(this)
+        val places = fingers.toList().chunked(3).associate { (id, across, down) ->
+            id.toInt() to Pair(
+                floor((across * screen.widthPixels).coerceIn(0f, screen.widthPixels - 1f)),
+                floor((down * screen.heightPixels).coerceIn(0f, screen.heightPixels - 1f)),
+            )
+        }
+        if (Build.VERSION.SDK_INT >= 26) return hand!!.set(places)
+        val (x, y) = places.values.firstOrNull() ?: return button(0, false)
+        place(x, y)
+        button(0, true)
+    }
+
     fun release() {
+        if (Build.VERSION.SDK_INT >= 26) hand?.set(emptyMap())
         endScroll()
         if (pressed) finger.up()
         pressed = false

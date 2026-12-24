@@ -108,6 +108,17 @@ Future<void> leave(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
+/// Turns something on or off that is behind the last button.
+Future<void> choose(WidgetTester tester, String item) async {
+  await tester.ensureVisible(find.byTooltip('More'));
+  await tester.tap(find.byTooltip('More'));
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.widgetWithText(CheckedPopupMenuItem<VoidCallback>, item),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
   useFakes();
 

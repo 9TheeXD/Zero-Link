@@ -50,6 +50,8 @@
 	<string>Zero Link uses the camera to scan the pairing code on your other device. ใช้กล้องเพื่อสแกนรหัสจับคู่บนอุปกรณ์อีกเครื่อง</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Zero Link finds and connects to your other devices on the same network. ใช้ค้นหาและเชื่อมต่ออุปกรณ์อื่นของคุณในเครือข่ายเดียวกัน</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Zero Link steers the games of your other device by how you turn this one, once you choose that. ใช้บังคับเกมบนอุปกรณ์อีกเครื่องด้วยการหมุนเครื่องนี้ เมื่อคุณเลือกใช้</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

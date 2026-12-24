@@ -74,6 +74,12 @@ class FakeRust extends RustLibApi {
   late StreamController<ViewEvent> view;
   final inputs = <ViewInput>[];
 
+  /// Whether controllers of other devices are possible here.
+  bool controllerDriver = true;
+
+  @override
+  Future<bool> crateApiScreenHasControllerDriver() async => controllerDriver;
+
   /// The name this device started with.
   String? startedAs;
 
@@ -87,6 +93,7 @@ class FakeRust extends RustLibApi {
     paired = [];
     calls = [];
     inputs.clear();
+    controllerDriver = true;
     failStart = failConnect = failSave = locked = false;
     pairError = failSend = null;
     arrange = null;

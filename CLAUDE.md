@@ -53,6 +53,8 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - Input goes on its own reliable stream with a higher priority than video. Anything held is released when the link ends.
 - Sound is part of viewing: Opus in QUIC datagrams, 10 ms each, never sent again. It flows only while the viewer keeps a stream open that asks for it, so older versions still work. Never wait for it, and never let it wait in a queue.
 - The viewer chooses size, rate and quality of what it receives. With control it also changes the shared display (on Linux only an extra one), until the view ends: then everything there is as before.
+- Pens, every finger as it is, and controllers came with minor 3; `Input::minor` says so, and an older peer never gets them. Controllers are uinput on Linux and ViGEmBus on Windows, which its owner installs: it is unmaintained, so never bundle or fetch it, and say what is missing. Rumble and that a controller is not possible come back on the one-way stream 11.
+- The speed and acceleration of the pointer are computed where the hand is, and only for steps: a touchpad and a captured mouse.
 - Input stays on the display that is viewed, wherever the pointer was before.
 - One device at a time views a display. On Windows and Linux several devices view different displays at once; on a phone one device views at a time.
 - The extra displays on Windows, as many as wanted, are made by the signed Virtual Display Driver (MIT), fetched at build time by `tools/extra-display.sh`. Its owner installs it once, and agrees again when all of them are in use and more are wanted; the uninstaller removes it only when this app installed it.

@@ -10,8 +10,10 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <variant>
+#include <vector>
 
 namespace {
 
@@ -166,6 +168,7 @@ class ZlVideoPlugin : public flutter::Plugin {
 
   ~ZlVideoPlugin() override {
     while (!created_.empty()) Dispose(created_.begin()->first);
+    CaptureMouse(false);
   }
 
  private:
@@ -182,6 +185,8 @@ class ZlVideoPlugin : public flutter::Plugin {
       Dispose(argument->LongValue());
     } else if (method == "grabKeys") {
       return result->Success(EncodableValue(GrabKeys(on)));
+    } else if (method == "captureMouse") {
+      return result->Success(EncodableValue(CaptureMouse(on)));
     } else if (method == "fullScreen") {
       FullScreen(on);
     } else if (method != "show" && method != "hide") {
@@ -239,6 +244,50 @@ class ZlVideoPlugin : public flutter::Plugin {
     });
   }
 
+  // The pointer stays where it is, and the mouse itself says how far it went. Windows lets go of the
+  // pointer when another window comes to the front, and Dart then turns this off.
+  bool CaptureMouse(bool on) {
+    if (moves_) {
+      registrar_->UnregisterTopLevelWindowProcDelegate(*moves_);
+      moves_.reset();
+      ClipCursor(nullptr);
+    }
+    // 1 and 2 are the page for generic devices and the mouse on it.
+    RAWINPUTDEVICE mouse = {1, 2, 0, Window()};
+    POINT at;
+    if (!on) {
+      mouse.dwFlags = RIDEV_REMOVE;
+      mouse.hwndTarget = nullptr;
+      RegisterRawInputDevices(&mouse, 1, sizeof(mouse));
+      return true;
+    }
+    if (mouse.hwndTarget == nullptr || !GetCursorPos(&at) ||
+        !RegisterRawInputDevices(&mouse, 1, sizeof(mouse))) {
+      return false;
+    }
+    const RECT spot = {at.x, at.y, at.x + 1, at.y + 1};
+    ClipCursor(&spot);
+    moves_ = registrar_->RegisterTopLevelWindowProcDelegate(
+        [this](HWND, UINT message, WPARAM, LPARAM data) -> std::optional<LRESULT> {
+          if (message == WM_INPUT) Moved(reinterpret_cast<HRAWINPUT>(data));
+          return std::nullopt;
+        });
+    return true;
+  }
+
+  void Moved(HRAWINPUT input) {
+    RAWINPUT raw;
+    UINT size = sizeof(raw);
+    if (GetRawInputData(input, RID_INPUT, &raw, &size, sizeof(RAWINPUTHEADER)) == UINT(-1)) return;
+    const RAWMOUSE& mouse = raw.data.mouse;
+    if (raw.header.dwType != RIM_TYPEMOUSE || (mouse.usFlags & MOUSE_MOVE_ABSOLUTE) != 0 ||
+        (mouse.lLastX == 0 && mouse.lLastY == 0)) {
+      return;
+    }
+    channel_->InvokeMethod("moved", std::make_unique<EncodableValue>(std::vector<double>{
+                                        double(mouse.lLastX), double(mouse.lLastY)}));
+  }
+
   void FullScreen(bool on) {
     HWND window = Window();
     if (window == nullptr || on == full_screen_) return;
@@ -268,6 +317,8 @@ class ZlVideoPlugin : public flutter::Plugin {
   std::unique_ptr<Channel> channel_;
   std::map<int64_t, std::unique_ptr<Texture>> created_;
   KeyGrab grab_;
+  // Set while the mouse is captured.
+  std::optional<int> moves_;
   bool full_screen_ = false;
   WINDOWPLACEMENT before_ = {};
 };
