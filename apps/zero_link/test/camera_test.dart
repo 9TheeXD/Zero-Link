@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -269,10 +268,11 @@ void main() {
     for (final reason in ViewEnd.values) {
       _view(ViewEvent.ended(reason: reason, detail: 'ก' * 200));
       await settle(tester);
-      if (reason == ViewEnd.linkLost)
+      if (reason == ViewEnd.linkLost) {
         await tester.pump(const Duration(seconds: 1));
-      await settle(tester);
-      if (reason == ViewEnd.linkLost) continue;
+        await settle(tester);
+        continue;
+      }
       await tester.ensureVisible(find.text('ลองอีกครั้ง'));
       await tester.tap(find.text('ลองอีกครั้ง'));
       await settle(tester);

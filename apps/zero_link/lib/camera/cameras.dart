@@ -16,9 +16,9 @@ import '../src/rust/api/screen.dart' show ViewEnd, ViewEvent;
 import '../src/rust/api/screen.dart' as view;
 import '../src/rust/api/share.dart' show callOwner;
 
-/// Whether [peer] can use the camera of a phone.
+/// Whether [peer] can use the camera of a phone, which only phones cannot.
 bool usesCameras(Peer peer) =>
-    peer.os == DeviceOs.windows || peer.os == DeviceOs.linux;
+    peer.os != DeviceOs.android && peer.os != DeviceOs.ios;
 
 /// On the phone: who has its camera or microphone.
 String cameraUserLine(L10n l10n, Peer user) => l10n.cameraUsedBy(user.name);
