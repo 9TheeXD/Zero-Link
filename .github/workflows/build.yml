@@ -58,7 +58,11 @@ jobs:
         run: |
           sudo apt-get install -y pulseaudio
           XDG_RUNTIME_DIR=$(mktemp -d) dbus-run-session sh -c \
-            'DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS cargo test -p core-system --lib --locked -- --ignored'
+            'DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS cargo test -p core-system --lib --locked -- --ignored --skip this_desktop'
+      - name: The program in front
+        run: |
+          sudo apt-get install -y openbox xterm
+          ZL_FRONT=XTerm xvfb-run sh -c 'openbox & sleep 1; xterm & cargo test -p core-system --lib --locked -- --ignored this_desktop'
       - run: flutter test
         working-directory: ${{ env.APP }}/packages/zl_video
       - run: flutter pub get --enforce-lockfile && flutter analyze && flutter test
