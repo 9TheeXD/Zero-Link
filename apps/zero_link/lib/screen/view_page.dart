@@ -311,13 +311,15 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       :bitsPerSecond,
       :transferMicros,
       :decodeMicros,
+      :hevc,
     ) = _screen.stats!;
-    return l10n.statsLine(
+    final line = l10n.statsLine(
       fps.round().toString(),
       (bitsPerSecond / 1e6).toStringAsFixed(1),
       formatMillis(transferMicros + (widget.peer.rttMicros ?? 0) ~/ 2),
       formatMillis(decodeMicros),
     );
+    return '${hevc ? 'HEVC' : 'H.264'} · $line';
   }
 
   Widget _toolbar(BuildContext context, bool beside) {

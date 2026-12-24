@@ -414,6 +414,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_usize(dynamic raw);
 
   @protected
+  ViewCodec dco_decode_view_codec(dynamic raw);
+
+  @protected
   ViewDisplay dco_decode_view_display(dynamic raw);
 
   @protected
@@ -846,6 +849,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
+
+  @protected
+  ViewCodec sse_decode_view_codec(SseDeserializer deserializer);
 
   @protected
   ViewDisplay sse_decode_view_display(SseDeserializer deserializer);
@@ -1344,6 +1350,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_view_codec(ViewCodec self, SseSerializer serializer);
 
   @protected
   void sse_encode_view_display(ViewDisplay self, SseSerializer serializer);

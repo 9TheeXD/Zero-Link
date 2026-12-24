@@ -13,6 +13,7 @@ const SETTINGS: Settings = Settings {
     max_size: 1920,
     fps: 60,
     bits_per_second: 8_000_000,
+    hevc: false,
 };
 const A: Input = Input::Key {
     usage: 4,

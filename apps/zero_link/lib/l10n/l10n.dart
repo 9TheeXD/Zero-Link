@@ -4515,6 +4515,24 @@ abstract class L10n {
   /// **'Picture quality'**
   String get pictureQuality;
 
+  /// No description provided for @videoFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Video format'**
+  String get videoFormat;
+
+  /// No description provided for @videoAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get videoAutomatic;
+
+  /// No description provided for @videoFormatHow.
+  ///
+  /// In en, this message translates to:
+  /// **'HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.'**
+  String get videoFormatHow;
+
   /// No description provided for @soundQuality.
   ///
   /// In en, this message translates to:

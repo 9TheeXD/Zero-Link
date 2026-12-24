@@ -2678,6 +2678,16 @@ class L10nTh extends L10n {
   String get pictureQuality => 'คุณภาพภาพ';
 
   @override
+  String get videoFormat => 'รูปแบบวิดีโอ';
+
+  @override
+  String get videoAutomatic => 'อัตโนมัติ';
+
+  @override
+  String get videoFormatHow =>
+      'HEVC ให้ภาพเท่าเดิมโดยใช้ข้อมูลน้อยลง แบบอัตโนมัติจะใช้เมื่อชิปของทั้งสองเครื่องรองรับ ไม่อย่างนั้นใช้ H.264';
+
+  @override
   String get soundQuality => 'คุณภาพเสียง';
 
   @override

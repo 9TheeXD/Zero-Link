@@ -2721,6 +2721,16 @@ class L10nEn extends L10n {
   String get pictureQuality => 'Picture quality';
 
   @override
+  String get videoFormat => 'Video format';
+
+  @override
+  String get videoAutomatic => 'Automatic';
+
+  @override
+  String get videoFormatHow =>
+      'HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.';
+
+  @override
   String get soundQuality => 'Sound quality';
 
   @override

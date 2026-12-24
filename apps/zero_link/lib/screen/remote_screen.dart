@@ -205,6 +205,7 @@ class RemoteScreen extends ChangeNotifier {
       maxSize: state.quality(Quality.size),
       fps: state.quality(Quality.fps),
       bitsPerSecond: state.quality(Quality.picture) * 1000000,
+      codec: ViewCodec.values[state.quality(Quality.codec)],
     ),
   );
 

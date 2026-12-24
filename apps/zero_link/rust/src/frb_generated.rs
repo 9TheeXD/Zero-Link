@@ -4103,6 +4103,19 @@ impl SseDecode for usize {
     }
 }
 
+impl SseDecode for crate::api::screen::ViewCodec {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::screen::ViewCodec::Automatic,
+            1 => crate::api::screen::ViewCodec::H264,
+            2 => crate::api::screen::ViewCodec::Hevc,
+            _ => unreachable!("Invalid variant for ViewCodec: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::screen::ViewDisplay {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4176,11 +4189,13 @@ impl SseDecode for crate::api::screen::ViewEvent {
                 let mut var_bitsPerSecond = <u32>::sse_decode(deserializer);
                 let mut var_transferMicros = <u32>::sse_decode(deserializer);
                 let mut var_decodeMicros = <u32>::sse_decode(deserializer);
+                let mut var_hevc = <bool>::sse_decode(deserializer);
                 return crate::api::screen::ViewEvent::Stats {
                     fps: var_fps,
                     bits_per_second: var_bitsPerSecond,
                     transfer_micros: var_transferMicros,
                     decode_micros: var_decodeMicros,
+                    hevc: var_hevc,
                 };
             }
             4 => {
@@ -4268,10 +4283,12 @@ impl SseDecode for crate::api::screen::ViewSettings {
         let mut var_maxSize = <u32>::sse_decode(deserializer);
         let mut var_fps = <u32>::sse_decode(deserializer);
         let mut var_bitsPerSecond = <u32>::sse_decode(deserializer);
+        let mut var_codec = <crate::api::screen::ViewCodec>::sse_decode(deserializer);
         return crate::api::screen::ViewSettings {
             max_size: var_maxSize,
             fps: var_fps,
             bits_per_second: var_bitsPerSecond,
+            codec: var_codec,
         };
     }
 }
@@ -5441,6 +5458,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::share::TransferState>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::screen::ViewCodec {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Automatic => 0.into_dart(),
+            Self::H264 => 1.into_dart(),
+            Self::Hevc => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::screen::ViewCodec {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::screen::ViewCodec>
+    for crate::api::screen::ViewCodec
+{
+    fn into_into_dart(self) -> crate::api::screen::ViewCodec {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::screen::ViewDisplay {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -5518,12 +5554,14 @@ impl flutter_rust_bridge::IntoDart for crate::api::screen::ViewEvent {
                 bits_per_second,
                 transfer_micros,
                 decode_micros,
+                hevc,
             } => [
                 3.into_dart(),
                 fps.into_into_dart().into_dart(),
                 bits_per_second.into_into_dart().into_dart(),
                 transfer_micros.into_into_dart().into_dart(),
                 decode_micros.into_into_dart().into_dart(),
+                hevc.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::screen::ViewEvent::InputBlocked => [4.into_dart()].into_dart(),
@@ -5607,6 +5645,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::screen::ViewSettings {
             self.max_size.into_into_dart().into_dart(),
             self.fps.into_into_dart().into_dart(),
             self.bits_per_second.into_into_dart().into_dart(),
+            self.codec.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -6814,6 +6853,23 @@ impl SseEncode for usize {
     }
 }
 
+impl SseEncode for crate::api::screen::ViewCodec {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::screen::ViewCodec::Automatic => 0,
+                crate::api::screen::ViewCodec::H264 => 1,
+                crate::api::screen::ViewCodec::Hevc => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::screen::ViewDisplay {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -6876,12 +6932,14 @@ impl SseEncode for crate::api::screen::ViewEvent {
                 bits_per_second,
                 transfer_micros,
                 decode_micros,
+                hevc,
             } => {
                 <i32>::sse_encode(3, serializer);
                 <f32>::sse_encode(fps, serializer);
                 <u32>::sse_encode(bits_per_second, serializer);
                 <u32>::sse_encode(transfer_micros, serializer);
                 <u32>::sse_encode(decode_micros, serializer);
+                <bool>::sse_encode(hevc, serializer);
             }
             crate::api::screen::ViewEvent::InputBlocked => {
                 <i32>::sse_encode(4, serializer);
@@ -6948,6 +7006,7 @@ impl SseEncode for crate::api::screen::ViewSettings {
         <u32>::sse_encode(self.max_size, serializer);
         <u32>::sse_encode(self.fps, serializer);
         <u32>::sse_encode(self.bits_per_second, serializer);
+        <crate::api::screen::ViewCodec>::sse_encode(self.codec, serializer);
     }
 }
 

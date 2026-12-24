@@ -132,13 +132,13 @@ return ended(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<ViewDisplay> displays)?  displays,TResult Function( int width,  int height)?  resized,TResult Function( int x,  int y,  bool visible,  CursorImage? image)?  cursor,TResult Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros)?  stats,TResult Function()?  inputBlocked,TResult Function( ViewEnd reason,  String detail)?  ended,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( List<ViewDisplay> displays)?  displays,TResult Function( int width,  int height)?  resized,TResult Function( int x,  int y,  bool visible,  CursorImage? image)?  cursor,TResult Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros,  bool hevc)?  stats,TResult Function()?  inputBlocked,TResult Function( ViewEnd reason,  String detail)?  ended,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ViewEvent_Displays() when displays != null:
 return displays(_that.displays);case ViewEvent_Resized() when resized != null:
 return resized(_that.width,_that.height);case ViewEvent_Cursor() when cursor != null:
 return cursor(_that.x,_that.y,_that.visible,_that.image);case ViewEvent_Stats() when stats != null:
-return stats(_that.fps,_that.bitsPerSecond,_that.transferMicros,_that.decodeMicros);case ViewEvent_InputBlocked() when inputBlocked != null:
+return stats(_that.fps,_that.bitsPerSecond,_that.transferMicros,_that.decodeMicros,_that.hevc);case ViewEvent_InputBlocked() when inputBlocked != null:
 return inputBlocked();case ViewEvent_Ended() when ended != null:
 return ended(_that.reason,_that.detail);case _:
   return orElse();
@@ -158,13 +158,13 @@ return ended(_that.reason,_that.detail);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<ViewDisplay> displays)  displays,required TResult Function( int width,  int height)  resized,required TResult Function( int x,  int y,  bool visible,  CursorImage? image)  cursor,required TResult Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros)  stats,required TResult Function()  inputBlocked,required TResult Function( ViewEnd reason,  String detail)  ended,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( List<ViewDisplay> displays)  displays,required TResult Function( int width,  int height)  resized,required TResult Function( int x,  int y,  bool visible,  CursorImage? image)  cursor,required TResult Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros,  bool hevc)  stats,required TResult Function()  inputBlocked,required TResult Function( ViewEnd reason,  String detail)  ended,}) {final _that = this;
 switch (_that) {
 case ViewEvent_Displays():
 return displays(_that.displays);case ViewEvent_Resized():
 return resized(_that.width,_that.height);case ViewEvent_Cursor():
 return cursor(_that.x,_that.y,_that.visible,_that.image);case ViewEvent_Stats():
-return stats(_that.fps,_that.bitsPerSecond,_that.transferMicros,_that.decodeMicros);case ViewEvent_InputBlocked():
+return stats(_that.fps,_that.bitsPerSecond,_that.transferMicros,_that.decodeMicros,_that.hevc);case ViewEvent_InputBlocked():
 return inputBlocked();case ViewEvent_Ended():
 return ended(_that.reason,_that.detail);}
 }
@@ -180,13 +180,13 @@ return ended(_that.reason,_that.detail);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<ViewDisplay> displays)?  displays,TResult? Function( int width,  int height)?  resized,TResult? Function( int x,  int y,  bool visible,  CursorImage? image)?  cursor,TResult? Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros)?  stats,TResult? Function()?  inputBlocked,TResult? Function( ViewEnd reason,  String detail)?  ended,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( List<ViewDisplay> displays)?  displays,TResult? Function( int width,  int height)?  resized,TResult? Function( int x,  int y,  bool visible,  CursorImage? image)?  cursor,TResult? Function( double fps,  int bitsPerSecond,  int transferMicros,  int decodeMicros,  bool hevc)?  stats,TResult? Function()?  inputBlocked,TResult? Function( ViewEnd reason,  String detail)?  ended,}) {final _that = this;
 switch (_that) {
 case ViewEvent_Displays() when displays != null:
 return displays(_that.displays);case ViewEvent_Resized() when resized != null:
 return resized(_that.width,_that.height);case ViewEvent_Cursor() when cursor != null:
 return cursor(_that.x,_that.y,_that.visible,_that.image);case ViewEvent_Stats() when stats != null:
-return stats(_that.fps,_that.bitsPerSecond,_that.transferMicros,_that.decodeMicros);case ViewEvent_InputBlocked() when inputBlocked != null:
+return stats(_that.fps,_that.bitsPerSecond,_that.transferMicros,_that.decodeMicros,_that.hevc);case ViewEvent_InputBlocked() when inputBlocked != null:
 return inputBlocked();case ViewEvent_Ended() when ended != null:
 return ended(_that.reason,_that.detail);case _:
   return null;
@@ -419,7 +419,7 @@ as CursorImage?,
 
 
 class ViewEvent_Stats extends ViewEvent {
-  const ViewEvent_Stats({required this.fps, required this.bitsPerSecond, required this.transferMicros, required this.decodeMicros}): super._();
+  const ViewEvent_Stats({required this.fps, required this.bitsPerSecond, required this.transferMicros, required this.decodeMicros, required this.hevc}): super._();
   
 
  final  double fps;
@@ -427,6 +427,8 @@ class ViewEvent_Stats extends ViewEvent {
 /// From the first byte of a frame to its last. Half of the round trip comes on top.
  final  int transferMicros;
  final  int decodeMicros;
+/// Otherwise H.264.
+ final  bool hevc;
 
 /// Create a copy of ViewEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -438,18 +440,18 @@ $ViewEvent_StatsCopyWith<ViewEvent_Stats> get copyWith => _$ViewEvent_StatsCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ViewEvent_Stats&&(identical(other.fps, fps) || other.fps == fps)&&(identical(other.bitsPerSecond, bitsPerSecond) || other.bitsPerSecond == bitsPerSecond)&&(identical(other.transferMicros, transferMicros) || other.transferMicros == transferMicros)&&(identical(other.decodeMicros, decodeMicros) || other.decodeMicros == decodeMicros));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ViewEvent_Stats&&(identical(other.fps, fps) || other.fps == fps)&&(identical(other.bitsPerSecond, bitsPerSecond) || other.bitsPerSecond == bitsPerSecond)&&(identical(other.transferMicros, transferMicros) || other.transferMicros == transferMicros)&&(identical(other.decodeMicros, decodeMicros) || other.decodeMicros == decodeMicros)&&(identical(other.hevc, hevc) || other.hevc == hevc));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,fps,bitsPerSecond,transferMicros,decodeMicros);
+    return Object.hash(runtimeType,fps,bitsPerSecond,transferMicros,decodeMicros,hevc);
 }
 
 @override
 String toString() {
-    return 'ViewEvent.stats(fps: $fps, bitsPerSecond: $bitsPerSecond, transferMicros: $transferMicros, decodeMicros: $decodeMicros)';
+    return 'ViewEvent.stats(fps: $fps, bitsPerSecond: $bitsPerSecond, transferMicros: $transferMicros, decodeMicros: $decodeMicros, hevc: $hevc)';
 }
 
 
@@ -460,7 +462,7 @@ abstract mixin class $ViewEvent_StatsCopyWith<$Res> implements $ViewEventCopyWit
   factory $ViewEvent_StatsCopyWith(ViewEvent_Stats value, $Res Function(ViewEvent_Stats) _then) = _$ViewEvent_StatsCopyWithImpl;
 @useResult
 $Res call({
- double fps, int bitsPerSecond, int transferMicros, int decodeMicros
+ double fps, int bitsPerSecond, int transferMicros, int decodeMicros, bool hevc
 });
 
 
@@ -477,13 +479,14 @@ class _$ViewEvent_StatsCopyWithImpl<$Res>
 
 /// Create a copy of ViewEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? fps = null,Object? bitsPerSecond = null,Object? transferMicros = null,Object? decodeMicros = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? fps = null,Object? bitsPerSecond = null,Object? transferMicros = null,Object? decodeMicros = null,Object? hevc = null,}) {
   return _then(ViewEvent_Stats(
 fps: null == fps ? _self.fps : fps // ignore: cast_nullable_to_non_nullable
 as double,bitsPerSecond: null == bitsPerSecond ? _self.bitsPerSecond : bitsPerSecond // ignore: cast_nullable_to_non_nullable
 as int,transferMicros: null == transferMicros ? _self.transferMicros : transferMicros // ignore: cast_nullable_to_non_nullable
 as int,decodeMicros: null == decodeMicros ? _self.decodeMicros : decodeMicros // ignore: cast_nullable_to_non_nullable
-as int,
+as int,hevc: null == hevc ? _self.hevc : hevc // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

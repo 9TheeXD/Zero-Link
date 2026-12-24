@@ -48,6 +48,7 @@ class ViewOptions extends StatelessWidget {
                         Quality.size => l10n.pictureSize,
                         Quality.fps => l10n.pictureRate,
                         Quality.picture => l10n.pictureQuality,
+                        Quality.codec => l10n.videoFormat,
                         Quality.sound => l10n.soundQuality,
                       },
                       value: state.quality(quality),
@@ -58,6 +59,11 @@ class ViewOptions extends StatelessWidget {
                             Quality.fps => l10n.hertz('$value'),
                             Quality.picture =>
                               '${_level(l10n, i)} · $value Mbps',
+                            Quality.codec => [
+                              l10n.videoAutomatic,
+                              'H.264',
+                              'HEVC (H.265)',
+                            ][i],
                             Quality.sound => '${_level(l10n, i)} · $value kbps',
                           },
                       },
@@ -65,6 +71,8 @@ class ViewOptions extends StatelessWidget {
                     ),
                   const SizedBox(height: 8),
                   Text(l10n.receiveHow, style: text.bodySmall),
+                  const SizedBox(height: 8),
+                  Text(l10n.videoFormatHow, style: text.bodySmall),
                   if (sizes.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     Text(

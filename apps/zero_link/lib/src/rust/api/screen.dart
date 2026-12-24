@@ -231,6 +231,15 @@ class OwnExtras {
           more == other.more;
 }
 
+enum ViewCodec {
+  /// HEVC where hardware here and there does it, which needs less data for the same picture.
+  automatic,
+  h264,
+
+  /// Also when this device has to decode it by its processor.
+  hevc,
+}
+
 class ViewDisplay {
   final String id;
   final String name;
@@ -317,6 +326,9 @@ sealed class ViewEvent with _$ViewEvent {
     /// From the first byte of a frame to its last. Half of the round trip comes on top.
     required int transferMicros,
     required int decodeMicros,
+
+    /// Otherwise H.264.
+    required bool hevc,
   }) = ViewEvent_Stats;
 
   /// The other device's system keeps input from Zero Link there, for example while a window that
@@ -371,15 +383,18 @@ class ViewSettings {
 
   /// Where the bitrate starts. It adapts to the link.
   final int bitsPerSecond;
+  final ViewCodec codec;
 
   const ViewSettings({
     required this.maxSize,
     required this.fps,
     required this.bitsPerSecond,
+    required this.codec,
   });
 
   @override
-  int get hashCode => maxSize.hashCode ^ fps.hashCode ^ bitsPerSecond.hashCode;
+  int get hashCode =>
+      maxSize.hashCode ^ fps.hashCode ^ bitsPerSecond.hashCode ^ codec.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -388,5 +403,6 @@ class ViewSettings {
           runtimeType == other.runtimeType &&
           maxSize == other.maxSize &&
           fps == other.fps &&
-          bitsPerSecond == other.bitsPerSecond;
+          bitsPerSecond == other.bitsPerSecond &&
+          codec == other.codec;
 }

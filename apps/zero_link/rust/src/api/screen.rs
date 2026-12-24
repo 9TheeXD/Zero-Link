@@ -36,12 +36,21 @@ pub struct ViewDisplay {
     pub primary: bool,
 }
 
+pub enum ViewCodec {
+    /// HEVC where hardware here and there does it, which needs less data for the same picture.
+    Automatic,
+    H264,
+    /// Also when this device has to decode it by its processor.
+    Hevc,
+}
+
 pub struct ViewSettings {
     /// Longest side of the picture, in pixels.
     pub max_size: u32,
     pub fps: u32,
     /// Where the bitrate starts. It adapts to the link.
     pub bits_per_second: u32,
+    pub codec: ViewCodec,
 }
 
 pub struct CursorImage {
@@ -89,6 +98,8 @@ pub enum ViewEvent {
         /// From the first byte of a frame to its last. Half of the round trip comes on top.
         transfer_micros: u32,
         decode_micros: u32,
+        /// Otherwise H.264.
+        hevc: bool,
     },
     /// The other device's system keeps input from Zero Link there, for example while a window that
     /// runs as administrator is in front. At most once a second.
@@ -190,6 +201,11 @@ pub fn show_display(texture_id: i64, display: String, settings: ViewSettings) ->
         max_size: settings.max_size,
         fps: settings.fps,
         bits_per_second: settings.bits_per_second,
+        hevc: match settings.codec {
+            ViewCodec::Automatic => core_media::shows_hevc(true),
+            ViewCodec::H264 => false,
+            ViewCodec::Hevc => core_media::shows_hevc(false),
+        },
     };
     screen()?.show(texture_id, display, settings);
     Ok(())
@@ -317,6 +333,7 @@ fn event_for_dart(event: screen::Update) -> ViewEvent {
                 bits_per_second: stats.bits_per_second,
                 transfer_micros: stats.transfer.as_micros() as u32,
                 decode_micros: stats.decode.as_micros() as u32,
+                hevc: stats.hevc,
             };
         }
         screen::Update::InputBlocked => return ViewEvent::InputBlocked,

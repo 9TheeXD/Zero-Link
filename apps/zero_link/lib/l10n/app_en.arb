@@ -1703,6 +1703,9 @@
   "pictureSize": "Picture size",
   "pictureRate": "Pictures per second",
   "pictureQuality": "Picture quality",
+  "videoFormat": "Video format",
+  "videoAutomatic": "Automatic",
+  "videoFormatHow": "HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.",
   "soundQuality": "Sound quality",
   "upToPixels": "Up to {pixels} pixels",
   "@upToPixels": {

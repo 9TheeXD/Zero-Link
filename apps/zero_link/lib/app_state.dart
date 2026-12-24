@@ -120,6 +120,9 @@ enum Quality {
   /// In Mbit/s, which the link can bring down.
   picture([5, 15, 40, 80], 15),
 
+  /// The index of a `ViewCodec`.
+  codec([0, 1, 2], 0),
+
   /// In kbit/s.
   sound([64, 128, 256], 128);
 

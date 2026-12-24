@@ -513,10 +513,11 @@ void main() {
         bitsPerSecond: 12400000,
         transferMicros: 3000,
         decodeMicros: 6000,
+        hevc: true,
       ),
     );
     await settle(tester);
-    expect(find.textContaining('60 pictures/s · 12.4 Mbit/s'), findsOneWidget);
+    expect(find.textContaining('HEVC · 60 pictures/s · 12.4 Mbit/s'), findsOneWidget);
 
     rust.view.add(const ViewEvent.inputBlocked());
     await settle(tester);
@@ -586,6 +587,8 @@ void main() {
     await choose('Pictures per second', '120 Hz');
     await choose('Picture quality', 'High · 40 Mbps');
     expect(rust.calls.last, 'showDisplay one 2560 120 40');
+    await choose('Video format', 'H.264');
+    expect(rust.calls.last, 'showDisplay one 2560 120 40 h264');
     await choose('Sound quality', 'High · 256 kbps');
     expect(rust.calls.last, 'setSound 256000');
     await tester.tap(find.text('Close'));
@@ -596,7 +599,7 @@ void main() {
 
     rust.reset();
     await openScreen(tester, allowed: mayView);
-    expect(rust.calls, contains('showDisplay one 2560 120 40'));
+    expect(rust.calls, contains('showDisplay one 2560 120 40 h264'));
     expect(rust.calls, contains('setSound 256000'));
     await leave(tester);
   });

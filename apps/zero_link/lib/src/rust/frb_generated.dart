@@ -3463,6 +3463,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ViewCodec dco_decode_view_codec(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ViewCodec.values[raw as int];
+  }
+
+  @protected
   ViewDisplay dco_decode_view_display(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3509,6 +3515,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           bitsPerSecond: dco_decode_u_32(raw[2]),
           transferMicros: dco_decode_u_32(raw[3]),
           decodeMicros: dco_decode_u_32(raw[4]),
+          hevc: dco_decode_bool(raw[5]),
         );
       case 4:
         return ViewEvent_InputBlocked();
@@ -3565,12 +3572,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ViewSettings dco_decode_view_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return ViewSettings(
       maxSize: dco_decode_u_32(arr[0]),
       fps: dco_decode_u_32(arr[1]),
       bitsPerSecond: dco_decode_u_32(arr[2]),
+      codec: dco_decode_view_codec(arr[3]),
     );
   }
 
@@ -4965,6 +4973,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ViewCodec sse_decode_view_codec(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ViewCodec.values[inner];
+  }
+
+  @protected
   ViewDisplay sse_decode_view_display(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_String(deserializer);
@@ -5017,11 +5032,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_bitsPerSecond = sse_decode_u_32(deserializer);
         var var_transferMicros = sse_decode_u_32(deserializer);
         var var_decodeMicros = sse_decode_u_32(deserializer);
+        var var_hevc = sse_decode_bool(deserializer);
         return ViewEvent_Stats(
           fps: var_fps,
           bitsPerSecond: var_bitsPerSecond,
           transferMicros: var_transferMicros,
           decodeMicros: var_decodeMicros,
+          hevc: var_hevc,
         );
       case 4:
         return ViewEvent_InputBlocked();
@@ -5077,10 +5094,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_maxSize = sse_decode_u_32(deserializer);
     var var_fps = sse_decode_u_32(deserializer);
     var var_bitsPerSecond = sse_decode_u_32(deserializer);
+    var var_codec = sse_decode_view_codec(deserializer);
     return ViewSettings(
       maxSize: var_maxSize,
       fps: var_fps,
       bitsPerSecond: var_bitsPerSecond,
+      codec: var_codec,
     );
   }
 
@@ -6346,6 +6365,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_view_codec(ViewCodec self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_view_display(ViewDisplay self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
@@ -6388,12 +6413,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         bitsPerSecond: final bitsPerSecond,
         transferMicros: final transferMicros,
         decodeMicros: final decodeMicros,
+        hevc: final hevc,
       ):
         sse_encode_i_32(3, serializer);
         sse_encode_f_32(fps, serializer);
         sse_encode_u_32(bitsPerSecond, serializer);
         sse_encode_u_32(transferMicros, serializer);
         sse_encode_u_32(decodeMicros, serializer);
+        sse_encode_bool(hevc, serializer);
       case ViewEvent_InputBlocked():
         sse_encode_i_32(4, serializer);
       case ViewEvent_Ended(reason: final reason, detail: final detail):
@@ -6442,6 +6469,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.maxSize, serializer);
     sse_encode_u_32(self.fps, serializer);
     sse_encode_u_32(self.bitsPerSecond, serializer);
+    sse_encode_view_codec(self.codec, serializer);
   }
 }
 
