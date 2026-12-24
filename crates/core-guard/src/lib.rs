@@ -1,0 +1,28 @@
+//! Lets a linked device use what Windows keeps from the app: its questions for administrator rights,
+//! windows of programs that run as administrator, and the lock screen.
+//!
+//! That needs a process with the rights of the system, so it is built around one question: what could
+//! a program do with it that runs in the account of the owner, where it can change the app itself?
+//!
+//! - Such a program must not be able to answer Windows' question for itself. So the app is not trusted.
+//!   It only carries messages between the other device and the helper, which takes nothing but what that
+//!   device sealed with its own key for this very connection (`seal`). The devices that may are listed in
+//!   a file in Program Files, which takes administrator rights and a question of ours to write.
+//! - Nor may it trick whoever is at the other device: with a false picture, a harmless click could land
+//!   on a hidden "Yes". So input for a protected screen only counts when that person agreed there to use
+//!   this one appearance of it (`Order::agreed`).
+//! - The service itself only listens on a pipe that no other computer can reach, checks which program
+//!   calls, and starts the helper. It reads nothing from the pipe, knows no network, and never runs a
+//!   command that it was given. Its program is in Program Files, or the feature is not there.
+//! - The helper ends with the view, with the service, and when another account takes over the display.
+//!
+//! What remains: a program that took over the app can see the protected screen while an allowed device
+//! looks at it, can show that device a false picture, and can stand between the two to read what is
+//! typed into it. It cannot send anything to the real screen.
+pub mod seal;
+
+#[cfg(windows)]
+#[path = "windows/mod.rs"]
+mod os;
+#[cfg(windows)]
+pub use os::*;
