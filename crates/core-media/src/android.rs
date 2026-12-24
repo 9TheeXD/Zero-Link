@@ -1,8 +1,8 @@
-//! H.264 through MediaCodec, straight to the surface of a Flutter texture. The plugin `zl_video`
+//! H.264 and HEVC through MediaCodec, straight to the surface of a Flutter texture. The plugin `zl_video`
 //! gives those surfaces to the registry here, under the id of their texture.
-use crate::{Decoded, DecoderEvents, Frame, sps};
+use crate::{Decoded, DecoderEvents, Frame, nal, sps};
 use anyhow::{Context, Result, bail, ensure};
-use jni_sys::{JNIEnv, jlong, jobject};
+use jni_sys::{JNIEnv, jboolean, jlong, jobject};
 use ndk_sys as ffi;
 use std::collections::{BTreeMap, VecDeque};
 use std::ffi::CStr;
@@ -109,6 +109,28 @@ pub unsafe extern "system" fn Java_io_github_theexd_zl_1video_Surfaces_set(
     }
 }
 
+/// Whether there is a decoder for HEVC, and whether one is hardware.
+static HEVC: [AtomicBool; 2] = [const { AtomicBool::new(false) }; 2];
+
+/// `Surfaces.hevc` in Kotlin, before the first surface.
+///
+/// # Safety
+/// Only the JVM may call it.
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_io_github_theexd_zl_1video_Surfaces_hevc(
+    _: *mut JNIEnv,
+    _: jobject,
+    any: jboolean,
+    hardware: jboolean,
+) {
+    HEVC[0].store(any != 0, Relaxed);
+    HEVC[1].store(hardware != 0, Relaxed);
+}
+
+pub fn hevc_decoder(by_hardware: bool) -> bool {
+    HEVC[usize::from(by_hardware)].load(Relaxed)
+}
+
 /// `Surfaces.remove` in Kotlin.
 ///
 /// # Safety
@@ -138,6 +160,7 @@ impl Decoder {
         let state = Arc::new(Mutex::new(State {
             window: texture.window.clone(),
             running: None,
+            hevc: false,
             keys: LOW_LATENCY,
             events,
         }));
@@ -153,6 +176,7 @@ impl Decoder {
 struct State {
     window: Option<Window>,
     running: Option<Running>,
+    hevc: bool,
     keys: Keys,
     events: DecoderEvents,
 }
@@ -170,7 +194,14 @@ impl State {
         let Some(window) = &self.window else {
             return Ok(());
         };
-        let keyframe = frame.keyframe.then(|| sps::prepare(&frame.data));
+        if frame.hevc != self.hevc {
+            (self.running, self.hevc, self.keys) = (None, frame.hevc, LOW_LATENCY);
+        }
+        let keyframe = match frame.keyframe {
+            true if frame.hevc => Some(hevc_keyframe(frame)?),
+            true => Some(sps::prepare(&frame.data)),
+            false => None,
+        };
         let size = (frame.width, frame.height);
         loop {
             if let Some(keyframe) = &keyframe
@@ -180,7 +211,7 @@ impl State {
                 self.running = None;
                 let running = loop {
                     match (
-                        Running::start(window, size, keyframe, self.keys, &self.events),
+                        Running::start(window, frame, keyframe, self.keys, &self.events),
                         fewer(self.keys),
                     ) {
                         (Err(_), Some(keys)) => self.keys = keys,
@@ -210,6 +241,25 @@ impl State {
             }
         }
     }
+}
+
+/// All its parameter sets are in `sps`. Without cropping, for the same reason as in `sps.rs`.
+fn hevc_keyframe(frame: &Frame) -> Result<sps::Keyframe> {
+    let (data, size) = nal::hevc::prepare(&frame.data, None).context("malformed keyframe")?;
+    // `VideoView` in Dart cuts off the rest up to this size, and H.264 always has it.
+    ensure!(size == coded(frame), "coded as {size:?}");
+    let nals = nal::split(&data).into_iter();
+    Ok(sps::Keyframe {
+        sps: nal::hevc::join(nals.filter(|nal| nal::hevc::is_set(nal))),
+        pps: Vec::new(),
+        data,
+    })
+}
+
+/// Whole blocks of 16 pixels.
+fn coded(frame: &Frame) -> (u32, u32) {
+    let blocks = |pixels: u16| u32::from(pixels).next_multiple_of(16);
+    (blocks(frame.width), blocks(frame.height))
 }
 
 struct Codec(NonNull<ffi::AMediaCodec>);
@@ -253,26 +303,34 @@ impl Drop for Running {
 impl Running {
     fn start(
         window: &Window,
-        size: (u16, u16),
+        frame: &Frame,
         keyframe: &sps::Keyframe,
         keys: Keys,
         events: &DecoderEvents,
     ) -> Result<Self> {
-        // The coded size, as the rewritten SPS has no cropping.
-        let coded = |pixels: u16| u32::from(pixels).next_multiple_of(16) as i32;
-        let (width, height) = (coded(size.0), coded(size.1));
-        let codec = unsafe { ffi::AMediaCodec_createDecoderByType(c"video/avc".as_ptr()) };
-        let codec = Codec(NonNull::new(codec).context("no H.264 decoder")?);
+        // The rewritten SPS has no cropping.
+        let (width, height) = coded(frame);
+        let (width, height) = (width as i32, height as i32);
+        let mime = if frame.hevc {
+            c"video/hevc"
+        } else {
+            c"video/avc"
+        };
+        let codec = unsafe { ffi::AMediaCodec_createDecoderByType(mime.as_ptr()) };
+        let codec = Codec(NonNull::new(codec).context("no decoder")?);
         let raw = codec.0.as_ptr();
         unsafe {
             let format = ffi::AMediaFormat_new();
             let set = |key: &CStr, value| ffi::AMediaFormat_setInt32(format, key.as_ptr(), value);
-            ffi::AMediaFormat_setString(format, c"mime".as_ptr(), c"video/avc".as_ptr());
+            ffi::AMediaFormat_setString(format, c"mime".as_ptr(), mime.as_ptr());
             set(c"width", width);
             set(c"height", height);
             // The default can be too small for a sharp keyframe.
             set(c"max-input-size", (width * height).max(1 << 20));
             for (key, set) in [(c"csd-0", &keyframe.sps), (c"csd-1", &keyframe.pps)] {
+                if set.is_empty() {
+                    continue;
+                }
                 ffi::AMediaFormat_setBuffer(format, key.as_ptr(), set.as_ptr().cast(), set.len());
             }
             for &(key, value) in keys {
@@ -296,7 +354,7 @@ impl Running {
             .spawn(output)?;
         Ok(Self {
             codec,
-            size,
+            size: (frame.width, frame.height),
             progress,
             output: Some(output),
         })

@@ -55,6 +55,7 @@ impl Screen {
 
     fn push(&mut self, data: &[u8]) -> Result<()> {
         self.decoder.push(Frame {
+            hevc: false,
             keyframe: nal::split(data).iter().any(|nal| nal[0] & 0x1f == 5),
             time: 0,
             width: 1,
@@ -243,5 +244,36 @@ fn what_is_encoded_comes_back() {
         assert_eq!((wide, high), (width, height));
         assert!(near(colours[3], [255, 0, 0]), "{colours:?}");
     }
+    zl_video_remove(5);
+}
+
+#[test]
+fn hevc_shows_without_its_padding_and_h264_after_it() {
+    let mut screen = Screen::new(5);
+    let clip = include_bytes!("../android/testdata/small.h265");
+    let delimiter = [0, 0, 0, 1, 35 << 1];
+    let starts = (0..clip.len()).filter(|&i| clip[i..].starts_with(&delimiter));
+    let starts: Vec<_> = starts.chain([clip.len()]).collect();
+    for unit in starts.windows(2).map(|w| &clip[w[0]..w[1]]) {
+        let (data, keyframe) = nal::hevc::access_unit(unit, &mut Vec::new()).unwrap();
+        let frame = Frame {
+            keyframe,
+            hevc: true,
+            time: 0,
+            width: 312,
+            height: 170,
+            data: data.into(),
+        };
+        screen.decoder.push(frame).unwrap();
+    }
+    let shown = screen.shown();
+    assert_eq!(shown.len(), 20);
+    for (_, width, height, colours) in shown {
+        assert_eq!((width, height), (312, 170));
+        assert!(near(colours[1], [255, 0, 0]), "{colours:?}");
+        assert!(near(colours[12], [0, 255, 0]), "{colours:?}");
+    }
+    screen.push(&units(SMALL, 9)[0]).unwrap();
+    assert_eq!((screen.shown().len(), screen.asked()), (1, 0));
     zl_video_remove(5);
 }

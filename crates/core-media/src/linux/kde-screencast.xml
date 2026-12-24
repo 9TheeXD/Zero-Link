@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What KWin understands, as far as Zero Link needs it: the numbers of the messages follow from
+     their order. Written for this app, because KDE's own description is under the LGPL. -->
+<protocol name="kde_screencast">
+  <interface name="zkde_screencast_unstable_v1" version="2">
+    <request name="stream_output">
+      <arg name="stream" type="new_id" interface="zkde_screencast_stream_unstable_v1"/>
+      <arg name="output" type="object" interface="wl_output"/>
+      <arg name="pointer" type="uint"/>
+    </request>
+    <request name="stream_window">
+      <arg name="stream" type="new_id" interface="zkde_screencast_stream_unstable_v1"/>
+      <arg name="window" type="string"/>
+      <arg name="pointer" type="uint"/>
+    </request>
+    <request name="destroy" type="destructor"/>
+    <request name="stream_virtual_output" since="2">
+      <arg name="stream" type="new_id" interface="zkde_screencast_stream_unstable_v1"/>
+      <arg name="name" type="string"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+      <arg name="scale" type="fixed"/>
+      <arg name="pointer" type="uint"/>
+    </request>
+  </interface>
+  <interface name="zkde_screencast_stream_unstable_v1" version="2">
+    <request name="close" type="destructor"/>
+    <event name="closed"/>
+    <event name="created">
+      <arg name="node" type="uint"/>
+    </event>
+    <event name="failed">
+      <arg name="error" type="string"/>
+    </event>
+  </interface>
+</protocol>

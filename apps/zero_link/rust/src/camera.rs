@@ -146,6 +146,7 @@ mod phone {
             injector: Box::new(|_| anyhow::bail!("a camera takes no input")),
             sound: Box::new(|heard| Ok(Box::new(Microphone::start(heard)?))),
             arranger: None,
+            guard: None,
         }
     }
 }

@@ -57,6 +57,26 @@ void main() {
     });
   }
 
+  testWidgets('a protected screen gets what a mouse does', (tester) async {
+    await openScreen(tester);
+    await choose(tester, 'Send every finger');
+    final at = tester.getCenter(find.byType(TouchArea));
+    final finger = await tester.startGesture(at);
+    expect(_down.keys, [0]);
+    rust.view.add(const ViewEvent.protected(number: 1));
+    await settle(tester);
+    await finger.up();
+    expect(_down, isEmpty, reason: 'nothing stays held');
+    await tester.tap(find.text('Use this screen'));
+    await settle(tester);
+    rust.inputs.clear();
+    await tester.tapAt(at);
+    await tester.pump(const Duration(seconds: 1));
+    expect(rust.inputs, containsAllInOrder([left(true), left(false)]));
+    expect(rust.inputs.whereType<ViewInput_Touch>(), isEmpty);
+    await leave(tester);
+  });
+
   testWidgets('a pen draws with its pressure, and the hand under it does not', (
     tester,
   ) async {

@@ -48,7 +48,7 @@ Save your servers, open terminals in tabs, forward ports and move files side by 
 YOU DECIDE
 A paired device can do nothing until you turn it on: seeing the screen, control, files and terminal are separate permissions for each device.
 
-Devices have to be in the same network for screens and files. SSH reaches any server. Zero Link is free, open source (MIT) and in beta.
+Devices pair in the same network. Links from other networks are off until you turn them on, and need a router that opens a port, or a VPN. SSH reaches any server. Zero Link is free, open source (MIT) and in beta.
 ```
 
 **Product features**
@@ -108,7 +108,7 @@ SSH และ SFTP
 คุณเป็นคนเปิดสิทธิ์
 จับคู่แล้วอีกเครื่องยังทำอะไรไม่ได้ จนกว่าคุณจะเปิดให้ สิทธิ์ดูจอ คุมเครื่อง ไฟล์ และเทอร์มินัลแยกกันในแต่ละเครื่อง
 
-การดูจอและส่งไฟล์ต้องอยู่ในเครือข่ายเดียวกัน ส่วน SSH ต่อไปเซิร์ฟเวอร์ที่ไหนก็ได้ Zero Link ฟรี เปิดโค้ด (MIT) และยังเป็นรุ่นทดลอง (Beta)
+การจับคู่ต้องอยู่ในเครือข่ายเดียวกัน ส่วนการลิงก์จากเครือข่ายอื่นปิดไว้จนกว่าจะเปิดเอง และต้องใช้เราเตอร์ที่เปิดพอร์ตได้หรือ VPN ส่วน SSH ต่อไปเซิร์ฟเวอร์ที่ไหนก็ได้ Zero Link ฟรี เปิดโค้ด (MIT) และยังเป็นรุ่นทดลอง (Beta)
 ```
 
 **Product features**
@@ -140,7 +140,7 @@ sftp
 
 ## Notes for certification (ภาษาอังกฤษเท่านั้น)
 
-ต้องบอกเรื่องไดรเวอร์ตรงๆ เพราะนโยบายข้อ 10.2.4 บังคับ ถ้ารุ่นที่ส่งมี Windows service แล้ว ให้เติมบรรทัดของ service ด้วย
+ต้องบอกเรื่องไดรเวอร์ตรงๆ เพราะนโยบายข้อ 10.2.4 บังคับ และบอกเรื่อง Windows service ด้วย
 
 ```
 Zero Link connects two devices of the same person in one local network. To test it, install it on two PCs (or a PC and an Android device) in the same network, open it on both, choose the other device under "Found nearby" and type the six digits it shows. Then open the paired device on the PC and allow "See this screen" and "Control this device". SSH can be tested alone with any SSH server. No account is needed.
@@ -148,6 +148,8 @@ Zero Link connects two devices of the same person in one local network. To test 
 The installer runs silently with /S, needs elevation, installs for all users and works offline. It adds one inbound Windows Firewall rule for this program only (UDP, local subnet only) and removes it on uninstall.
 
 Dependency on a non-Microsoft driver: the optional extra displays use the Virtual Display Driver (https://github.com/VirtualDrivers/Virtual-Display-Driver, MIT licence, signed by its publisher). Setup only copies its files. The driver is installed when the user asks for an extra display in Settings and agrees in the Windows prompt, and is removed on uninstall. Everything else works without it.
+
+Windows service: off by default. The user can turn on "Administrator questions and sign-in screen" in Settings, which asks for administrator rights and names the paired devices that will be allowed. It then installs the service "ZeroLinkGuard" (zero_link_guard.exe, LocalSystem, no network access). While such a device controls the PC, the service lets it see and use UAC prompts, elevated windows and the lock screen. Turning the switch off or uninstalling removes the service. The app never changes UAC or Ctrl+Alt+Del policies.
 
 The app can update itself: it asks GitHub at most once a day for a newer version and installs it only after the user agrees.
 

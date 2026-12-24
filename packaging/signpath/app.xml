@@ -9,6 +9,7 @@
   <zip-file>
     <pe-file-set product-name="Zero Link" product-version="${version}">
       <include path="zero_link.exe" />
+      <include path="zero_link_guard.exe" />
       <include path="rust_lib_zero_link.dll" />
       <include path="zl_video_plugin.dll" />
       <include path="zero_link_camera.dll" />

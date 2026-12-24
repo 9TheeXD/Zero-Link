@@ -7,12 +7,14 @@ import 'background.dart';
 import 'camera/camera_page.dart';
 import 'camera/cameras.dart' show usesCameras;
 import 'cards.dart';
+import 'deck/deck_page.dart';
 import 'l10n/l10n.dart';
 import 'pairing.dart';
 import 'scan_page.dart';
+import 'screen/iphone.dart';
 import 'screen/view_page.dart';
 import 'share_widgets.dart';
-import 'src/rust/api/link.dart' show DeviceOs;
+import 'src/rust/api/link.dart' show DeviceOs, LinkWay;
 import 'system/computer_page.dart';
 import 'widgets.dart';
 
@@ -189,12 +191,24 @@ class DevicesPage extends StatelessWidget {
 
 String peerStatus(L10n l10n, AppState state, Peer peer) =>
     switch (peer.status) {
-      PeerStatus.connected => l10n.connected,
+      PeerStatus.connected => connectedBy(l10n, peer),
       PeerStatus.connecting => l10n.connecting,
       _ when peer.connectError != null => l10n.connectFailed,
       _ when state.isNearby(peer) => l10n.nearby,
       _ => l10n.notConnected,
     };
+
+/// That it is linked, and over what.
+String connectedBy(L10n l10n, Peer peer) {
+  final way = switch (peer.way) {
+    LinkWay.cable => l10n.wayCable,
+    LinkWay.network => l10n.wayNetwork,
+    LinkWay.vpn => 'VPN',
+    LinkWay.internet => l10n.wayInternet,
+    null => null,
+  };
+  return [l10n.connected, ?way].join(' · ');
+}
 
 class _PeerCard extends StatelessWidget {
   const _PeerCard({
@@ -308,7 +322,7 @@ class PeerDetails extends StatelessWidget {
             Expanded(
               child: Text(
                 switch (peer.status) {
-                  PeerStatus.connected => l10n.connected,
+                  PeerStatus.connected => connectedBy(l10n, peer),
                   PeerStatus.connecting => l10n.connecting,
                   _ when !peer.dialable => l10n.connectsToUs,
                   _ => state.isNearby(peer) ? l10n.nearby : l10n.notFound,
@@ -348,6 +362,7 @@ class PeerDetails extends StatelessWidget {
         ],
         CameraSection(state: state, peer: peer),
         ComputerSection(state: state, peer: peer),
+        DeckSection(state: state, peer: peer),
         ShareSection(state: state, peer: peer),
         if (peer.dialable)
           connected
@@ -386,6 +401,9 @@ class PeerDetails extends StatelessWidget {
       DeviceOs.linux ||
       DeviceOs.android ||
       DeviceOs.unknown => l10n.screenAllowHow(peer.name, l10n.viewTitle),
+      // Before 0.3 it could not, and while it is away it does not tell.
+      DeviceOs.ios when peer.minor == 0 || peer.minor >= 3 =>
+        l10n.screenAllowHow(peer.name, l10n.viewTitle),
       _ => l10n.screenUnsupported(peer.name),
     }, style: Theme.of(context).textTheme.bodyMedium);
   }
@@ -404,8 +422,11 @@ class PeerDetails extends StatelessWidget {
         Text(l10n.permissionsHow, style: text.bodySmall),
         const SizedBox(height: 8),
         for (final permission in state.permissions)
-          if (permission != Permission.camera || usesCameras(peer))
+          if (permission != Permission.camera || usesCameras(peer)) ...[
             _switch(context, l10n, permission),
+            if (_isIos && permission == Permission.view && peer.granted.view)
+              const ExtensionMissing(),
+          ],
         if (_isAndroid && peer.granted.control) const ControlSetup(),
         if (peer.status == PeerStatus.connected) ...[
           const SizedBox(height: 12),
@@ -421,6 +442,7 @@ class PeerDetails extends StatelessWidget {
   }
 
   static bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
+  static bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
 
   Widget _switch(BuildContext context, L10n l10n, Permission permission) {
     final (title, what) = switch (permission) {
@@ -428,6 +450,11 @@ class PeerDetails extends StatelessWidget {
       Permission.control when _isAndroid => (
         l10n.controlTitle,
         l10n.controlWhatPhone,
+      ),
+      Permission.view when _isIos => (l10n.viewTitle, l10n.viewWhatIos),
+      Permission.control when _isIos => (
+        l10n.controlTitle,
+        l10n.controlWhatIos,
       ),
       Permission.view => (l10n.viewTitle, l10n.viewWhat),
       Permission.control => (l10n.controlTitle, l10n.controlWhat),

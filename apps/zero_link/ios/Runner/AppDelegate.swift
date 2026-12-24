@@ -25,10 +25,12 @@ import UserNotifications
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     background = Background(messenger: engineBridge.applicationRegistrar.messenger())
+    let shares = ScreenBroadcast.open()
     FlutterMethodChannel(
       name: "zero_link/screen",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setMethodCallHandler { call, result in
+      if call.method == "shares" { return result(shares) }
       UIApplication.shared.isIdleTimerDisabled = call.arguments as? Bool ?? false
       result(nil)
     }

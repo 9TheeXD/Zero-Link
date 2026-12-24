@@ -6,13 +6,14 @@ use core_media::Output;
 use core_net::{DeviceKind, DisplayMode};
 use std::sync::atomic::{AtomicBool, AtomicU32};
 use tempfile::TempDir;
-use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use tokio::time::timeout;
 
 const SETTINGS: Settings = Settings {
     max_size: 1920,
     fps: 60,
     bits_per_second: 8_000_000,
+    hevc: false,
 };
 const A: Input = Input::Key {
     usage: 4,
@@ -44,6 +45,13 @@ struct Fake {
     /// Which extra displays are on.
     extras: Mutex<Vec<String>>,
     lent: Mutex<Vec<String>>,
+    /// As on Linux, where a new display gets its name from the desktop.
+    names_itself: AtomicBool,
+    /// The fingerprint of this device, once it has a helper.
+    guard: Mutex<Option<String>>,
+    helpers: AtomicU32,
+    told: Mutex<Option<UnboundedSender<crate::guard::Told>>>,
+    orders: Mutex<Vec<core_guard::seal::Order>>,
 }
 
 const fn mode(width: u32, height: u32) -> Mode {
@@ -84,10 +92,14 @@ impl Arranger for Displays {
         Extra::Installed { on, off }
     }
 
-    fn add_extra(&self, display: &str, _: Mode) -> Result<()> {
+    fn add_extra(&self, display: &str, _: Mode) -> Result<String> {
         anyhow::ensure!(display != "broken", "this output has no display");
-        lock(&self.0.extras).push(display.into());
-        Ok(())
+        let name = match self.0.names_itself.load(Relaxed) {
+            true => format!("own {display}"),
+            false => display.into(),
+        };
+        lock(&self.0.extras).push(name.clone());
+        Ok(name)
     }
 
     fn remove_extras(&self, displays: &[String]) -> Result<()> {
@@ -143,6 +155,7 @@ impl Fake {
                         if !fake.asking.load(Relaxed) && ready() {
                             sink(Ok(Output::Frame(Frame {
                                 keyframe: true,
+                                hevc: false,
                                 time: 0,
                                 width: 1920,
                                 height: 1080,
@@ -182,6 +195,7 @@ impl Fake {
                 Box::new(move |heard| fake.play(heard))
             },
             arranger: Some(Box::new(Displays(self.clone()))),
+            guard: Some(Box::new(self.clone())),
         }
     }
 
@@ -502,7 +516,16 @@ async fn an_older_device_gets_only_what_it_can_read() {
     for input in [pad(0, 1, 1), A] {
         inputs.send(input).unwrap();
     }
-    let sending = send_inputs(&phone.screen.node, &link, pc.shared_view(), input);
+    let (_, offers) = mpsc::channel(1);
+    let guarded = Guarded::default();
+    let sending = send_inputs(
+        &phone.screen.node,
+        &link,
+        pc.shared_view(),
+        input,
+        (offers, &guarded),
+        &|_| true,
+    );
     let arrived = eventually(|| !pc.fake.applied().is_empty());
     tokio::select! {
         () = sending => unreachable!(),
@@ -732,6 +755,25 @@ async fn one_device_views_at_a_time_where_displays_stay_as_they_are() {
     assert_eq!(tablet.view(1, &pc).end().await, End::Busy);
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn an_extra_display_that_names_itself_goes_with_its_view() {
+    let (pc, phone) = pc_and_phone().await;
+    pc.fake.names_itself.store(true, Relaxed);
+    pc.allow(&phone, true, true).await;
+    let _view = phone.watch(1, &pc).await;
+    let ask = DisplayAsk {
+        display: "one".into(),
+        mode: None,
+        extra: Some(true),
+    };
+    let answer = phone.screen.ask(1, ask).await.unwrap();
+    assert_eq!(answer.display, "own extra1");
+    assert_eq!(*lock(&pc.fake.lent), ["own extra1"]);
+    phone.screen.close(1);
+    eventually(|| lock(&pc.fake.extras).is_empty()).await;
+    assert!(lock(&pc.fake.lent).is_empty());
+}
+
 /// Seven bars, with noise in the lower right corner.
 #[cfg(target_os = "linux")]
 fn capture_bars(settings: Settings, ready: Ready, sink: Sink) -> Result<Capturing> {
@@ -760,6 +802,7 @@ fn capture_bars(_: Settings, ready: Ready, mut sink: Sink) -> Result<Capturing> 
             if ready() {
                 sink(Ok(Output::Frame(Frame {
                     keyframe: true,
+                    hevc: false,
                     time: begun.elapsed().as_micros() as u64,
                     width: 640,
                     height: 360,
@@ -1171,4 +1214,89 @@ async fn a_camera_goes_beside_the_screen_and_has_its_own_permission() {
     camera.allow(computer, true, false).await;
     assert_eq!(view.end().await, End::NotAllowed);
     screen.more_frames().await;
+}
+
+/// Starts the helper of the PC with this fingerprint.
+struct FakeDoor(Arc<Fake>, String);
+
+impl crate::guard::Guard for Arc<Fake> {
+    fn door(&self, _: &str, _: &Shown) -> Option<Arc<dyn crate::guard::Door>> {
+        let host = lock(&self.guard).clone()?;
+        Some(Arc::new(FakeDoor(self.clone(), host)))
+    }
+}
+
+impl crate::guard::Door for FakeDoor {
+    fn open(
+        &self,
+        _: mpsc::WeakSender<core_guard::Ask>,
+        mut asked: mpsc::Receiver<core_guard::Ask>,
+        told: UnboundedSender<crate::guard::Told>,
+    ) -> Result<()> {
+        use crate::guard::Told;
+        use core_guard::{seal::Offer, Ask};
+        let offer = Offer::new()?;
+        told.send(Told::Offer(offer.bytes()))?;
+        *lock(&self.0.told) = Some(told);
+        let running = Counted::new(&self.0, |f| &f.helpers);
+        let host = self.1.clone();
+        std::thread::spawn(move || {
+            let Some(Ask::Hello(hello)) = asked.blocking_recv() else {
+                return;
+            };
+            let mut opener = offer.accept(&hello, &host, |_| true).unwrap();
+            while let Some(Ask::Order(sealed)) = asked.blocking_recv() {
+                lock(&running.0.orders).push(opener.open(&sealed).unwrap());
+            }
+            *lock(&running.0.told) = None;
+        });
+        Ok(())
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sealed_input_reaches_the_helper_while_control_is_allowed() {
+    let (pc, phone) = pc_and_phone().await;
+    *lock(&pc.fake.guard) = Some(pc.fingerprint.clone());
+    pc.allow(&phone, true, false).await;
+    let mut view = phone.watch(1, &pc).await;
+    assert_eq!(pc.fake.helpers.load(Relaxed), 0);
+
+    pc.allow(&phone, true, true).await;
+    eventually(|| pc.fake.helpers.load(Relaxed) == 1).await;
+    let tell = |number| {
+        let told = lock(&pc.fake.told).clone().unwrap();
+        told.send(crate::guard::Told::Protected(number)).unwrap();
+    };
+    let mut protected = async || loop {
+        let event = timeout(Duration::from_secs(5), view.events.recv()).await;
+        if let Update::Protected(number) = event.unwrap().unwrap() {
+            return number;
+        }
+    };
+    tell(1);
+    assert_eq!(protected().await, 1);
+    phone.screen.input(1, A);
+    eventually(|| lock(&pc.fake.orders).len() == 1).await;
+    phone.screen.use_protected(1, 1);
+    phone.screen.input(1, A);
+    eventually(|| lock(&pc.fake.orders).len() == 2).await;
+    let orders = lock(&pc.fake.orders).clone();
+    let agreed: Vec<_> = orders.iter().map(|order| order.agreed).collect();
+    assert_eq!(agreed, [0, 1]);
+    assert!(orders.iter().all(|o| o.input == A && o.display == "one"));
+    assert_eq!(pc.fake.applied(), [], "it went both ways");
+
+    // Without the helper it goes the way of old.
+    *lock(&pc.fake.guard) = None;
+    pc.allow(&phone, true, false).await;
+    assert_eq!(protected().await, 0);
+    eventually(|| pc.fake.helpers.load(Relaxed) == 0).await;
+    pc.allow(&phone, true, true).await;
+    eventually(|| {
+        phone.screen.input(1, A);
+        pc.fake.applied().contains(&A)
+    })
+    .await;
+    assert_eq!(lock(&pc.fake.orders).len(), 2);
 }

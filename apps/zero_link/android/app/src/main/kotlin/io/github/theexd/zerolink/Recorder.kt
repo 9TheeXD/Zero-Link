@@ -5,8 +5,10 @@ import android.graphics.SurfaceTexture
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
+import android.media.MediaCodecInfo
 import android.media.MediaCodecInfo.CodecCapabilities
 import android.media.MediaCodecInfo.EncoderCapabilities
+import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.projection.MediaProjection
 import android.opengl.EGL14
@@ -26,6 +28,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 private const val AVC = MediaFormat.MIMETYPE_VIDEO_AVC
+private const val HEVC = MediaFormat.MIMETYPE_VIDEO_HEVC
 
 /** What a [Recorder] takes pictures of. It is used on the recorder's thread. */
 interface Source {
@@ -62,7 +65,16 @@ class ScreenSource(private val context: Context, private val projection: MediaPr
     }
 }
 
-/** Records it as H.264, on threads of its own. The first failure is the last thing it tells. */
+/** The encoder in hardware for HEVC, or null. Set to null when it does not work after all. */
+private var hevcEncoder: String? = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull {
+    it.isEncoder && isHardware(it) && it.supportedTypes.any { type -> type.equals(HEVC, true) }
+}?.name
+
+private fun isHardware(codec: MediaCodecInfo) =
+    if (Build.VERSION.SDK_INT >= 29) codec.isHardwareAccelerated
+    else !codec.name.startsWith("OMX.google.") && !codec.name.startsWith("c2.android.")
+
+/** Records it as H.264 or HEVC, on threads of its own. The first failure is the last thing it tells. */
 class Recorder(private val source: Source, private val onFailure: (String) -> Unit) {
     private val thread = HandlerThread("capture", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
     private val handler = Handler(thread.looper)
@@ -74,6 +86,8 @@ class Recorder(private val source: Source, private val onFailure: (String) -> Un
     private var codec: MediaCodec? = null
     private var input: Surface? = null
 
+    @Volatile
+    private var type = AVC
     private var wish: Wish? = null
     private var seen = 0 to 0
     private var width = 0
@@ -108,8 +122,14 @@ class Recorder(private val source: Source, private val onFailure: (String) -> Un
     }
 
     fun bitrate(bits: Int) = post {
-        codec?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bits) })
+        codec?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, enough(bits)) })
     }
+
+    /** [bits] are what H.264 would get, and HEVC needs about a third less for the same picture. */
+    private fun enough(bits: Int) = if (type == HEVC) bits / 3 * 2 else bits
+
+    /** HEVC gets whole blocks, whose rest is black: Android viewers count on 16 pixels. */
+    private fun coded(side: Int) = if (type == HEVC) (side + 15) / 16 * 16 else side
 
     /** Stops encoding. The screen stays connected, because Android would ask again otherwise. */
     fun pause() = post {
@@ -147,6 +167,30 @@ class Recorder(private val source: Source, private val onFailure: (String) -> Un
 
     private fun open() {
         val wish = wish ?: return
+        val hevc = hevcEncoder
+        if (wish.hevc && hevc != null) {
+            try {
+                return open(wish, HEVC) { MediaCodec.createByCodecName(hevc) }
+            } catch (_: Exception) {
+                hevcEncoder = null
+            }
+        }
+        open(wish, AVC) { MediaCodec.createEncoderByType(AVC) }
+    }
+
+    /** With H.264 the view goes on. */
+    private fun onCodecFailure(e: Exception) {
+        if (type == AVC) return onFailure(e.toString())
+        post {
+            // Another one may have come meanwhile.
+            if (type == HEVC) {
+                hevcEncoder = null
+                open()
+            }
+        }
+    }
+
+    private fun open(wish: Wish, type: String, create: () -> MediaCodec) {
         val painter = painter ?: Painter().also {
             painter = it
             it.source.setOnFrameAvailableListener({ guard(::onPicture) }, handler)
@@ -154,11 +198,12 @@ class Recorder(private val source: Source, private val onFailure: (String) -> Un
         closeCodec()
         seen = source.size()
         painter.turn = source.turn()
-        val codec = MediaCodec.createEncoderByType(AVC)
+        this.type = type
+        val codec = create()
         this.codec = codec
-        val abilities = codec.codecInfo.getCapabilitiesForType(AVC)
+        val abilities = codec.codecInfo.getCapabilitiesForType(type)
         val (width, height) = fit(abilities, wish.maxSize)
-        val output = Output(wish.id, width, height)
+        val output = Output(wish.id, type == HEVC, width, height)
         codec.setCallback(output, Handler(outputs.looper))
         try {
             codec.configure(format(wish, width, height, abilities), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
@@ -204,15 +249,15 @@ class Recorder(private val source: Source, private val onFailure: (String) -> Un
             fun scaled(side: Int, step: Int) = maxOf(side.toLong() * limit / long / step * step, step.toLong()).toInt()
             val width = scaled(wide, maxOf(video.widthAlignment, 2))
             val height = scaled(high, maxOf(video.heightAlignment, 2))
-            if (video.isSizeSupported(width, height) || limit < 480) return width to height
+            if (video.isSizeSupported(coded(width), coded(height)) || limit < 480) return width to height
             limit = limit * 7 / 8
         }
     }
 
     private fun format(wish: Wish, width: Int, height: Int, abilities: CodecCapabilities?) =
-        MediaFormat.createVideoFormat(AVC, width, height).apply {
+        MediaFormat.createVideoFormat(type, coded(width), coded(height)).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, CodecCapabilities.COLOR_FormatSurface)
-            setInteger(MediaFormat.KEY_BIT_RATE, wish.bits)
+            setInteger(MediaFormat.KEY_BIT_RATE, enough(wish.bits))
             setInteger(MediaFormat.KEY_FRAME_RATE, wish.fps)
             // Only when asked for, as they are large.
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 3600)
@@ -255,27 +300,27 @@ class Recorder(private val source: Source, private val onFailure: (String) -> Un
         next = maxOf(next, now - interval / 2) + interval
         waiting = false
         pending += now / 1000
-        painter.paint(width, height, now)
+        painter.paint(width, height, coded(height), now)
     }
 
-    private inner class Output(val id: Long, val width: Int, val height: Int) : MediaCodec.Callback() {
+    private inner class Output(val id: Long, val hevc: Boolean, val width: Int, val height: Int) : MediaCodec.Callback() {
         override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {}
         override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {}
 
         override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) {
-            if (codec === this@Recorder.codec) onFailure(e.toString())
+            if (codec === this@Recorder.codec) onCodecFailure(e)
         }
 
         override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
             try {
                 val buffer = codec.getOutputBuffer(index)
                 if (buffer != null && info.size > 0) {
-                    ScreenShare.encoded(id, buffer, info.offset, info.size, width, height, info.presentationTimeUs)
+                    ScreenShare.encoded(id, hevc, buffer, info.offset, info.size, width, height, info.presentationTimeUs)
                 }
                 codec.releaseOutputBuffer(index, false)
             } catch (e: Exception) {
                 // Released meanwhile, unless it is the current one.
-                if (codec === this@Recorder.codec) onFailure(e.toString())
+                if (codec === this@Recorder.codec) onCodecFailure(e)
                 return
             }
             if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
@@ -377,9 +422,11 @@ private class Painter {
         turn?.let { Matrix.multiplyMM(matrix, 0, matrix.copyOf(), 0, it, 0) }
     }
 
-    fun paint(width: Int, height: Int, nanos: Long) {
+    /** To the upper left of a surface with so many [lines]. */
+    fun paint(width: Int, height: Int, lines: Int, nanos: Long) {
         val target = target ?: return
-        GLES20.glViewport(0, 0, width, height)
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        GLES20.glViewport(0, lines - height, width, height)
         GLES20.glUniformMatrix4fv(place, 1, false, matrix, 0)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         EGLExt.eglPresentationTimeANDROID(display, target, nanos)

@@ -12,17 +12,21 @@ const SETTINGS: Settings = Settings {
     max_size: 1920,
     fps: 60,
     bits_per_second: 8_000_000,
+    hevc: false,
 };
 
-/// A link whose speed the test sets. Holds 50 ms of data like a router would, then loses it.
+/// A link whose speed and length the test sets. Holds 50 ms of data like a router would, then loses
+/// it.
 struct Relay {
     bits_per_second: AtomicU32,
+    round_trip_ms: AtomicU32,
 }
 
 impl Relay {
     async fn start(server: SocketAddr) -> (SocketAddr, Arc<Self>) {
         let relay = Arc::new(Self {
             bits_per_second: u32::MAX.into(),
+            round_trip_ms: 0.into(),
         });
         let front = UdpSocket::bind("127.0.0.1:0").await.unwrap();
         let back = UdpSocket::bind("127.0.0.1:0").await.unwrap();
@@ -58,7 +62,9 @@ impl Relay {
                         }
                         free = free.max(now)
                             + Duration::from_secs_f64(size as f64 * 8.0 / f64::from(speed));
-                        let _ = queue.send((free, (down[..size].to_vec(), client.unwrap())));
+                        let way = settings.round_trip_ms.load(Ordering::Relaxed);
+                        let there = free + Duration::from_millis(way.into());
+                        let _ = queue.send((there, (down[..size].to_vec(), client.unwrap())));
                     }
                 }
             }
@@ -233,6 +239,7 @@ impl FakeCapture {
                 data[4..8].copy_from_slice(&reference.to_be_bytes());
                 sink(Ok(Output::Frame(Frame {
                     keyframe,
+                    hevc: settings.hevc,
                     time: begun.elapsed().as_micros() as u64,
                     width: 1920,
                     height: 1080,
@@ -373,6 +380,7 @@ fn header(view: u64, sequence: u64, keyframe: bool) -> Header {
         view,
         sequence,
         keyframe,
+        hevc: false,
         time: sequence,
         width: 64,
         height: 64,
@@ -525,6 +533,28 @@ async fn the_bitrate_follows_a_slow_link() {
     }
 }
 
+/// Over the internet, with room for the picture: all frames come, and in full quality.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_long_way_costs_neither_frames_nor_quality() {
+    let link = link().await;
+    link.relay.round_trip_ms.store(80, Ordering::Relaxed);
+    link.relay
+        .bits_per_second
+        .store(16_000_000, Ordering::Relaxed);
+    let capture = FakeCapture::new();
+    share_fake(&link.sharer, &capture);
+    let (viewer, _seen) = view(&link.viewer).await;
+    viewer.start("one", SETTINGS);
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    viewer.stats();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let stats = viewer.stats();
+    let bitrate = capture.bitrate.load(Ordering::Relaxed);
+    println!("{stats:?} {bitrate}");
+    assert!(stats.fps > 45.0, "{stats:?}");
+    assert!(bitrate > SETTINGS.bits_per_second / 2, "{bitrate}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn hostile_frames_end_the_view() {
     let valid = || header(0, 0, true);
@@ -574,8 +604,93 @@ async fn hostile_frames_end_the_view() {
     }
     let mut flag = [0; Header::SIZE];
     flag.copy_from_slice(&valid().encode());
-    flag[16] = 2;
+    flag[16] = 3;
+    let header = Header::decode(&flag).unwrap();
+    assert!(header.keyframe && header.hevc);
+    flag[16] = 4;
     assert!(Header::decode(&flag).is_err());
+}
+
+#[test]
+fn devices_before_hevc_get_h264() {
+    #[derive(Serialize, Deserialize)]
+    enum Before {
+        Displays,
+        Start {
+            display: String,
+            settings: (u32, u32, u32),
+        },
+    }
+    let settings = (1920, 60, 8_000_000);
+    let display = "one".to_owned();
+    let asked = postcard::to_allocvec(&Before::Start { display, settings }).unwrap();
+    let Request::Start { settings, .. } = postcard::from_bytes(&asked).unwrap() else {
+        panic!("another request");
+    };
+    assert_eq!(settings, SETTINGS);
+
+    // They do not mind what they do not know.
+    let (display, hevc) = ("one".to_owned(), true);
+    let settings = Settings { hevc, ..SETTINGS };
+    let asked = postcard::to_allocvec(&Request::Start { display, settings }).unwrap();
+    let Before::Start { display, settings } = postcard::from_bytes(&asked).unwrap() else {
+        panic!("another request");
+    };
+    assert_eq!((&display[..], settings), ("one", (1920, 60, 8_000_000)));
+    let Request::Start { settings, .. } = postcard::from_bytes(&asked).unwrap() else {
+        panic!("another request");
+    };
+    assert!(settings.hevc);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn without_a_decoder_for_hevc_the_view_goes_on_in_h264() {
+    let link = link().await;
+    let capture = FakeCapture::new();
+    share_fake(&link.sharer, &capture);
+    let requests = open(link.viewer.clone(), REQUESTS, CONTROL_PRIORITY).await;
+    let (frame, frames) = std::sync::mpsc::channel();
+    let (ended, end) = std::sync::mpsc::channel();
+    let decoder = |_| {
+        Ok(move |f: Frame| {
+            ensure!(!f.hevc, "no decoder");
+            Ok(frame.send(f)?)
+        })
+    };
+    let on_event = move |event| {
+        if let Event::Ended(end) = event {
+            let _ = ended.send(end);
+        }
+    };
+    let viewer = Arc::new(Viewer::new(requests.unwrap(), decoder, on_event).unwrap());
+    let (streams, connection) = (viewer.clone(), link.viewer.clone());
+    tokio::spawn(async move {
+        while let Ok(mut stream) = connection.accept_uni().await {
+            let kind = stream.read_u8().await.unwrap();
+            streams.stream(kind, stream);
+        }
+    });
+    let hevc = Settings {
+        hevc: true,
+        ..SETTINGS
+    };
+    let mut last = None;
+    // Also after the settings change.
+    for _ in 0..2 {
+        viewer.start("one", hevc);
+        // Frames from before this start can still come first.
+        let mut left = 30;
+        while left > 0 {
+            let frame = tokio::task::block_in_place(|| frames.recv_timeout(Duration::from_secs(5)));
+            let frame = frame.unwrap();
+            last = Some(number(&frame, last));
+            if frame.keyframe || left < 30 {
+                left -= 1;
+            }
+        }
+        assert!(!viewer.stats().hevc);
+    }
+    assert!(end.try_recv().is_err());
 }
 
 #[tokio::test(flavor = "multi_thread")]

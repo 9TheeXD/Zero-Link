@@ -160,6 +160,7 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         ScreenShare.onPermission()
         PhoneCamera.onPermission()
+        Hid.onPermission()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

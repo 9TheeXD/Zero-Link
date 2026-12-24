@@ -1,4 +1,4 @@
-use super::nal::access_unit;
+use super::nal::unit;
 use super::plan::fit;
 use crate::{Frame, Settings};
 use anyhow::{Context, Error, Result, anyhow};
@@ -13,6 +13,7 @@ use tokio::time::timeout;
 
 struct Candidate {
     element: &'static str,
+    hevc: bool,
     /// Scales, and turns RGB into YUV.
     convert: &'static str,
     /// Bits in one unit of its `bitrate`.
@@ -21,7 +22,8 @@ struct Candidate {
     settings: &'static [(&'static str, &'static str)],
 }
 
-const CPU: &str = "videoconvertscale n-threads=4 ! video/x-raw";
+/// Left to themselves some encoders ask for more colour than decoders in hardware have.
+const CPU: &str = "videoconvertscale n-threads=4 ! video/x-raw,format=(string){NV12,I420}";
 const VA: &str = "vapostproc ! video/x-raw(memory:VAMemory)";
 const VA_SETTINGS: &[(&str, &str)] = &[
     ("rate-control", "cbr"),
@@ -31,10 +33,42 @@ const VA_SETTINGS: &[(&str, &str)] = &[
     ("target-usage", "6"),
 ];
 
+const NV_SETTINGS: &[(&str, &str)] = &[
+    ("preset", "p3"),
+    ("tune", "ultra-low-latency"),
+    ("rc-mode", "cbr"),
+    ("zerolatency", "true"),
+    ("bframes", "0"),
+    ("gop-size", "-1"),
+];
+
 /// The best first. Set so that no frame waits inside, and keyframes come (almost) only on request.
-const CANDIDATES: [Candidate; 5] = [
+/// Those for HEVC need a graphics chip that has it.
+const CANDIDATES: &[Candidate] = &[
+    Candidate {
+        element: "vah265enc",
+        hevc: true,
+        convert: VA,
+        unit: 1000,
+        settings: VA_SETTINGS,
+    },
+    Candidate {
+        element: "vah265lpenc",
+        hevc: true,
+        convert: VA,
+        unit: 1000,
+        settings: VA_SETTINGS,
+    },
+    Candidate {
+        element: "nvh265enc",
+        hevc: true,
+        convert: CPU,
+        unit: 1000,
+        settings: NV_SETTINGS,
+    },
     Candidate {
         element: "vah264enc",
+        hevc: false,
         convert: VA,
         unit: 1000,
         settings: VA_SETTINGS,
@@ -42,25 +76,21 @@ const CANDIDATES: [Candidate; 5] = [
     // All that newer Intel chips have.
     Candidate {
         element: "vah264lpenc",
+        hevc: false,
         convert: VA,
         unit: 1000,
         settings: VA_SETTINGS,
     },
     Candidate {
         element: "nvh264enc",
+        hevc: false,
         convert: CPU,
         unit: 1000,
-        settings: &[
-            ("preset", "p3"),
-            ("tune", "ultra-low-latency"),
-            ("rc-mode", "cbr"),
-            ("zerolatency", "true"),
-            ("bframes", "0"),
-            ("gop-size", "-1"),
-        ],
+        settings: NV_SETTINGS,
     },
     Candidate {
         element: "openh264enc",
+        hevc: false,
         convert: CPU,
         unit: 1,
         settings: &[
@@ -76,6 +106,7 @@ const CANDIDATES: [Candidate; 5] = [
     // GPL, so only ever loaded when the owner installed it, and never needed.
     Candidate {
         element: "x264enc",
+        hevc: false,
         convert: CPU,
         unit: 1000,
         settings: &[
@@ -147,6 +178,10 @@ impl Pipeline {
         cause.map(|cause| anyhow!("GStreamer: {cause}"))
     }
 
+    pub fn stop(&self) {
+        let _ = self.pipeline.set_state(gst::State::Null);
+    }
+
     pub async fn failure(&self) -> Error {
         let mut failed = self.failed.clone();
         let cause = failed.wait_for(Option::is_some).await;
@@ -157,7 +192,7 @@ impl Pipeline {
 
 impl Drop for Pipeline {
     fn drop(&mut self) {
-        let _ = self.pipeline.set_state(gst::State::Null);
+        self.stop();
     }
 }
 
@@ -169,6 +204,7 @@ pub struct Encoder {
     source: AppSrc,
     element: gst::Element,
     unit: u32,
+    hevc: bool,
     encoded: mpsc::UnboundedReceiver<Vec<u8>>,
     sets: Vec<Vec<u8>>,
     /// When the frame inside went in, and its time.
@@ -182,7 +218,7 @@ impl Encoder {
     /// The first that really encodes: a plugin can be there without a device that works.
     pub async fn open(input: &VideoInfo, settings: Settings) -> Result<Self> {
         let mut last = None;
-        for candidate in &CANDIDATES {
+        for candidate in CANDIDATES.iter().filter(|c| settings.hevc || !c.hevc) {
             if gst::ElementFactory::find(candidate.element).is_none() {
                 continue;
             }
@@ -202,10 +238,24 @@ impl Encoder {
         settings: Settings,
     ) -> Result<Self> {
         let size = fit(input.width(), input.height(), settings.max_size);
+        // The VA ones pad by themselves.
+        let missing = |side: u32| side.next_multiple_of(16) - side;
+        let pad = match (missing(size.0), missing(size.1)) {
+            (0, 0) => String::new(),
+            (x, y) if candidate.hevc && candidate.convert == CPU => {
+                // It forgets the colorimetry, and changes the colours to match.
+                format!(
+                    "! videobox right=-{x} bottom=-{y} ! video/x-raw,colorimetry=bt709 \
+                     ! videoconvert"
+                )
+            }
+            _ => String::new(),
+        };
+        let codec = if candidate.hevc { "h265" } else { "h264" };
         let pipeline = Pipeline::new(&format!(
             "appsrc name=in is-live=true format=time ! {},width={},height={},\
-             pixel-aspect-ratio=1/1,colorimetry=bt709 ! {} name=enc \
-             ! video/x-h264,stream-format=byte-stream,alignment=au ! appsink name=out sync=false",
+             pixel-aspect-ratio=1/1,colorimetry=bt709 {pad} ! {} name=enc \
+             ! video/x-{codec},stream-format=byte-stream,alignment=au ! appsink name=out sync=false",
             candidate.convert, size.0, size.1, candidate.element,
         ))?;
         let element: gst::Element = pipeline.element("enc")?;
@@ -240,6 +290,7 @@ impl Encoder {
             source,
             element,
             unit: candidate.unit,
+            hevc: candidate.hevc,
             encoded,
             sets: Vec::new(),
             inside: None,
@@ -280,9 +331,10 @@ impl Encoder {
             let Some((_, at)) = self.inside.take() else {
                 continue;
             };
-            if let Some((data, keyframe)) = access_unit(&data, &mut self.sets) {
+            if let Some((data, keyframe)) = unit(&data, &mut self.sets, self.hevc) {
                 return Ok(Frame {
                     keyframe,
+                    hevc: self.hevc,
                     time: at.as_micros() as u64,
                     width: self.size.0 as u16,
                     height: self.size.1 as u16,
@@ -298,6 +350,7 @@ impl Encoder {
     }
 
     pub fn set_bitrate(&self, bits: u32) {
+        let bits = crate::bits(bits, self.hevc);
         self.element.set_property("bitrate", bits / self.unit);
     }
 }

@@ -369,6 +369,7 @@ impl Shared {
                 };
                 lock(&self.sink)(Ok(Output::Frame(Frame {
                     keyframe,
+                    hevc: false,
                     time,
                     width: size.0 as u16,
                     height: size.1 as u16,

@@ -366,7 +366,7 @@
   "lookingForHow": "The link was lost. Zero Link keeps trying for 5 minutes.",
   "stopSharing": "Stop sharing",
   "terminalTitle": "Open a terminal",
-  "terminalWhat": "Run any command with your account, without asking you.",
+  "terminalWhat": "Run any command and open any program with your account, without asking you.",
   "filesTitle": "Use files",
   "filesWhat": "Read, change and delete any file your account can.",
   "forwardTitle": "Reach the network from here",
@@ -705,7 +705,7 @@
       }
     }
   },
-  "screenNotInFrontHow": "Android only asks while Zero Link is open there. Open it on {name}, then try again.",
+  "screenNotInFrontHow": "Its system only asks while Zero Link is open there. Open it on {name}, then try again.",
   "@screenNotInFrontHow": {
     "placeholders": {
       "name": {
@@ -772,9 +772,12 @@
       }
     }
   },
-  "inputBlocked": "{name} does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator.",
+  "inputBlocked": "{name} does not take taps and keys for what is in front there now. That happens with the lock screen, and with programs that run as administrator. The settings of Zero Link there can allow it: “{setting}”.",
   "@inputBlocked": {
     "placeholders": {
+      "setting": {
+        "type": "String"
+      },
       "name": {
         "type": "String"
       }
@@ -1493,7 +1496,7 @@
   "mediaWhat": "See and control what plays here, and set the volume of each program.",
   "mayMedia": "control music and volume",
   "systemTitle": "System",
-  "systemWhat": "See how busy this device is, and lock it, put it to sleep, restart it or shut it down.",
+  "systemWhat": "See how busy this device is and which program is in front, and lock it, put it to sleep, restart it or shut it down.",
   "maySystem": "see how it runs, lock it and turn it off",
   "computerOpen": "Control without the screen",
   "computerGone": "{name} is not connected, or no longer lets this device do this.",
@@ -2006,7 +2009,13 @@
   "screenGesturesPen": "A pen draws there with its pressure, tilt and eraser",
   "captureMouse": "Capture the mouse, for games",
   "mouseCaptured": "The mouse works only on {name} now. Ctrl+Alt+Shift+Q gives it back.",
-  "@mouseCaptured": {"placeholders": {"name": {"type": "String"}}},
+  "@mouseCaptured": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "captureFailed": "The desktop of this device does not let apps capture the mouse. On Linux it has to be a Wayland desktop.",
   "inputOptions": "Pointer and controller",
   "pointerSpeed": "Pointer speed",
@@ -2028,9 +2037,21 @@
   "gyroSpeed": "How much turning steers",
   "gyroMissing": "This device cannot tell how it is turned.",
   "controllerMissing": "{name} needs a driver for controllers",
-  "@controllerMissing": {"placeholders": {"name": {"type": "String"}}},
+  "@controllerMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "controllerNeeds": "Zero Link can be a game controller for {name}, but Windows needs the ViGEmBus driver for that. Install it on {name} from the page below, then turn the controller on again here.",
-  "@controllerNeeds": {"placeholders": {"name": {"type": "String"}}},
+  "@controllerNeeds": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "controllerDriverWhy": "Its maker no longer looks after it, though it still works. So Zero Link does not bring it, and you decide.",
   "controllerCheck": "Game controllers",
   "controllerDriverWhat": "Lets controllers of linked devices work in the games on this PC",
@@ -2125,6 +2146,362 @@
   "@displayNotChanged": {
     "placeholders": {
       "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noAnswerOutside": "The other device does not answer over the internet. It may be off, or the address of its home has changed. Then link once more at home, or use a VPN such as Tailscale or WireGuard.",
+  "wayCable": "USB cable",
+  "wayNetwork": "Wi-Fi / LAN",
+  "wayInternet": "Internet",
+  "cableHow": "Links a computer and a phone or tablet by cable, faster and steadier than Wi-Fi.\n\n1. Plug in the cable and unlock the phone.\n2. Android: look for “USB tethering” in its settings and turn it on.\niPhone and iPad: turn on Personal Hotspot and tap Trust for this computer. Windows needs the Apple Devices app or iTunes.\n3. Open Zero Link on both and connect. If they are linked over Wi-Fi, disconnect first.\n\nThe computer may use the phone's internet meanwhile. To avoid the cost, keep Android on Wi-Fi or turn its mobile data off.",
+  "outsideTitle": "Links from outside",
+  "outsideHow": "Lets paired devices link to this one over the internet while Zero Link is open. It asks the router to open one port, and closes it afterwards. After turning this on, link once at home, so that the other device knows the way back.",
+  "outsideLooking": "Asking the router…",
+  "outsideOpen": "Ready. If the address of this home changes, link once more at home.",
+  "outsideOnlyIpv6": "Works only from places with IPv6, and if the router lets it in. If it does not, use a VPN such as Tailscale or WireGuard.",
+  "outsideShared": "Direct links from outside cannot work: this connection has no address of its own on the internet (CGNAT, or a second router). Use a VPN such as Tailscale or WireGuard on both devices, then link once at home.",
+  "outsideClosed": "The router opens no port. Try turning on UPnP in its settings, or use a VPN such as Tailscale or WireGuard on both devices, then link once at home.",
+  "outsideFirewall": "Windows Firewall still keeps devices from outside away.",
+  "outsideFirewallLeft": "Windows Firewall still lets devices from outside in.",
+  "outsideFirewallFix": "Change it in Windows",
+  "checkOutsideWhat": "Paired devices link to this one from other networks.",
+  "checkIphone": "Control an iPhone or iPad",
+  "checkIphoneWhat": "Bluetooth, over which this PC acts as their mouse and keyboard.",
+  "checkExtensionWhat": "The part of the app that iOS sends the picture of the screen to.",
+  "checkHevc": "HEVC video",
+  "checkHevcWhat": "Sees other screens with less data. Without it H.264 is used, and everything works.",
+  "checkHevcWhy": "Microsoft sells it in its store, so this app cannot bring it. The graphics chip has to know HEVC too.",
+  "checkDeckWhat": "Another device opens files and websites here.",
+  "deckOpen": "Button deck",
+  "deckOf": "Buttons for {name}",
+  "@deckOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deckEdit": "Edit the buttons",
+  "deckStop": "Stop what runs",
+  "deckMore": "More",
+  "deckGrid": "Size of the grid",
+  "deckColumns": "Buttons across",
+  "deckRows": "Rows on the screen",
+  "deckExport": "Save as a file",
+  "deckExportTo": "Send as a file to {name}",
+  "@deckExportTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deckExported": "Saved",
+  "deckExportFailed": "The file could not be written",
+  "deckImport": "Add from a file",
+  "deckImportHow": "Choose a file that Zero Link saved. You see what its buttons do before anything is kept.",
+  "deckImportRisky": "Its buttons press keys, type, or open programs, which can do anything on the computer. Keep it only if you trust where it is from.",
+  "deckImportAdd": "{count, plural, =1{Add this page} other{Add these {count} pages}}",
+  "@deckImportAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deckImportEmpty": "No button",
+  "deckNotOne": "This is not a deck that Zero Link saved, or the file is damaged.",
+  "deckTooBig": "This is larger than a deck can be.",
+  "deckUnknownAct": "This version does not know the action “{what}”. Nothing was added.",
+  "@deckUnknownAct": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckWrongAct": "An action “{what}” is not written right.",
+  "@deckWrongAct": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSamePage": "Two pages are named “{what}”.",
+  "@deckSamePage": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckNotAllowed": "{name} does not allow: {what}",
+  "@deckNotAllowed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckNoPage": "There is no page “{what}”.",
+  "@deckNoPage": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckAway": "{name} is not connected",
+  "@deckAway": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deckEmpty": "No button here yet",
+  "deckMoveHow": "Tap a button to change it. Hold it and drag to move it.",
+  "deckNewButton": "Add a button",
+  "deckNoName": "Button without a name",
+  "deckEditButton": "Edit button",
+  "deckEditPage": "Name and program of this page",
+  "deckEarlier": "Move earlier",
+  "deckLater": "Move later",
+  "deckLabel": "Name on the button",
+  "deckIcon": "Icon",
+  "deckColor": "Colour",
+  "deckColorName": "{color, select, blue{Blue} teal{Teal} orange{Orange} pink{Pink} violet{Violet} other{Grey}}",
+  "@deckColorName": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "deckDoes": "What it does, in this order",
+  "deckAddAct": "Add an action",
+  "deckAct": "Action",
+  "deckKind": "{kind, select, keys{Press keys} text{Type text} player{Music and video} volume{Volume} power{Lock and power} open{Open a program, file or website} page{Go to a page} wait{Wait} other{Script}}",
+  "@deckKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "deckKindTitle": "Action",
+  "deckChoose": "What to do with it",
+  "deckKey": "Key",
+  "deckKeyNone": "Only the ones above",
+  "deckKeyMissing": "Choose at least one key",
+  "deckText": "Text",
+  "deckMissing": "This is missing or too long",
+  "deckLouder": "Louder",
+  "deckQuieter": "Quieter",
+  "deckVolumeTo": "Set to",
+  "deckMute": "Mute or unmute",
+  "deckPercent": "Percent",
+  "deckPercentWrong": "From 0 to 100",
+  "deckOfProgram": "Program (optional)",
+  "deckOfProgramHow": "Empty for all sound, or a program such as spotify",
+  "deckOpenWhat": "Program, file, folder or web address",
+  "deckOpenHow": "As it is named on that computer, such as notepad, firefox, /home/me/run.sh or https://example.com",
+  "deckArguments": "Arguments of the program (optional)",
+  "deckPage": "Page",
+  "deckSeconds": "Seconds",
+  "deckSecondsWrong": "From 0 to 600",
+  "deckScript": "Script",
+  "deckScriptHow": "Runs on this device and can only do what buttons do. It ends by itself after 10 minutes.",
+  "deckScriptFor": "Where a value can be unknown, it is ().",
+  "scriptLine": "Line {line}: {why}",
+  "@scriptLine": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSaysOpen": "Opens {what}",
+  "@deckSaysOpen": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSaysPage": "Goes to “{what}”",
+  "@deckSaysPage": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSaysWait": "Waits {seconds} s",
+  "@deckSaysWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "deckSaysVolume": "Volume: {what}",
+  "@deckSaysVolume": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "deckPageName": "Name of the page",
+  "deckPageNameWrong": "It needs a name that no other page has",
+  "deckProgram": "Program (optional)",
+  "deckProgramHow": "The page comes up by itself while this program is in front on the computer.",
+  "deckSeen": "In front lately:",
+  "deckDeletePageBody": "Its buttons go with it.",
+  "videoFormat": "Video format",
+  "videoAutomatic": "Automatic",
+  "videoFormatHow": "HEVC gives the same picture with less data. Automatic uses it when the chips of both devices can, and H.264 otherwise.",
+  "viewWhatIos": "Everything on it, including messages and passwords that appear, and what apps play. iOS asks you when someone starts to look, and only while Zero Link is open here. To stop, tap the red mark at the top of the screen.",
+  "controlWhatIos": "Tap and type over Bluetooth, as iOS lets no app do that. The other device has to be close by, and you pair it in the Bluetooth settings of this one.",
+  "iosExtensionMissing": "This copy of Zero Link can't show the screen: the tool that installed it left a part out. Install the .ipa again, and choose “Keep App Extensions” when SideStore or AltStore asks.",
+  "iphoneControl": "Control {name} over Bluetooth",
+  "@iphoneControl": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneWhy": "iOS lets no app tap or type, but it accepts a Bluetooth touch screen, mouse and keyboard. This device acts as one.",
+  "iphoneStarting": "Getting Bluetooth ready…",
+  "iphoneWaiting": "Waiting for {name}…",
+  "@iphoneWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphonePair": "On {name}, open Settings > Bluetooth and tap “{own}”.",
+  "@iphonePair": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "own": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneZoom": "For taps, turn on Settings > Accessibility > Zoom there. If everything gets larger, double-tap with three fingers.",
+  "iphonePointer": "If taps do nothing, turn on Settings > Accessibility > Touch > AssistiveTouch there, and choose “{mouse}” beside the picture.",
+  "@iphonePointer": {
+    "placeholders": {
+      "mouse": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneAgain": "If “{own}” is in that list but does not connect, forget it there and pair again.",
+  "@iphoneAgain": {
+    "placeholders": {
+      "own": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneAsks": "Does {name} show this number?",
+  "@iphoneAsks": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneAsksPlain": "A device wants to pair over Bluetooth. Is it {name}?",
+  "@iphoneAsksPlain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneConnected": "Connected to “{device}”. Taps and keys go there.",
+  "@iphoneConnected": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneOff": "Bluetooth is off. Turn it on, then try again.",
+  "iphoneRefused": "Zero Link may not use Bluetooth. Allow “Nearby devices” for it in the settings of this device, then try again.",
+  "iphoneUnsupported": "The Bluetooth of this device can't act as a keyboard. Use another computer or Android device to control {name}.",
+  "@iphoneUnsupported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneFailed": "Bluetooth did not start.",
+  "iphoneNotFromHere": "iOS lets no app act as a Bluetooth mouse and keyboard. To control {name}, use Zero Link on Windows, Linux or Android.",
+  "@iphoneNotFromHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneAsMouse": "Use as a mouse",
+  "iphoneAsFinger": "Use as a finger",
+  "iphoneGestures": "Tap: tap there\nHold: long press\nHold, then slide: drag\nSlide with two fingers: scroll\nSlide: move the zoomed picture\nPinch: zoom",
+  "iphoneKeys": "Win is Cmd there: Win+C copies, Win alone goes Home",
+  "guardTitle": "Administrator questions and sign-in screen",
+  "guardHow": "Lets the devices that control this PC also confirm Windows' administrator questions, use programs that run as administrator, and use the lock and sign-in screen. Whoever holds such a device can then do everything here that an administrator can. Installs a small Windows service; turning this off removes it.",
+  "guardWhat": "For controlling administrator questions, programs that run as administrator, and the lock screen from another device. Leave it off if you do not need that.",
+  "guardOn": "Turn on",
+  "guardPlace": "Only possible when Zero Link is installed in Program Files, where other programs cannot change it. Run the installer again and keep the folder that it suggests.",
+  "guardNobody": "First allow a linked device to see and control this PC.",
+  "guardMay": "Allowed: {names}",
+  "@guardMay": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "guardAlso": "Also allow {names}",
+  "@guardAlso": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "guardNotChanged": "Nothing was changed. Windows, or Zero Link after it, was answered with No.",
+  "protectedAsk": "{name} shows a protected screen: an administrator question, or the lock screen. A click there can give a program full rights on that PC. Go on only if you expected it.",
+  "@protectedAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "protectedUse": "Use this screen",
+  "protectedUsed": "You are using a protected screen of {name}",
+  "@protectedUsed": {
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }

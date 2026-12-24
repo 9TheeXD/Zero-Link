@@ -8,8 +8,10 @@ mod lan;
 mod link;
 mod messages;
 mod node;
+mod outside;
 mod pairing;
 mod reach;
+mod router;
 mod session;
 mod store;
 mod tls;
@@ -24,8 +26,10 @@ pub use core_proto::{
     FileAnswer, FileOffer, FileVerdict, Grants, OfferedFile,
 };
 pub use frame::{read_message, write_message};
+pub use lan::Way;
 pub use link::Link;
 pub use node::{Event, HostInfo, Node, Peer};
+pub use outside::{OutsideState, close_outside};
 pub use pairing::PairingCode;
 pub use prost;
 pub use quinn;

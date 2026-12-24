@@ -5,13 +5,13 @@ use crate::linux_decode::Session;
 #[cfg(target_os = "linux")]
 pub use crate::linux_decode::Surface;
 #[cfg(target_os = "linux")]
-use crate::nal::{References, Sps, access_unit, split};
+use crate::nal::{References, Sps, access_unit, hevc, split};
 #[cfg(windows)]
 use crate::windows::decode::Session;
 #[cfg(windows)]
 pub use crate::windows::decode::Surface;
 #[cfg(windows)]
-use crate::windows::nal::{References, Sps, access_unit, split};
+use crate::windows::nal::{References, Sps, access_unit, hevc, split};
 use crate::{Decoded, DecoderEvents, Frame};
 use anyhow::{Context, Result, anyhow};
 use bytes::Bytes;
@@ -24,7 +24,7 @@ use std::time::Instant;
 #[cfg(test)]
 mod tests;
 
-/// H.264 level 5.1, up to 4096 x 2304. Sizes come from the network, and a decoder reserves memory
+/// Level 5.1, up to 4096 x 2304. Sizes come from the network, and a decoder reserves memory
 /// for 16 pictures.
 const MAX_PIXELS: u64 = 36_864 * 256;
 /// Frames that a decoder may swallow, and times that one which has worked may fail, in a row before
@@ -109,6 +109,7 @@ pub struct Decoder {
     id: u64,
     adapter: i64,
     session: Option<Session>,
+    hevc: bool,
     /// Which decoder of this PC, from the best to the last resort.
     choice: usize,
     /// How often it may still fail: never before it has shown something.
@@ -136,6 +137,7 @@ impl Decoder {
             id,
             adapter,
             session: None,
+            hevc: false,
             choice: 0,
             chances: 0,
             swallowed: 0,
@@ -157,8 +159,15 @@ impl Decoder {
     /// Only an error is final.
     pub fn push(&mut self, frame: Frame) -> Result<()> {
         let start = Instant::now();
-        // Before the check below, since it has to see every frame.
-        let complete = self.references.follows(&frame.data);
+        if frame.hevc != self.hevc {
+            self.session = None;
+            self.references = References::default();
+            (self.choice, self.chances, self.swallowed) = (0, 0, 0);
+            (self.hevc, self.broken) = (frame.hevc, true);
+        }
+        // Before the check below, since it has to see every frame. The numbers of the frames tell
+        // of a missing one too, so HEVC does without.
+        let complete = frame.hevc || self.references.follows(&frame.data);
         if self.broken && !frame.keyframe {
             return Ok(());
         }
@@ -197,7 +206,7 @@ impl Decoder {
                 self.chances -= 1;
             } else {
                 self.choice += 1;
-                if self.choice == Session::CHOICES {
+                if self.choice >= Session::choices(self.hevc) {
                     return Err(error.context(Session::HELP));
                 }
                 if frame.keyframe {
@@ -212,7 +221,7 @@ impl Decoder {
     fn decode(&mut self, frame: &Frame) -> Result<Option<Surface>> {
         let session = match &mut self.session {
             Some(session) => session,
-            none => none.insert(Session::start(self.choice, self.adapter)?),
+            none => none.insert(Session::start(self.choice, self.adapter, self.hevc)?),
         };
         session.decode(frame)
     }
@@ -237,6 +246,15 @@ impl Decoder {
 
 /// `None` for what no decoder should get: malformed or huge.
 fn prepare(frame: &Frame) -> Option<Bytes> {
+    if frame.hevc {
+        if !frame.keyframe && !split(&frame.data).into_iter().any(hevc::is_set) {
+            return Some(frame.data.clone());
+        }
+        let shown = (frame.width.into(), frame.height.into());
+        let (data, (width, height)) = hevc::prepare(&frame.data, Some(shown))?;
+        let fits = u64::from(width) * u64::from(height) <= MAX_PIXELS;
+        return fits.then(|| data.into());
+    }
     let mut sized = false;
     for nal in split(&frame.data).into_iter().filter(|n| n[0] & 31 == 7) {
         let (width, height) = Sps::parse(nal)?.coded;

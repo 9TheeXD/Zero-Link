@@ -76,7 +76,7 @@ object PhoneCamera {
 
     fun start(id: Long, maxSize: Int, fps: Int, bits: Int, front: Boolean, torch: Boolean, turns: Int) = onMain {
         val camera = checkNotNull(find(front)) { "no such camera" }
-        next = Start(Wish(id, maxSize, fps, bits), View(manager, camera, maxSize, front, torch, turns))
+        next = Start(Wish(id, maxSize, fps, bits, false), View(manager, camera, maxSize, front, torch, turns))
         proceed()
     }
 

@@ -86,6 +86,16 @@ void sendInput({required PlatformInt64 textureId, required ViewInput input}) =>
       input: input,
     );
 
+/// Only after the person here said so: whatever is on that screen, a click there may give a program
+/// administrator rights.
+void useProtectedScreen({
+  required PlatformInt64 textureId,
+  required int number,
+}) => RustLib.instance.api.crateApiScreenUseProtectedScreen(
+  textureId: textureId,
+  number: number,
+);
+
 class CursorImage {
   final int width;
   final int height;
@@ -245,6 +255,15 @@ class OwnExtras {
           lent == other.lent;
 }
 
+enum ViewCodec {
+  /// HEVC where hardware here and there does it, which needs less data for the same picture.
+  automatic,
+  h264,
+
+  /// Also when this device has to decode it by its processor.
+  hevc,
+}
+
 class ViewDisplay {
   final String id;
   final String name;
@@ -331,11 +350,19 @@ sealed class ViewEvent with _$ViewEvent {
     /// From the first byte of a frame to its last. Half of the round trip comes on top.
     required int transferMicros,
     required int decodeMicros,
+
+    /// Otherwise H.264.
+    required bool hevc,
   }) = ViewEvent_Stats;
 
   /// The other device's system keeps input from Zero Link there, for example while a window that
   /// runs as administrator is in front. At most once a second.
   const factory ViewEvent.inputBlocked() = ViewEvent_InputBlocked;
+
+  /// Its system shows a question for administrator rights or the lock screen, which takes input
+  /// after `use_protected_screen` with this number. 0 when it is gone.
+  const factory ViewEvent.protected({required int number}) =
+      ViewEvent_Protected;
 
   /// How strong the motors of that controller run from now on, 0 to 255.
   const factory ViewEvent.rumble({
@@ -525,15 +552,18 @@ class ViewSettings {
 
   /// Where the bitrate starts. It adapts to the link.
   final int bitsPerSecond;
+  final ViewCodec codec;
 
   const ViewSettings({
     required this.maxSize,
     required this.fps,
     required this.bitsPerSecond,
+    required this.codec,
   });
 
   @override
-  int get hashCode => maxSize.hashCode ^ fps.hashCode ^ bitsPerSecond.hashCode;
+  int get hashCode =>
+      maxSize.hashCode ^ fps.hashCode ^ bitsPerSecond.hashCode ^ codec.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -542,5 +572,6 @@ class ViewSettings {
           runtimeType == other.runtimeType &&
           maxSize == other.maxSize &&
           fps == other.fps &&
-          bitsPerSecond == other.bitsPerSecond;
+          bitsPerSecond == other.bitsPerSecond &&
+          codec == other.codec;
 }

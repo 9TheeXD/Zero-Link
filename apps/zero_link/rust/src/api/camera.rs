@@ -139,6 +139,8 @@ pub async fn show_camera(
         let settings = core_media::Settings {
             max_size: size.0,
             fps: 30,
+            // Neither phone encodes its camera in anything else.
+            hevc: false,
             bits_per_second: if large { 8_000_000 } else { 4_000_000 },
         };
         camera()?.show(texture_id, source.to_string(), settings);

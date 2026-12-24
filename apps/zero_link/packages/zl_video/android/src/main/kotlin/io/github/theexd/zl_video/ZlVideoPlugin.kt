@@ -1,5 +1,9 @@
 package io.github.theexd.zl_video
 
+import android.media.MediaCodecInfo
+import android.media.MediaCodecList
+import android.media.MediaFormat
+import android.os.Build
 import android.view.Surface
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
@@ -10,7 +14,18 @@ import io.flutter.view.TextureRegistry
 internal object Surfaces {
     init {
         System.loadLibrary("rust_lib_zero_link")
+        val all = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { codec ->
+            !codec.isEncoder && codec.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, true) }
+        }
+        hevc(all.isNotEmpty(), all.any(::isHardware))
     }
+
+    private fun isHardware(codec: MediaCodecInfo) =
+        if (Build.VERSION.SDK_INT >= 29) codec.isHardwareAccelerated
+        else !codec.name.startsWith("OMX.google.") && !codec.name.startsWith("c2.android.")
+
+    /** What this device has for HEVC. */
+    private external fun hevc(any: Boolean, hardware: Boolean)
 
     /** Null while there is nothing to draw to. When it returns, the surface before is not in use. */
     external fun set(texture: Long, surface: Surface?)

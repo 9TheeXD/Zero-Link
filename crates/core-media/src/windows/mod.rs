@@ -1,5 +1,6 @@
 //! Desktop duplication, the D3D11 video processor and Media Foundation.
 mod cursor;
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) mod nal;
 mod plan;
 mod yuv;
@@ -9,9 +10,13 @@ mod capture;
 #[cfg(windows)]
 pub(crate) mod decode;
 #[cfg(windows)]
+pub use decode::has_hevc_extension;
+#[cfg(windows)]
 pub mod desktop;
 #[cfg(windows)]
 pub mod driver;
+#[cfg(windows)]
+pub mod elsewhere;
 #[cfg(windows)]
 mod encode;
 #[cfg(windows)]

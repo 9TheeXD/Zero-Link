@@ -30,22 +30,39 @@ void main() {
     final driver = FakeDriver()..brings = 4;
     await pumpApp(tester, desktop, firewall: firewall, extraDisplay: driver);
     await _open(tester, 'Settings', 'Check now');
-    expect(find.text('Not ready'), findsNWidgets(2));
+    expect(find.text('Not ready'), findsNWidgets(3));
 
     await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
-    expect(find.text('Not ready'), findsNWidgets(2), reason: 'not agreed');
+    expect(find.text('Not ready'), findsNWidgets(3), reason: 'not agreed');
     firewall.userAgrees = true;
     await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Install'));
     await tester.pumpAndSettle();
-    expect(find.text('Ready'), findsNWidgets(5));
-    expect(find.byType(FilledButton), findsNothing);
+    // With the video extension, the controller driver, the camera and VB-CABLE, which were there.
+    expect(find.text('Ready'), findsNWidgets(6));
+    // Nobody controls this PC yet.
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('First allow a linked device'), findsOneWidget);
+    expect(find.byType(FilledButton), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byType(ChecksPage), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('a PC without HEVC says where it comes from', (tester) async {
+    rust.hevcExtension = false;
+    await pumpApp(tester, desktop);
+    await _open(tester, 'Settings', 'Check now');
+    expect(find.textContaining('Needs: HEVC Video Extensions'), findsOneWidget);
+    expect(find.text('Open official page'), findsOneWidget);
+    rust.hevcExtension = true;
+    hideAndShow(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Open official page'), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('a PC without the driver for controllers names it', (
@@ -60,10 +77,16 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('a Linux desktop says what it has', (tester) async {
-    rust.linux.addAll([LinuxNeed.codecs, LinuxNeed.input, LinuxNeed.volumes]);
+    rust.linux.addAll([
+      LinuxNeed.codecs,
+      LinuxNeed.input,
+      LinuxNeed.volumes,
+      LinuxNeed.bluetooth,
+      LinuxNeed.open,
+    ]);
     await pumpApp(tester, desktop);
     await _open(tester, 'Settings', 'Check now');
-    expect(find.text('Ready'), findsNWidgets(5));
+    expect(find.text('Ready'), findsNWidgets(7));
     expect(find.text('Not ready'), findsNWidgets(2));
     // What the owner installs: its name, and the official page.
     expect(find.textContaining('Needs: gnome-keyring'), findsOneWidget);
@@ -92,7 +115,7 @@ void main() {
     await tester.pumpAndSettle();
     // Without Wayland the screen cannot be shared, whatever is installed.
     final wayland = Platform.environment['WAYLAND_DISPLAY'] != null;
-    expect(find.text('Ready'), findsNWidgets(wayland ? 7 : 6));
+    expect(find.text('Ready'), findsNWidgets(wayland ? 9 : 8));
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets(
@@ -111,6 +134,10 @@ void main() {
           fixed.add(call.arguments);
           return null;
         },
+      );
+      messenger.setMockMethodCallHandler(
+        const MethodChannel('zero_link/screen'),
+        (call) async => allowed,
       );
       messenger.setMockMethodCallHandler(
         const MethodChannel('zero_link/sharing'),
@@ -151,7 +178,7 @@ void main() {
       state.peers.single.status = PeerStatus.connected;
       hideAndShow(tester);
       await settle(tester);
-      expect(find.text('พร้อม'), findsNWidgets(android ? 5 : 4));
+      expect(find.text('พร้อม'), findsNWidgets(5));
       expect(open, findsNothing);
       await tester.pump(const Duration(seconds: 5));
     },

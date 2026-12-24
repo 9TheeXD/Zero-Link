@@ -6,10 +6,15 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'android.dart';
 import 'app_state.dart';
+import 'guard.dart';
 import 'l10n/l10n.dart';
+import 'outside.dart';
+import 'screen/iphone.dart' show sharesScreen;
 import 'screen/controllers.dart' show controllerDriverPage;
 import 'src/rust/api/camera.dart' show cameraOutlets;
 import 'src/rust/api/checks.dart';
+import 'src/rust/api/guard.dart';
+import 'src/rust/api/link.dart' show OutsideState;
 import 'src/rust/api/screen.dart'
     show ExtraDisplay, hasControllerDriver, ownExtraDisplays;
 
@@ -61,7 +66,24 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
       look: firewall.isAllowed,
       fix: (l10n.firewallAllow, state.allowFirewall),
     ),
-  if (state.extraDisplay case final driver?)
+  if (state.outside)
+    DeviceCheck(
+      title: l10n.outsideTitle,
+      what: l10n.checkOutsideWhat,
+      look: () async => switch (state.outsideState) {
+        _ when state.outsideFirewallDiffers => false,
+        OutsideState.open => true,
+        OutsideState.looking || OutsideState.onlyIpv6 => null,
+        _ => false,
+      },
+      hint: state.outsideFirewallDiffers
+          ? l10n.outsideFirewall
+          : outsideLine(l10n, state.outsideState),
+      fix: state.outsideFirewallDiffers
+          ? (l10n.outsideFirewallFix, state.fixOutsideFirewall)
+          : null,
+    ),
+  if (state.extraDisplay case final driver?) ...[
     DeviceCheck(
       title: l10n.extraDisplay,
       what: l10n.checkExtraWhat,
@@ -69,6 +91,13 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
           (await ownExtraDisplays()).extra != ExtraDisplay.notInstalled,
       fix: (l10n.checkInstall, driver.install),
     ),
+    DeviceCheck(
+      title: l10n.guardTitle,
+      what: l10n.guardWhat,
+      look: () async => (await guardState()).installed,
+      fix: (l10n.guardOn, () => turnOnGuard(state, l10n)),
+    ),
+  ],
   ...switch (defaultTargetPlatform) {
     TargetPlatform.windows => [
       DeviceCheck.ownerInstalls(
@@ -79,6 +108,15 @@ List<DeviceCheck> deviceChecks(AppState state, L10n l10n) => [
         why: l10n.controllerDriverWhy,
         page: controllerDriverPage,
         look: hasControllerDriver,
+      ),
+      DeviceCheck.ownerInstalls(
+        l10n,
+        title: l10n.checkHevc,
+        what: l10n.checkHevcWhat,
+        missing: 'HEVC Video Extensions',
+        why: l10n.checkHevcWhy,
+        page: Uri.parse('https://apps.microsoft.com/detail/9NMZLZ57R3T7'),
+        look: hasHevcExtension,
       ),
       DeviceCheck(
         title: l10n.checkPhoneCamera,
@@ -159,6 +197,16 @@ List<DeviceCheck> _linux(L10n l10n, Map<String, String> environment) {
     packaged(l10n.mediaTitle, l10n.mediaWhat, LinuxNeed.volumes, const [
       'libpulse',
     ], 'https://www.freedesktop.org/wiki/Software/PulseAudio/'),
+    packaged(
+      l10n.checkIphone,
+      l10n.checkIphoneWhat,
+      LinuxNeed.bluetooth,
+      const ['bluez'],
+      'https://www.bluez.org/',
+    ),
+    packaged(l10n.deckOpen, l10n.checkDeckWhat, LinuxNeed.open, const [
+      'xdg-utils',
+    ], 'https://www.freedesktop.org/wiki/Software/xdg-utils/'),
     DeviceCheck.ownerInstalls(
       l10n,
       title: l10n.checkPhoneCamera,
@@ -253,6 +301,12 @@ List<DeviceCheck> _android(L10n l10n) => [
 ];
 
 List<DeviceCheck> _ios(AppState state, L10n l10n) => [
+  DeviceCheck(
+    title: l10n.checkScreen,
+    what: l10n.checkExtensionWhat,
+    look: sharesScreen,
+    hint: l10n.iosExtensionMissing,
+  ),
   DeviceCheck(
     title: l10n.checkLocal,
     what: l10n.checkLocalWhat,

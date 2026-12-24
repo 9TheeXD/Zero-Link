@@ -15,6 +15,9 @@ pub struct StoredPeer {
     pub kind: i32,
     /// Where it last answered as a host, best first. Empty for a peer that only dials us.
     pub addresses: Vec<SocketAddr>,
+    /// Where it said that it can be reached from other networks: over a VPN or the internet.
+    #[serde(default)]
+    pub elsewhere: Vec<SocketAddr>,
     /// What it may do on this device.
     #[serde(default)]
     pub grants: Grants,

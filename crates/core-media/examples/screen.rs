@@ -30,6 +30,7 @@ fn main() -> anyhow::Result<()> {
         max_size: 1920,
         fps: 60,
         bits_per_second: 20_000_000,
+        hevc: false,
     };
     let (sender, outputs) = std::sync::mpsc::channel();
     let capture = Capture::start(
