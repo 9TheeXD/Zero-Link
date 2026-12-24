@@ -12,9 +12,11 @@ import 'package:path_provider/path_provider.dart';
 import 'background.dart';
 import 'extra_display.dart';
 import 'firewall.dart';
+import 'l10n/l10n.dart';
 import 'share.dart';
 import 'src/rust/api/link.dart' as link;
-import 'src/rust/api/screen.dart' show watchViewer;
+import 'src/rust/api/screen.dart' show stopViewer, watchViewers;
+import 'src/rust/api/share.dart' show callOwner;
 import 'src/rust/frb_generated.dart';
 import 'ssh/terminal_prefs.dart';
 import 'tray.dart';
@@ -45,6 +47,9 @@ class Peer {
 
   /// Its app knows files and clipboard text. Not known while it is not linked.
   bool shares = false;
+
+  /// A computer that told how to turn it on.
+  bool wakes = false;
   String? connectError;
 }
 
@@ -193,7 +198,9 @@ class AppState extends ChangeNotifier {
     this.now = DateTime.now,
   }) {
     background?.onDisconnect = _disconnectAll;
-    tray?.onChange = notifyListeners;
+    tray
+      ?..onChange = notifyListeners
+      ..onStopSharing = stopSharing;
   }
 
   static const codeLifetime = Duration(minutes: 5);
@@ -243,7 +250,7 @@ class AppState extends ChangeNotifier {
   /// `th` or `en`; null follows the system.
   String? language;
 
-  /// `light` or `dark`; null follows the system.
+  /// `light`, `dark` or `black`; null follows the system.
   String? theme;
 
   bool stayConnected = true;
@@ -304,9 +311,12 @@ class AppState extends ChangeNotifier {
   /// Nothing is kept alive while the app is hidden, so all of it starts anew after.
   bool _asleep = false;
 
-  /// Fingerprint of the device that sees this screen.
-  String? _viewer;
-  StreamSubscription<String?>? _viewers;
+  /// Fingerprints of the devices that see this screen.
+  List<String> _viewers = [];
+  StreamSubscription<List<String>>? _viewing;
+
+  /// The devices that see this screen now, the newest last.
+  List<Peer> get viewers => [for (final viewer in _viewers) ?_peers[viewer]];
 
   /// Lost while the app was hidden, and looked for until [_searchEnd].
   final _lost = <String>{};
@@ -321,7 +331,7 @@ class AppState extends ChangeNotifier {
     _ticker?.cancel();
     sharing.dispose();
     _stopSearch();
-    _viewers?.cancel();
+    _viewing?.cancel();
     _events?.cancel();
     _stopDiscovery();
     _stopAdvertising();
@@ -338,7 +348,9 @@ class AppState extends ChangeNotifier {
         terminalPrefs.load(dir);
         final saved = _readFile(_settings);
         if (saved['language'] case 'th' || 'en') language = saved['language'];
-        if (saved['theme'] case 'light' || 'dark') theme = saved['theme'];
+        if (saved['theme'] case 'light' || 'dark' || 'black') {
+          theme = saved['theme'];
+        }
         stayConnected = saved['background'] != 'off';
         sound = saved['sound'] != 'off';
         for (final of in Quality.values) {
@@ -351,12 +363,7 @@ class AppState extends ChangeNotifier {
         await link.start(dataDir: dir, deviceName: deviceName, kind: _kind);
         _events = link.events().listen(_onLinkEvent);
         unawaited(sharing.start());
-        if (background != null) {
-          _viewers = watchViewer().listen((viewer) {
-            _viewer = viewer;
-            notifyListeners();
-          });
-        }
+        _viewing = watchViewers().listen(_onViewers);
       }
       host = await link.startHost();
       for (final peer in await link.peers()) {
@@ -504,6 +511,30 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _onViewers(List<String> now) {
+    final l10n = Background.l10nFor(language);
+    final before = _viewers;
+    _viewers = now;
+    // The tray of Windows says it, and phones have their own notification.
+    if (Platform.isLinux && tray != null) {
+      for (final viewer in viewers) {
+        if (before.contains(viewer.fingerprint)) continue;
+        callOwner(title: 'Zero Link', text: viewerLine(l10n, viewer)).ignore();
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Ends the view that [viewer] has of this screen, or every one.
+  void stopSharing([Peer? viewer]) {
+    for (final fingerprint in [
+      ?viewer?.fingerprint,
+      if (viewer == null) ..._viewers,
+    ]) {
+      stopViewer(fingerprint: fingerprint);
+    }
+  }
+
   /// Takes over what Rust knows about a peer when the app or a connection starts.
   Peer _update(link.PeerInfo info) =>
       _describe(
@@ -527,7 +558,8 @@ class AppState extends ChangeNotifier {
     ..dialedByUs = info.dialedByUs
     ..granted = info.granted
     ..allowed = info.allowed
-    ..shares = info.shares;
+    ..shares = info.shares
+    ..wakes = info.wakes;
 
   /// Throws when it could not be saved; it holds until the app closes even then.
   Future<void> setPermission(Peer peer, Permission permission, bool on) async {
@@ -767,7 +799,10 @@ class AppState extends ChangeNotifier {
   @override
   void notifyListeners() {
     _updateBackground();
-    tray?.update(Background.l10nFor(language));
+    if (tray case final tray?) {
+      final l10n = Background.l10nFor(language);
+      tray.update(l10n, [for (final v in viewers) viewerLine(l10n, v)]);
+    }
     super.notifyListeners();
   }
 
@@ -787,15 +822,13 @@ class AppState extends ChangeNotifier {
     }
     if (background == null) return;
     final l10n = Background.l10nFor(language);
-    final viewer = _peers[_viewer];
+    final viewer = viewers.lastOrNull;
     background.update(
       l10n,
       stay: stay,
       hidden: _hidden,
       title: viewer != null
-          ? viewer.granted.control
-                ? l10n.controlledBy(viewer.name)
-                : l10n.seenBy(viewer.name)
+          ? viewerLine(l10n, viewer)
           : linked.isNotEmpty
           ? l10n.linkedTo(names(linked))
           : l10n.lookingFor(names(lost)),
@@ -1024,6 +1057,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 }
+
+String viewerLine(L10n l10n, Peer viewer) => viewer.granted.control
+    ? l10n.controlledBy(viewer.name)
+    : l10n.seenBy(viewer.name);
 
 /// Names come from other devices, so drop control and direction characters.
 String _clean(String name) {

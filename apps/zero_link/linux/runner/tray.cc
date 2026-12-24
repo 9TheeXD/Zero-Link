@@ -7,8 +7,9 @@ namespace {
 // All for the one window there is, for as long as the app runs.
 GtkWindow* window;
 FlMethodChannel* channel;
-GtkWidget* open_item;
-GtkWidget* quit_item;
+GObject* icon;
+void (*set_menu)(GObject*, GtkMenu*);
+void (*set_title)(GObject*, const char*);
 // A tray holds the icon now. Without one a hidden window would be lost.
 gboolean shown = FALSE;
 
@@ -34,31 +35,55 @@ gboolean OnClose(GtkWidget* widget, GdkEvent*, gpointer) {
   return TRUE;
 }
 
-GtkWidget* AddItem(GtkWidget* menu, GCallback run, gpointer data) {
-  GtkWidget* item = gtk_menu_item_new();
-  g_signal_connect_swapped(item, "activate", run, data);
-  gtk_menu_shell_append(GTK_MENU_SHELL(menu), item);
-  gtk_widget_show(item);
-  return item;
+void StopSharing() {
+  fl_method_channel_invoke_method(channel, "stopSharing", nullptr, nullptr,
+                                  nullptr, nullptr);
 }
 
-void AddIcon() {
+// A line that only says something without |run|.
+void AddItem(GtkWidget* menu, FlValue* label, GCallback run, gpointer data) {
+  GtkWidget* item = gtk_menu_item_new_with_label(fl_value_get_string(label));
+  if (run != nullptr) {
+    g_signal_connect_swapped(item, "activate", run, data);
+  } else {
+    gtk_widget_set_sensitive(item, FALSE);
+  }
+  gtk_menu_shell_append(GTK_MENU_SHELL(menu), item);
+  gtk_widget_show(item);
+}
+
+// |labels| are for open and quit, then maybe for the end of sharing and who
+// sees this screen.
+void Say(FlValue* labels) {
+  auto label = [&](size_t i) { return fl_value_get_list_value(labels, i); };
+  const size_t count = fl_value_get_length(labels);
+  GtkWidget* menu = gtk_menu_new();
+  g_autoptr(GString) title = g_string_new(count > 3 ? "" : "Zero Link");
+  for (size_t i = 3; i < count; i++) {
+    AddItem(menu, label(i), nullptr, nullptr);
+    if (i > 3) g_string_append_c(title, '\n');
+    g_string_append(title, fl_value_get_string(label(i)));
+  }
+  if (count > 3) AddItem(menu, label(2), G_CALLBACK(StopSharing), nullptr);
+  AddItem(menu, label(0), G_CALLBACK(gtk_window_present), window);
+  AddItem(menu, label(1), G_CALLBACK(g_application_quit),
+          g_application_get_default());
+  set_title(icon, title->str);
+  set_menu(icon, GTK_MENU(menu));
+}
+
+void AddIcon(FlValue* labels) {
   void* library = dlopen("libayatana-appindicator3.so.1", RTLD_NOW);
   if (library == nullptr) return;
   auto create = Find<GObject* (*)(const char*, const char*, int)>(
       library, "app_indicator_new");
   auto set_status =
       Find<void (*)(GObject*, int)>(library, "app_indicator_set_status");
-  auto set_menu =
+  set_menu =
       Find<void (*)(GObject*, GtkMenu*)>(library, "app_indicator_set_menu");
-  auto set_title =
+  set_title =
       Find<void (*)(GObject*, const char*)>(library, "app_indicator_set_title");
   if (!create || !set_status || !set_menu || !set_title) return;
-
-  GtkWidget* menu = gtk_menu_new();
-  open_item = AddItem(menu, G_CALLBACK(gtk_window_present), window);
-  quit_item = AddItem(menu, G_CALLBACK(g_application_quit),
-                      g_application_get_default());
 
   // The unpacked .tar.gz has no icon in the theme.
   g_autofree gchar* self = g_file_read_link("/proc/self/exe", nullptr);
@@ -69,24 +94,20 @@ void AddIcon() {
       gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "zero-link")
           ? "zero-link"
           : file;
-  GObject* icon = create("zero-link", icon_name, 1 /* communications */);
+  icon = create("zero-link", icon_name, 1 /* communications */);
   g_signal_connect(icon, "connection-changed", G_CALLBACK(OnConnection),
                    nullptr);
-  set_title(icon, "Zero Link");
-  set_menu(icon, GTK_MENU(menu));
+  // Without a menu it is not shown.
+  Say(labels);
   set_status(icon, 1 /* active */);
 }
 
 void OnMethod(FlMethodChannel*, FlMethodCall* call, gpointer) {
   FlValue* labels = fl_method_call_get_args(call);
-  if (open_item == nullptr) AddIcon();
-  if (open_item != nullptr) {
-    gtk_menu_item_set_label(
-        GTK_MENU_ITEM(open_item),
-        fl_value_get_string(fl_value_get_list_value(labels, 0)));
-    gtk_menu_item_set_label(
-        GTK_MENU_ITEM(quit_item),
-        fl_value_get_string(fl_value_get_list_value(labels, 1)));
+  if (icon != nullptr) {
+    Say(labels);
+  } else {
+    AddIcon(labels);
   }
   fl_method_call_respond_success(call, nullptr, nullptr);
 }

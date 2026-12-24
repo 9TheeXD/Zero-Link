@@ -69,20 +69,26 @@ fn hevc_extension() -> Result<IMFActivate> {
     first.context("this Windows has no HEVC decoder")
 }
 
+/// Its owner may install it at any time.
+pub fn has_hevc_extension() -> bool {
+    MediaFoundation::start().is_ok_and(|_media| hevc_extension().is_ok())
+}
+
 /// Asks the default GPU, which is nearly always the one that Flutter draws with.
 pub fn hevc_decoder(by_hardware: bool) -> bool {
     // It may load a driver, and the answer stays the same.
     static GPU: OnceLock<Option<bool>> = OnceLock::new();
-    let gpu = GPU.get_or_init(|| {
-        let _media = MediaFoundation::start().ok()?;
-        hevc_extension().ok()?;
+    let asked = || {
         let video: ID3D11VideoDevice = Gpu::of_flutter(0, true).ok()?.device.cast().ok()?;
         let has = (0..unsafe { video.GetVideoDecoderProfileCount() })
             .filter_map(|i| unsafe { video.GetVideoDecoderProfile(i) }.ok())
             .any(|profile| profile == D3D11_DECODER_PROFILE_HEVC_VLD_MAIN);
         Some(has)
-    });
-    gpu.is_some_and(|has| has || !by_hardware)
+    };
+    has_hevc_extension()
+        && GPU
+            .get_or_init(asked)
+            .is_some_and(|has| has || !by_hardware)
 }
 
 impl Codec {

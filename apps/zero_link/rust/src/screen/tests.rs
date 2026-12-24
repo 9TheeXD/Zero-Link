@@ -392,7 +392,7 @@ async fn a_view_lasts_as_long_as_it_is_allowed() {
     phone.screen.close(1);
     eventually(|| pc.fake.captures.load(Relaxed) == 0).await;
     assert!(view.events.is_closed());
-    assert_eq!(*pc.screen.viewer.borrow(), None);
+    assert!(pc.screen.viewers.borrow().is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -487,7 +487,7 @@ async fn no_input_before_the_first_picture() {
 
     pc.fake.asking.store(false, Relaxed);
     view.more_frames().await;
-    assert_eq!(*pc.screen.viewer.borrow(), Some(phone.fingerprint.clone()));
+    assert_eq!(*pc.screen.viewers.borrow(), [phone.fingerprint.as_str()]);
     let mut stream = phone.forge(&pc, pc.shared_view(), &bytes).await;
     eventually(|| pc.fake.applied() == [A]).await;
 
@@ -1002,6 +1002,8 @@ async fn displays_change_for_a_view_with_control_and_come_back() {
     let answer = ask(None, Some(true)).await.unwrap();
     assert!(answer.error.contains("no display"), "{}", answer.error);
     assert_eq!(extras(), (2, 1));
+    // So that this one goes when the driver starts again for more.
+    assert_eq!(pc.screen.own_extras(None).unwrap().1, ["extra2"]);
     // Without a name it is the viewer's own.
     ask(None, Some(false)).await.unwrap();
     assert_eq!(*lock(&fake.extras), ["extra1"]);
@@ -1009,8 +1011,8 @@ async fn displays_change_for_a_view_with_control_and_come_back() {
     phone.screen.node.disconnect(&pc.fingerprint);
     eventually(|| extras() == (1, 0)).await;
     assert_eq!(*lock(&fake.extras), ["extra1"]);
-    let left = pc.screen.own_extras(Some(false)).unwrap();
-    assert!(left.on().is_empty());
+    let (left, lent) = pc.screen.own_extras(Some(false)).unwrap();
+    assert!(left.on().is_empty() && lent.is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1044,6 +1046,8 @@ async fn several_devices_are_extra_displays_at_once() {
     for view in &views {
         view.more_frames().await;
     }
+    let both = [phone.fingerprint.clone(), tablet.fingerprint.clone()];
+    assert_eq!(*pc.screen.viewers.borrow(), both);
     phone.screen.input(1, A);
     tablet.screen.input(1, A);
     eventually(|| pc.fake.applied() == [A, A]).await;
@@ -1052,9 +1056,24 @@ async fn several_devices_are_extra_displays_at_once() {
     eventually(|| *lock(&pc.fake.extras) == ["extra2"]).await;
     assert_eq!(*lock(&pc.fake.lent), ["extra2"]);
     views[1].more_frames().await;
+    assert_eq!(*pc.screen.viewers.borrow(), both[1..]);
     // Nobody takes it from the tablet.
     let mut view = phone.watch(1, &pc).await;
     phone.screen.show(1, "extra2".into(), SETTINGS);
     assert_eq!(view.end().await, End::Busy);
     views[1].more_frames().await;
+
+    // Their owner ends one of them. It may come back, as it still has the permission.
+    let mut view = phone.watch(1, &pc).await;
+    pc.screen.stop_viewer(&tablet.fingerprint);
+    assert_eq!(views[1].end().await, End::Stopped);
+    eventually(|| *pc.screen.viewers.borrow() == both[..1]).await;
+    view.more_frames().await;
+    pc.screen.own_extras(Some(true)).unwrap();
+    let _again = tablet.watch(2, &pc).await;
+    assert_eq!(*pc.screen.viewers.borrow(), both);
+    // One that is not viewing cannot be stopped.
+    pc.screen.stop_viewer("nobody");
+    pc.screen.stop_viewer(&phone.fingerprint);
+    assert_eq!(view.end().await, End::Stopped);
 }

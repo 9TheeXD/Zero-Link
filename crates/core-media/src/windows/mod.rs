@@ -10,6 +10,8 @@ mod capture;
 #[cfg(windows)]
 pub(crate) mod decode;
 #[cfg(windows)]
+pub use decode::has_hevc_extension;
+#[cfg(windows)]
 pub mod desktop;
 #[cfg(windows)]
 pub mod driver;

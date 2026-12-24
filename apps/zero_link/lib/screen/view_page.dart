@@ -202,8 +202,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => Theme(
-    // Around a picture, dark is easier on the eyes.
-    data: darkTheme,
+    data: darkThemeOf(context),
     child: ListenableBuilder(
       listenable: _screen,
       builder: (context, _) => Scaffold(
@@ -444,7 +443,8 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       IconButton(
         onPressed: () => showDialog<void>(
           context: context,
-          builder: (_) => Theme(data: darkTheme, child: ViewOptions(_screen)),
+          builder: (_) =>
+              Theme(data: darkThemeOf(context), child: ViewOptions(_screen)),
         ),
         tooltip: l10n.viewOptions,
         color: colors.onSurface,
@@ -530,7 +530,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   void _explain(String title, String body) => showDialog<void>(
     context: context,
     builder: (context) => Theme(
-      data: darkTheme,
+      data: darkThemeOf(context),
       child: AlertDialog(
         title: Text(title),
         content: SingleChildScrollView(child: Text(body)),

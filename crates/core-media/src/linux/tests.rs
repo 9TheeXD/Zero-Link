@@ -318,7 +318,6 @@ fn a_real_screen_can_be_shared_and_asks_once() {
     }
 }
 
-/// `EXTRA=name` says what the desktop makes, for the log.
 #[test]
 #[ignore = "changes the displays of this PC"]
 fn extra_displays_come_change_and_go() {
@@ -390,4 +389,11 @@ fn extra_displays_come_change_and_go() {
     std::thread::sleep(Duration::from_secs(1));
     assert_eq!(on(), [&first[..]]);
     // The rest goes when this process ends, which who runs this test has to look at.
+}
+
+/// The machine that runs the tests has them all, as they use them.
+#[test]
+fn installed_codecs_are_found() {
+    assert!(super::has_codecs());
+    assert!(!super::has("no-such-element"));
 }

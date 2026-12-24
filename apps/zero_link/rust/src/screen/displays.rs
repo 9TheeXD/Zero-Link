@@ -139,9 +139,10 @@ impl Screen {
     }
 
     /// The extra displays of this device, for its owner, who can add one or take the last one away.
-    pub fn own_extras(&self, add: Option<bool>) -> Result<Extra> {
+    /// Then those of them that are lent to a viewer.
+    pub fn own_extras(&self, add: Option<bool>) -> Result<(Extra, Vec<String>)> {
         let Some(arranger) = self.arranger() else {
-            return Ok(Extra::Unsupported);
+            return Ok((Extra::Unsupported, Vec::new()));
         };
         // Not while a viewer changes them.
         let mut changed = lock(&self.changed);
@@ -160,7 +161,7 @@ impl Screen {
             }
             None => {}
         }
-        Ok(arranger.extra())
+        Ok((arranger.extra(), changed.extras.keys().cloned().collect()))
     }
 }
 
@@ -268,7 +269,8 @@ fn told(mode: Mode) -> DisplayMode {
     }
 }
 
-/// For `main.cpp`, which was started with administrator rights for it. 0 when it is done.
+/// For `main.cpp`, which was started with administrator rights for it. The names of lent displays may
+/// follow on the command line. 0 when it is done.
 #[cfg(windows)]
 #[no_mangle]
 pub extern "C" fn zl_extra_display(install: bool) -> i32 {
@@ -276,7 +278,11 @@ pub extern "C" fn zl_extra_display(install: bool) -> i32 {
     let done = std::env::current_exe().context("no path").and_then(|exe| {
         let folder = exe.with_file_name("extra-display");
         match install {
-            true => driver::install(&folder),
+            true => {
+                let lent = std::env::args_os().skip(3);
+                let lent: Vec<_> = lent.filter_map(|name| name.into_string().ok()).collect();
+                driver::install(&folder, &lent)
+            }
             false => driver::uninstall(&folder),
         }
     });

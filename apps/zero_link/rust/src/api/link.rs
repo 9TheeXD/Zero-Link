@@ -34,6 +34,8 @@ pub struct PeerInfo {
     pub shares: bool,
     /// Which features it knows, as `PROTOCOL_MINOR`. 0 while not linked.
     pub minor: u32,
+    /// `wake` knows how to turn it on.
+    pub wakes: bool,
 }
 
 pub enum DeviceOs {
@@ -133,6 +135,7 @@ pub async fn start(data_dir: String, device_name: String, kind: DeviceKind) -> R
         let opened = Node::open(Path::new(&data_dir), &device_name, kind.into())?;
         let screen = super::screen::start(&opened, Path::new(&data_dir));
         super::share::start(&opened, screen);
+        super::system::start();
         *node = Some(opened);
     }
     Ok(())
@@ -149,6 +152,7 @@ pub fn events(sink: StreamSink<LinkEvent>) -> Result<()> {
         if matches!(event, Event::Connected(_)) {
             super::ssh::wake_sessions(); // one may be waiting for this device
         }
+        super::system::learn(&event);
         // Fails only when Dart stopped listening.
         let _ = sink.add(event.into());
     });
@@ -234,6 +238,7 @@ impl From<Peer> for PeerInfo {
             allowed: peer.allowed.into(),
             shares: peer.shares,
             minor: peer.minor,
+            wakes: peer.wakes,
         }
     }
 }

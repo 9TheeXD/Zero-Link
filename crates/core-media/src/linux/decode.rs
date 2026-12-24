@@ -34,6 +34,13 @@ pub fn hevc_decoder(_by_hardware: bool) -> bool {
     gst::init().is_ok() && (there("vah265dec") || there("nvh265dec"))
 }
 
+/// The decoders by their names in GStreamer.
+pub fn elements() -> impl Iterator<Item = &'static str> {
+    CHOICES
+        .iter()
+        .filter_map(|choice| choice.split_whitespace().next())
+}
+
 /// RGBA without gaps between the rows.
 pub enum Surface {
     Mapped(Box<VideoFrame<Readable>>),

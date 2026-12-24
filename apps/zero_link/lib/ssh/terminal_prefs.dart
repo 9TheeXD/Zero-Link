@@ -3,16 +3,17 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:xterm2/xterm.dart' show TerminalCursorType, TerminalStyle;
 
 import '../shortcuts.dart';
+import '../theme.dart' show BlackScheme;
 import 'key_pages.dart';
 import 'themes.dart';
 
 enum Bell { off, flash, sound, vibrate }
 
-/// The app's own theme, dark or light with the app.
+/// The app's own theme, light, dark or black with the app.
 const likeApp = 'app';
 const ownFont = 'own';
 
@@ -213,10 +214,14 @@ class TerminalPrefs extends ChangeNotifier {
   }
 
   /// A theme that is gone, or of a later version, falls back to the app's own.
-  TermColors colors(String theme, Brightness app) =>
+  TermColors colors(String theme, ColorScheme app) =>
       themes[theme] ??
       ownThemes[theme] ??
-      (app == Brightness.dark ? zeroDark : zeroLight);
+      (app.brightness == Brightness.light
+          ? zeroLight
+          : app.isBlack
+          ? zeroBlack
+          : zeroDark);
 
   // The user's own font
 

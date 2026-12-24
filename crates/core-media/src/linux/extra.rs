@@ -107,7 +107,7 @@ pub fn extra() -> Extra {
     Extra::Installed {
         on: made.keys().cloned().collect(),
         // The desktop names it once it is there.
-        off: vec!["new".into(); usize::from(made.len() < MOST)],
+        off: vec!["new".into()],
     }
 }
 
