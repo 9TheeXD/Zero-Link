@@ -134,24 +134,41 @@ fn more(settings: &str, on: usize) -> Option<(String, usize)> {
 
 /// Windows turns new displays on by itself, one after the other. Leaves on what `wanted` has.
 fn settle(wanted: &[Mode]) -> Result<()> {
-    let mut since = Instant::now();
-    while since.elapsed() < Duration::from_secs(3) {
-        let extra = desktop::extra();
-        if extra.on().len() > wanted.len() {
-            desktop::remove_extras(&extra.on()[wanted.len()..])?;
-            since = Instant::now();
+    // It can still turn one off after they were set.
+    for _ in 0..3 {
+        let extra = calm(wanted.len())?;
+        let shown = extra.on().iter().map(|on| desktop::current(on));
+        if shown.eq(wanted.iter().copied().map(Some)) {
+            break;
         }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    let extra = desktop::extra();
-    for (name, mode) in extra.on().iter().zip(wanted) {
-        desktop::set(name, *mode)?;
-    }
-    let missing = wanted.iter().skip(extra.on().len());
-    for (name, mode) in extra.off().iter().zip(missing) {
-        desktop::add_extra(name, *mode)?;
+        for (name, mode) in extra.on().iter().zip(wanted) {
+            desktop::set(name, *mode)?;
+        }
+        let missing = wanted.iter().skip(extra.on().len());
+        for (name, mode) in extra.off().iter().zip(missing) {
+            desktop::add_extra(name, *mode)?;
+        }
     }
     Ok(())
+}
+
+/// Turns off all but `most`, until nothing changed for a while.
+fn calm(most: usize) -> Result<Extra> {
+    let mut last = desktop::extra();
+    let mut since = Instant::now();
+    let end = since + Duration::from_secs(20);
+    while since.elapsed() < Duration::from_secs(3) && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(50));
+        let extra = desktop::extra();
+        if extra.on().len() > most {
+            desktop::remove_extras(&extra.on()[most..])?;
+        }
+        if extra != last {
+            since = Instant::now();
+            last = extra;
+        }
+    }
+    Ok(last)
 }
 
 /// The folder of the settings, unless it is the default one.
