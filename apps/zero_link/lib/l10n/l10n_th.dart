@@ -586,6 +586,16 @@ class L10nTh extends L10n {
       'ใช้ได้เฉพาะเดสก์ท็อปแบบ Wayland แต่เครื่องนี้ใช้แบบอื่นอยู่';
 
   @override
+  String get checkIphone => 'ควบคุม iPhone หรือ iPad';
+
+  @override
+  String get checkIphoneWhat =>
+      'บลูทูธ ใช้ให้คอมเครื่องนี้ทำหน้าที่เป็นเมาส์และคีย์บอร์ดของเครื่องนั้น';
+
+  @override
+  String get checkExtensionWhat => 'ส่วนของแอปที่ iOS ส่งภาพหน้าจอมาให้';
+
+  @override
   String get checkControl => 'ให้เครื่องอื่นควบคุม';
 
   @override
@@ -1273,7 +1283,7 @@ class L10nTh extends L10n {
 
   @override
   String screenNotInFrontHow(String name) {
-    return 'Android ถามได้เฉพาะตอนที่เปิด Zero Link อยู่บนเครื่องนั้น ให้เปิดแอปบน $name แล้วลองอีกครั้ง';
+    return 'ระบบของเครื่องนั้นถามได้เฉพาะตอนที่เปิด Zero Link อยู่ ให้เปิดแอปบน $name แล้วลองอีกครั้ง';
   }
 
   @override
@@ -3171,4 +3181,101 @@ class L10nTh extends L10n {
   String displayNotChanged(String error) {
     return 'เปลี่ยนจอไม่สำเร็จ: $error';
   }
+
+  @override
+  String get viewWhatIos =>
+      'เห็นทุกอย่างบนหน้าจอ รวมถึงข้อความและรหัสผ่านที่แสดงขึ้นมา และได้ยินเสียงที่แอปเล่น iOS จะถามคุณเมื่อมีเครื่องเริ่มดู และถามได้เฉพาะตอนที่เปิด Zero Link อยู่บนเครื่องนี้ ถ้าต้องการหยุด ให้แตะสัญลักษณ์สีแดงที่ขอบบนของหน้าจอ';
+
+  @override
+  String get controlWhatIos =>
+      'แตะและพิมพ์ผ่านบลูทูธ เพราะ iOS ไม่ให้แอปไหนทำแทนได้ อีกเครื่องต้องอยู่ใกล้ ๆ และคุณต้องจับคู่ในการตั้งค่าบลูทูธของเครื่องนี้ก่อน';
+
+  @override
+  String get iosExtensionMissing =>
+      'Zero Link ที่ติดตั้งอยู่นี้แสดงหน้าจอให้เครื่องอื่นดูไม่ได้ เพราะเครื่องมือที่ใช้ติดตั้งตัดบางส่วนของแอปออก ให้ติดตั้งไฟล์ .ipa ใหม่ และเลือก “Keep App Extensions” เมื่อ SideStore หรือ AltStore ถาม';
+
+  @override
+  String iphoneControl(String name) {
+    return 'ควบคุม $name ผ่านบลูทูธ';
+  }
+
+  @override
+  String get iphoneWhy =>
+      'iOS ไม่ให้แอปไหนแตะหรือพิมพ์แทนได้ แต่รับจอสัมผัส เมาส์ และคีย์บอร์ดบลูทูธ เครื่องนี้จึงทำหน้าที่เป็นอุปกรณ์เหล่านั้น';
+
+  @override
+  String get iphoneStarting => 'กำลังเตรียมบลูทูธ…';
+
+  @override
+  String iphoneWaiting(String name) {
+    return 'กำลังรอ $name…';
+  }
+
+  @override
+  String iphonePair(String name, String own) {
+    return 'บน $name เปิด การตั้งค่า > บลูทูธ แล้วแตะ “$own”';
+  }
+
+  @override
+  String get iphoneZoom =>
+      'ให้แตะได้ ต้องเปิด การตั้งค่า > การช่วยการเข้าถึง > ซูม บนเครื่องนั้น ถ้าหน้าจอขยายขึ้น ให้แตะสองครั้งด้วยสามนิ้ว';
+
+  @override
+  String iphonePointer(String mouse) {
+    return 'ถ้าแตะแล้วไม่มีอะไรเกิดขึ้น ให้เปิด การตั้งค่า > การช่วยการเข้าถึง > สัมผัส > AssistiveTouch บนเครื่องนั้น แล้วเลือก “$mouse” ข้างภาพ';
+  }
+
+  @override
+  String iphoneAgain(String own) {
+    return 'ถ้ามี “$own” ในรายการแล้วแต่เชื่อมต่อไม่ได้ ให้เลือกลืมอุปกรณ์นี้บนเครื่องนั้น แล้วจับคู่ใหม่';
+  }
+
+  @override
+  String iphoneAsks(String name) {
+    return '$name แสดงตัวเลขนี้ใช่ไหม';
+  }
+
+  @override
+  String iphoneAsksPlain(String name) {
+    return 'มีอุปกรณ์ขอจับคู่ผ่านบลูทูธ ใช่ $name หรือไม่';
+  }
+
+  @override
+  String iphoneConnected(String device) {
+    return 'เชื่อมต่อกับ “$device” แล้ว การแตะและการพิมพ์จะไปที่เครื่องนั้น';
+  }
+
+  @override
+  String get iphoneOff => 'บลูทูธปิดอยู่ เปิดแล้วลองอีกครั้ง';
+
+  @override
+  String get iphoneRefused =>
+      'Zero Link ยังไม่ได้รับอนุญาตให้ใช้บลูทูธ ให้อนุญาต “อุปกรณ์ที่อยู่ใกล้เคียง” ในการตั้งค่าของเครื่องนี้ แล้วลองอีกครั้ง';
+
+  @override
+  String iphoneUnsupported(String name) {
+    return 'บลูทูธของเครื่องนี้ทำหน้าที่เป็นคีย์บอร์ดไม่ได้ ให้ใช้คอมหรือเครื่อง Android เครื่องอื่นควบคุม $name';
+  }
+
+  @override
+  String get iphoneFailed => 'เริ่มใช้บลูทูธไม่ได้';
+
+  @override
+  String iphoneNotFromHere(String name) {
+    return 'iOS ไม่ให้แอปทำหน้าที่เป็นเมาส์และคีย์บอร์ดบลูทูธ ถ้าต้องการควบคุม $name ให้ใช้ Zero Link บน Windows, Linux หรือ Android';
+  }
+
+  @override
+  String get iphoneAsMouse => 'ใช้เป็นเมาส์';
+
+  @override
+  String get iphoneAsFinger => 'ใช้แทนนิ้ว';
+
+  @override
+  String get iphoneGestures =>
+      'แตะ: แตะตรงนั้น\nกดค้าง: กดค้างที่เครื่องนั้น\nกดค้างแล้วเลื่อน: ลาก\nเลื่อนสองนิ้ว: เลื่อนหน้า\nเลื่อนนิ้ว: เลื่อนภาพที่ซูมอยู่\nบีบหรือกางนิ้ว: ซูม';
+
+  @override
+  String get iphoneKeys =>
+      'Win คือ Cmd บนเครื่องนั้น: Win+C คัดลอก กด Win อย่างเดียวไปหน้าแรก';
 }

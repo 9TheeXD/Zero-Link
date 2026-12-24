@@ -1060,6 +1060,24 @@ abstract class L10n {
   /// **'Works on a Wayland desktop only, and this is another one.'**
   String get checkScreenWayland;
 
+  /// No description provided for @checkIphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Control an iPhone or iPad'**
+  String get checkIphone;
+
+  /// No description provided for @checkIphoneWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth, over which this PC acts as their mouse and keyboard.'**
+  String get checkIphoneWhat;
+
+  /// No description provided for @checkExtensionWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The part of the app that iOS sends the picture of the screen to.'**
+  String get checkExtensionWhat;
+
   /// No description provided for @checkControl.
   ///
   /// In en, this message translates to:
@@ -2221,7 +2239,7 @@ abstract class L10n {
   /// No description provided for @screenNotInFrontHow.
   ///
   /// In en, this message translates to:
-  /// **'Android only asks while Zero Link is open there. Open it on {name}, then try again.'**
+  /// **'Its system only asks while Zero Link is open there. Open it on {name}, then try again.'**
   String screenNotInFrontHow(String name);
 
   /// No description provided for @screenStopped.
@@ -5348,6 +5366,144 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The display was not changed: {error}'**
   String displayNotChanged(String error);
+
+  /// No description provided for @viewWhatIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything on it, including messages and passwords that appear, and what apps play. iOS asks you when someone starts to look, and only while Zero Link is open here. To stop, tap the red mark at the top of the screen.'**
+  String get viewWhatIos;
+
+  /// No description provided for @controlWhatIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap and type over Bluetooth, as iOS lets no app do that. The other device has to be close by, and you pair it in the Bluetooth settings of this one.'**
+  String get controlWhatIos;
+
+  /// No description provided for @iosExtensionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy of Zero Link can\'t show the screen: the tool that installed it left a part out. Install the .ipa again, and choose “Keep App Extensions” when SideStore or AltStore asks.'**
+  String get iosExtensionMissing;
+
+  /// No description provided for @iphoneControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Control {name} over Bluetooth'**
+  String iphoneControl(String name);
+
+  /// No description provided for @iphoneWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS lets no app tap or type, but it accepts a Bluetooth touch screen, mouse and keyboard. This device acts as one.'**
+  String get iphoneWhy;
+
+  /// No description provided for @iphoneStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting Bluetooth ready…'**
+  String get iphoneStarting;
+
+  /// No description provided for @iphoneWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name}…'**
+  String iphoneWaiting(String name);
+
+  /// No description provided for @iphonePair.
+  ///
+  /// In en, this message translates to:
+  /// **'On {name}, open Settings > Bluetooth and tap “{own}”.'**
+  String iphonePair(String name, String own);
+
+  /// No description provided for @iphoneZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'For taps, turn on Settings > Accessibility > Zoom there. If everything gets larger, double-tap with three fingers.'**
+  String get iphoneZoom;
+
+  /// No description provided for @iphonePointer.
+  ///
+  /// In en, this message translates to:
+  /// **'If taps do nothing, turn on Settings > Accessibility > Touch > AssistiveTouch there, and choose “{mouse}” beside the picture.'**
+  String iphonePointer(String mouse);
+
+  /// No description provided for @iphoneAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'If “{own}” is in that list but does not connect, forget it there and pair again.'**
+  String iphoneAgain(String own);
+
+  /// No description provided for @iphoneAsks.
+  ///
+  /// In en, this message translates to:
+  /// **'Does {name} show this number?'**
+  String iphoneAsks(String name);
+
+  /// No description provided for @iphoneAsksPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'A device wants to pair over Bluetooth. Is it {name}?'**
+  String iphoneAsksPlain(String name);
+
+  /// No description provided for @iphoneConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to “{device}”. Taps and keys go there.'**
+  String iphoneConnected(String device);
+
+  /// No description provided for @iphoneOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is off. Turn it on, then try again.'**
+  String get iphoneOff;
+
+  /// No description provided for @iphoneRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero Link may not use Bluetooth. Allow “Nearby devices” for it in the settings of this device, then try again.'**
+  String get iphoneRefused;
+
+  /// No description provided for @iphoneUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The Bluetooth of this device can\'t act as a keyboard. Use another computer or Android device to control {name}.'**
+  String iphoneUnsupported(String name);
+
+  /// No description provided for @iphoneFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth did not start.'**
+  String get iphoneFailed;
+
+  /// No description provided for @iphoneNotFromHere.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS lets no app act as a Bluetooth mouse and keyboard. To control {name}, use Zero Link on Windows, Linux or Android.'**
+  String iphoneNotFromHere(String name);
+
+  /// No description provided for @iphoneAsMouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use as a mouse'**
+  String get iphoneAsMouse;
+
+  /// No description provided for @iphoneAsFinger.
+  ///
+  /// In en, this message translates to:
+  /// **'Use as a finger'**
+  String get iphoneAsFinger;
+
+  /// No description provided for @iphoneGestures.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap: tap there\nHold: long press\nHold, then slide: drag\nSlide with two fingers: scroll\nSlide: move the zoomed picture\nPinch: zoom'**
+  String get iphoneGestures;
+
+  /// No description provided for @iphoneKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Win is Cmd there: Win+C copies, Win alone goes Home'**
+  String get iphoneKeys;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

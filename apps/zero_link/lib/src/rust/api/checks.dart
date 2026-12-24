@@ -29,4 +29,7 @@ enum LinuxNeed {
 
   /// `pactl`, for the volumes that other devices set.
   volumes,
+
+  /// BlueZ, to control an iPhone or iPad.
+  bluetooth,
 }

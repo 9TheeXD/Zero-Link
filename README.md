@@ -4,7 +4,7 @@
 
 เว็บ: https://zerolink.yumistack.net/
 
-สถานะ: **Beta** ทุกเครื่องจับคู่กัน ดูและคุมจอเครื่องอื่น ใช้ SSH และ SFTP ได้ Windows, Linux (Wayland) และ Android ให้เครื่องอื่นดูและคุมได้ ใช้เครื่องอื่นเป็นจอเสริมของ Windows ได้หลายเครื่องพร้อมกัน iOS ยังแชร์จอไม่ได้
+สถานะ: **Beta** ทุกเครื่องจับคู่กัน ดูและคุมจอเครื่องอื่น ใช้ SSH และ SFTP ได้ Windows, Linux (Wayland) และ Android ให้เครื่องอื่นดูและคุมได้ iPhone กับ iPad ให้ดูจอได้ และคุมผ่านบลูทูธได้ ใช้เครื่องอื่นเป็นจอเสริมของ Windows ได้หลายเครื่องพร้อมกัน
 
 ## ติดตั้ง
 
@@ -19,7 +19,7 @@
 | Linux แบบไฟล์รวม | `ZeroLink-…-Linux.tar.gz` | ต้องมี GTK 3 และ GStreamer 1.22 ขึ้นไป (base, bad, ปลั๊กอิน PipeWire และ PulseAudio) ถ้าจะแชร์หน้าจอต้องใช้ Wayland |
 | Android 7+ (arm64) | `ZeroLink-…-Android.apk` | ต้องอนุญาตให้ติดตั้งแอปนอก Store ให้เครื่องอื่นดูจอได้ แต่คุมไม่ได้ |
 | Android แบบให้เครื่องอื่นคุมได้ | `ZeroLink-…-Android-Control.apk` | Google บล็อกถ้าเปิดไฟล์บนมือถือ ให้ลงจากคอมผ่านสาย USB: `adb install -r <ไฟล์>` |
-| iOS | `ZeroLink-…-iOS.ipa` | เซ็นเองผ่าน SideStore, AltStore หรือ Sideloadly Apple ID แบบฟรีลงได้พร้อมกันแค่ 3 แอป นับตัว SideStore หรือ AltStore ด้วย |
+| iOS | `ZeroLink-…-iOS.ipa` | เซ็นเองผ่าน SideStore, AltStore หรือ Sideloadly Apple ID แบบฟรีลงได้พร้อมกันแค่ 3 แอป นับตัว SideStore หรือ AltStore ด้วย ถ้าโปรแกรมถามเรื่อง App Extensions ให้เลือก **Keep App Extensions** ไม่อย่างนั้นแชร์จอไม่ได้ |
 
 จอเสริมบน Windows ใช้ [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) (MIT) เพิ่มและปิดได้ในหน้าตั้งค่าของแอป ครั้งละหนึ่งจอ สูงสุด 16 จอ แต่ละจอดูได้ครั้งละหนึ่งเครื่อง
 
@@ -40,6 +40,7 @@
 | Windows | ให้จอยเกมของเครื่องอื่นใช้กับเกมบนคอมนี้ | [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest) (BSD-3-Clause) ผู้พัฒนาเลิกดูแลแล้วแต่ยังใช้งานได้ |
 | Linux | อยู่ใน tray เมื่อปิดหน้าต่าง | `libayatana-appindicator` |
 | Linux | ให้เครื่องอื่นปรับเสียง | `pactl` (แพ็กเกจ `libpulse` บน Arch) |
+| Linux | คุม iPhone หรือ iPad | [BlueZ](https://www.bluez.org/) (แพ็กเกจ `bluez`) แล้วเปิดด้วย `sudo systemctl enable --now bluetooth` |
 
 Windows และ Android อัปเดตจากในแอปได้เลย ระบบอื่นแอปจะพาไปหน้าโหลด
 
@@ -57,6 +58,11 @@ Windows และ Android อัปเดตจากในแอปได้เ
 
 - ดูหน้าจอ: อนุญาตเครื่องนั้นในแอปก่อน พอมีคนขอดู Android จะถามอีกครั้ง ต้องเปิด Zero Link ค้างหน้าจอไว้ตอนนั้น
 - คุมเครื่อง: ใช้ไฟล์ `Android-Control` แล้วเปิดสิทธิ์การช่วยเหลือพิเศษให้ Zero Link แอปจะบอกทีละขั้น Android 13 ขึ้นไปต้องกด "อนุญาตการตั้งค่าที่จำกัด" ในหน้าข้อมูลแอปก่อน
+
+### ดูและคุม iPhone กับ iPad
+
+- ดูหน้าจอ: อนุญาตเครื่องนั้นในแอปก่อน พอมีคนขอดู iOS จะถามอีกครั้ง ต้องเปิด Zero Link ค้างไว้ตอนนั้น
+- คุมเครื่อง: iOS ไม่ให้แอปแตะหรือพิมพ์แทน เครื่องที่ดูอยู่จึงทำหน้าที่เป็นอุปกรณ์บลูทูธ ใช้ได้จาก Windows, Linux และ Android ที่มีบลูทูธและอยู่ใกล้กัน จับคู่ในการตั้งค่าบลูทูธของ iPhone แล้วเปิด การช่วยการเข้าถึง > ซูม หรือ AssistiveTouch แอปจะบอกทีละขั้น บางเครื่องไม่รองรับ แอปจะบอกถ้าใช้ไม่ได้
 
 เมื่อมีเครื่องอื่นดูหรือคุมจอนี้อยู่ แอปจะบอกชื่อทุกเครื่องและมีปุ่มหยุดทันที บนคอมดูได้ที่ไอคอนใน tray ด้วย
 

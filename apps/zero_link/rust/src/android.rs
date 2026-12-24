@@ -1,5 +1,6 @@
 //! Android gives screen capture, sound, input and the shared Downloads to Java only. `ScreenShare.kt`,
 //! `Sound.kt`, `Control.kt` and `Downloads.kt` in the app do that work, and this file steers them.
+use crate::hid::{self, Port, Status, Trouble};
 use crate::screen::{Capturing, Machine};
 use anyhow::{ensure, Context, Result};
 use core_input::{Finger, Input};
@@ -13,7 +14,8 @@ use std::fs::File;
 use std::io;
 use std::os::fd::FromRawFd;
 use std::sync::atomic::{AtomicI64, Ordering::Relaxed};
-use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use tokio::sync::oneshot;
 
 /// A Kotlin object, and the way to it from any thread.
 struct Java(JavaVM, GlobalRef);
@@ -22,6 +24,7 @@ static SHARE: OnceLock<Java> = OnceLock::new();
 static CONTROL: OnceLock<Java> = OnceLock::new();
 static DOWNLOADS: OnceLock<Java> = OnceLock::new();
 static SOUND: OnceLock<Java> = OnceLock::new();
+static HID: OnceLock<Java> = OnceLock::new();
 
 fn register(env: &JNIEnv, object: &JObject, java: &OnceLock<Java>) {
     if let (Ok(vm), Ok(object)) = (env.get_java_vm(), env.new_global_ref(object)) {
@@ -47,6 +50,11 @@ extern "system" fn Java_io_github_theexd_zerolink_Downloads_register(env: JNIEnv
 #[no_mangle]
 extern "system" fn Java_io_github_theexd_zerolink_Sound_register(env: JNIEnv, this: JObject) {
     register(&env, &this, &SOUND);
+}
+
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_Hid_register(env: JNIEnv, this: JObject) {
+    register(&env, &this, &HID);
 }
 
 /// Swiped away, the app may live on for its accessibility service, but not for its peers.
@@ -413,6 +421,67 @@ fn call_with_text(
     let env = vm.attach_current_thread()?;
     let text = env.new_string(text)?;
     call(java, name, signature, &[JValue::Object(&text)])
+}
+
+/// What `Hid.kt` tells about goes here.
+static PORT: Mutex<Option<Arc<Port>>> = Mutex::new(None);
+
+fn port() -> MutexGuard<'static, Option<Arc<Port>>> {
+    PORT.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Android asks its owner itself before another device may pair.
+pub async fn run_hid(port: Arc<Port>, stop: oneshot::Receiver<()>) {
+    *self::port() = Some(port.clone());
+    let start = || {
+        let Java(vm, _) = HID.get().context("the app is not running")?;
+        let env = vm.attach_current_thread()?;
+        let map = env.byte_array_from_slice(&hid::report_map())?;
+        call(&HID, "start", "([B)V", &[JValue::Object(&map)])
+    };
+    if let Err(error) = start() {
+        port.tell(Status::Failed(Trouble::Other, format!("{error:#}")));
+    }
+    let _ = stop.await;
+    port.disconnect();
+    // A newer one may have begun.
+    if self::port().take_if(|p| Arc::ptr_eq(p, &port)).is_some() {
+        let _ = call(&HID, "stop", "()V", &[]);
+    }
+}
+
+fn send_report(id: u8, data: &[u8]) -> Result<()> {
+    let Java(vm, _) = HID.get().context("the app is not running")?;
+    let env = vm.attach_current_thread()?;
+    let data = env.byte_array_from_slice(data)?;
+    let id = JValue::Int(id.into());
+    call(&HID, "send", "(I[B)V", &[id, JValue::Object(&data)])?;
+    Ok(())
+}
+
+/// `state` is one of the constants in `Hid.kt`.
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_Hid_tell(
+    mut env: JNIEnv,
+    _: JObject,
+    state: jint,
+    text: JString,
+) {
+    let Some(port) = port().clone() else { return };
+    let text = env.get_string(&text).map(String::from).unwrap_or_default();
+    let failed = |trouble| Status::Failed(trouble, text.clone());
+    if state == 1 {
+        let write = |id: u8, data: &[u8]| drop(send_report(id, data));
+        return port.connect(text, Box::new(write));
+    }
+    port.disconnect();
+    port.tell(match state {
+        0 => Status::Waiting(text),
+        2 => failed(Trouble::Off),
+        3 => failed(Trouble::Refused),
+        4 => failed(Trouble::Unsupported),
+        _ => failed(Trouble::Other),
+    });
 }
 
 /// A file in the shared Downloads, which others see only once it is finished. Dropping it before

@@ -42,7 +42,8 @@ object ScreenShare {
     private val manager get() = context.getSystemService(MediaProjectionManager::class.java)
 
     /** While it can be seen: Android lets no app ask from behind others. */
-    private var visible: Activity? = null
+    var visible: Activity? = null
+        private set
 
     /** What the viewer waits for or watches. */
     private var wish: Wish? = null
@@ -81,6 +82,7 @@ object ScreenShare {
         Control.attach()
         Downloads.attach(this.context)
         Sound.register()
+        Hid.attach(this.context)
     }
 
     fun onStart(activity: Activity) {

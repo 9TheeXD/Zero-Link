@@ -280,6 +280,9 @@
   "checkScreen": "Share this screen",
   "checkScreenWhat": "The screen sharing of your desktop (its portal) and PipeWire, which bring the picture.",
   "checkScreenWayland": "Works on a Wayland desktop only, and this is another one.",
+  "checkIphone": "Control an iPhone or iPad",
+  "checkIphoneWhat": "Bluetooth, over which this PC acts as their mouse and keyboard.",
+  "checkExtensionWhat": "The part of the app that iOS sends the picture of the screen to.",
   "checkControl": "Be controlled",
   "checkInputWhat": "Access to uinput, the virtual keyboard and mouse that devices you allow use here.",
   "checkServiceWhat": "The accessibility service of Zero Link, which taps and types for devices you allow.",
@@ -708,7 +711,7 @@
       }
     }
   },
-  "screenNotInFrontHow": "Android only asks while Zero Link is open there. Open it on {name}, then try again.",
+  "screenNotInFrontHow": "Its system only asks while Zero Link is open there. Open it on {name}, then try again.",
   "@screenNotInFrontHow": {
     "placeholders": {
       "name": {
@@ -1976,5 +1979,101 @@
         "type": "String"
       }
     }
-  }
+  },
+  "viewWhatIos": "Everything on it, including messages and passwords that appear, and what apps play. iOS asks you when someone starts to look, and only while Zero Link is open here. To stop, tap the red mark at the top of the screen.",
+  "controlWhatIos": "Tap and type over Bluetooth, as iOS lets no app do that. The other device has to be close by, and you pair it in the Bluetooth settings of this one.",
+  "iosExtensionMissing": "This copy of Zero Link can't show the screen: the tool that installed it left a part out. Install the .ipa again, and choose “Keep App Extensions” when SideStore or AltStore asks.",
+  "iphoneControl": "Control {name} over Bluetooth",
+  "@iphoneControl": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneWhy": "iOS lets no app tap or type, but it accepts a Bluetooth touch screen, mouse and keyboard. This device acts as one.",
+  "iphoneStarting": "Getting Bluetooth ready…",
+  "iphoneWaiting": "Waiting for {name}…",
+  "@iphoneWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphonePair": "On {name}, open Settings > Bluetooth and tap “{own}”.",
+  "@iphonePair": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "own": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneZoom": "For taps, turn on Settings > Accessibility > Zoom there. If everything gets larger, double-tap with three fingers.",
+  "iphonePointer": "If taps do nothing, turn on Settings > Accessibility > Touch > AssistiveTouch there, and choose “{mouse}” beside the picture.",
+  "@iphonePointer": {
+    "placeholders": {
+      "mouse": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneAgain": "If “{own}” is in that list but does not connect, forget it there and pair again.",
+  "@iphoneAgain": {
+    "placeholders": {
+      "own": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneAsks": "Does {name} show this number?",
+  "@iphoneAsks": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneAsksPlain": "A device wants to pair over Bluetooth. Is it {name}?",
+  "@iphoneAsksPlain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneConnected": "Connected to “{device}”. Taps and keys go there.",
+  "@iphoneConnected": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneOff": "Bluetooth is off. Turn it on, then try again.",
+  "iphoneRefused": "Zero Link may not use Bluetooth. Allow “Nearby devices” for it in the settings of this device, then try again.",
+  "iphoneUnsupported": "The Bluetooth of this device can't act as a keyboard. Use another computer or Android device to control {name}.",
+  "@iphoneUnsupported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneFailed": "Bluetooth did not start.",
+  "iphoneNotFromHere": "iOS lets no app act as a Bluetooth mouse and keyboard. To control {name}, use Zero Link on Windows, Linux or Android.",
+  "@iphoneNotFromHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneAsMouse": "Use as a mouse",
+  "iphoneAsFinger": "Use as a finger",
+  "iphoneGestures": "Tap: tap there\nHold: long press\nHold, then slide: drag\nSlide with two fingers: scroll\nSlide: move the zoomed picture\nPinch: zoom",
+  "iphoneKeys": "Win is Cmd there: Win+C copies, Win alone goes Home"
 }

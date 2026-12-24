@@ -11,6 +11,8 @@ pub enum LinuxNeed {
     Secrets,
     /// `pactl`, for the volumes that other devices set.
     Volumes,
+    /// BlueZ, to control an iPhone or iPad.
+    Bluetooth,
 }
 
 /// Whether this Windows can decode HEVC, which is an extension from its store. False on other systems.

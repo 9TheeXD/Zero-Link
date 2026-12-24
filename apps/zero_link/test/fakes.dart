@@ -18,6 +18,7 @@ import 'package:zero_link/src/rust/api/checks.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
 import 'package:zero_link/src/rust/api/share.dart';
+import 'package:zero_link/src/rust/api/hid.dart';
 import 'package:zero_link/src/rust/api/system.dart';
 import 'package:zero_link/src/rust/frb_generated.dart';
 import 'package:zero_link/ssh/files.dart';
@@ -39,6 +40,7 @@ PeerInfo peer(
   DeviceOs os = DeviceOs.unknown,
   DeviceKind kind = DeviceKind.unknown,
   bool? shares,
+  int minor = 3,
   bool wakes = false,
 }) => PeerInfo(
   fingerprint: fingerprint,
@@ -51,7 +53,7 @@ PeerInfo peer(
   granted: granted,
   allowed: allowed,
   shares: shares ?? connected,
-  minor: connected ? 3 : 0,
+  minor: connected ? minor : 0,
   wakes: wakes,
 );
 
@@ -74,6 +76,10 @@ class FakeRust extends RustLibApi {
   late StreamController<ViewEvent> view;
   final inputs = <ViewInput>[];
 
+  /// Of Bluetooth, and what went through it.
+  late StreamController<HidEvent> hid;
+  final taps = <(ViewInput, HidPlace)>[];
+
   /// Whether controllers of other devices are possible here.
   bool controllerDriver = true;
 
@@ -93,6 +99,7 @@ class FakeRust extends RustLibApi {
     paired = [];
     calls = [];
     inputs.clear();
+    taps.clear();
     controllerDriver = true;
     failStart = failConnect = failSave = locked = false;
     pairError = failSend = null;
@@ -388,6 +395,28 @@ class FakeRust extends RustLibApi {
     required int textureId,
     required ViewInput input,
   }) => inputs.add(input);
+
+  @override
+  bool crateApiHidHidSupported() => true;
+
+  @override
+  Stream<HidEvent> crateApiHidStartHid() {
+    calls.add('startHid');
+    hid = StreamController();
+    return hid.stream;
+  }
+
+  @override
+  void crateApiHidStopHid() => calls.add('stopHid');
+
+  @override
+  void crateApiHidAnswerHid({required bool yes}) => calls.add('answerHid $yes');
+
+  @override
+  void crateApiHidSendHidInput({
+    required ViewInput input,
+    required HidPlace place,
+  }) => taps.add((input, place));
 }
 
 class FakeBonsoir extends BonsoirPlatformInterface {

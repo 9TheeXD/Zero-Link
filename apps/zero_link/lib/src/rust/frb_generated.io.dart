@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/checks.dart';
+import 'api/hid.dart';
 import 'api/link.dart';
 import 'api/screen.dart';
 import 'api/share.dart';
@@ -50,6 +51,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSshCopy(
     dynamic raw,
   );
+
+  @protected
+  RustStreamSink<HidEvent> dco_decode_StreamSink_hid_event_Sse(dynamic raw);
 
   @protected
   RustStreamSink<LinkEvent> dco_decode_StreamSink_link_event_Sse(dynamic raw);
@@ -104,6 +108,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Group dco_decode_box_autoadd_group(dynamic raw);
+
+  @protected
+  HidPlace dco_decode_box_autoadd_hid_place(dynamic raw);
 
   @protected
   Host dco_decode_box_autoadd_host(dynamic raw);
@@ -218,6 +225,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Group dco_decode_group(dynamic raw);
+
+  @protected
+  HidEvent dco_decode_hid_event(dynamic raw);
+
+  @protected
+  HidPlace dco_decode_hid_place(dynamic raw);
+
+  @protected
+  HidTrouble dco_decode_hid_trouble(dynamic raw);
 
   @protected
   Host dco_decode_host(dynamic raw);
@@ -550,6 +566,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<HidEvent> sse_decode_StreamSink_hid_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<LinkEvent> sse_decode_StreamSink_link_event_Sse(
     SseDeserializer deserializer,
   );
@@ -610,6 +631,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Group sse_decode_box_autoadd_group(SseDeserializer deserializer);
+
+  @protected
+  HidPlace sse_decode_box_autoadd_hid_place(SseDeserializer deserializer);
 
   @protected
   Host sse_decode_box_autoadd_host(SseDeserializer deserializer);
@@ -734,6 +758,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Group sse_decode_group(SseDeserializer deserializer);
+
+  @protected
+  HidEvent sse_decode_hid_event(SseDeserializer deserializer);
+
+  @protected
+  HidPlace sse_decode_hid_place(SseDeserializer deserializer);
+
+  @protected
+  HidTrouble sse_decode_hid_trouble(SseDeserializer deserializer);
 
   @protected
   Host sse_decode_host(SseDeserializer deserializer);
@@ -1092,6 +1125,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_hid_event_Sse(
+    RustStreamSink<HidEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_link_event_Sse(
     RustStreamSink<LinkEvent> self,
     SseSerializer serializer,
@@ -1165,6 +1204,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_group(Group self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_hid_place(
+    HidPlace self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_host(Host self, SseSerializer serializer);
@@ -1312,6 +1357,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_group(Group self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_hid_event(HidEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_hid_place(HidPlace self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_hid_trouble(HidTrouble self, SseSerializer serializer);
 
   @protected
   void sse_encode_host(Host self, SseSerializer serializer);

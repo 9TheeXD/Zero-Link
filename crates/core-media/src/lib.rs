@@ -13,6 +13,10 @@ pub use android::Decoder;
 mod ios;
 #[cfg(target_vendor = "apple")]
 pub use ios::{Decoder, sound::Speaker};
+// Its half in Rust runs wherever there are Unix sockets, so it is tested on Linux.
+#[cfg(any(target_os = "ios", all(test, target_os = "linux")))]
+#[path = "ios/broadcast.rs"]
+pub mod broadcast;
 #[cfg(target_os = "linux")]
 pub mod linux;
 #[cfg(target_os = "linux")]
@@ -20,7 +24,7 @@ pub mod linux;
 mod linux_decode;
 #[cfg(target_os = "linux")]
 pub use linux::sound::Speaker;
-#[cfg(any(target_os = "linux", target_os = "android"))]
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "ios"))]
 #[allow(dead_code, clippy::duplicate_mod)]
 #[path = "windows/nal.rs"]
 mod nal;

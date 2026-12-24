@@ -17,6 +17,7 @@ optdepends=('libayatana-appindicator: keep running in the tray when the window i
             'xdg-desktop-portal-wlr: share the screen on Sway and other wlroots desktops'
             'org.freedesktop.secrets: save SSH servers, keys and passwords'
             'libpulse: linked devices see and set the volume'
+            'bluez: control an iPhone or iPad over Bluetooth'
             'gst-plugins-ugly: encode with x264 when nothing else works')
 provides=('zero-link')
 conflicts=('zero-link')

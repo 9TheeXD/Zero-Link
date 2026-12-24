@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'android.dart';
 import 'app_state.dart';
 import 'l10n/l10n.dart';
+import 'screen/iphone.dart' show sharesScreen;
 import 'screen/controllers.dart' show controllerDriverPage;
 import 'src/rust/api/checks.dart';
 import 'src/rust/api/screen.dart'
@@ -153,6 +154,13 @@ List<DeviceCheck> _linux(L10n l10n, Map<String, String> environment) {
     packaged(l10n.mediaTitle, l10n.mediaWhat, LinuxNeed.volumes, const [
       'libpulse',
     ], 'https://www.freedesktop.org/wiki/Software/PulseAudio/'),
+    packaged(
+      l10n.checkIphone,
+      l10n.checkIphoneWhat,
+      LinuxNeed.bluetooth,
+      const ['bluez'],
+      'https://www.bluez.org/',
+    ),
   ];
 }
 
@@ -229,6 +237,12 @@ List<DeviceCheck> _android(L10n l10n) => [
 ];
 
 List<DeviceCheck> _ios(AppState state, L10n l10n) => [
+  DeviceCheck(
+    title: l10n.checkScreen,
+    what: l10n.checkExtensionWhat,
+    look: sharesScreen,
+    hint: l10n.iosExtensionMissing,
+  ),
   DeviceCheck(
     title: l10n.checkLocal,
     what: l10n.checkLocalWhat,

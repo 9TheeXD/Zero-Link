@@ -137,8 +137,24 @@ impl Machine {
         Some(crate::android::machine())
     }
 
+    #[cfg(target_os = "ios")]
+    pub fn this(_: &Path) -> Option<Self> {
+        use core_media::broadcast::broadcast;
+        Some(Self {
+            displays: Box::new(|| Ok(broadcast()?.displays())),
+            capture: Box::new(|_, settings, ready, sink| {
+                let capture = broadcast()?.capture(settings, ready, sink)?;
+                Ok(Box::new(move |control| capture.control(control)))
+            }),
+            // iOS lets no app do that. The other device controls it over Bluetooth, see `hid.rs`.
+            injector: Box::new(|_| bail!("iOS has no input for apps")),
+            sound: Box::new(|heard| Ok(Box::new(broadcast()?.listen(heard)))),
+            arranger: None,
+        })
+    }
+
     /// None where a screen cannot be shared yet.
-    #[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "android", target_os = "ios")))]
     pub fn this(_: &Path) -> Option<Self> {
         None
     }

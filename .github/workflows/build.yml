@@ -435,12 +435,26 @@ jobs:
       - run: 'cargo test -p core-media --lib --locked ios::'
       - run: flutter build ios --release --no-codesign ${{ needs.version.outputs.flags }}
         working-directory: ${{ env.APP }}
-      - name: The video plugin finds its decoder
-        run: nm -gU "$APP/build/ios/iphoneos/Runner.app/Frameworks/rust_lib_zero_link.framework/rust_lib_zero_link" | grep _zl_video_set
+      - name: Swift finds the decoder and the screen in Rust
+        run: |
+          nm -gU "$APP/build/ios/iphoneos/Runner.app/Frameworks/rust_lib_zero_link.framework/rust_lib_zero_link" > symbols
+          grep _zl_video_set symbols
+          grep _zl_broadcast_open symbols
+      # The tools that install it sign it anew. They read from this signature of nobody that the app
+      # and its extension share a folder, without which no screen can be shared.
       - name: Unsigned .ipa
         run: |
           mkdir -p dist Payload
           cp -R "$APP/build/ios/iphoneos/Runner.app" Payload/
+          app=Payload/Runner.app extension=Payload/Runner.app/PlugIns/Broadcast.appex
+          for key in CFBundleShortVersionString CFBundleVersion; do
+            [ "$(plutil -extract $key raw $app/Info.plist)" = "$(plutil -extract $key raw $extension/Info.plist)" ]
+          done
+          codesign --force --sign - $app/Frameworks/*
+          for signed in $extension $app; do
+            codesign --force --sign - --entitlements "$APP/ios/Broadcast/Groups.entitlements" $signed
+            codesign -d --entitlements - --xml $signed | grep group.io.github.theexd.zerolink
+          done
           zip -qry "dist/ZeroLink-$ZL_VERSION-iOS.ipa" Payload
       - uses: actions/upload-artifact@v7
         with: { path: dist/*.ipa, archive: false, if-no-files-found: error }

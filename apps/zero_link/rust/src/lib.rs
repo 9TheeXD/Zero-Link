@@ -3,6 +3,7 @@ mod android;
 pub mod api;
 mod checks;
 mod frb_generated;
+mod hid;
 mod keystore;
 mod screen;
 mod share;

@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:zl_video/zl_video.dart';
 
 import '../app_state.dart';
+import '../src/rust/api/hid.dart';
 import '../src/rust/api/link.dart' show DeviceOs;
 import '../src/rust/api/screen.dart';
 import '../ssh/key_bar.dart' show latinKey;
@@ -113,7 +114,20 @@ class RemoteScreen extends ChangeNotifier {
   bool _closed = false, _hidden = false, _asked = false;
   bool _allowed, _controlled;
 
-  bool get canControl => phase == ViewPhase.showing && peer.allowed.control;
+  /// iOS lets no app tap or type, so this device does it as a Bluetooth device.
+  late final overBluetooth = peer.os == DeviceOs.ios;
+
+  /// How far that is. Null while it is not used.
+  HidEvent? bluetooth;
+  StreamSubscription<HidEvent>? _bluetooth;
+
+  /// Whether a click there is one of a finger, or of a mouse.
+  bool asFinger = true;
+
+  bool get canControl =>
+      phase == ViewPhase.showing &&
+      peer.allowed.control &&
+      (!overBluetooth || bluetooth is HidEvent_Connected);
 
   /// Devices before 0.3 cannot read these.
   bool get takesFingers =>
@@ -182,7 +196,9 @@ class RemoteScreen extends ChangeNotifier {
         display = next;
       case ViewEvent_Resized(:final width, :final height):
         // The display may have a new resolution, which places the cursor.
-        if (phase == ViewPhase.showing) listDisplays(textureId: texture!.id);
+        if (phase == ViewPhase.showing || overBluetooth) {
+          listDisplays(textureId: texture!.id);
+        }
         size = ui.Size(width.toDouble(), height.toDouble());
         final first = phase != ViewPhase.showing;
         phase = ViewPhase.showing;
@@ -193,6 +209,8 @@ class RemoteScreen extends ChangeNotifier {
         return;
       case ViewEvent_Stats():
         stats = event;
+        // Turned upside down it has the same size, but another place for each tap.
+        if (overBluetooth && canControl) listDisplays(textureId: texture!.id);
       case ViewEvent_InputBlocked():
         inputBlocked = true;
         _unblock?.cancel();
@@ -347,7 +365,7 @@ class RemoteScreen extends ChangeNotifier {
     String? remove,
   }) async {
     final texture = this.texture;
-    if (!canControl || texture == null) {
+    if (!canControl || overBluetooth || texture == null) {
       arranged = null;
       return;
     }
@@ -441,11 +459,41 @@ class RemoteScreen extends ChangeNotifier {
     }
   }
 
+  void startBluetooth() {
+    stopBluetooth();
+    _bluetooth = startHid().listen((event) {
+      bluetooth = event;
+      notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  void answerBluetooth(bool yes) {
+    // Until it connects or is refused.
+    bluetooth = null;
+    answerHid(yes: yes);
+    notifyListeners();
+  }
+
+  void stopBluetooth() {
+    if (_bluetooth == null) return;
+    _bluetooth?.cancel();
+    _bluetooth = bluetooth = null;
+    stopHid();
+  }
+
+  void useAsFinger(bool finger) {
+    releaseAll();
+    asFinger = finger;
+    notifyListeners();
+  }
+
   /// Nothing is sent to a phone in a pocket.
   void onHide() {
     _hidden = true;
     _retry?.cancel();
     releaseAll();
+    stopBluetooth();
     _stop();
     if (texture case final texture?) closeView(textureId: texture.id);
   }
@@ -464,6 +512,7 @@ class RemoteScreen extends ChangeNotifier {
     _retry?.cancel();
     _unblock?.cancel();
     releaseAll();
+    stopBluetooth();
     _stop();
     if (texture case final texture?) {
       closeView(textureId: texture.id);
@@ -518,7 +567,20 @@ class RemoteScreen extends ChangeNotifier {
   }
 
   void _send(ViewInput input) {
-    if (canControl) sendInput(textureId: texture!.id, input: input);
+    if (!canControl) return;
+    if (!overBluetooth) return sendInput(textureId: texture!.id, input: input);
+    final display = this.display!;
+    // `crates/core-media/src/ios/broadcast.rs` names it after how far it is turned.
+    final turned = int.tryParse(display.name.split(' ').last) ?? 0;
+    sendHidInput(
+      input: input,
+      place: HidPlace(
+        turns: turned ~/ 90 % 4,
+        width: display.width,
+        height: display.height,
+        touch: asFinger,
+      ),
+    );
   }
 
   void _key(int usage, bool down) =>

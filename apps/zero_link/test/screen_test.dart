@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zero_link/app_state.dart';
 import 'package:zero_link/screen/touch_area.dart';
+import 'package:zero_link/src/rust/api/hid.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
 
@@ -150,12 +151,76 @@ void main() {
     await leave(tester);
   });
 
+  testWidgets('an iPhone is controlled over Bluetooth only', (tester) async {
+    ViewDisplay turned(int by) => ViewDisplay(
+      id: 'screen',
+      name: 'Screen $by',
+      width: 1200,
+      height: 2400,
+      primary: true,
+    );
+    await openScreen(tester, os: DeviceOs.ios, displays: [turned(0)]);
+    // The first size may be only a guess.
+    expect(rust.calls, contains('listDisplays'));
+    await tester.tapAt(tester.getCenter(find.byType(TouchArea)));
+    expect(find.byTooltip('Keyboard'), findsNothing);
+
+    await tester.tap(find.byTooltip('Control desk over Bluetooth'));
+    await tester.pumpAndSettle();
+    expect(rust.calls.last, 'startHid');
+    rust.hid.add(const HidEvent.waiting(name: 'my pc'));
+    await settle(tester);
+    expect(find.textContaining('tap “my pc”'), findsOneWidget);
+    rust.hid.add(const HidEvent.asks(code: '012345'));
+    await settle(tester);
+    expect(find.text('012345'), findsOneWidget);
+    // Not by Enter, which may be meant for something else.
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(rust.calls.last, 'startHid');
+    await tester.tap(find.text('Pair'));
+    expect(rust.calls.last, 'answerHid true');
+    rust.hid.add(const HidEvent.connected(name: 'iPhone'));
+    await settle(tester);
+    expect(find.textContaining('Connected to “iPhone”'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    rust.view.add(ViewEvent.displays(displays: [turned(90)]));
+    await settle(tester);
+    await tester.tapAt(tester.getCenter(find.byType(TouchArea)));
+    final (tap, place) = rust.taps.last;
+    expect(tap, left(false));
+    const there = HidPlace(turns: 1, width: 1200, height: 2400, touch: true);
+    expect(place, there);
+    rust.taps.clear();
+    await tester.tap(find.byTooltip('Home on desk'));
+    expect(rust.taps.map((t) => t.$1), [key(0xe3, true), key(0xe3, false)]);
+    await tester.tap(find.byTooltip('Use as a mouse'));
+    await tester.pump();
+    rust.taps.clear();
+    await tester.tapAt(tester.getCenter(find.byType(TouchArea)));
+    expect(rust.taps.every((t) => !t.$2.touch), isTrue);
+    expect(rust.inputs, isEmpty);
+
+    // Without it nothing goes there.
+    rust.hid.add(
+      const HidEvent.failed(why: HidTrouble.off, detail: 'org.bluez'),
+    );
+    rust.taps.clear();
+    await settle(tester);
+    await tester.tapAt(tester.getCenter(find.byType(TouchArea)));
+    expect(rust.taps, isEmpty);
+    await leave(tester);
+    expect(rust.calls, contains('stopHid'));
+  });
+
   testWidgets('a card offers the screen only when it is allowed', (
     tester,
   ) async {
     rust.paired = [
       desk(noGrants),
-      peer(fpB, 'tab', connected: true, os: DeviceOs.ios),
+      // Of 0.2, which showed no screen.
+      peer(fpB, 'tab', connected: true, os: DeviceOs.ios, minor: 2),
     ];
     await pumpApp(tester, phone);
     expect(find.text('View screen'), findsNothing);
@@ -582,6 +647,55 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  for (final size in const [Size(360, 740), Size(740, 360)]) {
+    testWidgets('pairing with an iPhone fits $size in Thai with doubled text', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final state = await openScreen(tester, size: size, os: DeviceOs.ios);
+      state.setLanguage('th');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byIcon(Icons.bluetooth));
+      await tester.tap(find.byIcon(Icons.bluetooth));
+      await tester.pumpAndSettle();
+      for (final now in [
+        const HidEvent.waiting(name: 'คอมพิวเตอร์ในห้องทำงานของฉัน'),
+        const HidEvent.asks(code: '012345'),
+        for (final why in HidTrouble.values)
+          HidEvent.failed(why: why, detail: 'org.bluez.Error.Failed'),
+        const HidEvent.connected(name: 'iPhone'),
+      ]) {
+        rust.hid.add(now);
+        await settle(tester);
+      }
+      await tester.tap(find.text('ปิด'));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('an iPhone says when it cannot show its screen', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('zero_link/screen'),
+      (call) async => call.method == 'shares' ? false : null,
+    );
+    rust.paired = [
+      peer(fpA, 'desk', connected: true, granted: mayView),
+      peer(fpB, 'tab', connected: true),
+    ];
+    await pumpApp(tester, phone);
+    await tester.tap(find.text('tab'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('iOS asks you'), findsOneWidget);
+    expect(find.textContaining('Keep App Extensions'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('desk'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Keep App Extensions'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('quality is chosen here, and kept', (tester) async {
     await openScreen(tester, allowed: mayView);
