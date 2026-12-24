@@ -5,6 +5,7 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   bonsoir_windows
   file_selector_windows
+  gamepads_windows
   url_launcher_windows
   zl_video
 )
