@@ -181,8 +181,11 @@ void main() {
     expect(find.textContaining('SignPath'), findsNothing);
     await press('Add a display');
     expect((rust.ownExtrasOn, driver.asked), (2, 2));
-    // The driver is asked for more only when all are on.
+    // The driver is asked for more only when all are on. It brings them back under other names, so
+    // it has to know which are not the owner's.
+    rust.lentExtras = [r'\\.\DISPLAY3'];
     await press('Add a display');
+    expect(driver.lent, [r'\\.\DISPLAY3']);
     expect(find.text('3 displays on'), findsOneWidget);
     expect(driver.asked, 3);
     await press('Remove the last one');
@@ -201,10 +204,12 @@ class FakeDriver extends ExtraDisplayDriver {
   /// How many displays it adds. None is as when its owner does not agree.
   int brings = 0;
   int asked = 0;
+  List<String> lent = [];
 
   @override
-  Future<void> install() async {
+  Future<void> install({List<String> lent = const []}) async {
     asked++;
+    this.lent = lent;
     rust.ownExtras += brings;
   }
 }

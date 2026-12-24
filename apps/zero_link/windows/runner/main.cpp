@@ -32,7 +32,8 @@ bool ShowRunning() {
 }
 
 // With administrator rights: `--extra-display install` puts the driver of the
-// extra displays on this PC, or gives it more of them when all are in use.
+// extra displays on this PC, or gives it more of them when all are in use; the
+// names of those that viewers have lent follow, which Rust reads itself.
 // `--extra-display remove` takes it away.
 int ExtraDisplay(bool install) {
   HMODULE library = ::LoadLibraryW(L"rust_lib_zero_link.dll");
@@ -54,7 +55,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
-  if (command_line_arguments.size() == 2 &&
+  if (command_line_arguments.size() >= 2 &&
       command_line_arguments[0] == "--extra-display") {
     return ExtraDisplay(command_line_arguments[1] == "install");
   }

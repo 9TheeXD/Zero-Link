@@ -25,9 +25,13 @@ Stream<ViewEvent> openView({
 void closeView({required PlatformInt64 textureId}) =>
     RustLib.instance.api.crateApiScreenCloseView(textureId: textureId);
 
-/// The fingerprint of the device that sees this screen, now and at every change.
-Stream<String?> watchViewer() =>
-    RustLib.instance.api.crateApiScreenWatchViewer();
+/// The fingerprints of the devices that see this screen, now and at every change.
+Stream<List<String>> watchViewers() =>
+    RustLib.instance.api.crateApiScreenWatchViewers();
+
+/// Ends the view that this device has of this screen. It may open another one while it is allowed to.
+void stopViewer({required String fingerprint}) =>
+    RustLib.instance.api.crateApiScreenStopViewer(fingerprint: fingerprint);
 
 /// The answer is `ViewEvent::Displays`.
 void listDisplays({required PlatformInt64 textureId}) =>
@@ -212,14 +216,19 @@ class OwnExtras {
   /// Whether the driver has another one to add.
   final bool more;
 
+  /// The names of those that are only there for a viewer.
+  final List<String> lent;
+
   const OwnExtras({
     required this.extra,
     required this.count,
     required this.more,
+    required this.lent,
   });
 
   @override
-  int get hashCode => extra.hashCode ^ count.hashCode ^ more.hashCode;
+  int get hashCode =>
+      extra.hashCode ^ count.hashCode ^ more.hashCode ^ lent.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -228,7 +237,8 @@ class OwnExtras {
           runtimeType == other.runtimeType &&
           extra == other.extra &&
           count == other.count &&
-          more == other.more;
+          more == other.more &&
+          lent == other.lent;
 }
 
 class ViewDisplay {

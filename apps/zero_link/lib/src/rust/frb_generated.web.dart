@@ -55,7 +55,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<LinkEvent> dco_decode_StreamSink_link_event_Sse(dynamic raw);
 
   @protected
-  RustStreamSink<String?> dco_decode_StreamSink_opt_String_Sse(dynamic raw);
+  RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(
+    dynamic raw,
+  );
 
   @protected
   RustStreamSink<ShareEvent> dco_decode_StreamSink_share_event_Sse(dynamic raw);
@@ -455,7 +457,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  RustStreamSink<String?> sse_decode_StreamSink_opt_String_Sse(
+  RustStreamSink<List<String>> sse_decode_StreamSink_list_String_Sse(
     SseDeserializer deserializer,
   );
 
@@ -896,8 +898,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_StreamSink_opt_String_Sse(
-    RustStreamSink<String?> self,
+  void sse_encode_StreamSink_list_String_Sse(
+    RustStreamSink<List<String>> self,
     SseSerializer serializer,
   );
 

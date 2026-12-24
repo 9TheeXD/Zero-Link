@@ -200,7 +200,7 @@ class _ExtraDisplayState extends State<_ExtraDisplay> {
         var now = await ownExtraDisplays();
         if (add && !now.more) {
           // Also for more than the driver has now.
-          await widget.driver.install();
+          await widget.driver.install(lent: now.lent);
           now = await ownExtraDisplays();
           if (!now.more) {
             _error = now.extra == ExtraDisplay.notInstalled

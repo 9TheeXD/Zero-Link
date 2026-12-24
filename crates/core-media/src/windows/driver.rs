@@ -19,11 +19,12 @@ const MOST: usize = 16;
 
 /// `folder` has the driver and its settings, and has to stay. Windows asks the owner whether they
 /// trust who made the driver. All displays are off afterwards. With the driver there already, also
-/// one from elsewhere, it only makes sure that there is a display to turn on.
-pub fn install(folder: &Path) -> Result<()> {
+/// one from elsewhere, it only makes sure that there is a display to turn on. That can give all of them
+/// other names, so those that are `lent` to a viewer do not come back.
+pub fn install(folder: &Path, lent: &[String]) -> Result<()> {
     match desktop::extra() {
         Extra::NotInstalled => {}
-        extra if extra.off().is_empty() => return grow(extra.on()),
+        extra if extra.off().is_empty() => return grow(extra.on(), lent),
         _ => return Ok(()),
     }
     let inf = HSTRING::from(folder.join("MttVDD.inf").as_path());
@@ -70,9 +71,10 @@ pub fn install(folder: &Path) -> Result<()> {
     settle(&[])
 }
 
-/// Starts the driver again with more displays, of which as many as before are on.
-fn grow(on: &[String]) -> Result<()> {
-    let before: Vec<_> = on.iter().filter_map(|on| desktop::current(on)).collect();
+/// Starts the driver again with more displays, of which as many as before are on, without the `lent`.
+fn grow(on: &[String], lent: &[String]) -> Result<()> {
+    let own = on.iter().filter(|on| !lent.contains(on));
+    let before: Vec<_> = own.filter_map(|on| desktop::current(on)).collect();
     // The default of the driver.
     let place = place().unwrap_or_else(|| r"C:\VirtualDisplayDriver".into());
     let file = place.join("vdd_settings.xml");

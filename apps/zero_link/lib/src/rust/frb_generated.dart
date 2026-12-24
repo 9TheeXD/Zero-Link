@@ -70,7 +70,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1279070103;
+  int get rustContentHash => 1830158805;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -287,6 +287,8 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiLinkStopHost();
 
+  void crateApiScreenStopViewer({required String fingerprint});
+
   void crateApiSshTrustServer({
     required PlatformInt64 session,
     required bool yes,
@@ -294,7 +296,7 @@ abstract class RustLibApi extends BaseApi {
 
   void crateApiSshWakeSessions();
 
-  Stream<String?> crateApiScreenWatchViewer();
+  Stream<List<String>> crateApiScreenWatchViewers();
 
   Future<bool> crateApiSshWriteSession({
     required PlatformInt64 session,
@@ -2210,6 +2212,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "stop_host", argNames: []);
 
   @override
+  void crateApiScreenStopViewer({required String fingerprint}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(fingerprint, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 64)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiScreenStopViewerConstMeta,
+        argValues: [fingerprint],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiScreenStopViewerConstMeta =>
+      const TaskConstMeta(debugName: "stop_viewer", argNames: ["fingerprint"]);
+
+  @override
   void crateApiSshTrustServer({
     required PlatformInt64 session,
     required bool yes,
@@ -2220,7 +2245,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_i_64(session, serializer);
           sse_encode_bool(yes, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 64)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 65)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2244,7 +2269,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 65)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 66)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2261,18 +2286,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "wake_sessions", argNames: []);
 
   @override
-  Stream<String?> crateApiScreenWatchViewer() {
-    final sink = RustStreamSink<String?>();
+  Stream<List<String>> crateApiScreenWatchViewers() {
+    final sink = RustStreamSink<List<String>>();
     unawaited(
       handler.executeNormal(
         NormalTask(
           callFfi: (port_) {
             final serializer = SseSerializer(generalizedFrbRustBinding);
-            sse_encode_StreamSink_opt_String_Sse(sink, serializer);
+            sse_encode_StreamSink_list_String_Sse(sink, serializer);
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 66,
+              funcId: 67,
               port: port_,
             );
           },
@@ -2280,7 +2305,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             decodeSuccessData: sse_decode_unit,
             decodeErrorData: sse_decode_AnyhowException,
           ),
-          constMeta: kCrateApiScreenWatchViewerConstMeta,
+          constMeta: kCrateApiScreenWatchViewersConstMeta,
           argValues: [sink],
           apiImpl: this,
         ),
@@ -2289,8 +2314,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return sink.stream;
   }
 
-  TaskConstMeta get kCrateApiScreenWatchViewerConstMeta =>
-      const TaskConstMeta(debugName: "watch_viewer", argNames: ["sink"]);
+  TaskConstMeta get kCrateApiScreenWatchViewersConstMeta =>
+      const TaskConstMeta(debugName: "watch_viewers", argNames: ["sink"]);
 
   @override
   Future<bool> crateApiSshWriteSession({
@@ -2306,7 +2331,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 67,
+            funcId: 68,
             port: port_,
           );
         },
@@ -2374,7 +2399,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RustStreamSink<String?> dco_decode_StreamSink_opt_String_Sse(dynamic raw) {
+  RustStreamSink<List<String>> dco_decode_StreamSink_list_String_Sse(
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -3073,12 +3100,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   OwnExtras dco_decode_own_extras(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return OwnExtras(
       extra: dco_decode_extra_display(arr[0]),
       count: dco_decode_u_32(arr[1]),
       more: dco_decode_bool(arr[2]),
+      lent: dco_decode_list_String(arr[3]),
     );
   }
 
@@ -3626,7 +3654,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RustStreamSink<String?> sse_decode_StreamSink_opt_String_Sse(
+  RustStreamSink<List<String>> sse_decode_StreamSink_list_String_Sse(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -4560,7 +4588,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_extra = sse_decode_extra_display(deserializer);
     var var_count = sse_decode_u_32(deserializer);
     var var_more = sse_decode_bool(deserializer);
-    return OwnExtras(extra: var_extra, count: var_count, more: var_more);
+    var var_lent = sse_decode_list_String(deserializer);
+    return OwnExtras(
+      extra: var_extra,
+      count: var_count,
+      more: var_more,
+      lent: var_lent,
+    );
   }
 
   @protected
@@ -5150,15 +5184,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_StreamSink_opt_String_Sse(
-    RustStreamSink<String?> self,
+  void sse_encode_StreamSink_list_String_Sse(
+    RustStreamSink<List<String>> self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
       self.setupAndSerialize(
         codec: SseCodec(
-          decodeSuccessData: sse_decode_opt_String,
+          decodeSuccessData: sse_decode_list_String,
           decodeErrorData: sse_decode_AnyhowException,
         ),
       ),
@@ -6021,6 +6055,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_extra_display(self.extra, serializer);
     sse_encode_u_32(self.count, serializer);
     sse_encode_bool(self.more, serializer);
+    sse_encode_list_String(self.lent, serializer);
   }
 
   @protected

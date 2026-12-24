@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1279070103;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1830158805;
 
 // Section: executor
 
@@ -2388,6 +2388,38 @@ fn wire__crate__api__link__stop_host_impl(
         },
     )
 }
+fn wire__crate__api__screen__stop_viewer_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "stop_viewer",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_fingerprint = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::screen::stop_viewer(api_fingerprint)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__ssh__trust_server_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -2452,20 +2484,44 @@ fn wire__crate__api__ssh__wake_sessions_impl(
         },
     )
 }
-fn wire__crate__api__screen__watch_viewer_impl(
+fn wire__crate__api__screen__watch_viewers_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec,_,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "watch_viewer", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
-            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
-            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_sink = <StreamSink<Option<String>,flutter_rust_bridge::for_generated::SseCodec>>::sse_decode(&mut deserializer);deserializer.end(); move |context| async move {
-                    transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move || async move {
-                         let output_ok = crate::api::screen::watch_viewer(api_sink).await?;   std::result::Result::Ok(output_ok)
-                    })().await)
-                } })
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "watch_viewers",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_sink =
+                <StreamSink<Vec<String>, flutter_rust_bridge::for_generated::SseCodec>>::sse_decode(
+                    &mut deserializer,
+                );
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::screen::watch_viewers(api_sink).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
 }
 fn wire__crate__api__ssh__write_session_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
@@ -2721,7 +2777,7 @@ impl SseDecode
     }
 }
 
-impl SseDecode for StreamSink<Option<String>, flutter_rust_bridge::for_generated::SseCodec> {
+impl SseDecode for StreamSink<Vec<String>, flutter_rust_bridge::for_generated::SseCodec> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <String>::sse_decode(deserializer);
@@ -3585,10 +3641,12 @@ impl SseDecode for crate::api::screen::OwnExtras {
         let mut var_extra = <crate::api::screen::ExtraDisplay>::sse_decode(deserializer);
         let mut var_count = <u32>::sse_decode(deserializer);
         let mut var_more = <bool>::sse_decode(deserializer);
+        let mut var_lent = <Vec<String>>::sse_decode(deserializer);
         return crate::api::screen::OwnExtras {
             extra: var_extra,
             count: var_count,
             more: var_more,
+            lent: var_lent,
         };
     }
 }
@@ -4336,8 +4394,8 @@ fn pde_ffi_dispatcher_primary_impl(
         61 => wire__crate__api__link__start_host_impl(port, ptr, rust_vec_len, data_len),
         62 => wire__crate__api__ssh__start_ssh_impl(port, ptr, rust_vec_len, data_len),
         63 => wire__crate__api__link__stop_host_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__screen__watch_viewer_impl(port, ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__ssh__write_session_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__screen__watch_viewers_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__ssh__write_session_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4362,8 +4420,9 @@ fn pde_ffi_dispatcher_sync_impl(
         54 => wire__crate__api__screen__send_input_impl(ptr, rust_vec_len, data_len),
         57 => wire__crate__api__screen__set_sound_impl(ptr, rust_vec_len, data_len),
         59 => wire__crate__api__screen__show_display_impl(ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__ssh__trust_server_impl(ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__ssh__wake_sessions_impl(ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__screen__stop_viewer_impl(ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__ssh__trust_server_impl(ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__ssh__wake_sessions_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4924,6 +4983,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::screen::OwnExtras {
             self.extra.into_into_dart().into_dart(),
             self.count.into_into_dart().into_dart(),
             self.more.into_into_dart().into_dart(),
+            self.lent.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5655,7 +5715,7 @@ impl SseEncode
     }
 }
 
-impl SseEncode for StreamSink<Option<String>, flutter_rust_bridge::for_generated::SseCodec> {
+impl SseEncode for StreamSink<Vec<String>, flutter_rust_bridge::for_generated::SseCodec> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         unimplemented!("")
@@ -6400,6 +6460,7 @@ impl SseEncode for crate::api::screen::OwnExtras {
         <crate::api::screen::ExtraDisplay>::sse_encode(self.extra, serializer);
         <u32>::sse_encode(self.count, serializer);
         <bool>::sse_encode(self.more, serializer);
+        <Vec<String>>::sse_encode(self.lent, serializer);
     }
 }
 
