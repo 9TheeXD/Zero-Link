@@ -10,6 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:path_provider/path_provider.dart';
 
 import 'background.dart';
+import 'deck/deck.dart';
 import 'extra_display.dart';
 import 'firewall.dart';
 import 'share.dart';
@@ -45,6 +46,9 @@ class Peer {
 
   /// Its app knows files and clipboard text. Not known while it is not linked.
   bool shares = false;
+
+  /// Counts what its app knows, as `PROTOCOL_MINOR` in Rust. 0 while it is not linked.
+  int minor = 0;
 
   /// A computer that told how to turn it on.
   bool wakes = false;
@@ -336,6 +340,7 @@ class AppState extends ChangeNotifier {
       if (_events == null) {
         final dir = _dataDir = (await getApplicationSupportDirectory()).path;
         terminalPrefs.load(dir);
+        deckStore.load(dir);
         final saved = _readFile(_settings);
         if (saved['language'] case 'th' || 'en') language = saved['language'];
         if (saved['theme'] case 'light' || 'dark') theme = saved['theme'];
@@ -528,6 +533,7 @@ class AppState extends ChangeNotifier {
     ..granted = info.granted
     ..allowed = info.allowed
     ..shares = info.shares
+    ..minor = info.minor
     ..wakes = info.wakes;
 
   /// Throws when it could not be saved; it holds until the app closes even then.

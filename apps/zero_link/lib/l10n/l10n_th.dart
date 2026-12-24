@@ -638,7 +638,8 @@ class L10nTh extends L10n {
   String get terminalTitle => 'เปิดเทอร์มินัล';
 
   @override
-  String get terminalWhat => 'สั่งคำสั่งใดก็ได้ด้วยบัญชีของคุณ โดยไม่ถามก่อน';
+  String get terminalWhat =>
+      'สั่งคำสั่งหรือเปิดโปรแกรมใดก็ได้ด้วยบัญชีของคุณ โดยไม่ถามก่อน';
 
   @override
   String get filesTitle => 'ใช้ไฟล์';
@@ -2349,7 +2350,7 @@ class L10nTh extends L10n {
 
   @override
   String get systemWhat =>
-      'ดูว่าเครื่องนี้ทำงานหนักแค่ไหน และสั่งล็อก พักเครื่อง รีสตาร์ต หรือปิดเครื่องได้';
+      'ดูว่าเครื่องนี้ทำงานหนักแค่ไหนและโปรแกรมไหนอยู่หน้าสุด และสั่งล็อก พักเครื่อง รีสตาร์ต หรือปิดเครื่องได้';
 
   @override
   String get maySystem => 'ดูการทำงาน ล็อก และปิดเครื่อง';
@@ -2441,6 +2442,296 @@ class L10nTh extends L10n {
 
   @override
   String get loadUnknown => 'ระบบของเครื่องนั้นไม่บอก';
+
+  @override
+  String get deckOpen => 'แผงปุ่มลัด';
+
+  @override
+  String deckOf(String name) {
+    return 'ปุ่มลัดของ $name';
+  }
+
+  @override
+  String get deckEdit => 'แก้ไขปุ่ม';
+
+  @override
+  String get deckStop => 'หยุดที่ทำอยู่';
+
+  @override
+  String get deckMore => 'เพิ่มเติม';
+
+  @override
+  String get deckGrid => 'ขนาดตาราง';
+
+  @override
+  String get deckColumns => 'จำนวนปุ่มแนวนอน';
+
+  @override
+  String get deckRows => 'จำนวนแถวต่อหน้าจอ';
+
+  @override
+  String get deckExport => 'บันทึกเป็นไฟล์';
+
+  @override
+  String deckExportTo(String name) {
+    return 'ส่งเป็นไฟล์ไปที่ $name';
+  }
+
+  @override
+  String get deckExported => 'บันทึกแล้ว';
+
+  @override
+  String get deckExportFailed => 'เขียนไฟล์ไม่สำเร็จ';
+
+  @override
+  String get deckImport => 'เพิ่มจากไฟล์';
+
+  @override
+  String get deckImportHow =>
+      'เลือกไฟล์ที่ Zero Link บันทึกไว้ จะเห็นก่อนว่าแต่ละปุ่มทำอะไร แล้วค่อยตัดสินใจเก็บ';
+
+  @override
+  String get deckImportRisky =>
+      'ปุ่มในไฟล์นี้กดคีย์บอร์ด พิมพ์ หรือเปิดโปรแกรมได้ ซึ่งทำอะไรกับคอมก็ได้ เก็บไว้เฉพาะเมื่อเชื่อใจที่มา';
+
+  @override
+  String deckImportAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'เพิ่ม $count หน้านี้',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deckImportEmpty => 'ไม่มีปุ่ม';
+
+  @override
+  String get deckNotOne => 'ไฟล์นี้ไม่ใช่แผงปุ่มของ Zero Link หรือไฟล์เสีย';
+
+  @override
+  String get deckTooBig => 'มีขนาดใหญ่เกินกว่าที่แผงปุ่มรับได้';
+
+  @override
+  String deckUnknownAct(String what) {
+    return 'เวอร์ชันนี้ไม่รู้จักคำสั่ง “$what” จึงไม่ได้เพิ่มอะไร';
+  }
+
+  @override
+  String deckWrongAct(String what) {
+    return 'คำสั่ง “$what” เขียนไม่ถูกต้อง';
+  }
+
+  @override
+  String deckSamePage(String what) {
+    return 'มีสองหน้าที่ชื่อ “$what” เหมือนกัน';
+  }
+
+  @override
+  String deckNotAllowed(String name, String what) {
+    return '$name ยังไม่ได้อนุญาต: $what';
+  }
+
+  @override
+  String deckNoPage(String what) {
+    return 'ไม่มีหน้า “$what”';
+  }
+
+  @override
+  String deckAway(String name) {
+    return '$name ไม่ได้เชื่อมต่ออยู่';
+  }
+
+  @override
+  String get deckEmpty => 'หน้านี้ยังไม่มีปุ่ม';
+
+  @override
+  String get deckMoveHow => 'แตะปุ่มเพื่อแก้ไข กดค้างแล้วลากเพื่อย้ายที่';
+
+  @override
+  String get deckNewButton => 'เพิ่มปุ่ม';
+
+  @override
+  String get deckNoName => 'ปุ่มไม่มีชื่อ';
+
+  @override
+  String get deckEditButton => 'แก้ไขปุ่ม';
+
+  @override
+  String get deckEditPage => 'ชื่อและโปรแกรมของหน้านี้';
+
+  @override
+  String get deckEarlier => 'ย้ายไปก่อนหน้า';
+
+  @override
+  String get deckLater => 'ย้ายไปถัดไป';
+
+  @override
+  String get deckLabel => 'ชื่อบนปุ่ม';
+
+  @override
+  String get deckIcon => 'ไอคอน';
+
+  @override
+  String get deckColor => 'สี';
+
+  @override
+  String deckColorName(String color) {
+    String _temp0 = intl.Intl.selectLogic(color, {
+      'blue': 'น้ำเงิน',
+      'teal': 'เขียว',
+      'orange': 'ส้ม',
+      'pink': 'ชมพู',
+      'violet': 'ม่วง',
+      'other': 'เทา',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get deckDoes => 'สิ่งที่ปุ่มนี้ทำ เรียงตามลำดับ';
+
+  @override
+  String get deckAddAct => 'เพิ่มคำสั่ง';
+
+  @override
+  String get deckAct => 'คำสั่ง';
+
+  @override
+  String deckKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'keys': 'กดปุ่มคีย์บอร์ด',
+      'text': 'พิมพ์ข้อความ',
+      'player': 'เพลงและวิดีโอ',
+      'volume': 'ระดับเสียง',
+      'power': 'ล็อกและปิดเครื่อง',
+      'open': 'เปิดโปรแกรม ไฟล์ หรือเว็บ',
+      'page': 'ไปหน้าอื่น',
+      'wait': 'รอ',
+      'other': 'สคริปต์',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get deckKindTitle => 'ชนิดคำสั่ง';
+
+  @override
+  String get deckChoose => 'สั่งให้ทำ';
+
+  @override
+  String get deckKey => 'ปุ่ม';
+
+  @override
+  String get deckKeyNone => 'เฉพาะปุ่มด้านบน';
+
+  @override
+  String get deckKeyMissing => 'เลือกอย่างน้อยหนึ่งปุ่ม';
+
+  @override
+  String get deckText => 'ข้อความ';
+
+  @override
+  String get deckMissing => 'ยังไม่ได้ใส่ หรือยาวเกินไป';
+
+  @override
+  String get deckLouder => 'เพิ่มเสียง';
+
+  @override
+  String get deckQuieter => 'ลดเสียง';
+
+  @override
+  String get deckVolumeTo => 'ตั้งเป็น';
+
+  @override
+  String get deckMute => 'ปิดหรือเปิดเสียง';
+
+  @override
+  String get deckPercent => 'เปอร์เซ็นต์';
+
+  @override
+  String get deckPercentWrong => 'ตั้งแต่ 0 ถึง 100';
+
+  @override
+  String get deckOfProgram => 'โปรแกรม (ไม่ใส่ก็ได้)';
+
+  @override
+  String get deckOfProgramHow =>
+      'เว้นว่างไว้คือเสียงทั้งเครื่อง หรือใส่ชื่อโปรแกรม เช่น spotify';
+
+  @override
+  String get deckOpenWhat => 'โปรแกรม ไฟล์ โฟลเดอร์ หรือที่อยู่เว็บ';
+
+  @override
+  String get deckOpenHow =>
+      'ตามชื่อบนคอมเครื่องนั้น เช่น notepad, firefox, /home/me/run.sh หรือ https://example.com';
+
+  @override
+  String get deckArguments => 'ตัวเลือกของโปรแกรม (ไม่ใส่ก็ได้)';
+
+  @override
+  String get deckPage => 'หน้า';
+
+  @override
+  String get deckSeconds => 'วินาที';
+
+  @override
+  String get deckSecondsWrong => 'ตั้งแต่ 0 ถึง 600';
+
+  @override
+  String get deckScript => 'สคริปต์';
+
+  @override
+  String get deckScriptHow =>
+      'รันบนเครื่องนี้ และทำได้เท่าที่ปุ่มทำได้ หยุดเองเมื่อครบ 10 นาที';
+
+  @override
+  String get deckScriptFor => 'ค่าที่เครื่องนั้นไม่บอกจะเป็น ()';
+
+  @override
+  String scriptLine(int line, String why) {
+    return 'บรรทัด $line: $why';
+  }
+
+  @override
+  String deckSaysOpen(String what) {
+    return 'เปิด $what';
+  }
+
+  @override
+  String deckSaysPage(String what) {
+    return 'ไปหน้า “$what”';
+  }
+
+  @override
+  String deckSaysWait(String seconds) {
+    return 'รอ $seconds วินาที';
+  }
+
+  @override
+  String deckSaysVolume(String what) {
+    return 'ระดับเสียง: $what';
+  }
+
+  @override
+  String get deckPageName => 'ชื่อหน้า';
+
+  @override
+  String get deckPageNameWrong => 'ต้องมีชื่อ และไม่ซ้ำกับหน้าอื่น';
+
+  @override
+  String get deckProgram => 'โปรแกรม (ไม่ใส่ก็ได้)';
+
+  @override
+  String get deckProgramHow =>
+      'หน้านี้จะขึ้นมาเองเมื่อโปรแกรมนี้อยู่หน้าสุดบนคอม';
+
+  @override
+  String get deckSeen => 'ที่เพิ่งอยู่หน้าสุด:';
+
+  @override
+  String get deckDeletePageBody => 'ปุ่มในหน้านี้จะหายไปด้วย';
 
   @override
   String get powerTitle => 'เปิดปิดเครื่อง';

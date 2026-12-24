@@ -83,6 +83,52 @@ void main() {
       ?.decoration
       ?.labelText;
 
+  testWidgets('Esc leaves a page from inside of it, after what is open there', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => PanelPage(
+                  title: 'Page',
+                  child: Column(
+                    children: [
+                      const TextField(),
+                      Choice(
+                        label: 'Menu',
+                        value: 1,
+                        options: const {1: 'one', 2: 'two'},
+                        onChanged: (_) {},
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    final page = find.text('Page');
+    await tap(tester, find.text('open'));
+    await tap(tester, find.byType(TextField).first);
+    await press(tester, esc);
+    expect(page, findsNothing);
+
+    await tap(tester, find.text('open'));
+    await tap(tester, find.text('one'));
+    expect(find.text('two').hitTestable(), findsOneWidget);
+    await press(tester, esc);
+    expect(find.text('two').hitTestable(), findsNothing);
+    expect(page, findsOneWidget);
+    await press(tester, esc);
+    expect(page, findsNothing);
+  });
+
   group('the editor of a server', () {
     testWidgets('goes from field to field, and Enter in the last connects', (
       tester,

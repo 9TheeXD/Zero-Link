@@ -647,7 +647,7 @@ class L10nEn extends L10n {
 
   @override
   String get terminalWhat =>
-      'Run any command with your account, without asking you.';
+      'Run any command and open any program with your account, without asking you.';
 
   @override
   String get filesTitle => 'Use files';
@@ -2384,7 +2384,7 @@ class L10nEn extends L10n {
 
   @override
   String get systemWhat =>
-      'See how busy this device is, and lock it, put it to sleep, restart it or shut it down.';
+      'See how busy this device is and which program is in front, and lock it, put it to sleep, restart it or shut it down.';
 
   @override
   String get maySystem => 'see how it runs, lock it and turn it off';
@@ -2477,6 +2477,299 @@ class L10nEn extends L10n {
 
   @override
   String get loadUnknown => 'Its system doesn\'t tell';
+
+  @override
+  String get deckOpen => 'Button deck';
+
+  @override
+  String deckOf(String name) {
+    return 'Buttons for $name';
+  }
+
+  @override
+  String get deckEdit => 'Edit the buttons';
+
+  @override
+  String get deckStop => 'Stop what runs';
+
+  @override
+  String get deckMore => 'More';
+
+  @override
+  String get deckGrid => 'Size of the grid';
+
+  @override
+  String get deckColumns => 'Buttons across';
+
+  @override
+  String get deckRows => 'Rows on the screen';
+
+  @override
+  String get deckExport => 'Save as a file';
+
+  @override
+  String deckExportTo(String name) {
+    return 'Send as a file to $name';
+  }
+
+  @override
+  String get deckExported => 'Saved';
+
+  @override
+  String get deckExportFailed => 'The file could not be written';
+
+  @override
+  String get deckImport => 'Add from a file';
+
+  @override
+  String get deckImportHow =>
+      'Choose a file that Zero Link saved. You see what its buttons do before anything is kept.';
+
+  @override
+  String get deckImportRisky =>
+      'Its buttons press keys, type, or open programs, which can do anything on the computer. Keep it only if you trust where it is from.';
+
+  @override
+  String deckImportAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add these $count pages',
+      one: 'Add this page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deckImportEmpty => 'No button';
+
+  @override
+  String get deckNotOne =>
+      'This is not a deck that Zero Link saved, or the file is damaged.';
+
+  @override
+  String get deckTooBig => 'This is larger than a deck can be.';
+
+  @override
+  String deckUnknownAct(String what) {
+    return 'This version does not know the action “$what”. Nothing was added.';
+  }
+
+  @override
+  String deckWrongAct(String what) {
+    return 'An action “$what” is not written right.';
+  }
+
+  @override
+  String deckSamePage(String what) {
+    return 'Two pages are named “$what”.';
+  }
+
+  @override
+  String deckNotAllowed(String name, String what) {
+    return '$name does not allow: $what';
+  }
+
+  @override
+  String deckNoPage(String what) {
+    return 'There is no page “$what”.';
+  }
+
+  @override
+  String deckAway(String name) {
+    return '$name is not connected';
+  }
+
+  @override
+  String get deckEmpty => 'No button here yet';
+
+  @override
+  String get deckMoveHow =>
+      'Tap a button to change it. Hold it and drag to move it.';
+
+  @override
+  String get deckNewButton => 'Add a button';
+
+  @override
+  String get deckNoName => 'Button without a name';
+
+  @override
+  String get deckEditButton => 'Edit button';
+
+  @override
+  String get deckEditPage => 'Name and program of this page';
+
+  @override
+  String get deckEarlier => 'Move earlier';
+
+  @override
+  String get deckLater => 'Move later';
+
+  @override
+  String get deckLabel => 'Name on the button';
+
+  @override
+  String get deckIcon => 'Icon';
+
+  @override
+  String get deckColor => 'Colour';
+
+  @override
+  String deckColorName(String color) {
+    String _temp0 = intl.Intl.selectLogic(color, {
+      'blue': 'Blue',
+      'teal': 'Teal',
+      'orange': 'Orange',
+      'pink': 'Pink',
+      'violet': 'Violet',
+      'other': 'Grey',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get deckDoes => 'What it does, in this order';
+
+  @override
+  String get deckAddAct => 'Add an action';
+
+  @override
+  String get deckAct => 'Action';
+
+  @override
+  String deckKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'keys': 'Press keys',
+      'text': 'Type text',
+      'player': 'Music and video',
+      'volume': 'Volume',
+      'power': 'Lock and power',
+      'open': 'Open a program, file or website',
+      'page': 'Go to a page',
+      'wait': 'Wait',
+      'other': 'Script',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get deckKindTitle => 'Action';
+
+  @override
+  String get deckChoose => 'What to do with it';
+
+  @override
+  String get deckKey => 'Key';
+
+  @override
+  String get deckKeyNone => 'Only the ones above';
+
+  @override
+  String get deckKeyMissing => 'Choose at least one key';
+
+  @override
+  String get deckText => 'Text';
+
+  @override
+  String get deckMissing => 'This is missing or too long';
+
+  @override
+  String get deckLouder => 'Louder';
+
+  @override
+  String get deckQuieter => 'Quieter';
+
+  @override
+  String get deckVolumeTo => 'Set to';
+
+  @override
+  String get deckMute => 'Mute or unmute';
+
+  @override
+  String get deckPercent => 'Percent';
+
+  @override
+  String get deckPercentWrong => 'From 0 to 100';
+
+  @override
+  String get deckOfProgram => 'Program (optional)';
+
+  @override
+  String get deckOfProgramHow =>
+      'Empty for all sound, or a program such as spotify';
+
+  @override
+  String get deckOpenWhat => 'Program, file, folder or web address';
+
+  @override
+  String get deckOpenHow =>
+      'As it is named on that computer, such as notepad, firefox, /home/me/run.sh or https://example.com';
+
+  @override
+  String get deckArguments => 'Arguments of the program (optional)';
+
+  @override
+  String get deckPage => 'Page';
+
+  @override
+  String get deckSeconds => 'Seconds';
+
+  @override
+  String get deckSecondsWrong => 'From 0 to 600';
+
+  @override
+  String get deckScript => 'Script';
+
+  @override
+  String get deckScriptHow =>
+      'Runs on this device and can only do what buttons do. It ends by itself after 10 minutes.';
+
+  @override
+  String get deckScriptFor => 'Where a value can be unknown, it is ().';
+
+  @override
+  String scriptLine(int line, String why) {
+    return 'Line $line: $why';
+  }
+
+  @override
+  String deckSaysOpen(String what) {
+    return 'Opens $what';
+  }
+
+  @override
+  String deckSaysPage(String what) {
+    return 'Goes to “$what”';
+  }
+
+  @override
+  String deckSaysWait(String seconds) {
+    return 'Waits $seconds s';
+  }
+
+  @override
+  String deckSaysVolume(String what) {
+    return 'Volume: $what';
+  }
+
+  @override
+  String get deckPageName => 'Name of the page';
+
+  @override
+  String get deckPageNameWrong => 'It needs a name that no other page has';
+
+  @override
+  String get deckProgram => 'Program (optional)';
+
+  @override
+  String get deckProgramHow =>
+      'The page comes up by itself while this program is in front on the computer.';
+
+  @override
+  String get deckSeen => 'In front lately:';
+
+  @override
+  String get deckDeletePageBody => 'Its buttons go with it.';
 
   @override
   String get powerTitle => 'Power';
