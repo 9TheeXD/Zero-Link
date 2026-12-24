@@ -3,6 +3,8 @@
 use crate::api::share::{ShareEvent, TransferInfo, TransferState};
 use crate::screen::{Screen, DISPLAYS};
 use crate::ssh::LAST;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+use crate::system::{self, Served, MEDIA, SYSTEM};
 use anyhow::{ensure, Context, Result};
 pub use call::call_owner;
 use core_input::clipboard::{Clipboard, MAX as MAX_TEXT};
@@ -116,8 +118,12 @@ impl Share {
         let ssh = crate::ssh::server(node);
         #[cfg(any(target_os = "android", target_os = "ios"))]
         let ssh = |_: String, _: u8, _: SendStream, _: RecvStream| {};
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let system = Served::new(node.clone(), system::This);
         let others = move |peer, kind, send, recv| match kind {
             DISPLAYS => drop(tokio::spawn(screen.clone().take_ask(peer, send, recv))),
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            MEDIA | SYSTEM => drop(tokio::spawn(system.clone().take(peer, kind, send, recv))),
             _ => ssh(peer, kind, send, recv),
         };
         let clipboard = Arc::new(OnceLock::<Clipboard>::new());

@@ -2938,6 +2938,7 @@ dependencies = [
  "core-media",
  "core-net",
  "core-ssh",
+ "core-system",
  "flutter_rust_bridge",
  "jni",
  "ring",

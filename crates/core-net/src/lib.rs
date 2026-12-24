@@ -27,6 +27,7 @@ pub use frame::{read_message, write_message};
 pub use link::Link;
 pub use node::{Event, HostInfo, Node, Peer};
 pub use pairing::PairingCode;
+pub use prost;
 pub use quinn;
 
 /// Dart does mDNS on phones, through the OS.

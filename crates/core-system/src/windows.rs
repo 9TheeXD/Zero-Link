@@ -1,6 +1,7 @@
 //! Locks this computer and turns it off. `media`, `volume` and `meter` do the rest.
 use anyhow::{Result, bail, ensure};
 use core_proto::{MediaAct, MediaState, SystemAct};
+use std::time::Duration;
 use windows::Win32::Foundation::{ERROR_NOT_ALL_ASSIGNED, GetLastError, HANDLE, LPARAM, WPARAM};
 use windows::Win32::Security::*;
 use windows::Win32::System::Com::CoIncrementMTAUsage;
@@ -89,12 +90,17 @@ fn sleep() -> Result<()> {
         return Ok(unsafe { PostMessageW(Some(HWND_BROADCAST), WM_SYSCOMMAND, command, off) }?);
     }
     allow_shutdown()?;
-    // SAFETY: takes no memory. Returns when the computer is awake again.
-    ensure!(
-        unsafe { SetSuspendState(0, 0, 0) } != 0,
-        Error::from_thread()
-    );
-    Ok(())
+    let (failed, failure) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        // SAFETY: takes no memory. Returns when the computer is awake again.
+        if unsafe { SetSuspendState(0, 0, 0) } == 0 {
+            let _ = failed.send(Error::from_thread());
+        }
+    });
+    match failure.recv_timeout(Duration::from_millis(500)) {
+        Ok(error) => Err(error.into()),
+        Err(_) => Ok(()),
+    }
 }
 
 /// Every user has this right, but a program has to turn it on.
