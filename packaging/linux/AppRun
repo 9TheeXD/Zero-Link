@@ -1,7 +1,8 @@
 #!/bin/sh
 here=$(dirname "$(readlink -f "$0")")
 app=$here/usr/lib/zero-link
-missing=$(ldd "$app/zero_link" "$app"/lib/*.so 2>/dev/null | awk '/not found/ { print $1 }' | sort -u | tr '\n' ' ')
+missing=$(ldd "$app/zero_link" "$app"/lib/*.so 2>&1 |
+  sed -n "s/.*version \`\(.*\)' not found.*/\1/p; s/^[[:space:]]*\([^ ]*\) => not found.*/\1/p" | sort -u | tr '\n' ' ')
 if [ -n "$missing" ]; then
   text="Zero Link needs GTK 3 and glibc 2.39 or newer from your system. Missing: $missing"
   echo "$text" >&2
