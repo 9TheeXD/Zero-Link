@@ -158,6 +158,7 @@ impl Machine {
             injector: Box::new(|_| bail!("iOS has no input for apps")),
             sound: Box::new(|heard| Ok(Box::new(broadcast()?.listen(heard)))),
             arranger: None,
+            guard: None,
         })
     }
 
