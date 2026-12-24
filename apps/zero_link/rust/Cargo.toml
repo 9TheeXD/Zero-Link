@@ -15,6 +15,7 @@ core-input = { path = "../../../crates/core-input" }
 core-media = { path = "../../../crates/core-media" }
 core-net = { path = "../../../crates/core-net" }
 core-ssh = { path = "../../../crates/core-ssh" }
+core-system = { path = "../../../crates/core-system" }
 ring = "0.17"
 tempfile = "3"
 tokio = { version = "1", features = ["io-util", "macros", "rt", "sync", "time"] }

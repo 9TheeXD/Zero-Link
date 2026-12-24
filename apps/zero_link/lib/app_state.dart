@@ -45,6 +45,9 @@ class Peer {
 
   /// Its app knows files and clipboard text. Not known while it is not linked.
   bool shares = false;
+
+  /// A computer that told how to turn it on.
+  bool wakes = false;
   String? connectError;
 }
 
@@ -524,7 +527,8 @@ class AppState extends ChangeNotifier {
     ..dialedByUs = info.dialedByUs
     ..granted = info.granted
     ..allowed = info.allowed
-    ..shares = info.shares;
+    ..shares = info.shares
+    ..wakes = info.wakes;
 
   /// Throws when it could not be saved; it holds until the app closes even then.
   Future<void> setPermission(Peer peer, Permission permission, bool on) async {

@@ -60,6 +60,8 @@ void main() {
       if (Platform.isWindows || Platform.isLinux) ...{
         if (!inFlatpak) ...{Permission.terminal, Permission.files},
         Permission.forward,
+        Permission.media,
+        Permission.system,
       },
       Permission.clipboard,
     },
