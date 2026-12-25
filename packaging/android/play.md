@@ -96,7 +96,7 @@
 
 ไม่มีแบบฟอร์มให้แจ้ง แอปอื่นใน Play ก็ใช้ Shizuku (ตัวมันเองก็อยู่ใน Play) ถ้าผู้ตรวจถาม ใช้ข้อความนี้
 
-> Controlling this device is optional and off. If the owner installs Shizuku, starts it and allows Zero Link there, Zero Link uses Android's shell permission for one thing: to inject the taps, swipes and keys that the owner makes on their own paired device. It runs only while that device controls this one, reads nothing from the screen, and downloads no code.
+> Both uses are optional and off. If the owner installs Shizuku, starts it and allows Zero Link there, Zero Link uses Android's shell permission for two things. (1) To inject the taps, swipes and keys that the owner makes on their own paired device, only while that device controls this one. (2) To hear of text or a picture that the owner copies, only while a paired device is linked for which the owner turned on “Send the clipboard automatically”, on both devices. It goes only to that device, encrypted, and is not stored here or sent to the developer. Clips marked as sensitive are not read. It reads nothing from the screen and downloads no code.
 
 ## 8. หน้าร้าน
 

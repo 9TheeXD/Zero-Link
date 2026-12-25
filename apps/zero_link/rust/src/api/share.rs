@@ -9,7 +9,7 @@ use std::sync::{Arc, OnceLock};
 
 static SHARE: OnceLock<Arc<Share>> = OnceLock::new();
 
-fn share() -> Result<&'static Arc<Share>> {
+pub(crate) fn share() -> Result<&'static Arc<Share>> {
     SHARE.get().context("The link is not started")
 }
 
@@ -103,8 +103,23 @@ pub fn cancel_files(id: u32) -> Result<()> {
     Ok(())
 }
 
-/// Puts text in the clipboard of a linked device. False if it did not take it. Computers do this by
-/// themselves for what is copied there.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ClipboardSent {
+    Sent,
+    /// The other device did not take it.
+    NotSent,
+    /// No text or picture, one that is too large, or a secret of a password manager.
+    Nothing,
+    /// The other device knows no pictures.
+    TooOld,
+}
+
+/// Puts what is in the clipboard of this computer in that of a linked device, which has to allow it.
+pub async fn send_clipboard(fingerprint: String) -> Result<ClipboardSent> {
+    Ok(share()?.send_clipboard(&fingerprint).await)
+}
+
+/// Like `send_clipboard`, on phones, where Rust cannot read theirs. False if it did not take it.
 pub async fn send_text(fingerprint: String, text: String) -> Result<bool> {
     Ok(share()?.send_copy(&fingerprint, &Copied::Text(text)).await)
 }

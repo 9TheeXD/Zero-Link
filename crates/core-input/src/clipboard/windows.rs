@@ -211,6 +211,11 @@ fn read(window: HWND) -> Result<Copied> {
     Ok(Copied::Text(text))
 }
 
+pub fn now() -> Result<Option<Copied>> {
+    // Nobody needs a window to read.
+    read(HWND::default()).map(Some)
+}
+
 fn write(window: HWND, copy: &Copied) -> Result<()> {
     let open = || {
         let clipboard = Open::new(window)?;
@@ -252,6 +257,7 @@ mod tests {
             let clipboard = Open::new(window).unwrap();
             clipboard.set(format(name), &[value]).unwrap();
             drop(clipboard);
+            assert_eq!(read(window).is_ok(), now().is_ok());
             read(window).is_ok()
         });
         assert_eq!(read, [false, false, false, true]);

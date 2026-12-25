@@ -1,6 +1,7 @@
 package io.github.theexd.zerolink
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.ContentResolver
 import android.content.Context
@@ -19,6 +20,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.InputStream
 import java.nio.ByteBuffer
 import kotlin.concurrent.thread
 
@@ -88,22 +90,38 @@ object Shared {
 private const val MAX_PICTURE = 32 shl 20
 private const val MAX_PIXELS = 40L shl 20
 
+/** On what came from another device, which must not go back or around. */
+private const val OWN = "Zero Link"
+
+/** ClipDescription.EXTRA_IS_SENSITIVE, which apps on older systems set too. */
+private fun isSecret(about: ClipDescription) =
+    about.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
+
+private fun ClipData.first() = if (itemCount > 0) getItemAt(0) else null
+
+private fun ClipData.text() = first()?.text?.toString()
+
+private fun ClipData.picture() =
+    if (first()?.text == null && description.hasMimeType("image/*")) first()?.uri else null
+
+/** Tells what another app copied, and when: a text, a picture, or neither for all that is not sent. */
+fun ClipboardManager.look(tell: (time: Long, text: String?, picture: Uri?) -> Unit) {
+    val about = primaryClipDescription
+    if (about?.label?.toString() == OWN) return
+    // A secret is not even read, of which Android would tell.
+    val clip = if (about == null || isSecret(about)) null else primaryClip?.takeUnless { isSecret(it.description) }
+    tell(if (Build.VERSION.SDK_INT >= 26) about?.timestamp ?: 0 else 0, clip?.text(), clip?.picture())
+}
+
 /** Gives a text, the bytes of a PNG, null for neither, or the errors `secret` and `large`. */
 fun readClipboard(context: Context, result: MethodChannel.Result) {
     val clip = context.getSystemService(ClipboardManager::class.java).primaryClip ?: return result.success(null)
-    // ClipDescription.EXTRA_IS_SENSITIVE, which apps on older systems set too.
-    if (clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) {
-        return result.error("secret", null, null)
-    }
-    val item = if (clip.itemCount > 0) clip.getItemAt(0) else null
-    val uri = item?.uri
-    if (item?.text != null || uri == null || !clip.description.hasMimeType("image/*")) {
-        return result.success(item?.text?.toString())
-    }
+    if (isSecret(clip.description)) return result.error("secret", null, null)
+    val uri = clip.picture() ?: return result.success(clip.text())
     val main = Handler(Looper.getMainLooper())
     thread {
         try {
-            val png = readPicture(context.contentResolver, uri)
+            val png = context.contentResolver.openInputStream(uri)?.use(::readPicture)
             main.post { result.success(png) }
         } catch (_: IllegalArgumentException) {
             main.post { result.error("large", null, null) }
@@ -116,16 +134,14 @@ fun readClipboard(context: Context, result: MethodChannel.Result) {
 }
 
 /** As a PNG. Throws IllegalArgumentException when it is too large. */
-private fun readPicture(files: ContentResolver, uri: Uri): ByteArray {
+fun readPicture(from: InputStream): ByteArray {
     val copied = ByteArrayOutputStream()
-    (files.openInputStream(uri) ?: throw FileNotFoundException("$uri")).use {
-        val part = ByteArray(1 shl 16)
-        while (true) {
-            val size = it.read(part)
-            if (size < 0) break
-            copied.write(part, 0, size)
-            require(copied.size() <= MAX_PICTURE)
-        }
+    val part = ByteArray(1 shl 16)
+    while (true) {
+        val size = from.read(part)
+        if (size < 0) break
+        copied.write(part, 0, size)
+        require(copied.size() <= MAX_PICTURE)
     }
     val bytes = copied.toByteArray()
     val about = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -146,6 +162,9 @@ private fun readPicture(files: ContentResolver, uri: Uri): ByteArray {
     return png.toByteArray()
 }
 
+fun writeText(context: Context, text: String) =
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(OWN, text))
+
 /** Apps read it from a file, which stays until the next one. */
 fun writePicture(context: Context, png: ByteArray) {
     val folder = File(context.cacheDir, "clipboard")
@@ -154,6 +173,6 @@ fun writePicture(context: Context, png: ByteArray) {
     val file = File(folder, "${System.nanoTime()}.png")
     file.writeBytes(png)
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.clipboard", file)
-    val clip = ClipData.newUri(context.contentResolver, "Zero Link", uri)
+    val clip = ClipData.newUri(context.contentResolver, OWN, uri)
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
 }

@@ -1,9 +1,10 @@
 //! X11 has no clipboard, only a program that owns the text or picture and hands it to those who ask.
-use super::{Copied, MAX, MAX_PICTURE, Watcher, is_picture};
+use super::{Copied, MAX, MAX_PICTURE, Watcher, is_picture, once};
 use anyhow::{Result, ensure};
 use std::{
     sync::{Arc, Mutex, PoisonError},
     thread,
+    time::{Duration, Instant},
 };
 use x11rb::{
     COPY_DEPTH_FROM_PARENT, CURRENT_TIME, NONE, atom_manager,
@@ -85,6 +86,27 @@ impl Clipboard {
     }
 }
 
+/// Browsers pack a picture only when somebody asks for it.
+const PATIENCE: Duration = Duration::from_secs(10);
+
+pub fn now() -> Result<Option<Copied>> {
+    let shared = Shared::new()?;
+    shared.ask(shared.atoms.TARGETS)?;
+    let (watcher, told) = once();
+    let (mut incoming, since) = (None, Instant::now());
+    loop {
+        shared.connection.flush()?;
+        match shared.connection.poll_for_event()? {
+            Some(event) => shared.handle(event, &watcher, &mut incoming)?,
+            None => thread::sleep(Duration::from_millis(2)),
+        }
+        if let Ok(copy) = told.try_recv() {
+            return Ok(copy);
+        }
+        ensure!(since.elapsed() < PATIENCE, "it does not answer");
+    }
+}
+
 impl Shared {
     fn new() -> Result<Self> {
         let (connection, screen) = x11rb::connect(None)?;
@@ -109,6 +131,18 @@ impl Shared {
         })
     }
 
+    fn ask(&self, target: Atom) -> Result<()> {
+        let (clipboard, property) = (self.atoms.CLIPBOARD, self.atoms.ZERO_LINK_CLIPBOARD);
+        self.connection.convert_selection(
+            self.window,
+            clipboard,
+            target,
+            property,
+            CURRENT_TIME,
+        )?;
+        Ok(())
+    }
+
     /// `incoming` is what comes in parts, and as what.
     fn handle(
         &self,
@@ -117,18 +151,6 @@ impl Shared {
         incoming: &mut Option<(Atom, Vec<u8>)>,
     ) -> Result<()> {
         let atoms = &self.atoms;
-        let ask = |target| {
-            let property = atoms.ZERO_LINK_CLIPBOARD;
-            let clipboard = atoms.CLIPBOARD;
-            let ask = self.connection.convert_selection(
-                self.window,
-                clipboard,
-                target,
-                property,
-                CURRENT_TIME,
-            );
-            ask.map(drop)
-        };
         let max = |kind| {
             if kind == atoms.PICTURE {
                 MAX_PICTURE
@@ -149,7 +171,7 @@ impl Shared {
             Event::XfixesSelectionNotify(e) if e.owner != self.window => {
                 *incoming = None;
                 if e.owner != NONE && (watcher.wanted)() {
-                    ask(atoms.TARGETS)?;
+                    self.ask(atoms.TARGETS)?;
                 } else {
                     (watcher.changed)(None);
                 }
@@ -165,7 +187,7 @@ impl Shared {
                     let kinds: Vec<_> = answer.value32().into_iter().flatten().collect();
                     let known = [atoms.UTF8_STRING, atoms.PICTURE];
                     match known.iter().find(|kind| kinds.contains(kind)) {
-                        Some(kind) if !kinds.contains(&atoms.SECRET) => ask(*kind)?,
+                        Some(kind) if !kinds.contains(&atoms.SECRET) => self.ask(*kind)?,
                         _ => (watcher.changed)(None),
                     }
                 }
@@ -247,7 +269,7 @@ impl Shared {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{sync::mpsc, time::Duration};
+    use std::sync::mpsc;
 
     #[test]
     #[ignore = "needs an X11 desktop"]
@@ -271,6 +293,7 @@ mod tests {
             let other = Clipboard::start(shared, watcher(mpsc::channel().0)).unwrap();
             other.write(&Copied::Text("password".into())).unwrap();
             assert_eq!(next().is_some(), text && !secret);
+            assert_eq!(now().unwrap().is_some(), text && !secret);
         }
     }
 }

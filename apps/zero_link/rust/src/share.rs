@@ -1,7 +1,7 @@
 //! Files and what is copied, which linked devices give each other. Both sides keep a transfer when
 //! the link is lost: the sender offers it again, and the receiver says how much it has.
 use crate::api::notices::notices;
-use crate::api::share::{ShareEvent, TransferInfo, TransferState};
+use crate::api::share::{ClipboardSent, ShareEvent, TransferInfo, TransferState};
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 use crate::camera::{self, CAMERA};
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -61,7 +61,7 @@ const RETRY: Duration = Duration::from_millis(500);
 /// How long the other device can be away and still hear that a transfer was given up.
 const TELL_FOR: Duration = Duration::from_secs(60 * 60);
 
-type WriteCopy = Box<dyn Fn(&Copied) -> Result<()> + Send + Sync>;
+pub(crate) type WriteCopy = Box<dyn Fn(&Copied) -> Result<()> + Send + Sync>;
 type Listener = Box<dyn Fn(ShareEvent) + Send>;
 
 pub struct Share {
@@ -176,7 +176,7 @@ impl Share {
     }
 
     /// `others` gets the streams of a kind that is not for this.
-    fn new(
+    pub(crate) fn new(
         node: Node,
         write_copy: WriteCopy,
         others: impl Fn(String, u8, SendStream, RecvStream) + Send + Sync + 'static,
@@ -730,7 +730,7 @@ fn not_saved(error: std::io::Error) -> Stop {
 
 /// What is copied.
 impl Share {
-    /// Linked devices that share theirs with this one, and the other way round.
+    /// Linked devices that get what is copied here by itself: both sides turned it on.
     fn sharers(&self) -> Vec<String> {
         let peers = self.node.peers().into_iter();
         peers
@@ -740,7 +740,7 @@ impl Share {
     }
 
     /// `None` for anything that is not shared: no text or picture, too long, or a secret.
-    fn copied(&self, copy: Option<Copied>) {
+    pub fn copied(&self, copy: Option<Copied>) {
         let mut taken = lock(&self.taken);
         // Clipboard managers offer again what they find, so more than our own copy comes back.
         if copy.is_some() && taken.as_deref() == copy.as_ref() {
@@ -773,9 +773,29 @@ impl Share {
         }
     }
 
+    /// What is in the clipboard of this computer, for its owner who asked for it.
+    pub async fn send_clipboard(&self, peer: &str) -> ClipboardSent {
+        let read = tokio::task::spawn_blocking(core_input::clipboard::read);
+        let Ok(Some(copy)) = read.await else {
+            return ClipboardSent::Nothing;
+        };
+        let old = |link: Link| link.minor < PICTURE_SINCE;
+        if matches!(copy, Copied::Picture(_)) && self.node.link(peer).is_some_and(old) {
+            return ClipboardSent::TooOld;
+        }
+        if self.send_copy(peer, &copy).await {
+            ClipboardSent::Sent
+        } else {
+            ClipboardSent::NotSent
+        }
+    }
+
+    /// Only the other device has to allow it.
     pub async fn send_copy(&self, peer: &str, copy: &Copied) -> bool {
         let link = self.node.link(peer);
-        let (Some(link), true) = (link, self.sharers().iter().any(|p| p == peer)) else {
+        let peers = self.node.peers();
+        let mut peers = peers.iter().filter(|p| p.fingerprint == peer);
+        let (Some(link), true) = (link, peers.any(|p| p.allowed.clipboard)) else {
             return false;
         };
         if !fits(copy) {
@@ -821,7 +841,9 @@ impl Share {
             let mut bytes = vec![0; len];
             recv.read_exact(&mut bytes).await?;
             if !picture {
-                return Ok(Copied::Text(String::from_utf8(bytes)?));
+                // As it is told when it comes back, or it would be taken for a new one.
+                let text = String::from_utf8(bytes)?.replace("\r\n", "\n");
+                return Ok(Copied::Text(text));
             }
             ensure!(is_picture(&bytes), "not a picture");
             Ok(Copied::Picture(bytes))

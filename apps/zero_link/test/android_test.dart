@@ -78,7 +78,8 @@ void main() {
     controllable = true;
     addTearDown(() => controllable = false);
     await comeBack();
-    expect(find.textContaining('Shizuku'), findsNothing);
+    // The switch for the clipboard names it, too.
+    expect(find.textContaining('Shizuku lets Zero Link tap'), findsNothing);
     expect(find.textContaining('read the screen'), findsOneWidget);
     expect(find.textContaining('Allow restricted settings'), findsOneWidget);
     await tester.ensureVisible(open);

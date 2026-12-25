@@ -2524,23 +2524,14 @@ class L10nTh extends L10n {
   }
 
   @override
-  String get clipboardTitle => 'แชร์คลิปบอร์ด';
+  String get clipboardTitle => 'ส่งคลิปบอร์ดอัตโนมัติ';
 
   @override
   String get clipboardWhat =>
-      'ข้อความและรูปที่คัดลอกบนเครื่องหนึ่งจะวางบนอีกเครื่องได้ เมื่อเปิดสิทธิ์นี้ทั้งสองเครื่อง สิ่งที่โปรแกรมจัดการรหัสผ่านระบุว่าเป็นความลับจะไม่ถูกส่ง';
+      'คัดลอกข้อความหรือรูปบนเครื่องหนึ่ง แล้ววางบนอีกเครื่องได้ทันที ต้องเปิดไว้ทั้งสองเครื่อง สิ่งที่โปรแกรมจัดการรหัสผ่านระบุว่าเป็นความลับจะไม่ถูกส่ง';
 
   @override
-  String clipboardWhatPhone(String button) {
-    return 'ข้อความและรูปที่คัดลอกบนอีกเครื่องจะวางบนเครื่องนี้ได้ เมื่อเปิดสิทธิ์นี้ทั้งสองเครื่อง แต่ระบบของเครื่องนี้ไม่ให้แอปเห็นสิ่งที่คุณคัดลอก ถ้าต้องการส่งให้แตะ “$button”';
-  }
-
-  @override
-  String get clipboardWhenOpen =>
-      'สิ่งที่มาถึงขณะ Zero Link อยู่เบื้องหลังจะวางได้หลังเปิดแอป';
-
-  @override
-  String get mayClipboard => 'แชร์คลิปบอร์ด';
+  String get mayClipboard => 'ส่งคลิปบอร์ดไปให้';
 
   @override
   String get mediaTitle => 'เพลงและเสียง';
@@ -4078,4 +4069,29 @@ class L10nTh extends L10n {
   @override
   String get checkMicrophoneWhat =>
       'ใช้เมื่อเครื่องนี้เป็นไมค์ให้คอมที่คุณอนุญาต';
+
+  @override
+  String get clipboardTitleIos => 'รับคลิปบอร์ดอัตโนมัติ';
+
+  @override
+  String get clipboardWhatAndroid =>
+      'คัดลอกข้อความหรือรูปบนเครื่องหนึ่ง แล้ววางบนอีกเครื่องได้ ต้องเปิดไว้ทั้งสองเครื่อง บน Android 10 ขึ้นไป สิ่งที่คัดลอกบนเครื่องนี้จะถูกส่งตอนเปิด Zero Link แต่ถ้าใช้แอปฟรี Shizuku จะส่งทันทีจากทุกแอป';
+
+  @override
+  String clipboardWhatIos(String button) {
+    return 'สิ่งที่คัดลอกบนอีกเครื่องจะมาที่เครื่องนี้เองตอนเปิด Zero Link ต้องเปิดไว้ทั้งสองเครื่อง ถ้าจะส่งจากเครื่องนี้ ให้แตะ “$button” ถ้าไม่อยากให้ iOS ถามทุกครั้ง ไปที่หน้าของ Zero Link ในการตั้งค่า แล้วตั้ง “วางจากแอปอื่น” เป็น “อนุญาต”';
+  }
+
+  @override
+  String get clipboardSetup =>
+      'ตอนนี้จะส่งเมื่อเปิด Zero Link ถ้าอยากให้ส่งทันทีจากทุกแอป ให้ใช้แอปฟรีชื่อ Shizuku';
+
+  @override
+  String clipboardNotAllowed(String name, String setting) {
+    return '$name ยังไม่รับคลิปบอร์ดจากเครื่องนี้ ให้เปิด Zero Link บน $name เลือกเครื่องนี้ แล้วเปิด “$setting”';
+  }
+
+  @override
+  String get clipboardNothing =>
+      'ไม่มีอะไรให้ส่ง คลิปบอร์ดไม่มีข้อความหรือรูป ใหญ่เกินไป หรือถูกระบุว่าเป็นความลับ';
 }

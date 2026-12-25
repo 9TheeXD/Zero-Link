@@ -868,10 +868,20 @@ async fn the_pc_of_the_phone_test() {
 #[tokio::test(flavor = "multi_thread")]
 #[ignore]
 async fn the_viewer_of_the_phone_test() {
+    use crate::share::Share;
+    use core_input::clipboard::Copied;
     let dir = TempDir::new().unwrap();
     let node = Node::open(dir.path(), "test-viewer", DeviceKind::Computer).unwrap();
     node.start_host().await.unwrap();
     let (screen, _) = Screen::new(node.clone(), None, None);
+    let copies = Arc::new(Mutex::new(Vec::new()));
+    let written = copies.clone();
+    let write = move |copy: &Copied| {
+        println!("{copy:?}");
+        lock(&written).push(copy.clone());
+        Ok(())
+    };
+    let _share = Share::new(node.clone(), Box::new(write), |_, _, _, _| {});
     println!("\n{}", node.new_pairing_code(true).unwrap().uri);
     let visit = async {
         let phone = loop {
@@ -881,6 +891,11 @@ async fn the_viewer_of_the_phone_test() {
             }
             sleep(Duration::from_millis(50)).await;
         };
+        let grants = Grants {
+            clipboard: true,
+            ..Grants::default()
+        };
+        node.set_grants(&phone, grants).unwrap();
         extern "C" fn redraw(_: *mut std::ffi::c_void) {}
         unsafe { zl_video_add(1, 0, redraw, std::ptr::null_mut()) };
         let decoder = |events| {
@@ -967,6 +982,15 @@ async fn the_viewer_of_the_phone_test() {
             sleep(Duration::from_secs(1)).await;
         }
         assert_eq!(view.end().await, End::NotAllowed);
+        // Without what was typed through the clipboard of the phone.
+        let copied = |text: &str| lock(&copies).contains(&Copied::Text(text.into()));
+        eventually(|| !lock(&copies).is_empty()).await;
+        let first = lock(&copies)[0].clone();
+        let behind = first == Copied::Text("in front, then behind".into());
+        assert!(
+            behind || first == Copied::Text("in front".into()),
+            "{first:?}"
+        );
 
         // The script leaves the app and turns the screen off when it reads this.
         println!("LEAVE");
@@ -978,6 +1002,7 @@ async fn the_viewer_of_the_phone_test() {
             let event = event.expect("the phone went silent");
             assert!(!matches!(event, Some(core_net::Event::Disconnected { .. })));
         }
+        assert_eq!(copied("behind"), behind, "{:?}", lock(&copies));
         node.disconnect(&phone);
     };
     let visited = timeout(Duration::from_secs(900), visit).await;

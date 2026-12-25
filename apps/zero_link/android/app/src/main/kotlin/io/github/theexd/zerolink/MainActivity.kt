@@ -98,6 +98,9 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
                     // From Android 13, apps from outside a store have to be unlocked first.
                     "isRestricted" -> return@setMethodCallHandler result.success(Build.VERSION.SDK_INT >= 33)
                     "readClipboard" -> return@setMethodCallHandler readClipboard(this@MainActivity, result)
+                    "watchClipboard" -> Clips.watch(call.arguments as Boolean)
+                    "hearsClipboard" -> return@setMethodCallHandler result.success(Clips.always())
+                    "writeText" -> writeText(this@MainActivity, call.arguments as String)
                     "writePicture" -> writePicture(this@MainActivity, call.arguments as ByteArray)
                     "shared" -> return@setMethodCallHandler result.success(Shared.kind())
                     "takeShared" -> return@setMethodCallHandler Shared.copy(applicationContext, result)
@@ -153,7 +156,13 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     /** Nothing looks after the links from here on. */
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         LinkService.tell(applicationContext, Notice())
+        Clips.watch(false)
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) Clips.onFocus()
     }
 
     override fun onStart() {

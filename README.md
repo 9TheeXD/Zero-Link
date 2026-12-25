@@ -40,7 +40,7 @@
 | Windows | ดูจอเครื่องอื่นด้วย HEVC (ถ้าไม่มี แอปใช้ H.264 แทน) | [HEVC Video Extensions](https://apps.microsoft.com/detail/9NMZLZ57R3T7) จาก Microsoft Store และการ์ดจอที่รองรับ |
 | Linux | เก็บรหัสผ่าน SSH | `gnome-keyring` หรือ `kwallet` |
 | Windows | ให้จอยเกมของเครื่องอื่นใช้กับเกมบนคอมนี้ | [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest) (BSD-3-Clause) ผู้พัฒนาเลิกดูแลแล้วแต่ยังใช้งานได้ |
-| Android | ให้เครื่องอื่นคุม (ไฟล์ `Android-Control` ไม่ต้องใช้) | [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) (Apache-2.0) |
+| Android | ให้เครื่องอื่นคุม (ไฟล์ `Android-Control` ไม่ต้องใช้) และส่งคลิปบอร์ดทันทีจากทุกแอป | [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) (Apache-2.0) |
 | Windows | ใช้มือถือเป็นไมค์ | [VB-CABLE](https://vb-audio.com/Cable/) ไดรเวอร์ของ VB-Audio ใช้ส่วนตัวฟรี ใช้ในงานดู[เงื่อนไข](https://vb-audio.com/Services/licensing.htm) |
 | Linux | ใช้มือถือเป็นกล้องในโปรแกรมที่ไม่รู้จักกล้องของ PipeWire เช่น Zoom, Discord, Chrome | [v4l2loopback](https://github.com/v4l2loopback/v4l2loopback) (GPL-2.0) โมดูลของเคอร์เนล บน Arch คือ `v4l2loopback-dkms` |
 | Linux | ใช้มือถือเป็นกล้องใน OBS, Firefox | `gst-plugin-pipewire` กับ `wireplumber` (AppImage มีตัวแรกให้แล้ว) |
@@ -85,6 +85,7 @@ Windows และ Android อัปเดตจากในแอปได้เ
 
 - ดูหน้าจอ: อนุญาตเครื่องนั้นในแอปก่อน พอมีคนขอดู Android จะถามอีกครั้ง ต้องเปิด Zero Link ค้างหน้าจอไว้ตอนนั้น
 - คุมเครื่อง: ลงแอปฟรี [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) แล้วเริ่มด้วย "Start via Wireless debugging" ไม่ต้อง root และ Android 11 ขึ้นไปไม่ต้องใช้คอม แอปจะบอกทีละขั้น ต้องเริ่ม Shizuku ใหม่ทุกครั้งที่ปิดเปิดมือถือ พิมพ์ภาษาไทยแบบนี้จะผ่านคลิปบอร์ดของมือถือ ของที่คัดลอกค้างไว้จะหาย มือถือบางยี่ห้อ เช่น Xiaomi ต้องเปิด "USB debugging (Security settings)" ด้วย
+- ส่งคลิปบอร์ดอัตโนมัติ: Android 10 ขึ้นไปส่งตอนเปิด Zero Link ถ้ามี Shizuku จะส่งทันทีจากทุกแอป ปุ่ม **ส่งคลิปบอร์ด** ใช้ส่งเองได้เสมอ
 - ไม่อยากใช้ Shizuku หรืออยากส่งการแจ้งเตือนไปที่คอม: ใช้ไฟล์ `Android-Control` ด้านล่าง คนส่วนใหญ่ไม่ต้องใช้แล้ว
 
 ### ลงไฟล์ Android-Control ด้วย adb

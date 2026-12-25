@@ -2,6 +2,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'android.dart';
 import 'app_state.dart';
 import 'cards.dart';
 import 'l10n/l10n.dart';
@@ -166,17 +167,12 @@ class ShareSection extends StatelessWidget {
             label: Text(l10n.sendFiles),
           ),
           const SizedBox(height: 8),
-          // Computers send what is copied by themselves.
-          if (state.isMobile &&
-              peer.granted.clipboard &&
-              peer.allowed.clipboard) ...[
-            FilledButton.tonalIcon(
-              onPressed: () => say(() => sharing.sendClipboard(l10n, peer)),
-              icon: const Icon(Icons.content_paste_go),
-              label: Text(l10n.sendClipboard),
-            ),
-            const SizedBox(height: 8),
-          ],
+          FilledButton.tonalIcon(
+            onPressed: () => say(() => sharing.sendClipboard(l10n, peer)),
+            icon: const Icon(Icons.content_paste_go),
+            label: Text(l10n.sendClipboard),
+          ),
+          const SizedBox(height: 8),
         ],
         ListenableBuilder(
           listenable: sharing,
@@ -193,6 +189,67 @@ class ShareSection extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Below the switch for the clipboard until Android tells Zero Link of what is copied in other apps.
+class ClipboardSetup extends StatefulWidget {
+  const ClipboardSetup({super.key});
+
+  @override
+  State<ClipboardSetup> createState() => _ClipboardSetupState();
+}
+
+class _ClipboardSetupState extends State<ClipboardSetup> {
+  late final _lifecycle = AppLifecycleListener(onResume: _look);
+
+  /// What is left to do. Nothing while it is ready.
+  ShellState _shell = ShellState.ready;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+    _look();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _look() async {
+    final shell = await AndroidSharing.hearsClipboard()
+        ? ShellState.ready
+        : await AndroidSharing.shellState();
+    if (mounted) setState(() => _shell = shell);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final (label, act) = switch (_shell) {
+      ShellState.ready => (null, null),
+      ShellState.unasked => (l10n.shellAsk, AndroidSharing.setUpShell),
+      // The steps are of the builds that need Shizuku for the control, too.
+      _ when !controllable => (l10n.shellSetUp, () => showShellSteps(context)),
+      ShellState.missing => (l10n.shellGet, AndroidSharing.setUpShell),
+      ShellState.stopped => (l10n.shellOpen, AndroidSharing.setUpShell),
+    };
+    if (label == null) return const SizedBox.shrink();
+    final text = Theme.of(context).textTheme.bodyMedium;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.clipboardSetup, style: text),
+          const SizedBox(height: 8),
+          FilledButton.tonal(onPressed: act, child: Text(label)),
+        ],
+      ),
     );
   }
 }

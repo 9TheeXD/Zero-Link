@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,6 +41,8 @@ Future<AppState> _open(
   Size size, {
   bool details = true,
   Grants grants = noGrants,
+  Grants? allowed,
+  DeviceOs os = DeviceOs.unknown,
   bool shares = true,
   Background? background,
 }) async {
@@ -49,7 +52,8 @@ Future<AppState> _open(
       'desk',
       connected: true,
       granted: grants,
-      allowed: grants,
+      allowed: allowed ?? grants,
+      os: os,
       shares: shares,
     ),
   ];
@@ -139,8 +143,6 @@ void main() {
   testWidgets('sending shows how it goes and can be stopped', (tester) async {
     await _open(tester, desktop);
     expect(find.text('Send files'), findsOneWidget);
-    // This computer does it by itself.
-    expect(find.text('Send clipboard'), findsNothing);
     _tell(TransferState.asked, incoming: false);
     await tester.pumpAndSettle();
     expect(find.byType(OfferDialog), findsNothing);
@@ -208,14 +210,131 @@ void main() {
     await send();
     expect(rust.calls, hasLength(1));
 
-    // Only while both sides agree.
+    // The switch here is for what goes by itself.
+    clip = 'by hand';
     rust.events.add(
       LinkEvent.changed(
-        peer: peer(fpA, 'desk', connected: true, granted: _clipboard),
+        peer: peer(fpA, 'desk', connected: true, allowed: _clipboard),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Send clipboard'), findsNothing);
+    await send();
+    expect(rust.calls.last, 'text a by hand');
+  });
+
+  testWidgets('a computer sends its clipboard on a tap, too', (tester) async {
+    await _open(tester, desktop, allowed: _clipboard);
+    for (final (sent, said) in [
+      (ClipboardSent.sent, 'Sent. Paste it on desk.'),
+      (ClipboardSent.nothing, 'Nothing to send'),
+      (ClipboardSent.notSent, "Couldn't send the clipboard to desk"),
+      (ClipboardSent.tooOld, 'desk has an older Zero Link'),
+    ]) {
+      rust.sentClipboard = sent;
+      await tester.tap(find.text('Send clipboard'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(said), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(find.text('Send clipboard')))
+          .removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+    }
+    expect(rust.calls, List.filled(4, 'clipboard a'));
+  });
+
+  for (final (size, os, setting) in [
+    (phone, DeviceOs.windows, 'Send the clipboard automatically'),
+    (desktop, DeviceOs.ios, 'Receive the clipboard automatically'),
+  ]) {
+    testWidgets('the button says what $os has to turn on', (tester) async {
+      await _open(tester, size, grants: _clipboard, allowed: noGrants, os: os);
+      await tester.tap(find.text('Send clipboard'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('choose this device and turn on “$setting”'),
+        findsOneWidget,
+      );
+      expect(rust.calls, isEmpty);
+    });
+  }
+
+  testWidgets('Android tells of copies while one goes by itself', (
+    tester,
+  ) async {
+    final watched = <Object?>[];
+    _mock(tester, 'zero_link/sharing', (call) async {
+      if (call.method == 'watchClipboard') watched.add(call.arguments);
+      return null;
+    });
+    await _open(tester, phone, details: false, grants: _clipboard);
+    expect(watched, [true]);
+    Future<void> change(PeerInfo peer) async {
+      rust.events.add(LinkEvent.changed(peer: peer));
+      await settle(tester);
+    }
+
+    // One side alone does not do.
+    await change(peer(fpA, 'desk', connected: true, granted: _clipboard));
+    await change(peer(fpA, 'desk', connected: true, allowed: _clipboard));
+    expect(watched, [true, false]);
+    await change(
+      peer(
+        fpA,
+        'desk',
+        connected: true,
+        granted: _clipboard,
+        allowed: _clipboard,
+      ),
+    );
+    rust.events.add(LinkEvent.disconnected(fingerprint: fpA, lost: true));
+    await settle(tester);
+    expect(watched, [true, false, true, false]);
+  });
+
+  testWidgets('Shizuku is offered until Android tells of every copy', (
+    tester,
+  ) async {
+    var hears = false, setUps = 0, shell = 'missing';
+    _mock(tester, 'zero_link/sharing', (call) async {
+      switch (call.method) {
+        case 'hearsClipboard':
+          return hears;
+        case 'shellState':
+          return shell;
+        case 'setUpShell':
+          setUps++;
+      }
+      return null;
+    });
+    await _open(tester, phone, grants: _clipboard);
+    Future<void> comeBack() async {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.ensureVisible(find.text('Set up Shizuku'));
+    await tester.tap(find.text('Set up Shizuku'));
+    await tester.pumpAndSettle();
+    expect(find.text('Get Shizuku'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    shell = 'unasked';
+    await comeBack();
+    await tester.ensureVisible(find.text('Allow Zero Link'));
+    await tester.tap(find.text('Allow Zero Link'));
+    expect(setUps, 1);
+    hears = true;
+    await comeBack();
+    expect(find.text('Allow Zero Link'), findsNothing);
+  });
+
+  testWidgets('an iPhone says that it only receives by itself', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await _open(tester, phone, grants: _clipboard);
+    expect(find.text('Receive the clipboard automatically'), findsOneWidget);
+    expect(find.textContaining('tap “Send clipboard”'), findsOneWidget);
+    expect(find.text('Send clipboard'), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('a picture is sent where there is no text', (tester) async {
@@ -253,10 +372,22 @@ void main() {
       if (call.method == 'Clipboard.setData') written = call.arguments;
       return null;
     });
+    // With a mark of its own, by which it does not go back.
+    Object? marked;
+    _mock(tester, 'zero_link/sharing', (call) async {
+      if (call.method == 'writeText') marked = call.arguments;
+      return null;
+    });
     await _open(tester, phone, details: false);
     rust.share.add(ShareEvent.text(fingerprint: fpA, text: 'from desk'));
     await settle(tester);
+    expect((marked, written), ('from desk', null));
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    rust.share.add(ShareEvent.text(fingerprint: fpA, text: 'from desk'));
+    await settle(tester);
     expect(written, {'text': 'from desk'});
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('a hidden app calls its owner', (tester) async {

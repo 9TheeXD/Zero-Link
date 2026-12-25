@@ -73,7 +73,7 @@ impl Clipboard {
             changed: Box::new(changed),
         };
         #[cfg(target_os = "linux")]
-        if std::env::var_os("WAYLAND_DISPLAY").is_some() && wayland::supported() {
+        if wayland::supported() {
             wayland::watch(watcher)?;
             return Ok(Self(Kind::Wayland));
         }
@@ -104,13 +104,37 @@ impl Clipboard {
     }
 }
 
+/// What is in the clipboard now. `None` for all that `Clipboard::open` does not tell either. Blocks
+/// until the program that has it hands it over.
+pub fn read() -> Option<Copied> {
+    #[cfg(target_os = "linux")]
+    if wayland::supported() {
+        return wayland::now().ok()?;
+    }
+    #[cfg(any(windows, target_os = "linux"))]
+    return os::now().ok()?;
+    #[cfg(not(any(windows, target_os = "linux")))]
+    None
+}
+
+/// A watcher for `read`, and what it was told.
+#[cfg(target_os = "linux")]
+fn once() -> (Watcher, std::sync::mpsc::Receiver<Option<Copied>>) {
+    let (sender, told) = std::sync::mpsc::channel();
+    let watcher = Watcher {
+        wanted: Box::new(|| true),
+        changed: Box::new(move |copy| drop(sender.send(copy))),
+    };
+    (watcher, told)
+}
+
 /// All programs share one clipboard, and so do all tests.
 #[cfg(all(test, windows))]
 static TESTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[cfg(all(test, any(windows, target_os = "linux")))]
 mod tests {
-    use super::{Clipboard, Copied, MAX, MAX_PIXELS, is_picture};
+    use super::{Clipboard, Copied, MAX, MAX_PIXELS, is_picture, read};
     use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
     use std::sync::{Arc, mpsc};
     use std::time::Duration;
@@ -134,14 +158,17 @@ mod tests {
         for text in ["สวัสดี", "a\nb", "👋", &"ก".repeat(MAX / 3)] {
             other.write(&text.into()).unwrap();
             assert!(next() == Some(text.into()), "{} bytes", text.len());
+            assert!(read() == Some(text.into()), "{} bytes now", text.len());
         }
         other.write(&"x".repeat(MAX + 1).as_str().into()).unwrap();
         assert_eq!(next(), None);
+        assert_eq!(read(), None);
         // The second one is longer than any text.
         for (width, height) in [(3, 2), (900, 800)] {
             let picture = Copied::Picture(noise(width, height));
             other.write(&picture).unwrap();
-            assert!(next() == Some(picture), "{width}x{height}");
+            assert!(next().as_ref() == Some(&picture), "{width}x{height}");
+            assert!(read() == Some(picture), "{width}x{height} now");
         }
         wanted.store(false, Relaxed);
         other.write(&"private".into()).unwrap();
@@ -152,6 +179,7 @@ mod tests {
 
         // Its own may come back, but nothing else does.
         watching.write(&"own".into()).unwrap();
+        assert_eq!(read(), Some("own".into()));
         while let Ok(text) = told.recv_timeout(Duration::from_millis(300)) {
             assert_eq!(text, Some("own".into()));
         }
