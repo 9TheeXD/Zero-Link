@@ -7,24 +7,33 @@ use crate::{Frame, Output, Settings};
 use anyhow::{Context, Error, Result, bail, ensure};
 use block2::RcBlock;
 use dispatch2::DispatchQueue;
-use objc2::rc::Retained;
-use objc2::runtime::{AnyObject, Bool, NSObjectProtocol, ProtocolObject};
-use objc2::{AnyThread, DefinedClass, class, define_class, msg_send};
+use objc2::rc::{Allocated, Retained};
+use objc2::runtime::{AnyClass, AnyObject, Bool, NSObjectProtocol, ProtocolObject};
+use objc2::{AnyThread, DefinedClass, class, define_class, msg_send, sel};
 use objc2_av_foundation::*;
+use objc2_core_foundation::CGFloat;
 use objc2_core_media::CMSampleBuffer;
 use objc2_core_video::{
     CVPixelBufferGetHeight, CVPixelBufferGetWidth, kCVPixelBufferPixelFormatTypeKey,
     kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
 };
-use objc2_foundation::{NSDictionary, NSNumber, NSObject, NSString};
-use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
+use objc2_foundation::{
+    NSDictionary, NSError, NSNotification, NSNotificationCenter, NSNotificationName, NSNumber,
+    NSObject, NSString,
+};
+use std::ptr::NonNull;
+use std::sync::atomic::{AtomicU8, AtomicU32, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Instant;
 
 /// How often in a row the encoder may fail.
 const FAILURES: u32 = 5;
 
-/// How the device is held: quarter turns clockwise from upright.
+/// Held while a session runs: a second one would take the camera from the first, and lose it itself when
+/// that one stops.
+static SESSION: Mutex<()> = Mutex::new(());
+
+/// How the device is held, for iOS before 17: quarter turns clockwise from upright.
 static HELD: AtomicU8 = AtomicU8::new(0);
 
 /// Whether there is a front camera, one at the back, and a lamp beside that.
@@ -138,19 +147,37 @@ fn run(
 ) -> Result<()> {
     let video = unsafe { AVMediaTypeVideo }.context("no video")?;
     if !is_allowed(Some(video)) {
-        bail!(End::Stopped);
+        // `lib/camera/camera_page.dart` knows this sentence and those of `taken`.
+        bail!("the app may not use the camera");
     }
-    // The owner may have taken a while.
+    let _alone = lock(&SESSION);
+    // The owner, or the session before this one, may have taken a while.
     if stopped.try_recv() == Err(mpsc::TryRecvError::Disconnected) {
         return Ok(());
     }
     let device = find(front).context("no such camera")?;
-    let failed = |error: Retained<objc2_foundation::NSError>| Error::msg(error.to_string());
+    let failed = |error: Retained<NSError>| Error::msg(error.to_string());
     let output = unsafe { AVCaptureVideoDataOutput::new() };
-    let seer = Seer::new(front, turns, settings.fps, shared.clone());
+    let level = level(&device);
+    // Before iOS 17 the main thread has to tell how the device is held.
+    let _turning = level.is_none().then(Turning::start);
+    let seer = Seer::new(front, turns, settings.fps, level, shared.clone());
     let queue = DispatchQueue::new("net.yumistack.zerolink.camera", None);
     let session = unsafe { AVCaptureSession::new() };
-    let _turning = Turning::start();
+    let _watched = [
+        watch(
+            &session,
+            unsafe { AVCaptureSessionWasInterruptedNotification },
+            shared,
+            taken,
+        ),
+        watch(
+            &session,
+            unsafe { AVCaptureSessionRuntimeErrorNotification },
+            shared,
+            broken,
+        ),
+    ];
     unsafe {
         let input = AVCaptureDeviceInput::deviceInputWithDevice_error(&device).map_err(failed)?;
         // Without a microphone in it, it must leave the sound of the app alone.
@@ -177,6 +204,21 @@ fn run(
             "the camera gives no pictures"
         );
         session.addOutput(&output);
+        if let Some(connection) = output.connectionWithMediaType(video) {
+            // Not as a mirror: that is for the one who looks into it.
+            if connection.isVideoMirroringSupported() {
+                connection.setAutomaticallyAdjustsVideoMirroring(false);
+                connection.setVideoMirrored(false);
+            }
+            // Turning a session that runs takes it a while.
+            seer.ivars().turn(&connection);
+        }
+        // iPadOS gives this to few apps. Without it only one in full screen has the camera.
+        if session.respondsToSelector(sel!(isMultitaskingCameraAccessSupported))
+            && session.isMultitaskingCameraAccessSupported()
+        {
+            session.setMultitaskingCameraAccessEnabled(true);
+        }
         session.startRunning();
         // The session turns it off when it starts.
         if torch && device.hasTorch() && device.lockForConfiguration().is_ok() {
@@ -186,8 +228,6 @@ fn run(
             device.unlockForConfiguration();
         }
     }
-    // shortcut: while a phone call or another app has the camera the picture stands still, and the
-    // session goes on by itself after it; tell the viewer when that matters.
     let _ = stopped.recv();
     unsafe {
         session.stopRunning();
@@ -196,6 +236,83 @@ fn run(
     // What still uses the delegate is over then.
     queue.exec_sync(|| {});
     Ok(())
+}
+
+/// What turns the picture upright, however this device is held and its camera is built in: some iPads
+/// have the front one at a long side. None before iOS 17.
+fn level(device: &AVCaptureDevice) -> Option<Retained<AVCaptureDeviceRotationCoordinator>> {
+    AnyClass::get(c"AVCaptureDeviceRotationCoordinator")?;
+    let new: Allocated<_> = AVCaptureDeviceRotationCoordinator::alloc();
+    let layer: Option<&AnyObject> = None;
+    // SAFETY: as in the header.
+    Some(unsafe { msg_send![new, initWithDevice: device, previewLayer: layer] })
+}
+
+/// Hears of it until dropped.
+struct Watched(Retained<ProtocolObject<dyn NSObjectProtocol>>);
+
+impl Drop for Watched {
+    fn drop(&mut self) {
+        // SAFETY: it is what adding it returned.
+        unsafe { NSNotificationCenter::defaultCenter().removeObserver(self.0.as_ref()) };
+    }
+}
+
+/// Ends the camera once `name` is told of `session` and `why` finds a reason in it. A session that
+/// lost its camera says nothing else, and the viewer would wait for ever.
+fn watch(
+    session: &AVCaptureSession,
+    name: &NSNotificationName,
+    shared: &Arc<Shared>,
+    why: fn(&NSNotification) -> Option<Error>,
+) -> Watched {
+    let shared = shared.clone();
+    let told = RcBlock::new(move |news: NonNull<NSNotification>| {
+        // SAFETY: it lives until this returns.
+        if let Some(error) = why(unsafe { news.as_ref() }) {
+            lock(&shared.sink)(Err(error));
+        }
+    });
+    let center = NSNotificationCenter::defaultCenter();
+    // SAFETY: the block may run on any thread, as all that it has is `Send`.
+    Watched(unsafe {
+        center.addObserverForName_object_queue_usingBlock(Some(name), Some(session), None, &told)
+    })
+}
+
+fn about(news: &NSNotification, key: &NSString) -> Option<Retained<AnyObject>> {
+    news.userInfo()?.objectForKey(key)
+}
+
+/// iOS took the camera away.
+fn taken(news: &NSNotification) -> Option<Error> {
+    use AVCaptureSessionInterruptionReason as Reason;
+    let reason = about(news, unsafe { AVCaptureSessionInterruptionReasonKey })
+        .and_then(|reason| reason.downcast::<NSNumber>().ok())
+        .map_or(0, |reason| reason.integerValue());
+    Some(match Reason(reason) {
+        // It hears nothing anyway.
+        Reason::AudioDeviceInUseByAnotherClient => return None,
+        Reason::VideoDeviceNotAvailableInBackground => Error::msg(End::NotInFront),
+        Reason::VideoDeviceInUseByAnotherClient => Error::msg("another app uses the camera"),
+        Reason::VideoDeviceNotAvailableWithMultipleForegroundApps => {
+            Error::msg("only an app in full screen gets the camera")
+        }
+        Reason::VideoDeviceNotAvailableDueToSystemPressure => {
+            Error::msg("the device is too hot for its camera")
+        }
+        _ => Error::msg(format!("iOS took the camera away ({reason})")),
+    })
+}
+
+fn broken(news: &NSNotification) -> Option<Error> {
+    let error = about(news, unsafe { AVCaptureSessionErrorKey });
+    let error = error.and_then(|error| error.downcast::<NSError>().ok());
+    Some(Error::msg(
+        error.map_or("the camera broke down".into(), |error| {
+            error.localizedDescription().to_string()
+        }),
+    ))
 }
 
 /// Lets iOS tell how the device is held.
@@ -246,6 +363,9 @@ struct Seeing {
     front: bool,
     turns: u8,
     fps: u32,
+    level: Option<Retained<AVCaptureDeviceRotationCoordinator>>,
+    /// What the connection was asked for last.
+    turned: AtomicU32,
     shared: Arc<Shared>,
     begun: Instant,
     /// Only the queue of the camera uses these.
@@ -269,11 +389,19 @@ define_class!(
 );
 
 impl Seer {
-    fn new(front: bool, turns: u8, fps: u32, shared: Arc<Shared>) -> Retained<Self> {
+    fn new(
+        front: bool,
+        turns: u8,
+        fps: u32,
+        level: Option<Retained<AVCaptureDeviceRotationCoordinator>>,
+        shared: Arc<Shared>,
+    ) -> Retained<Self> {
         let this = Self::alloc().set_ivars(Seeing {
             front,
             turns,
             fps,
+            level,
+            turned: AtomicU32::new(u32::MAX),
             shared,
             begun: Instant::now(),
             encoder: Mutex::new((None, 0)),
@@ -298,21 +426,42 @@ fn orientation(front: bool, held: u8, turns: u8) -> AVCaptureVideoOrientation {
 }
 
 impl Seeing {
+    /// False when nothing changes. A turn that the connection does not take is not asked for again: a
+    /// picture with the wrong turn is better than none.
     #[allow(deprecated)]
+    fn turn(&self, connection: &AVCaptureConnection) -> bool {
+        let to = orientation(self.front, HELD.load(Relaxed), self.turns);
+        // SAFETY: each is only set to what the connection supports.
+        unsafe {
+            let angle = self.level.as_ref().map(|level| {
+                let upright = level.videoRotationAngleForHorizonLevelCapture() as u32;
+                (upright + 90 * u32::from(self.turns)) % 360
+            });
+            let wanted = angle.unwrap_or(to.0 as u32);
+            if self.turned.swap(wanted, Relaxed) == wanted {
+                return false;
+            }
+            let angle = angle.map(CGFloat::from);
+            match angle {
+                Some(angle) if connection.isVideoRotationAngleSupported(angle) => {
+                    connection.setVideoRotationAngle(angle);
+                }
+                None if connection.isVideoOrientationSupported() => {
+                    connection.setVideoOrientation(to);
+                }
+                _ => return false,
+            }
+        }
+        true
+    }
+
     fn see(&self, sample: &CMSampleBuffer, from: &AVCaptureConnection) {
-        if self.seen.fetch_add(1, Relaxed).is_multiple_of(8) {
+        if self.level.is_none() && self.seen.fetch_add(1, Relaxed).is_multiple_of(8) {
             look();
         }
-        unsafe {
-            let wanted = orientation(self.front, HELD.load(Relaxed), self.turns);
-            if from.isVideoOrientationSupported() && from.videoOrientation() != wanted {
-                // Not as a mirror: that is for the one who looks into it.
-                if from.isVideoMirroringSupported() {
-                    from.setAutomaticallyAdjustsVideoMirroring(false);
-                    from.setVideoMirrored(false);
-                }
-                return from.setVideoOrientation(wanted);
-            }
+        // This picture still has the turn before.
+        if self.turn(from) {
+            return;
         }
         let (keyframe, bits) = {
             let mut now = lock(&self.shared.now);
