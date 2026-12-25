@@ -14,6 +14,7 @@ import '../cards.dart';
 import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'files.dart';
+import 'folders.dart';
 import 'session_state.dart';
 import 'ssh.dart';
 
@@ -258,7 +259,9 @@ class _FilePreviewState extends State<FilePreview> {
     if (!readable) return show(_Nothing());
     try {
       var file = widget.view.side.local(entry);
-      if (file == null) {
+      if (file != null) {
+        await Folders.fetch(file.path);
+      } else {
         if (entry.size > _fetchLimit) return show(_Nothing(tooBig: true));
         if (entry.size > _askOver && !asked) return show(_Ask());
         file = await _fetch(

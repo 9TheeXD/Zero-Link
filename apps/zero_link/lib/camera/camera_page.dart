@@ -258,6 +258,7 @@ class _CameraPageState extends State<CameraPage> {
         camera.phase != CameraPhase.off && (camera.camera && size == null);
     final said = switch (camera.phase) {
       CameraPhase.lost => l10n.screenLost(_peer.name),
+      _ when waiting && camera.overdue => l10n.cameraLate(_peer.name),
       _ when waiting => l10n.cameraWaiting(_peer.name),
       _ when !camera.camera => l10n.cameraOff,
       _ => null,
@@ -343,12 +344,22 @@ class _CameraPageState extends State<CameraPage> {
       ViewEnd.linkLost => (l10n.screenLost(name), null),
       ViewEnd.unsupported || ViewEnd.failed => (
         l10n.cameraFailed(name),
-        camera.detail.isEmpty ? null : camera.detail,
+        camera.detail.isEmpty ? null : cameraFailure(l10n, camera.detail),
       ),
     };
     return _Notice(title, how: how, onRetry: camera.open);
   }
 }
+
+/// What the phone says, in the language of the one who reads it.
+String cameraFailure(L10n l10n, String detail) => switch (detail) {
+  'only an app in full screen gets the camera' => l10n.cameraFullScreen,
+  'another app uses the camera' => l10n.cameraTaken,
+  'the device is too hot for its camera' => l10n.cameraHot,
+  'the app may not use the camera' => l10n.cameraRefused,
+  'the camera gives no pictures' => l10n.cameraSilent,
+  _ => detail,
+};
 
 class _Notice extends StatelessWidget {
   const _Notice(this.title, {this.how, required this.onRetry});

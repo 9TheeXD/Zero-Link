@@ -41,7 +41,7 @@ void main() {
   });
 
   group('this device', () {
-    const local = LocalFiles();
+    final local = LocalFiles();
     late Directory folder;
     setUp(() => folder = Directory.systemTemp.createTempSync('zl_files'));
     tearDown(() => folder.deleteSync(recursive: true));
@@ -68,6 +68,27 @@ void main() {
       expect(failure, startsWith(alreadyExists));
       expect(b.readAsStringSync(), 'b');
     });
+
+    test(
+      'a phone has nothing above the folders that it lets one see',
+      () async {
+        final own = folder.path;
+        final phone = LocalFiles({own: 'Zero Link', '/cloud/x': 'Work'});
+        expect(await phone.home(), own);
+        expect(phone.parent(own), isNull);
+        expect(phone.parent('$own/a'), own);
+        expect(crumbs(phone, '$own/a'), [(own, 'Zero Link'), ('$own/a', 'a')]);
+        expect(crumbs(phone, '/cloud/x'), [('/cloud/x', 'Work')]);
+        // Not the one of another folder that begins with the same letters.
+        expect(phone.show('/cloud/xy'), '/cloud/xy');
+        // As iOS names one that is only in iCloud.
+        File('$own/.a.pdf.icloud').createSync();
+        final away = (await phone.list(own)).single;
+        expect((away.name, away.path), ('a.pdf', '$own/a.pdf'));
+        expect((await local.list(own)).single.name, '.a.pdf.icloud');
+      },
+      skip: Platform.isWindows,
+    );
 
     test('removing a link leaves what it leads to', () async {
       final kept = Directory(local.join(folder.path, 'kept'))..createSync();
@@ -268,7 +289,7 @@ void main() {
   test('a move stops at a name that is taken, and loses nothing', () async {
     final folder = Directory.systemTemp.createTempSync('zl_move');
     addTearDown(() => folder.deleteSync(recursive: true));
-    const local = LocalFiles();
+    final local = LocalFiles();
     final sub = Directory(local.join(folder.path, 'sub'))..createSync();
     File(local.join(folder.path, 'a')).writeAsStringSync('new');
     File(local.join(folder.path, 'b')).writeAsStringSync('b');
@@ -295,7 +316,7 @@ void main() {
     final file = File('${from.path}/a')..writeAsStringSync('a');
     final sub = Directory('${from.path}/sub')..createSync();
     for (final path in [file.path, sub.path]) {
-      final failure = await const LocalFiles()
+      final failure = await LocalFiles()
           .rename(path, '${to.path}/x')
           .then((_) => '', onError: (Object e) => fileFailure(e));
       expect(failure, startsWith(otherDrive));
@@ -304,6 +325,89 @@ void main() {
     expect(sub.existsSync(), isTrue);
     expect(to.listSync(), isEmpty);
   }, skip: !Platform.isLinux);
+
+  testWidgets('an iPad shows its own folder, and those its owner opens', (
+    tester,
+  ) async {
+    late Directory own, work;
+    await tester.runAsync(() async {
+      own = Directory.systemTemp.createTempSync('zl_own');
+      work = Directory.systemTemp.createTempSync('zl_work');
+      File('${work.path}/plan.txt').createSync();
+    });
+    addTearDown(() {
+      own.deleteSync(recursive: true);
+      work.deleteSync(recursive: true);
+    });
+    final opened = <List<String>>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const channel = MethodChannel('zero_link/folders');
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'list':
+          return opened;
+        case 'add':
+          opened.add([work.path, 'Work']);
+          return work.path;
+        case 'remove':
+          opened.removeWhere((folder) => folder.first == call.arguments);
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    tester.view.physicalSize = desktop;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final desk = FilesDesk(ssh, local: LocalFiles({own.path: 'Zero Link'}));
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: L10n.localizationsDelegates,
+        supportedLocales: L10n.supportedLocales,
+        home: Scaffold(
+          body: FilesPage(
+            desk: desk,
+            places: const [],
+            onSearch: () async => null,
+          ),
+        ),
+      ),
+    );
+    // The files are real ones.
+    Future<void> settled() async {
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> choose(String item) async {
+      await tester.tap(find.byTooltip('Other folders'));
+      await settled();
+      await tester.tap(find.text(item).last, warnIfMissed: false);
+      await settled();
+    }
+
+    await settled();
+    expect(find.text('Zero Link'), findsOneWidget);
+    expect(find.textContaining('the Files app shows them'), findsOneWidget);
+    expect(find.byTooltip('Go to a folder'), findsNothing);
+    final up = find.widgetWithIcon(IconButton, Icons.arrow_upward);
+    expect(tester.widget<IconButton>(up).onPressed, isNull);
+
+    await choose('Open another folder…');
+    expect(find.text('plan.txt'), findsOneWidget);
+    expect(find.text('Work'), findsOneWidget);
+    expect(tester.widget<IconButton>(up).onPressed, isNull);
+    await choose('Zero Link');
+    expect(desk.here.folder, own.path);
+    await choose('Work');
+    await choose('Take “Work” off this list');
+    expect(desk.here.folder, own.path);
+    expect(File('${work.path}/plan.txt').existsSync(), isTrue);
+    expect((desk.here.side as LocalFiles).roots.keys, [own.path]);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   group('two panes', () {
     late FilesDesk desk;

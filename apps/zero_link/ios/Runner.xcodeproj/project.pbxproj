@@ -22,6 +22,7 @@
 		5C4EE0000000000000000003 /* SharedFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C4EE0000000000000000012 /* SharedFolder.swift */; };
 		5C4EE0000000000000000004 /* SharedFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C4EE0000000000000000012 /* SharedFolder.swift */; };
 		5C4EE0000000000000000005 /* ScreenBroadcast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C4EE0000000000000000013 /* ScreenBroadcast.swift */; };
+		5C4EE0000000000000000006 /* Folders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C4EE0000000000000000017 /* Folders.swift */; };
 		5C4EE0000000000000000020 /* Broadcast.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5C4EE0000000000000000016 /* Broadcast.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -89,6 +90,7 @@
 		5C4EE0000000000000000011 /* Encoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Encoder.swift; sourceTree = "<group>"; };
 		5C4EE0000000000000000012 /* SharedFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFolder.swift; sourceTree = "<group>"; };
 		5C4EE0000000000000000013 /* ScreenBroadcast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenBroadcast.swift; sourceTree = "<group>"; };
+		5C4EE0000000000000000017 /* Folders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Folders.swift; sourceTree = "<group>"; };
 		5C4EE0000000000000000014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		5C4EE0000000000000000015 /* Groups.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Groups.entitlements; sourceTree = "<group>"; };
 		5C4EE0000000000000000016 /* Broadcast.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Broadcast.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -167,6 +169,7 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				7884E8692EC3CC0400C636F2 /* Background.swift */,
 				5C4EE0000000000000000013 /* ScreenBroadcast.swift */,
+				5C4EE0000000000000000017 /* Folders.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
@@ -372,6 +375,7 @@
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				7884E86A2EC3CC0700C636F2 /* Background.swift in Sources */,
 				5C4EE0000000000000000005 /* ScreenBroadcast.swift in Sources */,
+				5C4EE0000000000000000006 /* Folders.swift in Sources */,
 				5C4EE0000000000000000004 /* SharedFolder.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -913,6 +913,33 @@
   },
   "rename": "Rename",
   "folderEmpty": "This folder is empty.",
+  "folderEmptyIos": "Files that other devices send are kept here. Once there is one, the Files app shows them too: On My iPad (or iPhone), then Zero Link. The button “{folders}” opens other folders.",
+  "@folderEmptyIos": {
+    "placeholders": {
+      "folders": {
+        "type": "String"
+      }
+    }
+  },
+  "folderEmptyAndroid": "Android shows an app only the files that this app saved itself. To send others, choose them with “{upload}” beside the name of the server.",
+  "@folderEmptyAndroid": {
+    "placeholders": {
+      "upload": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersOther": "Other folders",
+  "folderAdd": "Open another folder…",
+  "folderForget": "Take “{name}” off this list",
+  "@folderForget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileNotHere": "This is only in the cloud and could not be fetched. Check the internet, or open it in the Files app first.",
   "hideHidden": "Hide hidden files",
   "showHidden": "{count, plural, one{Show 1 hidden file} other{Show {count} hidden files}}",
   "@showHidden": {
@@ -2491,6 +2518,19 @@
       }
     }
   },
+  "cameraLate": "No picture from {name} yet. Open Zero Link on its screen, on an iPad in full screen, allow the camera if it asks, and close other apps that use the camera.",
+  "@cameraLate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraFullScreen": "An iPad gives its camera only to an app in full screen. Make Zero Link fill the screen there, then try again.",
+  "cameraTaken": "Another app there uses the camera. Close it, then try again.",
+  "cameraHot": "It is too hot for its camera now. Let it cool down, then try again.",
+  "cameraRefused": "Zero Link may not use the camera there. Allow it in the settings of that device, then try again.",
+  "cameraSilent": "No picture came from its camera. Open Zero Link there again, close other apps that use the camera, then try again.",
   "cameraOff": "The camera is off",
   "cameraNotAllowed": "{name} does not let this computer use its camera",
   "@cameraNotAllowed": {

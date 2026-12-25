@@ -153,6 +153,36 @@ void main() {
     expect(rust.calls.last, 'openCamera a');
   });
 
+  testWidgets('a camera without a picture is not waited for in silence', (
+    tester,
+  ) async {
+    await _computer(tester);
+    _has(['front', 'back', 'microphone']);
+    await settle(tester);
+    expect(find.textContaining('Waiting for Pixel'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 8));
+    expect(find.textContaining('No picture from Pixel yet'), findsOneWidget);
+    // It may still come.
+    _view(const ViewEvent.resized(width: 1280, height: 720));
+    await settle(tester);
+    expect(find.textContaining('No picture from'), findsNothing);
+
+    for (final (said, shown) in [
+      ('only an app in full screen gets the camera', 'only to an app in full'),
+      ('another app uses the camera', 'Another app there uses the camera'),
+      ('the app may not use the camera', 'may not use the camera there'),
+      ('the camera gives no pictures', 'No picture came from its camera'),
+      ('camera error 3', 'camera error 3'),
+    ]) {
+      _view(ViewEvent.ended(reason: ViewEnd.failed, detail: said));
+      await settle(tester);
+      expect(find.text('The camera of Pixel does not work'), findsOneWidget);
+      expect(find.textContaining(shown), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await settle(tester);
+    }
+  });
+
   testWidgets('a phone offers itself, and its owner here decides', (
     tester,
   ) async {

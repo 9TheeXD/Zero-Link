@@ -1558,6 +1558,31 @@ class L10nTh extends L10n {
   String get folderEmpty => 'โฟลเดอร์นี้ว่าง';
 
   @override
+  String folderEmptyIos(String folders) {
+    return 'ไฟล์ที่เครื่องอื่นส่งมาจะเก็บไว้ที่นี่ พอมีไฟล์แล้วจะเห็นในแอป “ไฟล์” ด้วย ที่ “ใน iPad ของฉัน” (หรือ iPhone) แล้วเข้า Zero Link ถ้าจะเปิดโฟลเดอร์อื่น กดปุ่ม “$folders”';
+  }
+
+  @override
+  String folderEmptyAndroid(String upload) {
+    return 'Android ให้แอปเห็นเฉพาะไฟล์ที่แอปนี้บันทึกไว้เอง ถ้าจะส่งไฟล์อื่น กด “$upload” ข้างชื่อเซิร์ฟเวอร์แล้วเลือกไฟล์';
+  }
+
+  @override
+  String get foldersOther => 'โฟลเดอร์อื่น';
+
+  @override
+  String get folderAdd => 'เปิดโฟลเดอร์อื่น…';
+
+  @override
+  String folderForget(String name) {
+    return 'เอา “$name” ออกจากรายการนี้';
+  }
+
+  @override
+  String get fileNotHere =>
+      'ไฟล์นี้อยู่บนคลาวด์เท่านั้น และโหลดลงมาไม่ได้ ลองเช็กเน็ต หรือเปิดในแอป “ไฟล์” ก่อน';
+
+  @override
   String get hideHidden => 'ไม่แสดงไฟล์ที่ซ่อน';
 
   @override
@@ -3863,6 +3888,31 @@ class L10nTh extends L10n {
   String cameraWaiting(String name) {
     return 'รอภาพจาก $name ถ้าเครื่องนั้นถามสิทธิ์ใช้กล้อง ให้กดอนุญาต';
   }
+
+  @override
+  String cameraLate(String name) {
+    return 'ยังไม่มีภาพจาก $name ลองเปิด Zero Link ให้อยู่บนหน้าจอเครื่องนั้น (iPad ต้องเปิดเต็มจอ) กดอนุญาตถ้าเครื่องถามเรื่องกล้อง และปิดแอปอื่นที่ใช้กล้องอยู่';
+  }
+
+  @override
+  String get cameraFullScreen =>
+      'iPad ให้ใช้กล้องได้เฉพาะแอปที่เปิดเต็มจอ เปิด Zero Link บนเครื่องนั้นให้เต็มจอ แล้วลองอีกครั้ง';
+
+  @override
+  String get cameraTaken =>
+      'แอปอื่นในเครื่องนั้นใช้กล้องอยู่ ปิดแอปนั้นก่อน แล้วลองอีกครั้ง';
+
+  @override
+  String get cameraHot =>
+      'เครื่องนั้นร้อนเกินไป ตอนนี้ยังใช้กล้องไม่ได้ พักให้เย็นลงก่อน แล้วลองอีกครั้ง';
+
+  @override
+  String get cameraRefused =>
+      'เครื่องนั้นยังไม่ให้ Zero Link ใช้กล้อง ไปอนุญาตในการตั้งค่าของเครื่องนั้น แล้วลองอีกครั้ง';
+
+  @override
+  String get cameraSilent =>
+      'ไม่มีภาพมาจากกล้อง ลองเปิด Zero Link บนเครื่องนั้นใหม่ ปิดแอปอื่นที่ใช้กล้อง แล้วลองอีกครั้ง';
 
   @override
   String get cameraOff => 'ปิดกล้องอยู่';

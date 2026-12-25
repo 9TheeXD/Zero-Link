@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../app_state.dart' show errorText;
+import 'folders.dart';
 
 String formatSize(int bytes) {
   const units = ['B', 'kB', 'MB', 'GB', 'TB'];
@@ -133,7 +134,17 @@ String fileFailure(Object error) {
 }
 
 class LocalFiles implements FileSide {
-  const LocalFiles();
+  LocalFiles([this.roots = const {}]);
+
+  /// All that a phone lets this app see, by the path, with the name to show. The first one is where
+  /// received files are, and nothing is above any of them. Empty on a computer.
+  Map<String, String> roots;
+
+  /// After the owner of an iPhone or iPad added or removed one.
+  Future<void> findFolders() async {
+    final MapEntry(:key, :value) = roots.entries.first;
+    roots = {key: value, ...await Folders.list()};
+  }
 
   @override
   Future<String> home() async {
@@ -141,12 +152,25 @@ class LocalFiles implements FileSide {
       final own = (await getExternalStorageDirectory())!.path;
       // Older ones keep apps out of the shared folder, or want a permission first.
       final sdk = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
-      return sdk < 30 ? own : '${own.split('/Android/').first}/Download';
+      if (sdk < 30) {
+        roots = {own: 'Zero Link'};
+        return own;
+      }
+      final storage = own.split('/Android/').first;
+      roots = {storage: ''};
+      return '$storage/Download';
     }
-    if (Platform.isIOS) return (await getApplicationDocumentsDirectory()).path;
+    if (Platform.isIOS && roots.isEmpty) {
+      // As the Files app calls it.
+      roots = {(await getApplicationDocumentsDirectory()).path: 'Zero Link'};
+      await findFolders();
+    }
+    if (roots.isNotEmpty) return roots.keys.first;
     return Platform.environment[Platform.isWindows ? 'USERPROFILE' : 'HOME'] ??
         Directory.current.path;
   }
+
+  static final _placeholder = RegExp(r'^\.(.+)\.icloud$');
 
   /// Above the drives of Windows.
   static const _drives = '';
@@ -175,11 +199,21 @@ class LocalFiles implements FileSide {
             _ => FileKind.other,
           };
           final stat = await entity.stat();
+          final name = entity.path.substring(
+            entity.path.lastIndexOf(Platform.pathSeparator) + 1,
+          );
+          // iOS has this in place of a file that is only in iCloud.
+          final away = roots.isEmpty ? null : _placeholder.firstMatch(name)?[1];
+          if (away != null) {
+            return FileEntry(
+              path: join(folder, away),
+              name: away,
+              kind: FileKind.file,
+            );
+          }
           return FileEntry(
             path: entity.path,
-            name: entity.path.substring(
-              entity.path.lastIndexOf(Platform.pathSeparator) + 1,
-            ),
+            name: name,
             kind: kind,
             size: stat.size < 0 ? 0 : stat.size,
             modified: stat.type == FileSystemEntityType.notFound
@@ -226,7 +260,7 @@ class LocalFiles implements FileSide {
 
   @override
   String? parent(String folder) {
-    if (folder == _drives) return null;
+    if (folder == _drives || roots.containsKey(folder)) return null;
     final up = Directory(folder).parent.path;
     if (up != folder) return up;
     return Platform.isWindows ? _drives : null;
@@ -245,7 +279,15 @@ class LocalFiles implements FileSide {
   File? local(FileEntry entry) => File(entry.path);
 
   @override
-  String show(String path) => path;
+  String show(String path) {
+    for (final MapEntry(key: root, value: name) in roots.entries) {
+      if (path == root || path.startsWith('$root/')) {
+        return '$name${path.substring(root.length)}';
+      }
+    }
+    return path;
+  }
+
   @override
   String read(String shown) => shown;
 }
