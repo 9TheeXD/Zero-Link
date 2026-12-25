@@ -306,7 +306,7 @@ List<DeviceCheck> _android(L10n l10n, BuildContext context) => [
       title: l10n.checkControl,
       what: l10n.shellWhat,
       look: AndroidSharing.canControl,
-      fix: (l10n.shellSetUp, AndroidSharing.setUpShell),
+      fix: (l10n.shellSetUp, () => showShellSteps(context)),
     ),
   if (readsNotices)
     DeviceCheck(

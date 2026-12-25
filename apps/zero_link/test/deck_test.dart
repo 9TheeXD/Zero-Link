@@ -34,7 +34,7 @@ Future<void> _open(
   Size size = phone,
   MacroDeck? deck,
   Iterable<Permission> allowed = _every,
-  String button = 'Button deck',
+  String button = 'Macro Deck (shortcut buttons)',
 }) async {
   if (deck != null) {
     File('${dataDir.path}/deck.json').writeAsStringSync(deck.write());
@@ -354,6 +354,7 @@ void main() {
     rust.paired = [
       for (final (id, name, os, may) in [
         (fpA, 'phone', DeviceOs.android, Permission.control),
+        // What it does not allow, the buttons say.
         (fpB, 'pc', DeviceOs.windows, Permission.view),
       ])
         peer(id, name, connected: true, os: os, allowed: _allow([may])),
@@ -362,7 +363,10 @@ void main() {
     for (final name in ['phone', 'pc']) {
       await tester.tap(find.text(name).first);
       await tester.pumpAndSettle();
-      expect(find.text('Button deck'), findsNothing);
+      expect(
+        find.textContaining('Macro Deck'),
+        name == 'pc' ? findsOneWidget : findsNothing,
+      );
     }
   });
 
@@ -694,7 +698,11 @@ void main() {
     tester.platformDispatcher.localesTestValue = [const Locale('th')];
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearAllTestValues);
-    await _open(tester, size: const Size(360, 640), button: 'แผงปุ่มลัด');
+    await _open(
+      tester,
+      size: const Size(360, 640),
+      button: 'Macro Deck (แผงปุ่มลัด)',
+    );
     await tester.tap(find.byTooltip('แก้ไขปุ่ม'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('เพิ่มหน้า'));

@@ -5448,7 +5448,7 @@ abstract class L10n {
   /// No description provided for @deckOpen.
   ///
   /// In en, this message translates to:
-  /// **'Button deck'**
+  /// **'Macro Deck (shortcut buttons)'**
   String get deckOpen;
 
   /// No description provided for @deckOf.
@@ -6141,23 +6141,71 @@ abstract class L10n {
   /// **'The free app Shizuku lets Zero Link tap and type here, only while a device you allow controls this one. Android gives this right to no ordinary app. Shizuku passes it on, without root.'**
   String get shellWhat;
 
-  /// No description provided for @shellMissing.
+  /// No description provided for @shellStepGet.
   ///
   /// In en, this message translates to:
-  /// **'It is not on this device yet. After installing it, open it and start it with “Start via Wireless debugging” (Android 11 or newer). It shows each step.'**
-  String get shellMissing;
+  /// **'Install Shizuku from Google Play.'**
+  String get shellStepGet;
 
-  /// No description provided for @shellStopped.
+  /// No description provided for @shellStepDeveloper.
   ///
   /// In en, this message translates to:
-  /// **'It is not running. Open it and choose “Start via Wireless debugging”. It shows each step. Do this again whenever this device was restarted.'**
-  String get shellStopped;
+  /// **'Open Android’s settings › About phone and tap “Build number” 7 times, until it says that you are a developer. Once is enough.'**
+  String get shellStepDeveloper;
 
-  /// No description provided for @shellUnasked.
+  /// No description provided for @shellStepWireless.
   ///
   /// In en, this message translates to:
-  /// **'It is running. Now allow Zero Link to use it.'**
-  String get shellUnasked;
+  /// **'Be on Wi-Fi. In Android’s settings › System › Developer options turn on “Wireless debugging”.'**
+  String get shellStepWireless;
+
+  /// No description provided for @shellStepPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Shizuku, allow its notifications and choose “Pairing” under “Start via Wireless debugging”. Then tap “Wireless debugging” itself in Developer options › “Pair device with pairing code”, and type the 6 digits into Shizuku’s notification. Once is enough.'**
+  String get shellStepPair;
+
+  /// No description provided for @shellStepStart.
+  ///
+  /// In en, this message translates to:
+  /// **'In Shizuku tap “Start” and wait until it says that Shizuku is running.'**
+  String get shellStepStart;
+
+  /// No description provided for @shellStepAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back here and tap “Allow Zero Link”.'**
+  String get shellStepAllow;
+
+  /// No description provided for @shellAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'After each restart of this device: only turn on Wireless debugging and tap “Start” in Shizuku again.'**
+  String get shellAgain;
+
+  /// No description provided for @shellByComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Android 10 or older, or no Wi-Fi: turn on “USB debugging” in Developer options, plug this device into a computer with adb, and run there the command that Shizuku shows under “Start by connecting to a computer”.'**
+  String get shellByComputer;
+
+  /// No description provided for @shellMakers.
+  ///
+  /// In en, this message translates to:
+  /// **'If it runs but taps do nothing: on Xiaomi also turn on “USB debugging (Security settings)”, on OPPO, realme and OnePlus “Disable permission monitoring”, both in Developer options.'**
+  String get shellMakers;
+
+  /// No description provided for @shellRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Shizuku is running. One step is left:'**
+  String get shellRuns;
+
+  /// No description provided for @shellDeveloper.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Developer options'**
+  String get shellDeveloper;
 
   /// No description provided for @shellGet.
   ///

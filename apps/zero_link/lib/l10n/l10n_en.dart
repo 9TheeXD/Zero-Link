@@ -3280,7 +3280,7 @@ class L10nEn extends L10n {
   String get checkDeckWhat => 'Another device opens files and websites here.';
 
   @override
-  String get deckOpen => 'Button deck';
+  String get deckOpen => 'Macro Deck (shortcut buttons)';
 
   @override
   String deckOf(String name) {
@@ -3736,15 +3736,44 @@ class L10nEn extends L10n {
       'The free app Shizuku lets Zero Link tap and type here, only while a device you allow controls this one. Android gives this right to no ordinary app. Shizuku passes it on, without root.';
 
   @override
-  String get shellMissing =>
-      'It is not on this device yet. After installing it, open it and start it with “Start via Wireless debugging” (Android 11 or newer). It shows each step.';
+  String get shellStepGet => 'Install Shizuku from Google Play.';
 
   @override
-  String get shellStopped =>
-      'It is not running. Open it and choose “Start via Wireless debugging”. It shows each step. Do this again whenever this device was restarted.';
+  String get shellStepDeveloper =>
+      'Open Android’s settings › About phone and tap “Build number” 7 times, until it says that you are a developer. Once is enough.';
 
   @override
-  String get shellUnasked => 'It is running. Now allow Zero Link to use it.';
+  String get shellStepWireless =>
+      'Be on Wi-Fi. In Android’s settings › System › Developer options turn on “Wireless debugging”.';
+
+  @override
+  String get shellStepPair =>
+      'Open Shizuku, allow its notifications and choose “Pairing” under “Start via Wireless debugging”. Then tap “Wireless debugging” itself in Developer options › “Pair device with pairing code”, and type the 6 digits into Shizuku’s notification. Once is enough.';
+
+  @override
+  String get shellStepStart =>
+      'In Shizuku tap “Start” and wait until it says that Shizuku is running.';
+
+  @override
+  String get shellStepAllow => 'Come back here and tap “Allow Zero Link”.';
+
+  @override
+  String get shellAgain =>
+      'After each restart of this device: only turn on Wireless debugging and tap “Start” in Shizuku again.';
+
+  @override
+  String get shellByComputer =>
+      'Android 10 or older, or no Wi-Fi: turn on “USB debugging” in Developer options, plug this device into a computer with adb, and run there the command that Shizuku shows under “Start by connecting to a computer”.';
+
+  @override
+  String get shellMakers =>
+      'If it runs but taps do nothing: on Xiaomi also turn on “USB debugging (Security settings)”, on OPPO, realme and OnePlus “Disable permission monitoring”, both in Developer options.';
+
+  @override
+  String get shellRuns => 'Shizuku is running. One step is left:';
+
+  @override
+  String get shellDeveloper => 'Open Developer options';
 
   @override
   String get shellGet => 'Get Shizuku';

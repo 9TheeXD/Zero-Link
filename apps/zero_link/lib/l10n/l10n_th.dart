@@ -3230,7 +3230,7 @@ class L10nTh extends L10n {
   String get checkDeckWhat => 'ให้เครื่องอื่นเปิดไฟล์และเว็บบนเครื่องนี้';
 
   @override
-  String get deckOpen => 'แผงปุ่มลัด';
+  String get deckOpen => 'Macro Deck (แผงปุ่มลัด)';
 
   @override
   String deckOf(String name) {
@@ -3683,16 +3683,44 @@ class L10nTh extends L10n {
       'แอปฟรีชื่อ Shizuku ช่วยให้ Zero Link แตะและพิมพ์ที่เครื่องนี้ได้ เฉพาะตอนที่เครื่องที่คุณอนุญาตกำลังควบคุมอยู่ Android ไม่ให้สิทธิ์นี้กับแอปทั่วไป Shizuku เป็นตัวส่งต่อให้ โดยไม่ต้อง root';
 
   @override
-  String get shellMissing =>
-      'เครื่องนี้ยังไม่มี Shizuku ลงแล้วให้เปิดแอปและเริ่มด้วย “การแก้ไขข้อบกพร่องผ่าน Wi-Fi” (Android 11 ขึ้นไป) ในแอปบอกทีละขั้น';
+  String get shellStepGet => 'ลง Shizuku จาก Google Play';
 
   @override
-  String get shellStopped =>
-      'Shizuku ยังไม่ทำงาน ให้เปิดแอปและเริ่มด้วย “การแก้ไขข้อบกพร่องผ่าน Wi-Fi” ในแอปบอกทีละขั้น ต้องทำใหม่ทุกครั้งที่ปิดเปิดเครื่องนี้';
+  String get shellStepDeveloper =>
+      'เปิดการตั้งค่า Android › เกี่ยวกับโทรศัพท์ แล้วแตะ “หมายเลขบิลด์” (Build number) 7 ครั้ง จนขึ้นว่าคุณเป็นนักพัฒนาแอปแล้ว ทำครั้งเดียวพอ';
 
   @override
-  String get shellUnasked =>
-      'Shizuku ทำงานแล้ว เหลือแค่อนุญาตให้ Zero Link ใช้';
+  String get shellStepWireless =>
+      'ต่อ Wi-Fi ไว้ แล้วไปที่การตั้งค่า Android › ระบบ › ตัวเลือกสำหรับนักพัฒนาแอป เปิด “การแก้ไขข้อบกพร่องผ่าน Wi-Fi” (Wireless debugging)';
+
+  @override
+  String get shellStepPair =>
+      'เปิดแอป Shizuku อนุญาตการแจ้งเตือน แล้วกด “Pairing” (จับคู่) ในหัวข้อ “Start via Wireless debugging” จากนั้นกลับไปแตะที่ชื่อ “การแก้ไขข้อบกพร่องผ่าน Wi-Fi” เลือก “จับคู่อุปกรณ์ด้วยรหัสการจับคู่” แล้วพิมพ์เลข 6 หลักลงในการแจ้งเตือนของ Shizuku ทำครั้งเดียวพอ';
+
+  @override
+  String get shellStepStart =>
+      'ในแอป Shizuku กด “Start” (เริ่ม) รอจนขึ้นว่า Shizuku กำลังทำงาน';
+
+  @override
+  String get shellStepAllow => 'กลับมาหน้านี้ แล้วกด “อนุญาต Zero Link”';
+
+  @override
+  String get shellAgain =>
+      'ทุกครั้งที่ปิดเปิดเครื่องนี้: แค่เปิดการแก้ไขข้อบกพร่องผ่าน Wi-Fi แล้วกด “Start” ใน Shizuku อีกรอบ';
+
+  @override
+  String get shellByComputer =>
+      'Android 10 ลงไป หรือไม่มี Wi-Fi: เปิด “การแก้ไขข้อบกพร่องผ่าน USB” ในตัวเลือกสำหรับนักพัฒนาแอป เสียบสายเข้าคอมที่มี adb แล้วรันคำสั่งที่ Shizuku แสดงในหัวข้อ “Start by connecting to a computer”';
+
+  @override
+  String get shellMakers =>
+      'ถ้า Shizuku ทำงานแล้วแต่แตะไม่ติด: Xiaomi ให้เปิด “USB debugging (Security settings)” เพิ่ม ส่วน OPPO, realme และ OnePlus ให้เปิด “Disable permission monitoring” ทั้งสองอยู่ในตัวเลือกสำหรับนักพัฒนาแอป';
+
+  @override
+  String get shellRuns => 'Shizuku ทำงานแล้ว เหลืออีกขั้นเดียว';
+
+  @override
+  String get shellDeveloper => 'เปิดตัวเลือกนักพัฒนา';
 
   @override
   String get shellGet => 'โหลด Shizuku';

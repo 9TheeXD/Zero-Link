@@ -2,6 +2,7 @@ package io.github.theexd.zerolink
 
 import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.hardware.input.InputManager
 import android.net.Uri
@@ -100,7 +101,12 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
                     "writePicture" -> writePicture(this@MainActivity, call.arguments as ByteArray)
                     "shared" -> return@setMethodCallHandler result.success(Shared.kind())
                     "takeShared" -> return@setMethodCallHandler Shared.copy(applicationContext, result)
-                    "openSettings" -> startActivity(Intent(call.arguments as String))
+                    "openSettings" -> try {
+                        startActivity(Intent(call.arguments as String))
+                    } catch (_: ActivityNotFoundException) {
+                        // The developer options are off, and this has the build number that turns them on.
+                        startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+                    }
                     "canReadNotices" -> return@setMethodCallHandler result.success(Notices.canRead())
                     "openNoticeSettings" -> Notices.openSettings(this@MainActivity)
                     "noticeApps" -> {

@@ -65,6 +65,10 @@ void main() {
     ]) {
       shell = state;
       await comeBack();
+      expect(
+        find.textContaining('“Build number” 7 times'),
+        state == ShellState.unasked ? findsNothing : findsOneWidget,
+      );
       await tester.ensureVisible(find.text(button));
       await tester.tap(find.text(button));
       expect(calls.where((call) => call == 'setUpShell'), hasLength(1));
