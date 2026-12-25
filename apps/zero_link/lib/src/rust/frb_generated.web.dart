@@ -244,6 +244,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CameraOutlets dco_decode_camera_outlets(dynamic raw);
 
   @protected
+  ClipboardSent dco_decode_clipboard_sent(dynamic raw);
+
+  @protected
   Config dco_decode_config(dynamic raw);
 
   @protected
@@ -860,6 +863,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CameraOutlets sse_decode_camera_outlets(SseDeserializer deserializer);
+
+  @protected
+  ClipboardSent sse_decode_clipboard_sent(SseDeserializer deserializer);
 
   @protected
   Config sse_decode_config(SseDeserializer deserializer);
@@ -1568,6 +1574,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_camera_outlets(CameraOutlets self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_clipboard_sent(ClipboardSent self, SseSerializer serializer);
 
   @protected
   void sse_encode_config(Config self, SseSerializer serializer);

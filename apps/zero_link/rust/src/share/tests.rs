@@ -381,6 +381,18 @@ fn text(text: &str) -> Copied {
     Copied::Text(text.into())
 }
 
+/// Every device that it is paired with.
+fn allow(device: &Device, on: bool) {
+    let node = &device.share.node;
+    for peer in node.peers() {
+        let grants = Grants {
+            clipboard: on,
+            ..Grants::default()
+        };
+        node.set_grants(&peer.fingerprint, grants).unwrap();
+    }
+}
+
 /// From `from`, as if copied there. A busy machine takes its time.
 async fn copy_reaches(from: &Device, to: &Device, copy: Copied) -> bool {
     copy_arrives(from, to, copy, Duration::from_secs(20)).await
@@ -403,17 +415,6 @@ async fn copy_arrives(from: &Device, to: &Device, copy: Copied, within: Duration
 #[tokio::test(flavor = "multi_thread")]
 async fn text_is_shared_once_both_sides_agree() {
     let (pc, phone) = linked().await;
-    let allow = |device: &Device, on| {
-        let grants = Grants {
-            clipboard: on,
-            ..Grants::default()
-        };
-        device
-            .share
-            .node
-            .set_grants(&device.peer(), grants)
-            .unwrap();
-    };
     assert!(copy_stays(&pc, &phone, text("neither")).await);
     allow(&pc, true);
     assert!(copy_stays(&pc, &phone, text("one side")).await);
@@ -461,6 +462,71 @@ async fn text_is_shared_once_both_sides_agree() {
     assert!(copy_stays(&phone, &pc, text("off")).await);
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn by_hand_only_the_receiver_has_to_agree() {
+    let (pc, phone) = linked().await;
+    let by_hand = async |copy| pc.share.send_copy(&pc.peer(), &copy).await;
+    assert!(!by_hand(text("refused")).await);
+    allow(&pc, true);
+    assert!(!by_hand(text("refused")).await);
+    allow(&pc, false);
+    allow(&phone, true);
+    sleep(Duration::from_millis(300)).await;
+    assert!(by_hand(text("by hand")).await);
+    assert_eq!(lock(&phone.clipboard).0, text("by hand"));
+    assert!(by_hand(picture(1, 40)).await);
+    assert!(copy_stays(&pc, &phone, text("by itself")).await);
+    // It does not go the other way.
+    assert!(!phone.share.send_copy(&phone.peer(), &text("back")).await);
+    assert_eq!(lock(&pc.clipboard).1, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_came_from_a_device_goes_nowhere_else() {
+    let (pc, phone) = linked().await;
+    let tablet = Device::new("tablet").await;
+    phone.pair(&tablet.share.node).await;
+    for device in [&pc, &phone, &tablet] {
+        allow(device, true);
+    }
+    sleep(Duration::from_millis(300)).await;
+    // Told there with other ends of its lines than it was sent with.
+    pc.share.copied(Some(text("one\r\ntwo")));
+    let arrives = async {
+        while lock(&phone.clipboard).0 != text("one\ntwo") {
+            sleep(Duration::from_millis(10)).await;
+        }
+    };
+    timeout(Duration::from_secs(20), arrives).await.unwrap();
+    phone.share.copied(Some(text("one\ntwo")));
+    sleep(Duration::from_millis(500)).await;
+    assert_eq!(lock(&tablet.clipboard).1, 0);
+    assert_eq!(lock(&pc.clipboard).1, 0);
+    // What its owner copies goes to both.
+    assert!(copy_reaches(&phone, &tablet, text("own")).await);
+    assert!(copy_reaches(&phone, &pc, text("own")).await);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_is_copied_without_a_link_is_not_sent_later() {
+    let (pc, phone) = linked().await;
+    allow(&pc, true);
+    allow(&phone, true);
+    sleep(Duration::from_millis(300)).await;
+    assert!(copy_reaches(&pc, &phone, text("before")).await);
+    phone.share.node.disconnect(&phone.peer());
+    while pc.share.node.link(&pc.peer()).is_some() {
+        sleep(Duration::from_millis(10)).await;
+    }
+    pc.share.copied(Some(text("alone")));
+    sleep(Duration::from_millis(300)).await;
+    phone.share.node.connect(&phone.peer(), &[]).await.unwrap();
+    sleep(Duration::from_millis(500)).await;
+    assert_eq!(lock(&phone.clipboard).0, text("before"));
+    assert!(copy_reaches(&pc, &phone, text("again")).await);
+    assert!(copy_reaches(&phone, &pc, text("both ways")).await);
+}
+
 /// The start of a PNG of that size, and as many bytes as asked for.
 fn picture(width: u32, len: usize) -> Copied {
     let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
@@ -472,14 +538,6 @@ fn picture(width: u32, len: usize) -> Copied {
 #[tokio::test(flavor = "multi_thread")]
 async fn pictures_are_shared_like_text() {
     let (pc, phone) = linked().await;
-    let allow = |device: &Device, on| {
-        let grants = Grants {
-            clipboard: on,
-            ..Grants::default()
-        };
-        let node = &device.share.node;
-        node.set_grants(&device.peer(), grants).unwrap();
-    };
     allow(&pc, true);
     assert!(copy_stays(&pc, &phone, picture(1, 40)).await);
     allow(&phone, true);
@@ -528,17 +586,9 @@ async fn the_clipboard_of_this_computer_is_shared() {
     );
     let (sender, mut told) = unbounded_channel();
     let program = Clipboard::open(|| true, move |text| drop(sender.send(text))).unwrap();
-    let allow = |device: &Device| {
-        let grants = Grants {
-            clipboard: true,
-            ..Grants::default()
-        };
-        let node = &device.share.node;
-        node.set_grants(&device.peer(), grants).unwrap();
-    };
     program.write(&text("before")).unwrap();
-    allow(&pc);
-    allow(&phone);
+    allow(&pc, true);
+    allow(&phone, true);
     sleep(Duration::from_millis(300)).await;
     assert_eq!(lock(&phone.clipboard).1, 0);
     program.write(&text("from the pc")).unwrap();
@@ -550,6 +600,9 @@ async fn the_clipboard_of_this_computer_is_shared() {
     assert_eq!(told.recv().await.unwrap(), Some(text("สวัสดี")));
     sleep(Duration::from_millis(500)).await;
     assert_eq!(lock(&phone.clipboard).1, 1, "it came back");
+    let by_hand = pc.share.send_clipboard(&pc.peer()).await;
+    assert_eq!(by_hand, ClipboardSent::Sent);
+    assert_eq!(lock(&phone.clipboard).0, text("สวัสดี"));
 }
 
 /// A phone without this feature has no handler at all, a computer refuses the kinds it does not

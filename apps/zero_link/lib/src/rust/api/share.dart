@@ -10,7 +10,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'share.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `forget`, `share`, `start`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Events from now on, after what is still running. Until this is called, nobody can send files
 /// here. They arrive in `folder`; Android 10 and later put them in the shared Downloads instead.
@@ -40,8 +40,11 @@ Future<void> answerFiles({required int id, required bool accept}) =>
 Future<void> cancelFiles({required int id}) =>
     RustLib.instance.api.crateApiShareCancelFiles(id: id);
 
-/// Puts text in the clipboard of a linked device. False if it did not take it. Computers do this by
-/// themselves for what is copied there.
+/// Puts what is in the clipboard of this computer in that of a linked device, which has to allow it.
+Future<ClipboardSent> sendClipboard({required String fingerprint}) =>
+    RustLib.instance.api.crateApiShareSendClipboard(fingerprint: fingerprint);
+
+/// Like `send_clipboard`, on phones, where Rust cannot read theirs. False if it did not take it.
 Future<bool> sendText({required String fingerprint, required String text}) =>
     RustLib.instance.api.crateApiShareSendText(
       fingerprint: fingerprint,
@@ -57,6 +60,19 @@ Future<bool> sendPicture({
   fingerprint: fingerprint,
   png: png,
 );
+
+enum ClipboardSent {
+  sent,
+
+  /// The other device did not take it.
+  notSent,
+
+  /// No text or picture, one that is too large, or a secret of a password manager.
+  nothing,
+
+  /// The other device knows no pictures.
+  tooOld,
+}
 
 @freezed
 sealed class ShareEvent with _$ShareEvent {

@@ -1,5 +1,5 @@
 //! Over the data-control protocol, which KDE, Hyprland, Sway and others have.
-use super::{Copied, MAX, MAX_PICTURE, Watcher, is_picture};
+use super::{Copied, MAX, MAX_PICTURE, Watcher, is_picture, once};
 use anyhow::{Context, Result, bail};
 use std::{
     collections::HashMap,
@@ -10,7 +10,7 @@ use std::{
     time::Duration,
 };
 use wayland_client::{
-    Connection, Dispatch, Proxy, QueueHandle,
+    Connection, Dispatch, EventQueue, Proxy, QueueHandle,
     backend::ObjectId,
     delegate_noop, event_created_child,
     globals::{GlobalListContents, registry_queue_init},
@@ -38,6 +38,9 @@ const PATIENCE: Duration = Duration::from_secs(2);
 const PICTURE_PATIENCE: Duration = Duration::from_secs(10);
 
 pub fn supported() -> bool {
+    if std::env::var_os("WAYLAND_DISPLAY").is_none() {
+        return false;
+    }
     let kinds = paste::get_mime_types(paste::ClipboardType::Regular, paste::Seat::Unspecified);
     matches!(kinds, Ok(_) | Err(paste::Error::ClipboardEmpty))
 }
@@ -51,13 +54,14 @@ pub fn write(copy: &Copied) -> Result<()> {
 }
 
 struct State {
-    /// None until all that was copied before is told.
+    /// Not told of what was copied before while it is None.
     watcher: Option<Watcher>,
     /// What each offer can be read as.
     offers: HashMap<ObjectId, Vec<String>>,
 }
 
-pub fn watch(watcher: Watcher) -> Result<()> {
+/// `watcher` is told at once what is copied now.
+fn connect(watcher: Option<Watcher>) -> Result<(EventQueue<State>, State)> {
     let connection = Connection::connect_to_env()?;
     let (globals, mut queue) = registry_queue_init::<State>(&connection)?;
     let handle = queue.handle();
@@ -72,10 +76,21 @@ pub fn watch(watcher: Watcher) -> Result<()> {
         manager.get_data_device(&seat, &handle, ());
     }
     let mut state = State {
-        watcher: None,
+        watcher,
         offers: HashMap::new(),
     };
     queue.roundtrip(&mut state)?;
+    Ok((queue, state))
+}
+
+pub fn now() -> Result<Option<Copied>> {
+    let (watcher, told) = once();
+    connect(Some(watcher))?;
+    Ok(told.try_recv()?)
+}
+
+pub fn watch(watcher: Watcher) -> Result<()> {
+    let (mut queue, mut state) = connect(None)?;
     state.watcher = Some(watcher);
     let thread = thread::Builder::new().name("clipboard".into());
     thread.spawn(move || while queue.blocking_dispatch(&mut state).is_ok() {})?;
@@ -240,6 +255,7 @@ mod tests {
             copied.unwrap();
             let text = told.recv_timeout(Duration::from_secs(5)).unwrap();
             assert_eq!(text.is_none(), secret);
+            assert_eq!(now().unwrap().is_none(), secret);
         }
     }
 }

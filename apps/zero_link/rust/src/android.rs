@@ -1,11 +1,12 @@
 //! Android gives screen capture, cameras, sound, input and the shared Downloads to Java only.
-//! `ScreenShare.kt`, `PhoneCamera.kt`, `Sound.kt`, `Control.kt`, `Notices.kt`, `Hid.kt` and `Downloads.kt`
-//! in the app do that work, and this file steers them.
+//! `ScreenShare.kt`, `PhoneCamera.kt`, `Sound.kt`, `Control.kt`, `Notices.kt`, `Clips.kt`, `Hid.kt` and
+//! `Downloads.kt` in the app do that work, and this file steers them.
 use crate::camera::{sources, Source};
 use crate::hid::{self, Port, Status, Trouble};
 use crate::notices;
 use crate::screen::{Capturing, Machine};
 use anyhow::{bail, ensure, Context, Result};
+use core_input::clipboard::Copied;
 use core_input::{Finger, Input};
 use core_media::sound::{Fill, Heard};
 use core_media::stream::{Control, End, Ready, Sink};
@@ -521,6 +522,26 @@ extern "system" fn Java_io_github_theexd_zerolink_Notices_removed(
 ) {
     if let Ok(notices) = crate::api::notices::notices() {
         notices.removed(&string(&mut env, &key));
+    }
+}
+
+/// Copied on this device. Neither of them stands for all that is not sent.
+#[no_mangle]
+extern "system" fn Java_io_github_theexd_zerolink_Clips_tell(
+    mut env: JNIEnv,
+    _: JObject,
+    text: JString,
+    png: JByteArray,
+) {
+    let copy = if !text.is_null() {
+        Some(Copied::Text(string(&mut env, &text)))
+    } else if !png.is_null() {
+        env.convert_byte_array(&png).ok().map(Copied::Picture)
+    } else {
+        None
+    };
+    if let Ok(share) = crate::api::share::share() {
+        share.copied(copy);
     }
 }
 
