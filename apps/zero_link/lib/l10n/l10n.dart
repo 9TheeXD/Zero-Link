@@ -4254,31 +4254,55 @@ abstract class L10n {
   /// No description provided for @clipboardTitle.
   ///
   /// In en, this message translates to:
-  /// **'Share the clipboard'**
+  /// **'Send the clipboard automatically'**
   String get clipboardTitle;
+
+  /// No description provided for @clipboardTitleIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive the clipboard automatically'**
+  String get clipboardTitleIos;
 
   /// No description provided for @clipboardWhat.
   ///
   /// In en, this message translates to:
-  /// **'Text and pictures you copy on one of the two devices can be pasted on the other, once both have this on. What a password manager marks as secret is never sent.'**
+  /// **'Copy text or a picture on one device and paste it on the other right away, once both have this on. What a password manager marks as secret is never sent.'**
   String get clipboardWhat;
 
-  /// No description provided for @clipboardWhatPhone.
+  /// No description provided for @clipboardWhatAndroid.
   ///
   /// In en, this message translates to:
-  /// **'Text and pictures copied on the other device can be pasted here, once both have this on. This system hides from apps what you copy here, so tap “{button}” to send it.'**
-  String clipboardWhatPhone(String button);
+  /// **'Copy text or a picture on one device and paste it on the other, once both have this on. On Android 10 and newer, what you copy here goes when you open Zero Link, or at once from every app with the free app Shizuku.'**
+  String get clipboardWhatAndroid;
 
-  /// No description provided for @clipboardWhenOpen.
+  /// No description provided for @clipboardWhatIos.
   ///
   /// In en, this message translates to:
-  /// **'What arrives while Zero Link is in the background can be pasted once you open it.'**
-  String get clipboardWhenOpen;
+  /// **'What you copy on the other device arrives here while Zero Link is open, once both have this on. To send from here, tap “{button}”. To stop iOS from asking each time, open the page of Zero Link in Settings and set “Paste from Other Apps” to “Allow”.'**
+  String clipboardWhatIos(String button);
+
+  /// No description provided for @clipboardSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'For now it goes when you open Zero Link. To send at once from every app, use the free app Shizuku.'**
+  String get clipboardSetup;
+
+  /// No description provided for @clipboardNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} doesn\'t take the clipboard of this device yet. Open Zero Link on {name}, choose this device and turn on “{setting}”.'**
+  String clipboardNotAllowed(String name, String setting);
+
+  /// No description provided for @clipboardNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to send: the clipboard has no text or picture, or it is too large or marked as secret.'**
+  String get clipboardNothing;
 
   /// No description provided for @mayClipboard.
   ///
   /// In en, this message translates to:
-  /// **'share its clipboard'**
+  /// **'send it the clipboard'**
   String get mayClipboard;
 
   /// No description provided for @mediaTitle.

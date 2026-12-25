@@ -227,6 +227,16 @@ class FakeRust extends RustLibApi {
   Future<void> crateApiShareCancelFiles({required int id}) async =>
       calls.add('cancel $id');
 
+  ClipboardSent sentClipboard = ClipboardSent.sent;
+
+  @override
+  Future<ClipboardSent> crateApiShareSendClipboard({
+    required String fingerprint,
+  }) async {
+    calls.add('clipboard ${fingerprint[0]}');
+    return sentClipboard;
+  }
+
   @override
   Future<bool> crateApiShareSendText({
     required String fingerprint,

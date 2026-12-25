@@ -93,6 +93,7 @@ object ScreenShare {
         Downloads.attach(this.context)
         Sound.register()
         Notices.attach(this.context)
+        Clips.attach(this.context)
         PhoneCamera.attach(this.context)
         this.context.getSystemService(DisplayManager::class.java).registerDisplayListener(turned, main)
         Hid.attach(this.context)

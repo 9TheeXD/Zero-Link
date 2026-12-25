@@ -45,6 +45,18 @@ abstract final class AndroidSharing {
   static Future<Object?> readClipboard() =>
       _channel.invokeMethod<Object>('readClipboard');
 
+  /// Text of another device, marked as such, so that it does not go back.
+  static Future<void> writeText(String text) =>
+      _channel.invokeMethod<void>('writeText', text);
+
+  /// Whether what is copied here goes to Rust, which sends it.
+  static Future<void> watchClipboard(bool on) =>
+      _channel.invokeMethod<void>('watchClipboard', on);
+
+  /// Whether that hears of copies in every app. Otherwise it does once this one is opened.
+  static Future<bool> hearsClipboard() async =>
+      await _channel.invokeMethod<bool>('hearsClipboard') ?? false;
+
   static Future<bool> canReadNotices() async =>
       await _channel.invokeMethod<bool>('canReadNotices') ?? false;
   static Future<void> openNoticeSettings() =>

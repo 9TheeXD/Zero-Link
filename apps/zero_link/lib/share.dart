@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
@@ -11,7 +12,9 @@ import 'android.dart';
 import 'app_state.dart';
 import 'background.dart';
 import 'l10n/l10n.dart';
+import 'src/rust/api/link.dart' show DeviceOs;
 import 'src/rust/api/share.dart';
+import 'src/rust/api/share.dart' as rust show sendClipboard;
 
 bool isOver(TransferState state) => switch (state) {
   TransferState.asked || TransferState.running || TransferState.paused => false,
@@ -52,7 +55,9 @@ class Sharing extends ChangeNotifier {
 
   /// Came while iOS did not let this app write it.
   VoidCallback? _held;
-  bool _noticed = false;
+  bool _noticed = false, _watching = false;
+
+  static bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
   static bool get inFront => switch (WidgetsBinding.instance.lifecycleState) {
     null || AppLifecycleState.resumed => true,
@@ -66,6 +71,7 @@ class Sharing extends ChangeNotifier {
         _held = null;
       },
     );
+    if (_isAndroid) _state.addListener(_watch);
     try {
       _events = shareEvents(folder: await _findFolder()).listen(_onEvent);
     } catch (_) {
@@ -75,9 +81,23 @@ class Sharing extends ChangeNotifier {
 
   @override
   void dispose() {
+    _state.removeListener(_watch);
     _events?.cancel();
     _lifecycle?.dispose();
     super.dispose();
+  }
+
+  /// Android tells of copies only while a device gets them by itself.
+  void _watch() {
+    final on = _state.peers.any(
+      (peer) =>
+          peer.status == PeerStatus.connected &&
+          peer.granted.clipboard &&
+          peer.allowed.clipboard,
+    );
+    if (on == _watching) return;
+    _watching = on;
+    AndroidSharing.watchClipboard(on).ignore();
   }
 
   Future<String> _findFolder() async {
@@ -130,7 +150,13 @@ class Sharing extends ChangeNotifier {
       case ShareEvent_Transfer(:final transfer):
         _onTransfer(transfer);
       case ShareEvent_Text(:final text):
-        _write(() => Clipboard.setData(ClipboardData(text: text)).ignore());
+        _write(
+          () =>
+              (_isAndroid
+                      ? AndroidSharing.writeText(text)
+                      : Clipboard.setData(ClipboardData(text: text)))
+                  .ignore(),
+        );
       case ShareEvent_Picture(:final png):
         _write(() => _channel.invokeMethod<void>('writePicture', png).ignore());
     }
@@ -214,9 +240,25 @@ class Sharing extends ChangeNotifier {
     }
   }
 
-  /// Says how it went.
+  /// By hand, so only [peer] has to allow it. Says how it went.
   Future<String> sendClipboard(L10n l10n, Peer peer) async {
+    if (!peer.allowed.clipboard) {
+      return l10n.clipboardNotAllowed(
+        peer.name,
+        peer.os == DeviceOs.ios ? l10n.clipboardTitleIos : l10n.clipboardTitle,
+      );
+    }
     try {
+      if (!_state.isMobile) {
+        return switch (await rust.sendClipboard(
+          fingerprint: peer.fingerprint,
+        )) {
+          ClipboardSent.sent => l10n.clipboardSent(peer.name),
+          ClipboardSent.notSent => l10n.clipboardNotSent(peer.name),
+          ClipboardSent.nothing => l10n.clipboardNothing,
+          ClipboardSent.tooOld => l10n.sharingNeedsUpdate(peer.name),
+        };
+      }
       final copied = Platform.isAndroid
           ? await AndroidSharing.readClipboard()
           : (await Clipboard.getData(Clipboard.kTextPlain))?.text ??

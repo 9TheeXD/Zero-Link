@@ -430,6 +430,11 @@ class PeerDetails extends StatelessWidget {
               const ExtensionMissing(),
           ],
         if (_isAndroid && peer.granted.control) const ControlSetup(),
+        // The one for control asks for the same app.
+        if (_isAndroid &&
+            peer.granted.clipboard &&
+            (controllable || !peer.granted.control))
+          const ClipboardSetup(),
         if (_isAndroid && peer.granted.notices) const NoticesSetup(),
         if (peer.status == PeerStatus.connected) ...[
           const SizedBox(height: 12),
@@ -464,13 +469,13 @@ class PeerDetails extends StatelessWidget {
       Permission.terminal => (l10n.terminalTitle, l10n.terminalWhat),
       Permission.files => (l10n.filesTitle, l10n.filesWhat),
       Permission.forward => (l10n.forwardTitle, l10n.forwardWhat),
-      Permission.clipboard when state.isMobile => (
+      Permission.clipboard when _isAndroid => (
         l10n.clipboardTitle,
-        [
-          l10n.clipboardWhatPhone(l10n.sendClipboard),
-          if (defaultTargetPlatform == TargetPlatform.iOS)
-            l10n.clipboardWhenOpen,
-        ].join(' '),
+        l10n.clipboardWhatAndroid,
+      ),
+      Permission.clipboard when _isIos => (
+        l10n.clipboardTitleIos,
+        l10n.clipboardWhatIos(l10n.sendClipboard),
       ),
       Permission.clipboard => (l10n.clipboardTitle, l10n.clipboardWhat),
       Permission.media => (l10n.mediaTitle, l10n.mediaWhat),
