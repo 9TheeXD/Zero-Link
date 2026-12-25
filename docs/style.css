@@ -129,6 +129,8 @@ details p { padding-block-end: var(--space-lg); max-width: 38em; color: var(--co
 .download li a:hover, .download li a:active { background: var(--color-accent-deep); }
 .download b { font-size: var(--text-section); font-weight: 500; line-height: 1.2; letter-spacing: -0.025em; }
 .download span { color: var(--color-accent-ink-2); }
+.command { margin-block-start: var(--space-xl); }
+.command pre { margin-block-start: var(--space-sm); white-space: pre-wrap; font-family: var(--font-code); font-size: var(--text-md); }
 .download code { text-align: end; font-family: var(--font-code); font-size: var(--text-md); }
 
 footer { padding-block: var(--space-3xl) var(--space-xl); }

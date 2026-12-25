@@ -58,7 +58,7 @@ Description: |-
   Zero Link links Windows, Linux, Android and iOS devices directly over your own network, without an account
   and without a server in between. See and control a screen, send files, share the clipboard, and use SSH and
   SFTP with sessions that reconnect by themselves.
-Moniker: zero-link
+Moniker: zerolink
 Tags:
 - remote-control
 - remote-desktop

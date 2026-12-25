@@ -59,7 +59,7 @@
 
 ## 3. winget
 
-ชื่อแพ็กเกจ: `9TheeXD.ZeroLink` ผู้ใช้จะลงด้วย `winget install 9TheeXD.ZeroLink`
+ชื่อแพ็กเกจ: `9TheeXD.ZeroLink` ผู้ใช้จะลงด้วย `winget install zerolink` หรือ `winget install --id 9TheeXD.ZeroLink -e` (ชื่อสั้นมาจาก `Moniker` ใช้ได้ตั้งแต่ 0.3.2)
 
 1. เปิด <https://github.com/microsoft/winget-pkgs> แล้วกด **Fork** ไม่ต้องเปลี่ยนชื่อ
 2. สร้าง token ที่ **Settings ของบัญชี > Developer settings > Personal access tokens > Tokens (classic)** เลือกสิทธิ์ `public_repo` อย่างเดียว แบบ fine-grained ใช้ไม่ได้ ตั้งวันหมดอายุไว้แล้วจดวันต่ออายุ

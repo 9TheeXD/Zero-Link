@@ -8,7 +8,15 @@
 
 ## ติดตั้ง
 
-โหลดจาก [Releases](https://github.com/9TheeXD/Zero-Link/releases)
+บน Windows ติดตั้งด้วยคำสั่งเดียวได้เลย ไม่ต้องโหลดไฟล์เอง
+
+```powershell
+winget install zerolink
+# หรือ
+winget install --id 9TheeXD.ZeroLink -e
+```
+
+ระบบอื่น หรืออยากได้เป็นไฟล์ โหลดจาก [Releases](https://github.com/9TheeXD/Zero-Link/releases)
 
 | ระบบ | ไฟล์ | หมายเหตุ |
 |---|---|---|
