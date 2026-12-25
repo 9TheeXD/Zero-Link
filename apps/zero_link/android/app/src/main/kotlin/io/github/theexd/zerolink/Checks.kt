@@ -2,12 +2,12 @@ package io.github.theexd.zerolink
 
 import android.Manifest
 import android.app.Activity
-import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -31,9 +31,9 @@ private fun has(activity: Activity, name: String): Boolean? {
         activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
     return when (name) {
         "notifications" -> activity.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
-        // Restricted, Android ends the service that keeps the links. It leaves alone what is only optimised.
-        "battery" -> Build.VERSION.SDK_INT < 28 ||
-            !activity.getSystemService(ActivityManager::class.java).isBackgroundRestricted
+        // Only "Unrestricted" keeps the links for hours, with every maker of phones.
+        "battery" -> activity.getSystemService(PowerManager::class.java)
+            .isIgnoringBatteryOptimizations(activity.packageName)
         "camera" -> allowed(Manifest.permission.CAMERA)
         "sound" -> allowed(Manifest.permission.RECORD_AUDIO)
         else -> null

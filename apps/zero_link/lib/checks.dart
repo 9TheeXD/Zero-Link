@@ -283,17 +283,29 @@ Future<void> _openPage(L10n l10n, Uri page) async {
 const _system = MethodChannel('zero_link/checks');
 
 /// What the runner of a phone looks up and opens under this [name].
-DeviceCheck _phone(L10n l10n, String title, String what, String name) =>
-    DeviceCheck(
-      title: title,
-      what: what,
-      look: () => _system.invokeMethod<bool>('has', name),
-      fix: (l10n.checkOpen, () => _system.invokeMethod<void>('fix', name)),
-    );
+DeviceCheck _phone(
+  L10n l10n,
+  String title,
+  String what,
+  String name, {
+  String? hint,
+}) => DeviceCheck(
+  title: title,
+  what: what,
+  hint: hint,
+  look: () => _system.invokeMethod<bool>('has', name),
+  fix: (l10n.checkOpen, () => _system.invokeMethod<void>('fix', name)),
+);
 
 List<DeviceCheck> _android(L10n l10n, BuildContext context) => [
   _phone(l10n, l10n.checkNotices, l10n.checkNoticesWhat, 'notifications'),
-  _phone(l10n, l10n.checkBattery, l10n.checkBatteryWhat, 'battery'),
+  _phone(
+    l10n,
+    l10n.checkBattery,
+    l10n.checkBatteryWhat,
+    'battery',
+    hint: l10n.checkBatteryHow,
+  ),
   if (hasService && controllable)
     DeviceCheck(
       title: l10n.checkControl,

@@ -1213,14 +1213,20 @@ abstract class L10n {
   /// No description provided for @checkBattery.
   ///
   /// In en, this message translates to:
-  /// **'Battery'**
+  /// **'Keep running in the background'**
   String get checkBattery;
 
   /// No description provided for @checkBatteryWhat.
   ///
   /// In en, this message translates to:
-  /// **'Links end in the background when Android restricts the battery use of this app.'**
+  /// **'Optional: so that Android does not end the links once Zero Link has been in the background for long.'**
   String get checkBatteryWhat;
+
+  /// No description provided for @checkBatteryHow.
+  ///
+  /// In en, this message translates to:
+  /// **'On the page that opens, tap “Battery” and choose “Unrestricted”. If your phone has a list for auto-start or for sleeping apps, allow Zero Link there, too. It uses a little more battery.'**
+  String get checkBatteryHow;
 
   /// No description provided for @checkCamera.
   ///

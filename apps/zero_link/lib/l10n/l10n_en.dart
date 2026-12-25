@@ -683,11 +683,15 @@ class L10nEn extends L10n {
       'Say that links go on in the background, and that files wait for your answer.';
 
   @override
-  String get checkBattery => 'Battery';
+  String get checkBattery => 'Keep running in the background';
 
   @override
   String get checkBatteryWhat =>
-      'Links end in the background when Android restricts the battery use of this app.';
+      'Optional: so that Android does not end the links once Zero Link has been in the background for long.';
+
+  @override
+  String get checkBatteryHow =>
+      'On the page that opens, tap “Battery” and choose “Unrestricted”. If your phone has a list for auto-start or for sleeping apps, allow Zero Link there, too. It uses a little more battery.';
 
   @override
   String get checkCamera => 'Camera';
