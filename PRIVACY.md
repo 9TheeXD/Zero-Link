@@ -10,7 +10,7 @@ This program will not transfer any information to other networked systems unless
 
 ## What leaves your device
 
-- **To devices you paired:** what you allowed for that device, such as the screen, sound, camera, files or copied text. It goes straight between the devices, encrypted all the way.
+- **To devices you paired:** what you allowed for that device or send there yourself, such as the screen, sound, camera, files or copied text and pictures. It goes straight between the devices, encrypted all the way.
 - **In the same network:** the name of the device and the fingerprint of its certificate, so that your other devices find it.
 - **To your router, while "Links from outside" is on (it starts off):** a request to open a port. Only devices you paired learn the address.
 - **To SSH servers you added:** what you type and the files you send.
@@ -32,7 +32,7 @@ The [full policy](https://zerolink.yumistack.net/privacy/#en) also covers specia
 
 ## ข้อมูลที่ออกจากเครื่อง
 
-- **ไปเครื่องที่คุณจับคู่:** เฉพาะสิ่งที่คุณเปิดสิทธิ์ให้เครื่องนั้น เช่น หน้าจอ เสียง กล้อง ไฟล์ หรือข้อความที่คัดลอก ข้อมูลวิ่งตรงระหว่างเครื่องและเข้ารหัสตลอดทาง
+- **ไปเครื่องที่คุณจับคู่:** เฉพาะสิ่งที่คุณเปิดสิทธิ์ให้เครื่องนั้นหรือกดส่งเอง เช่น หน้าจอ เสียง กล้อง ไฟล์ หรือข้อความและรูปที่คัดลอก ข้อมูลวิ่งตรงระหว่างเครื่องและเข้ารหัสตลอดทาง
 - **ในเครือข่ายเดียวกัน:** ชื่อเครื่องและลายนิ้วมือของใบรับรอง เพื่อให้เครื่องอื่นของคุณหาเจอ
 - **ไปเราเตอร์ของคุณ เมื่อเปิด "ลิงก์จากนอกบ้าน" (ปิดไว้ตั้งแต่แรก):** คำขอให้เปิดพอร์ต มีเฉพาะเครื่องที่จับคู่ไว้ที่รู้ที่อยู่นั้น
 - **ไปเซิร์ฟเวอร์ SSH ที่คุณเพิ่มเอง:** สิ่งที่คุณพิมพ์และไฟล์ที่คุณส่ง

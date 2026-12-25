@@ -145,6 +145,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: _Touched(key: page)));
     await state.setPermission(pc, Permission.view, true);
     await state.setPermission(pc, Permission.control, true);
+    await state.setPermission(pc, Permission.clipboard, true);
 
     int step() => page.currentState!.step;
     for (var done = 0; done < 6; done++) {
@@ -157,12 +158,25 @@ void main() {
       DeviceOrientation.landscapeLeft,
     ]);
     await waitFor(tester, 'the last tap', () => step() == 7, 1200);
+    // It goes by itself: here at once, and behind other apps through Shizuku.
+    Future<void> copy(String text) =>
+        Clipboard.setData(ClipboardData(text: text));
+    await waitFor(tester, 'its clipboard', () => pc.allowed.clipboard);
+    await copy(controllable ? 'in front' : 'in front, then behind');
+    // The end of the control clears the clipboard, as text was typed through it.
+    await tester.pump(const Duration(seconds: 2));
     await state.setPermission(pc, Permission.view, false);
     // Now `tools/android-link-test.sh` leaves the app and turns the screen off for a while. There are
     // no frames to pump, and the viewer ends the link when it has seen enough.
     Future<void> second() => Future<void>.delayed(const Duration(seconds: 1));
+    var behind = false;
     while (pc.status == PeerStatus.connected) {
       await second();
+      if (!behind && !binding.framesEnabled) {
+        behind = true;
+        await second();
+        await copy('behind');
+      }
     }
     while (!binding.framesEnabled) {
       await second();
