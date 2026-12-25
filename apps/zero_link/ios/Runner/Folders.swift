@@ -60,9 +60,11 @@ final class Folders: NSObject, UIDocumentPickerDelegate {
 
   private func ask(_ result: @escaping FlutterResult) {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-    guard asked == nil, let page = scenes.compactMap(\.keyWindow).first?.rootViewController else {
+    guard let page = scenes.compactMap(\.keyWindow).first?.rootViewController else {
       return result(nil)
     }
+    // Of a picker that went without a word.
+    answer(nil)
     asked = result
     let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
     picker.delegate = self
