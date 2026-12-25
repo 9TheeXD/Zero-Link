@@ -6,12 +6,13 @@ id=9TheeXD.ZeroLink
 site=https://zerolink.yumistack.net repo=https://github.com/9TheeXD/Zero-Link
 [ "$(basename "$2")" = "ZeroLink-$version-Windows.exe" ]
 mkdir -p "$out"
+# 1.9.0 is what komac, which sends them, writes into one of the files. All have to say the same.
 manifest() { # type, file; the rest comes from stdin
   {
-    echo "# yaml-language-server: \$schema=https://aka.ms/winget-manifest.$1.1.28.0.schema.json"
+    echo "# yaml-language-server: \$schema=https://aka.ms/winget-manifest.$1.1.9.0.schema.json"
     printf 'PackageIdentifier: %s\nPackageVersion: %s\n' "$id" "$version"
     cat
-    printf 'ManifestType: %s\nManifestVersion: 1.28.0\n' "$1"
+    printf 'ManifestType: %s\nManifestVersion: 1.9.0\n' "$1"
   } > "$out/$2.yaml"
 }
 
