@@ -157,18 +157,6 @@
       <details><summary data-en="Do I install anything on my server?">ต้องลงอะไรบนเซิร์ฟเวอร์ไหม</summary><p data-en="No. If it already has tmux or screen, what you run survives a dropped line.">ไม่ต้อง ถ้ามี tmux หรือ screen อยู่แล้ว งานที่รันค้างจะอยู่ต่อเมื่อเน็ตหลุด</p></details>
       <details><summary data-en="How do I put it on iOS?">ลงบน iOS ยังไง</summary><p data-en="Sign the .ipa with your own Apple ID in SideStore, AltStore or Sideloadly. A free account holds 3 apps on a device. Keep the app extensions if you are asked: one of them shows the screen.">เซ็นไฟล์ .ipa ด้วย Apple ID ของคุณผ่าน SideStore, AltStore หรือ Sideloadly แบบฟรีลงได้ 3 แอปต่อเครื่อง ถ้าถามเรื่อง App Extensions ให้เลือกเก็บไว้ เพราะใช้แชร์หน้าจอ</p></details>
       <details><summary data-en="How do I control an Android phone?">ให้เครื่องอื่นคุม Android ต้องทำยังไง</summary><p data-en="Allow it for that device in Zero Link. The app then asks for Shizuku, a free app on Google Play that passes the right to tap and type on to it. Start Shizuku through Wireless debugging: Android 11 or newer needs neither a computer nor root. Do that again after each restart of the phone.">เปิดสิทธิ์ให้เครื่องนั้นใน Zero Link แล้วแอปจะให้ลง Shizuku แอปฟรีจาก Google Play ที่ช่วยส่งต่อสิทธิ์แตะและพิมพ์ให้ เริ่ม Shizuku ผ่าน Wireless debugging ได้เลย Android 11 ขึ้นไปไม่ต้องใช้คอมและไม่ต้อง root แต่ต้องเริ่มใหม่ทุกครั้งที่ปิดเปิดมือถือ</p></details>
-      <details id="adb"><summary data-en="What is the Android-Control file, and how do I install it?">ไฟล์ Android-Control คืออะไร ลงยังไง</summary>
-        <p data-en="The full version for Android: it is controlled without Shizuku, through Android’s accessibility service, and shows its notifications on your PC. Google blocks such a file when it is opened on the phone, so install it from a computer:">รุ่นเต็มสำหรับ Android คุมได้โดยไม่ต้องใช้ Shizuku เพราะใช้การช่วยเหลือพิเศษของ Android และส่งการแจ้งเตือนไปที่คอมได้ Google บล็อกไฟล์แบบนี้ถ้าเปิดบนมือถือ ให้ลงจากคอมแทน</p>
-        <p data-en="1. On the phone, open Settings > About phone and tap Build number 7 times. Then turn on USB debugging in Developer options.">1. บนมือถือ เปิด การตั้งค่า > เกี่ยวกับโทรศัพท์ แล้วแตะ หมายเลขบิลด์ 7 ครั้ง จากนั้นเปิด การแก้ไขข้อบกพร่อง USB ในตัวเลือกสำหรับนักพัฒนาซอฟต์แวร์</p>
-        <p data-en="2. On the computer, install adb and open a new terminal. Windows, Arch, Ubuntu or Debian:">2. บนคอม ลง adb แล้วเปิดเทอร์มินัลใหม่ คำสั่งของ Windows, Arch และ Ubuntu หรือ Debian ตามลำดับ</p>
-        <pre>winget install Google.PlatformTools
-sudo pacman -S android-tools
-sudo apt install adb</pre>
-        <p data-en="3. Connect the phone by USB, type adb devices, and tap Allow on the phone.">3. ต่อมือถือกับคอมด้วยสาย USB พิมพ์ adb devices แล้วแตะ อนุญาต บนมือถือ</p>
-        <p><a data-end="-Android-Control.apk" href="https://github.com/9TheeXD/Zero-Link/releases" data-en="4. Download the Android-Control file">4. โหลดไฟล์ Android-Control</a></p>
-        <p data-en="5. Install it from the folder it is in, with its full name:">5. ลงจากโฟลเดอร์ที่โหลดไว้ โดยใส่ชื่อไฟล์เต็ม</p>
-        <pre>adb install -r ZeroLink-X.Y.Z-Android-Control.apk</pre>
-        <p data-en="It replaces the usual app and keeps its devices. If adb says INSTALL_FAILED_UPDATE_INCOMPATIBLE, remove the app first. Afterwards you can turn USB debugging off again.">ลงทับแอปปกติได้และเครื่องที่จับคู่ไว้ยังอยู่ ถ้า adb ขึ้นว่า INSTALL_FAILED_UPDATE_INCOMPATIBLE ให้ถอนแอปเดิมก่อน ลงเสร็จแล้วปิดการแก้ไขข้อบกพร่อง USB ได้</p></details>
       <details><summary data-en="Can I see my phone’s notifications on my PC?">ดูการแจ้งเตือนของมือถือบนคอมได้ไหม</summary><p data-en="Yes, from an Android phone with the Android-Control file. You can answer messages there too, and choose which apps are left out. Not from an iPhone.">ได้ ถ้าเป็นมือถือ Android ที่ลงไฟล์ Android-Control ตอบข้อความจากคอมได้ด้วย และเลือกได้ว่าไม่ส่งของแอปไหน iPhone ยังไม่ได้</p></details>
       <details><summary data-en="Is it really free?">ฟรีจริงไหม</summary><p data-en="Yes. No ads, and all the code is on GitHub to read.">ฟรี ไม่มีโฆษณา และดูโค้ดทั้งหมดได้บน GitHub</p></details>
       <details><summary data-en="Is there a Mac app?">มีบน Mac ไหม</summary><p data-en="Not yet. There are Windows, Linux, Android and iOS.">ยังไม่มี ตอนนี้มี Windows, Linux, Android และ iOS</p></details>
@@ -178,20 +166,78 @@ sudo apt install adb</pre>
   <section class="download" id="download">
     <div class="container">
       <div class="head">
-        <h2 data-en="Put it on your devices">โหลดลงเครื่องของคุณ</h2>
-        <p class="lead" id="version" data-en="Free, in beta. Every file is on GitHub.">ฟรี รุ่นทดลอง (Beta) ไฟล์ทั้งหมดอยู่บน GitHub</p>
+        <h2 data-en="Put it on your devices">ลงในเครื่องของคุณ</h2>
+        <p class="lead" id="version" data-en="Free, in beta. Choose your system to see how.">ฟรี รุ่นทดลอง (Beta) กดที่ระบบของคุณเพื่อดูวิธีลง</p>
       </div>
-      <ul>
-        <li><a data-end="-Windows.exe" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Windows</b><span data-en="Windows 10 and 11">Windows 10 และ 11</span><code>.exe</code></a></li>
-        <li><a data-end="-Android.apk" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Android</b><span data-en="Android 7 or newer, installed from the file">Android 7 ขึ้นไป ติดตั้งเองจากไฟล์</span><code>.apk</code></a></li>
-        <li><a data-end="-iOS.ipa" href="https://github.com/9TheeXD/Zero-Link/releases"><b>iOS</b><span data-en="Through SideStore, AltStore or Sideloadly">ลงผ่าน SideStore, AltStore หรือ Sideloadly</span><code>.ipa</code></a></li>
-        <li><a data-end="-Arch.pkg.tar.zst" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Arch Linux</b><span data-en="Install with pacman -U">ติดตั้งด้วย pacman -U</span><code>.pkg.tar.zst</code></a></li>
-        <li><a data-end="-Linux-x86_64.AppImage" href="https://github.com/9TheeXD/Zero-Link/releases"><b data-en="Other Linux">Linux อื่น</b><span data-en="Ubuntu 24.04, Debian 13, Fedora 40 or newer">Ubuntu 24.04, Debian 13, Fedora 40 ขึ้นไป</span><code>.AppImage</code></a></li>
-      </ul>
-      <div class="command">
-        <p data-en="On Windows, one command installs it too, without downloading the file yourself. Either of these:">บน Windows ติดตั้งด้วยคำสั่งเดียวก็ได้ ไม่ต้องโหลดไฟล์เอง ใช้คำสั่งไหนก็ได้</p>
-        <pre>winget install zerolink
-winget install --id 9TheeXD.ZeroLink -e</pre>
+      <div class="systems">
+        <details id="windows">
+          <summary><b>Windows</b><span data-en="Windows 10 and 11">Windows 10 และ 11</span></summary>
+          <div class="panel">
+            <ol>
+              <li><p data-en="Press Start, type PowerShell and open it.">กดปุ่ม Start พิมพ์ PowerShell แล้วเปิด</p></li>
+              <li><p data-en="Paste this and press Enter. Answer Y if it asks, and agree when Windows asks for permission.">วางคำสั่งนี้แล้วกด Enter ถ้าถามให้ตอบ Y แล้วกดยอมรับเมื่อ Windows ขอสิทธิ์</p><pre><code>winget install zerolink</code></pre><p data-en="If it finds nothing, use the full name:">ถ้าหาไม่เจอ ใช้ชื่อเต็ม</p><pre><code>winget install --id 9TheeXD.ZeroLink -e</code></pre></li>
+              <li><p data-en="Open Zero Link from the Start menu.">เปิด Zero Link จากเมนู Start</p></li>
+            </ol>
+            <div class="or"><a data-end="-Windows.exe" href="https://github.com/9TheeXD/Zero-Link/releases" data-en="Or download the .exe from GitHub Releases">หรือโหลดไฟล์ .exe จาก GitHub Releases</a><a data-end="-Windows-Portable.zip" href="https://github.com/9TheeXD/Zero-Link/releases" data-en="Without setup (.zip)">แบบไม่ต้องติดตั้ง (.zip)</a><p data-en="The file is not signed yet. If Windows warns you, choose More info, then Run anyway.">ไฟล์ยังไม่มีลายเซ็น ถ้า Windows เตือนตอนเปิด ให้กด ข้อมูลเพิ่มเติม แล้วกด เรียกใช้ต่อไป</p></div>
+          </div>
+        </details>
+        <details id="android">
+          <summary><b>Android</b><span data-en="Android 7 or newer">Android 7 ขึ้นไป</span></summary>
+          <div class="panel">
+            <ol>
+              <li><a data-end="-Android.apk" href="https://github.com/9TheeXD/Zero-Link/releases" data-en="Download the .apk from GitHub Releases">โหลดไฟล์ .apk จาก GitHub Releases</a></li>
+              <li><p data-en="Tap the file. If Android asks, allow installing from this source, then tap Install.">แตะไฟล์ที่โหลดมา ถ้า Android ถาม ให้อนุญาตการติดตั้งจากแหล่งนี้ แล้วกดติดตั้ง</p></li>
+              <li><p data-en="Open the app, and you can see and control other devices. To let them control this phone, the app takes you through the free app Shizuku step by step.">เปิดแอป ใช้ดูและคุมเครื่องอื่นได้เลย ถ้าจะให้เครื่องอื่นคุมมือถือเครื่องนี้ แอปจะพาลงแอปฟรีชื่อ Shizuku ทีละขั้น</p></li>
+            </ol>
+            <details id="adb">
+              <summary data-en="Control it without Shizuku: Android-Control">คุมมือถือโดยไม่ใช้ Shizuku: ไฟล์ Android-Control</summary>
+              <p data-en="This version uses Android’s accessibility service, and shows its notifications on your PC. Google blocks such a file when it is opened on the phone, so install it from a computer. Most people do not need it.">รุ่นนี้ใช้การช่วยเหลือพิเศษของ Android และส่งการแจ้งเตือนไปที่คอมได้ Google บล็อกไฟล์แบบนี้ถ้าเปิดบนมือถือ จึงต้องลงจากคอม คนส่วนใหญ่ไม่ต้องใช้</p>
+            <ol>
+              <li><p data-en="On the phone, open Settings &gt; About phone and tap Build number 7 times. Then turn on USB debugging in Developer options.">บนมือถือ เปิด การตั้งค่า &gt; เกี่ยวกับโทรศัพท์ แล้วแตะ หมายเลขบิลด์ 7 ครั้ง จากนั้นเปิด การแก้ไขข้อบกพร่อง USB ในตัวเลือกสำหรับนักพัฒนาซอฟต์แวร์</p></li>
+              <li><p data-en="On the computer, install adb and open a new terminal.">บนคอม ลง adb แล้วเปิดเทอร์มินัลใหม่</p><p>Windows</p><pre><code>winget install Google.PlatformTools</code></pre><p>Arch</p><pre><code>sudo pacman -S android-tools</code></pre><p>Ubuntu, Debian</p><pre><code>sudo apt install adb</code></pre></li>
+              <li><p data-en="Connect the phone by USB, type this, and tap Allow on the phone.">ต่อมือถือกับคอมด้วยสาย USB พิมพ์คำสั่งนี้ แล้วแตะ อนุญาต บนมือถือ</p><pre><code>adb devices</code></pre></li>
+              <li><a data-end="-Android-Control.apk" href="https://github.com/9TheeXD/Zero-Link/releases" data-en="Download the Android-Control file from GitHub Releases">โหลดไฟล์ Android-Control จาก GitHub Releases</a></li>
+              <li><p data-en="Open a terminal in the folder it is in, and install it by its full name.">เปิดเทอร์มินัลในโฟลเดอร์ที่โหลดไว้ แล้วลงด้วยชื่อไฟล์เต็ม</p><pre><code data-file="-Android-Control.apk">adb install -r ZeroLink-X.Y.Z-Android-Control.apk</code></pre></li>
+              <li><p data-en="Open the app and follow what it says. Android 13 or newer may want Allow restricted settings in App info first.">เปิดแอป แล้วทำตามที่บอก Android 13 ขึ้นไปอาจต้องกด อนุญาตการตั้งค่าที่จำกัด ในหน้าข้อมูลแอปก่อน</p></li>
+            </ol>
+              <p data-en="It replaces the usual app and keeps its devices. If adb says INSTALL_FAILED_UPDATE_INCOMPATIBLE, remove the app first. Afterwards you can turn USB debugging off again.">ลงทับแอปปกติได้และเครื่องที่จับคู่ไว้ยังอยู่ ถ้า adb ขึ้นว่า INSTALL_FAILED_UPDATE_INCOMPATIBLE ให้ถอนแอปเดิมก่อน ลงเสร็จแล้วปิดการแก้ไขข้อบกพร่อง USB ได้</p>
+            </details>
+          </div>
+        </details>
+        <details id="ios">
+          <summary><b>iOS</b><span data-en="iPhone and iPad">iPhone และ iPad</span></summary>
+          <div class="panel">
+            <ol>
+              <li><p data-en="Set up one of these, and sign in with your Apple ID as it says.">ลงโปรแกรมช่วยติดตั้งตัวใดตัวหนึ่ง แล้วเข้าสู่ระบบด้วย Apple ID ตามที่มันบอก</p><p class="names"><a href="https://sidestore.io">SideStore</a> <a href="https://altstore.io">AltStore</a> <a href="https://sideloadly.io">Sideloadly</a></p></li>
+              <li><a data-end="-iOS.ipa" href="https://github.com/9TheeXD/Zero-Link/releases" data-en="Download the .ipa from GitHub Releases">โหลดไฟล์ .ipa จาก GitHub Releases</a></li>
+              <li><p data-en="Open the file with it. If it asks about App Extensions, choose Keep App Extensions, or the screen cannot be shared.">เปิดไฟล์ด้วยโปรแกรมนั้น ถ้าถามเรื่อง App Extensions ให้เลือก Keep App Extensions ไม่อย่างนั้นแชร์จอไม่ได้</p></li>
+            </ol>
+            <div class="or"><p data-en="A free Apple ID holds 3 such apps at a time, SideStore or AltStore included, and they have to be renewed every 7 days.">Apple ID แบบฟรีลงได้พร้อมกัน 3 แอป นับตัว SideStore หรือ AltStore ด้วย และต้องต่ออายุทุก 7 วัน</p></div>
+          </div>
+        </details>
+        <details id="linux">
+          <summary><b>Linux</b><span data-en="Arch, Ubuntu 24.04, Debian 13, Fedora 40 or newer">Arch, Ubuntu 24.04, Debian 13, Fedora 40 ขึ้นไป</span></summary>
+          <div class="panel">
+            <details id="arch">
+              <summary data-en="Arch and others with pacman">Arch และดิสโทรที่ใช้ pacman</summary>
+              <ol>
+                <li><a data-end="-Arch.pkg.tar.zst" href="https://github.com/9TheeXD/Zero-Link/releases" data-en="Download the .pkg.tar.zst from GitHub Releases">โหลดไฟล์ .pkg.tar.zst จาก GitHub Releases</a></li>
+                <li><p data-en="Open a terminal in the folder it is in, and type:">เปิดเทอร์มินัลในโฟลเดอร์ที่โหลดไว้ แล้วพิมพ์</p><pre><code>sudo pacman -U ZeroLink-*-Arch.pkg.tar.zst</code></pre></li>
+                <li><p data-en="Open Zero Link from the menu of apps.">เปิด Zero Link จากเมนูแอป</p></li>
+              </ol>
+            </details>
+            <details id="appimage">
+              <summary data-en="Others: Ubuntu, Debian, Fedora">ดิสโทรอื่น: Ubuntu, Debian, Fedora</summary>
+              <ol>
+                <li><a data-end="-Linux-x86_64.AppImage" href="https://github.com/9TheeXD/Zero-Link/releases" data-en="Download the .AppImage from GitHub Releases">โหลดไฟล์ .AppImage จาก GitHub Releases</a></li>
+                <li><p data-en="Open a terminal in the folder it is in, and type:">เปิดเทอร์มินัลในโฟลเดอร์ที่โหลดไว้ แล้วพิมพ์</p><pre><code>chmod +x ZeroLink-*.AppImage
+./ZeroLink-*.AppImage</code></pre></li>
+                <li><p data-en="To let other devices control this PC, open Settings &gt; Check this device and choose Allow.">ถ้าจะให้เครื่องอื่นคุมคอมนี้ เปิด การตั้งค่า &gt; ตรวจเครื่องนี้ แล้วกด อนุญาต</p></li>
+              </ol>
+              <div class="or"><a data-end="-Linux.tar.gz" href="https://github.com/9TheeXD/Zero-Link/releases" data-en="Or the .tar.gz, which uses the GStreamer of your system">หรือโหลดแบบ .tar.gz ที่ใช้ GStreamer ของเครื่อง</a></div>
+            </details>
+          </div>
+        </details>
       </div>
     </div>
   </section>

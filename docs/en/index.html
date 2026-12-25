@@ -157,18 +157,6 @@
       <details><summary>Do I install anything on my server?</summary><p>No. If it already has tmux or screen, what you run survives a dropped line.</p></details>
       <details><summary>How do I put it on iOS?</summary><p>Sign the .ipa with your own Apple ID in SideStore, AltStore or Sideloadly. A free account holds 3 apps on a device. Keep the app extensions if you are asked: one of them shows the screen.</p></details>
       <details><summary>How do I control an Android phone?</summary><p>Allow it for that device in Zero Link. The app then asks for Shizuku, a free app on Google Play that passes the right to tap and type on to it. Start Shizuku through Wireless debugging: Android 11 or newer needs neither a computer nor root. Do that again after each restart of the phone.</p></details>
-      <details id="adb"><summary>What is the Android-Control file, and how do I install it?</summary>
-        <p>The full version for Android: it is controlled without Shizuku, through Android’s accessibility service, and shows its notifications on your PC. Google blocks such a file when it is opened on the phone, so install it from a computer:</p>
-        <p>1. On the phone, open Settings > About phone and tap Build number 7 times. Then turn on USB debugging in Developer options.</p>
-        <p>2. On the computer, install adb and open a new terminal. Windows, Arch, Ubuntu or Debian:</p>
-        <pre>winget install Google.PlatformTools
-sudo pacman -S android-tools
-sudo apt install adb</pre>
-        <p>3. Connect the phone by USB, type adb devices, and tap Allow on the phone.</p>
-        <p><a data-end="-Android-Control.apk" href="https://github.com/9TheeXD/Zero-Link/releases">4. Download the Android-Control file</a></p>
-        <p>5. Install it from the folder it is in, with its full name:</p>
-        <pre>adb install -r ZeroLink-X.Y.Z-Android-Control.apk</pre>
-        <p>It replaces the usual app and keeps its devices. If adb says INSTALL_FAILED_UPDATE_INCOMPATIBLE, remove the app first. Afterwards you can turn USB debugging off again.</p></details>
       <details><summary>Can I see my phone’s notifications on my PC?</summary><p>Yes, from an Android phone with the Android-Control file. You can answer messages there too, and choose which apps are left out. Not from an iPhone.</p></details>
       <details><summary>Is it really free?</summary><p>Yes. No ads, and all the code is on GitHub to read.</p></details>
       <details><summary>Is there a Mac app?</summary><p>Not yet. There are Windows, Linux, Android and iOS.</p></details>
@@ -179,19 +167,77 @@ sudo apt install adb</pre>
     <div class="container">
       <div class="head">
         <h2>Put it on your devices</h2>
-        <p class="lead" id="version">Free, in beta. Every file is on GitHub.</p>
+        <p class="lead" id="version">Free, in beta. Choose your system to see how.</p>
       </div>
-      <ul>
-        <li><a data-end="-Windows.exe" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Windows</b><span>Windows 10 and 11</span><code>.exe</code></a></li>
-        <li><a data-end="-Android.apk" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Android</b><span>Android 7 or newer, installed from the file</span><code>.apk</code></a></li>
-        <li><a data-end="-iOS.ipa" href="https://github.com/9TheeXD/Zero-Link/releases"><b>iOS</b><span>Through SideStore, AltStore or Sideloadly</span><code>.ipa</code></a></li>
-        <li><a data-end="-Arch.pkg.tar.zst" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Arch Linux</b><span>Install with pacman -U</span><code>.pkg.tar.zst</code></a></li>
-        <li><a data-end="-Linux-x86_64.AppImage" href="https://github.com/9TheeXD/Zero-Link/releases"><b>Other Linux</b><span>Ubuntu 24.04, Debian 13, Fedora 40 or newer</span><code>.AppImage</code></a></li>
-      </ul>
-      <div class="command">
-        <p>On Windows, one command installs it too, without downloading the file yourself. Either of these:</p>
-        <pre>winget install zerolink
-winget install --id 9TheeXD.ZeroLink -e</pre>
+      <div class="systems">
+        <details id="windows">
+          <summary><b>Windows</b><span>Windows 10 and 11</span></summary>
+          <div class="panel">
+            <ol>
+              <li><p>Press Start, type PowerShell and open it.</p></li>
+              <li><p>Paste this and press Enter. Answer Y if it asks, and agree when Windows asks for permission.</p><pre><code>winget install zerolink</code></pre><p>If it finds nothing, use the full name:</p><pre><code>winget install --id 9TheeXD.ZeroLink -e</code></pre></li>
+              <li><p>Open Zero Link from the Start menu.</p></li>
+            </ol>
+            <div class="or"><a data-end="-Windows.exe" href="https://github.com/9TheeXD/Zero-Link/releases">Or download the .exe from GitHub Releases</a><a data-end="-Windows-Portable.zip" href="https://github.com/9TheeXD/Zero-Link/releases">Without setup (.zip)</a><p>The file is not signed yet. If Windows warns you, choose More info, then Run anyway.</p></div>
+          </div>
+        </details>
+        <details id="android">
+          <summary><b>Android</b><span>Android 7 or newer</span></summary>
+          <div class="panel">
+            <ol>
+              <li><a data-end="-Android.apk" href="https://github.com/9TheeXD/Zero-Link/releases">Download the .apk from GitHub Releases</a></li>
+              <li><p>Tap the file. If Android asks, allow installing from this source, then tap Install.</p></li>
+              <li><p>Open the app, and you can see and control other devices. To let them control this phone, the app takes you through the free app Shizuku step by step.</p></li>
+            </ol>
+            <details id="adb">
+              <summary>Control it without Shizuku: Android-Control</summary>
+              <p>This version uses Android’s accessibility service, and shows its notifications on your PC. Google blocks such a file when it is opened on the phone, so install it from a computer. Most people do not need it.</p>
+            <ol>
+              <li><p>On the phone, open Settings &gt; About phone and tap Build number 7 times. Then turn on USB debugging in Developer options.</p></li>
+              <li><p>On the computer, install adb and open a new terminal.</p><p>Windows</p><pre><code>winget install Google.PlatformTools</code></pre><p>Arch</p><pre><code>sudo pacman -S android-tools</code></pre><p>Ubuntu, Debian</p><pre><code>sudo apt install adb</code></pre></li>
+              <li><p>Connect the phone by USB, type this, and tap Allow on the phone.</p><pre><code>adb devices</code></pre></li>
+              <li><a data-end="-Android-Control.apk" href="https://github.com/9TheeXD/Zero-Link/releases">Download the Android-Control file from GitHub Releases</a></li>
+              <li><p>Open a terminal in the folder it is in, and install it by its full name.</p><pre><code data-file="-Android-Control.apk">adb install -r ZeroLink-X.Y.Z-Android-Control.apk</code></pre></li>
+              <li><p>Open the app and follow what it says. Android 13 or newer may want Allow restricted settings in App info first.</p></li>
+            </ol>
+              <p>It replaces the usual app and keeps its devices. If adb says INSTALL_FAILED_UPDATE_INCOMPATIBLE, remove the app first. Afterwards you can turn USB debugging off again.</p>
+            </details>
+          </div>
+        </details>
+        <details id="ios">
+          <summary><b>iOS</b><span>iPhone and iPad</span></summary>
+          <div class="panel">
+            <ol>
+              <li><p>Set up one of these, and sign in with your Apple ID as it says.</p><p class="names"><a href="https://sidestore.io">SideStore</a> <a href="https://altstore.io">AltStore</a> <a href="https://sideloadly.io">Sideloadly</a></p></li>
+              <li><a data-end="-iOS.ipa" href="https://github.com/9TheeXD/Zero-Link/releases">Download the .ipa from GitHub Releases</a></li>
+              <li><p>Open the file with it. If it asks about App Extensions, choose Keep App Extensions, or the screen cannot be shared.</p></li>
+            </ol>
+            <div class="or"><p>A free Apple ID holds 3 such apps at a time, SideStore or AltStore included, and they have to be renewed every 7 days.</p></div>
+          </div>
+        </details>
+        <details id="linux">
+          <summary><b>Linux</b><span>Arch, Ubuntu 24.04, Debian 13, Fedora 40 or newer</span></summary>
+          <div class="panel">
+            <details id="arch">
+              <summary>Arch and others with pacman</summary>
+              <ol>
+                <li><a data-end="-Arch.pkg.tar.zst" href="https://github.com/9TheeXD/Zero-Link/releases">Download the .pkg.tar.zst from GitHub Releases</a></li>
+                <li><p>Open a terminal in the folder it is in, and type:</p><pre><code>sudo pacman -U ZeroLink-*-Arch.pkg.tar.zst</code></pre></li>
+                <li><p>Open Zero Link from the menu of apps.</p></li>
+              </ol>
+            </details>
+            <details id="appimage">
+              <summary>Others: Ubuntu, Debian, Fedora</summary>
+              <ol>
+                <li><a data-end="-Linux-x86_64.AppImage" href="https://github.com/9TheeXD/Zero-Link/releases">Download the .AppImage from GitHub Releases</a></li>
+                <li><p>Open a terminal in the folder it is in, and type:</p><pre><code>chmod +x ZeroLink-*.AppImage
+./ZeroLink-*.AppImage</code></pre></li>
+                <li><p>To let other devices control this PC, open Settings &gt; Check this device and choose Allow.</p></li>
+              </ol>
+              <div class="or"><a data-end="-Linux.tar.gz" href="https://github.com/9TheeXD/Zero-Link/releases">Or the .tar.gz, which uses the GStreamer of your system</a></div>
+            </details>
+          </div>
+        </details>
       </div>
     </div>
   </section>
