@@ -13,8 +13,8 @@ final class Folders: NSObject, UIDocumentPickerDelegate {
 
   private static let saved = "folders"
   private lazy var folders: [Folder] = {
-    let saved = UserDefaults.standard.array(forKey: Self.saved) as? [Data] ?? []
-    return saved.map(Self.open)
+    let saved = UserDefaults.standard.array(forKey: Folders.saved) as? [Data] ?? []
+    return saved.map(Folders.open)
   }()
   private var asked: FlutterResult?
 
