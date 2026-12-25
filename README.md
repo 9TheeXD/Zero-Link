@@ -322,20 +322,6 @@ Some features use parts that do not come with the app. Install only what you nee
 
 No account, no tracking and no server of ours. Read the [privacy policy](PRIVACY.md).
 
-## Develop
-
-You need stable Rust and Flutter 3.50.4. The layout, the rules for versions and the protocol are in [CLAUDE.md](CLAUDE.md).
-
-```bash
-cargo test --workspace
-```
-
-```bash
-cd apps/zero_link && flutter run
-```
-
-How to publish on Google Play is in [packaging/android/play.md](packaging/android/play.md) (in Thai).
-
 ## Licence
 
 [MIT](LICENSE)

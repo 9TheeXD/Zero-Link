@@ -318,20 +318,6 @@ echo uinput | sudo tee /etc/modules-load.d/zero-link.conf
 
 ไม่มีบัญชี ไม่มีตัวติดตาม และไม่มีเซิร์ฟเวอร์ของเรา อ่าน[นโยบายความเป็นส่วนตัว](PRIVACY.md)
 
-## พัฒนา
-
-วิธีลง Google Play อยู่ใน [packaging/android/play.md](packaging/android/play.md)
-
-ต้องมี Rust stable และ Flutter 3.50.4 โครงสร้าง กฎเลขเวอร์ชัน และข้อตกลงของโปรโตคอลอยู่ใน [CLAUDE.md](CLAUDE.md)
-
-```bash
-cargo test --workspace
-```
-
-```bash
-cd apps/zero_link && flutter run
-```
-
 ## สัญญาอนุญาต
 
 [MIT](LICENSE)
