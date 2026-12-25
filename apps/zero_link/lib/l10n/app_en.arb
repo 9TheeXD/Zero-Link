@@ -818,7 +818,7 @@
   "sendSystemKeys": "Send Alt+Tab and the Windows key too",
   "keepSystemKeys": "Keep Alt+Tab and the Windows key here",
   "mouseAndKeys": "Mouse and keyboard",
-  "screenGesturesMouse": "The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen",
+  "screenGesturesMouse": "The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nPinch on a touchpad, or Ctrl+Alt+Shift with the wheel, +, - or 0: zoom the picture, only here\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen",
   "keysGoThere": "Keys go to {name}. Ctrl+Alt+Shift+Q brings them back.",
   "@keysGoThere": {
     "placeholders": {
@@ -913,6 +913,33 @@
   },
   "rename": "Rename",
   "folderEmpty": "This folder is empty.",
+  "folderEmptyIos": "Files that other devices send are kept here. Once there is one, the Files app shows them too: On My iPad (or iPhone), then Zero Link. The button “{folders}” opens other folders.",
+  "@folderEmptyIos": {
+    "placeholders": {
+      "folders": {
+        "type": "String"
+      }
+    }
+  },
+  "folderEmptyAndroid": "Android shows an app only the files that this app saved itself. To send others, choose them with “{upload}” beside the name of the server.",
+  "@folderEmptyAndroid": {
+    "placeholders": {
+      "upload": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersOther": "Other folders",
+  "folderAdd": "Open another folder…",
+  "folderForget": "Take “{name}” off this list",
+  "@folderForget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileNotHere": "This is only in the cloud and could not be fetched. Check the internet, or open it in the Files app first.",
   "hideHidden": "Hide hidden files",
   "showHidden": "{count, plural, one{Show 1 hidden file} other{Show {count} hidden files}}",
   "@showHidden": {
@@ -1876,7 +1903,7 @@
   },
   "previewBroken": "This picture can't be shown.",
   "everyFinger": "Send every finger",
-  "screenGesturesEvery": "Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, turn this off first",
+  "screenGesturesEvery": "Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, open More in the toolbar. Then drag the scrollbars to move it",
   "screenGesturesPen": "A pen draws there with its pressure, tilt and eraser",
   "captureMouse": "Capture the mouse, for games",
   "mouseCaptured": "The mouse works only on {name} now. Ctrl+Alt+Shift+Q gives it back.",
@@ -1888,7 +1915,15 @@
     }
   },
   "captureFailed": "The desktop of this device does not let apps capture the mouse. On Linux it has to be a Wayland desktop.",
-  "inputOptions": "Pointer and controller",
+  "inputOptions": "Pointer, zoom and controller",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "wholeScreen": "Whole screen",
+  "follow": "When zoomed in, the picture moves with the pointer",
+  "followEdge": "When the pointer gets to the edge of the picture",
+  "followCentre": "Always, so that the pointer stays in the middle",
+  "followOff": "Never. Move it yourself, also with the scrollbars",
+  "screenGesturesViewMouse": "Ctrl+wheel, or pinch on a touchpad: zoom the picture, only here\nWheel, or slide with two fingers on a touchpad: move the zoomed picture",
   "pointerSpeed": "Pointer speed",
   "pointerAcceleration": "Faster when you move fast",
   "pointerCurve": "To the right: how fast your hand moves. Up: how fast the pointer goes. For touchpad mode and a captured mouse.",
@@ -2028,7 +2063,7 @@
   "checkHevcWhat": "Sees other screens with less data. Without it H.264 is used, and everything works.",
   "checkHevcWhy": "Microsoft sells it in its store, so this app cannot bring it. The graphics chip has to know HEVC too.",
   "checkDeckWhat": "Another device opens files and websites here.",
-  "deckOpen": "Button deck",
+  "deckOpen": "Macro Deck (shortcut buttons)",
   "deckOf": "Buttons for {name}",
   "@deckOf": {
     "placeholders": {
@@ -2363,9 +2398,17 @@
   },
   "privacyPolicy": "Privacy policy",
   "shellWhat": "The free app Shizuku lets Zero Link tap and type here, only while a device you allow controls this one. Android gives this right to no ordinary app. Shizuku passes it on, without root.",
-  "shellMissing": "It is not on this device yet. After installing it, open it and start it with “Start via Wireless debugging” (Android 11 or newer). It shows each step.",
-  "shellStopped": "It is not running. Open it and choose “Start via Wireless debugging”. It shows each step. Do this again whenever this device was restarted.",
-  "shellUnasked": "It is running. Now allow Zero Link to use it.",
+  "shellStepGet": "Install Shizuku from Google Play.",
+  "shellStepDeveloper": "Open Android’s settings › About phone and tap “Build number” 7 times, until it says that you are a developer. Once is enough.",
+  "shellStepWireless": "Be on Wi-Fi. In Android’s settings › System › Developer options turn on “Wireless debugging”.",
+  "shellStepPair": "Open Shizuku, allow its notifications and choose “Pairing” under “Start via Wireless debugging”. Then tap “Wireless debugging” itself in Developer options › “Pair device with pairing code”, and type the 6 digits into Shizuku’s notification. Once is enough.",
+  "shellStepStart": "In Shizuku tap “Start” and wait until it says that Shizuku is running.",
+  "shellStepAllow": "Come back here and tap “Allow Zero Link”.",
+  "shellAgain": "After each restart of this device: only turn on Wireless debugging and tap “Start” in Shizuku again.",
+  "shellByComputer": "Android 10 or older, or no Wi-Fi: turn on “USB debugging” in Developer options, plug this device into a computer with adb, and run there the command that Shizuku shows under “Start by connecting to a computer”.",
+  "shellMakers": "If it runs but taps do nothing: on Xiaomi also turn on “USB debugging (Security settings)”, on OPPO, realme and OnePlus “Disable permission monitoring”, both in Developer options.",
+  "shellRuns": "Shizuku is running. One step is left:",
+  "shellDeveloper": "Open Developer options",
   "shellGet": "Get Shizuku",
   "shellOpen": "Open Shizuku",
   "shellAsk": "Allow Zero Link",
@@ -2505,6 +2548,19 @@
       }
     }
   },
+  "cameraLate": "No picture from {name} yet. Open Zero Link on its screen, on an iPad in full screen, allow the camera if it asks, and close other apps that use the camera.",
+  "@cameraLate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraFullScreen": "An iPad gives its camera only to an app in full screen. Make Zero Link fill the screen there, then try again.",
+  "cameraTaken": "Another app there uses the camera. Close it, then try again.",
+  "cameraHot": "It is too hot for its camera now. Let it cool down, then try again.",
+  "cameraRefused": "Zero Link may not use the camera there. Allow it in the settings of that device, then try again.",
+  "cameraSilent": "No picture came from its camera. Open Zero Link there again, close other apps that use the camera, then try again.",
   "cameraOff": "The camera is off",
   "cameraNotAllowed": "{name} does not let this computer use its camera",
   "@cameraNotAllowed": {

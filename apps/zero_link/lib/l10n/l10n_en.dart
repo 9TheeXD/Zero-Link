@@ -1405,7 +1405,7 @@ class L10nEn extends L10n {
 
   @override
   String get screenGesturesMouse =>
-      'The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen';
+      'The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nPinch on a touchpad, or Ctrl+Alt+Shift with the wheel, +, - or 0: zoom the picture, only here\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen';
 
   @override
   String keysGoThere(String name) {
@@ -1572,6 +1572,31 @@ class L10nEn extends L10n {
 
   @override
   String get folderEmpty => 'This folder is empty.';
+
+  @override
+  String folderEmptyIos(String folders) {
+    return 'Files that other devices send are kept here. Once there is one, the Files app shows them too: On My iPad (or iPhone), then Zero Link. The button “$folders” opens other folders.';
+  }
+
+  @override
+  String folderEmptyAndroid(String upload) {
+    return 'Android shows an app only the files that this app saved itself. To send others, choose them with “$upload” beside the name of the server.';
+  }
+
+  @override
+  String get foldersOther => 'Other folders';
+
+  @override
+  String get folderAdd => 'Open another folder…';
+
+  @override
+  String folderForget(String name) {
+    return 'Take “$name” off this list';
+  }
+
+  @override
+  String get fileNotHere =>
+      'This is only in the cloud and could not be fetched. Check the internet, or open it in the Files app first.';
 
   @override
   String get hideHidden => 'Hide hidden files';
@@ -3042,7 +3067,7 @@ class L10nEn extends L10n {
 
   @override
   String get screenGesturesEvery =>
-      'Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, turn this off first';
+      'Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, open More in the toolbar. Then drag the scrollbars to move it';
 
   @override
   String get screenGesturesPen =>
@@ -3061,7 +3086,32 @@ class L10nEn extends L10n {
       'The desktop of this device does not let apps capture the mouse. On Linux it has to be a Wayland desktop.';
 
   @override
-  String get inputOptions => 'Pointer and controller';
+  String get inputOptions => 'Pointer, zoom and controller';
+
+  @override
+  String get zoomIn => 'Zoom in';
+
+  @override
+  String get zoomOut => 'Zoom out';
+
+  @override
+  String get wholeScreen => 'Whole screen';
+
+  @override
+  String get follow => 'When zoomed in, the picture moves with the pointer';
+
+  @override
+  String get followEdge => 'When the pointer gets to the edge of the picture';
+
+  @override
+  String get followCentre => 'Always, so that the pointer stays in the middle';
+
+  @override
+  String get followOff => 'Never. Move it yourself, also with the scrollbars';
+
+  @override
+  String get screenGesturesViewMouse =>
+      'Ctrl+wheel, or pinch on a touchpad: zoom the picture, only here\nWheel, or slide with two fingers on a touchpad: move the zoomed picture';
 
   @override
   String get pointerSpeed => 'Pointer speed';
@@ -3296,7 +3346,7 @@ class L10nEn extends L10n {
   String get checkDeckWhat => 'Another device opens files and websites here.';
 
   @override
-  String get deckOpen => 'Button deck';
+  String get deckOpen => 'Macro Deck (shortcut buttons)';
 
   @override
   String deckOf(String name) {
@@ -3752,15 +3802,44 @@ class L10nEn extends L10n {
       'The free app Shizuku lets Zero Link tap and type here, only while a device you allow controls this one. Android gives this right to no ordinary app. Shizuku passes it on, without root.';
 
   @override
-  String get shellMissing =>
-      'It is not on this device yet. After installing it, open it and start it with “Start via Wireless debugging” (Android 11 or newer). It shows each step.';
+  String get shellStepGet => 'Install Shizuku from Google Play.';
 
   @override
-  String get shellStopped =>
-      'It is not running. Open it and choose “Start via Wireless debugging”. It shows each step. Do this again whenever this device was restarted.';
+  String get shellStepDeveloper =>
+      'Open Android’s settings › About phone and tap “Build number” 7 times, until it says that you are a developer. Once is enough.';
 
   @override
-  String get shellUnasked => 'It is running. Now allow Zero Link to use it.';
+  String get shellStepWireless =>
+      'Be on Wi-Fi. In Android’s settings › System › Developer options turn on “Wireless debugging”.';
+
+  @override
+  String get shellStepPair =>
+      'Open Shizuku, allow its notifications and choose “Pairing” under “Start via Wireless debugging”. Then tap “Wireless debugging” itself in Developer options › “Pair device with pairing code”, and type the 6 digits into Shizuku’s notification. Once is enough.';
+
+  @override
+  String get shellStepStart =>
+      'In Shizuku tap “Start” and wait until it says that Shizuku is running.';
+
+  @override
+  String get shellStepAllow => 'Come back here and tap “Allow Zero Link”.';
+
+  @override
+  String get shellAgain =>
+      'After each restart of this device: only turn on Wireless debugging and tap “Start” in Shizuku again.';
+
+  @override
+  String get shellByComputer =>
+      'Android 10 or older, or no Wi-Fi: turn on “USB debugging” in Developer options, plug this device into a computer with adb, and run there the command that Shizuku shows under “Start by connecting to a computer”.';
+
+  @override
+  String get shellMakers =>
+      'If it runs but taps do nothing: on Xiaomi also turn on “USB debugging (Security settings)”, on OPPO, realme and OnePlus “Disable permission monitoring”, both in Developer options.';
+
+  @override
+  String get shellRuns => 'Shizuku is running. One step is left:';
+
+  @override
+  String get shellDeveloper => 'Open Developer options';
 
   @override
   String get shellGet => 'Get Shizuku';
@@ -3931,6 +4010,31 @@ class L10nEn extends L10n {
   String cameraWaiting(String name) {
     return 'Waiting for $name. If it asks to use the camera, allow it there.';
   }
+
+  @override
+  String cameraLate(String name) {
+    return 'No picture from $name yet. Open Zero Link on its screen, on an iPad in full screen, allow the camera if it asks, and close other apps that use the camera.';
+  }
+
+  @override
+  String get cameraFullScreen =>
+      'An iPad gives its camera only to an app in full screen. Make Zero Link fill the screen there, then try again.';
+
+  @override
+  String get cameraTaken =>
+      'Another app there uses the camera. Close it, then try again.';
+
+  @override
+  String get cameraHot =>
+      'It is too hot for its camera now. Let it cool down, then try again.';
+
+  @override
+  String get cameraRefused =>
+      'Zero Link may not use the camera there. Allow it in the settings of that device, then try again.';
+
+  @override
+  String get cameraSilent =>
+      'No picture came from its camera. Open Zero Link there again, close other apps that use the camera, then try again.';
 
   @override
   String get cameraOff => 'The camera is off';

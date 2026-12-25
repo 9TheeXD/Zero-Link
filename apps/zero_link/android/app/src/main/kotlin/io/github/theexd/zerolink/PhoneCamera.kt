@@ -21,6 +21,9 @@ import android.view.Surface
 import androidx.annotation.Keep
 import kotlin.math.abs
 
+/** `lib/camera/camera_page.dart` knows this sentence, and the one of `onPermission`. */
+private const val TAKEN = "another app uses the camera"
+
 /** How long the service may keep the camera between two uses of it, as when the lens changes. */
 private const val CHANGE_MILLIS = 2_000L
 
@@ -143,9 +146,13 @@ object PhoneCamera {
 
     fun onPermission() {
         if (asked.isEmpty()) return
-        val refused = missing(asked).isNotEmpty()
+        val refused = missing(asked)
         asked = emptyList()
-        if (refused) stopAll() else onMain(::proceed)
+        val camera = next?.wish?.id
+        if (camera != null && Manifest.permission.CAMERA in refused) {
+            next = null
+            fail(camera, "the app may not use the camera")
+        } else if (refused.isNotEmpty()) stopAll() else onMain(::proceed)
     }
 
     private fun open(start: Start) {
@@ -251,9 +258,10 @@ private class View(
                 show(camera, surface)
             }
 
-            override fun onDisconnected(camera: CameraDevice) = lost(camera, "another app uses the camera")
+            override fun onDisconnected(camera: CameraDevice) = lost(camera, TAKEN)
 
-            override fun onError(camera: CameraDevice, error: Int) = lost(camera, "camera error $error")
+            override fun onError(camera: CameraDevice, error: Int) =
+                lost(camera, if (error == CameraDevice.StateCallback.ERROR_CAMERA_IN_USE) TAKEN else "camera error $error")
         }, main)
     }
 

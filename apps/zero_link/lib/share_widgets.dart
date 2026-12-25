@@ -230,25 +230,24 @@ class _ClipboardSetupState extends State<ClipboardSetup> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    final (how, action) = switch (_shell) {
-      ShellState.missing => (l10n.shellMissing, l10n.shellGet),
-      ShellState.stopped => (l10n.shellStopped, l10n.shellOpen),
-      ShellState.unasked => (l10n.shellUnasked, l10n.shellAsk),
+    final (label, act) = switch (_shell) {
       ShellState.ready => (null, null),
+      ShellState.unasked => (l10n.shellAsk, AndroidSharing.setUpShell),
+      // The steps are of the builds that need Shizuku for the control, too.
+      _ when !controllable => (l10n.shellSetUp, () => showShellSteps(context)),
+      ShellState.missing => (l10n.shellGet, AndroidSharing.setUpShell),
+      ShellState.stopped => (l10n.shellOpen, AndroidSharing.setUpShell),
     };
-    if (how == null || action == null) return const SizedBox.shrink();
+    if (label == null) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme.bodyMedium;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${l10n.clipboardSetup}\n$how', style: text),
+          Text(l10n.clipboardSetup, style: text),
           const SizedBox(height: 8),
-          FilledButton.tonal(
-            onPressed: AndroidSharing.setUpShell,
-            child: Text(action),
-          ),
+          FilledButton.tonal(onPressed: act, child: Text(label)),
         ],
       ),
     );

@@ -12,6 +12,8 @@ use tokio::time::{sleep, timeout};
 /// The first byte of a two-way stream with which a phone offers itself. An `Outcome` comes back once
 /// the owner of the computer is asked.
 pub const CAMERA: u8 = 9;
+/// `lib/camera/camera_page.dart` says it in the language of its owner.
+pub const NO_PICTURES: &str = "the camera gives no pictures";
 const TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_ANSWER: usize = 4 << 10;
 

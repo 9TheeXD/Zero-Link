@@ -4,7 +4,8 @@ import '../l10n/l10n.dart';
 import '../widgets.dart';
 import 'input_prefs.dart';
 
-/// How fast the pointer goes here, and how the controllers of this device work.
+/// How fast the pointer goes here, how a zoomed picture follows it, and how the controllers of this
+/// device work.
 class InputOptions extends StatelessWidget {
   const InputOptions(
     this.prefs, {
@@ -15,7 +16,7 @@ class InputOptions extends StatelessWidget {
 
   final InputPrefs prefs;
 
-  /// Which of the two parts there is something to choose for.
+  /// Which of these parts there is something to choose for.
   final bool pointer, controller;
 
   Widget _slider(String label, InputPref pref) => SettingSlider(
@@ -65,8 +66,29 @@ class InputOptions extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(l10n.pointerCurve, style: text.bodySmall),
                 ],
-                if (pointer && controller) const SizedBox(height: 20),
+                if (pointer) const SizedBox(height: 20),
+                Text(l10n.follow, style: text.bodyMedium),
+                RadioGroup(
+                  groupValue: prefs.follow,
+                  onChanged: (chosen) =>
+                      prefs.set(InputPref.follow, chosen!.index),
+                  child: Column(
+                    children: [
+                      for (final follow in Follow.values)
+                        RadioListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: follow,
+                          title: Text(switch (follow) {
+                            Follow.edge => l10n.followEdge,
+                            Follow.centre => l10n.followCentre,
+                            Follow.off => l10n.followOff,
+                          }, style: text.bodyMedium),
+                        ),
+                    ],
+                  ),
+                ),
                 if (controller) ...[
+                  const SizedBox(height: 20),
                   _slider(l10n.controllerSize, InputPref.controllerSize),
                   const SizedBox(height: 8),
                   Text(l10n.gyro, style: text.bodyMedium),

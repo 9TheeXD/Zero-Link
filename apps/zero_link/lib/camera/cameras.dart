@@ -159,6 +159,11 @@ class PhoneCamera extends ChangeNotifier {
   /// Of the picture. Null until the first one.
   Size? size;
 
+  /// The first picture should be here by now. The phone may be asking its owner, or be one with an older
+  /// version that does not say what is wrong.
+  bool overdue = false;
+  Timer? _patience;
+
   /// Why programs do not get it. Empty when they do, null while that is not known.
   String? cameraError, microphoneError;
 
@@ -195,6 +200,7 @@ class PhoneCamera extends ChangeNotifier {
     if (phase != CameraPhase.lost) phase = CameraPhase.opening;
     _sources = const {};
     size = null;
+    _wait();
     _events?.cancel();
     _events = openCamera(
       textureId: texture.id,
@@ -218,7 +224,10 @@ class PhoneCamera extends ChangeNotifier {
     this.torch = torch ?? this.torch;
     this.large = large ?? this.large;
     this.turns = turns ?? this.turns;
-    if (camera == true) cameraError = null;
+    if (camera == true) {
+      cameraError = null;
+      _wait();
+    }
     if (microphone == true) microphoneError = null;
     if (!this.camera && !this.microphone) {
       _stop();
@@ -229,6 +238,15 @@ class PhoneCamera extends ChangeNotifier {
       _show();
     }
     notifyListeners();
+  }
+
+  void _wait() {
+    _patience?.cancel();
+    overdue = false;
+    _patience = Timer(const Duration(seconds: 8), () {
+      overdue = true;
+      notifyListeners();
+    });
   }
 
   void _show() => showCamera(
@@ -262,6 +280,7 @@ class PhoneCamera extends ChangeNotifier {
         _show();
       case view.ViewEvent_Resized(:final width, :final height):
         size = Size(width.toDouble(), height.toDouble());
+        _patience?.cancel();
       case view.ViewEvent_Ended(reason: ViewEnd.linkLost):
         _stop();
         phase = CameraPhase.lost;
@@ -299,6 +318,7 @@ class PhoneCamera extends ChangeNotifier {
   /// Programs lose camera and microphone too.
   void _stop() {
     _retry?.cancel();
+    _patience?.cancel();
     _events?.cancel();
     _events = null;
     size = null;

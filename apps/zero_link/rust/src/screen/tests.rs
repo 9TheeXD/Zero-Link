@@ -1241,6 +1241,36 @@ async fn a_camera_goes_beside_the_screen_and_has_its_own_permission() {
     screen.more_frames().await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_camera_without_a_picture_ends_with_a_reason() {
+    let (camera, computer) = pc_and_phone().await;
+    let grants = Grants {
+        camera: true,
+        ..Grants::default()
+    };
+    let node = &camera.screen.node;
+    node.set_grants(&computer.fingerprint, grants).unwrap();
+    let mut view = computer.view_of(&computer.camera, 1, &camera);
+    assert!(matches!(view.next().await, Event::Displays(_)));
+    let silent = End::Failed(crate::camera::NO_PICTURES.into());
+    // A microphone alone has none to wait for.
+    camera.fake.asking.store(true, Relaxed);
+    computer.camera.show(1, "microphone".into(), SETTINGS);
+    sleep(FIRST_PICTURE + NEXT_PICTURE).await;
+    camera.fake.asking.store(false, Relaxed);
+    computer.camera.show(1, "one".into(), SETTINGS);
+    view.more_frames().await;
+    sleep(2 * NEXT_PICTURE).await;
+    view.more_frames().await;
+    camera.fake.asking.store(true, Relaxed);
+    assert_eq!(view.end().await, silent);
+
+    let mut view = computer.view_of(&computer.camera, 1, &camera);
+    assert!(matches!(view.next().await, Event::Displays(_)));
+    computer.camera.show(1, "one".into(), SETTINGS);
+    assert_eq!(view.end().await, silent);
+}
+
 /// Starts the helper of the PC with this fingerprint.
 struct FakeDoor(Arc<Fake>, String);
 

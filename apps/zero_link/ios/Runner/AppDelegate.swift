@@ -6,6 +6,7 @@ import UserNotifications
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var background: Background?
+  private var folders: Folders?
 
   override func application(
     _ application: UIApplication,
@@ -25,6 +26,7 @@ import UserNotifications
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     background = Background(messenger: engineBridge.applicationRegistrar.messenger())
+    folders = Folders(messenger: engineBridge.applicationRegistrar.messenger())
     let shares = ScreenBroadcast.open()
     FlutterMethodChannel(
       name: "zero_link/screen",

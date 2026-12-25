@@ -362,11 +362,13 @@ class _FilePaneState extends State<FilePane> {
               ),
             ),
           ),
-          IconButton(
-            onPressed: folder == null ? null : _goTo,
-            tooltip: l10n.goToFolder,
-            icon: const Icon(Icons.edit_location_alt_outlined),
-          ),
+          // On a phone there is nowhere else.
+          if (_roots.isEmpty)
+            IconButton(
+              onPressed: folder == null ? null : _goTo,
+              tooltip: l10n.goToFolder,
+              icon: const Icon(Icons.edit_location_alt_outlined),
+            ),
           const _LookButton(),
         ],
       ),
@@ -645,6 +647,7 @@ class _FilePaneState extends State<FilePane> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 if (entries.isEmpty) Text(l10n.folderEmpty),
+                if (shown.isEmpty) ?_whyEmpty(l10n),
                 if (hidden > 0)
                   TextButton(
                     onPressed: view.toggleHidden,
@@ -668,6 +671,22 @@ class _FilePaneState extends State<FilePane> {
       ],
     );
   }
+
+  Map<String, String> get _roots => switch (view.side) {
+    LocalFiles(:final roots) => roots,
+    _ => const {},
+  };
+
+  /// A phone hides from this app what its owner sees in others.
+  Widget? _whyEmpty(L10n l10n) => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS when view.folder == _roots.keys.firstOrNull => Text(
+      l10n.folderEmptyIos(l10n.foldersOther),
+    ),
+    TargetPlatform.android when _roots.isNotEmpty => Text(
+      l10n.folderEmptyAndroid(l10n.upload),
+    ),
+    _ => null,
+  };
 
   /// What a row and a card share: they are pressed, dragged, and folders take what is dropped.
   Widget _entry(

@@ -19,7 +19,7 @@ import 'deck_editor.dart';
 import 'deck_import.dart';
 import 'runner.dart';
 
-/// Opens the deck for a linked computer that lets this device do something of it.
+/// Opens the deck for a linked computer. What that does not allow, its buttons say.
 class DeckSection extends StatelessWidget {
   const DeckSection({super.key, required this.state, required this.peer});
 
@@ -31,13 +31,7 @@ class DeckSection extends StatelessWidget {
     final offered =
         peer.status == PeerStatus.connected &&
         peer.minor >= 3 &&
-        const {DeviceOs.windows, DeviceOs.linux}.contains(peer.os) &&
-        const {
-          Permission.control,
-          Permission.media,
-          Permission.system,
-          Permission.terminal,
-        }.any(peer.allowed.has);
+        const {DeviceOs.windows, DeviceOs.linux}.contains(peer.os);
     if (!offered) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

@@ -293,27 +293,38 @@ void main() {
   testWidgets('Shizuku is offered until Android tells of every copy', (
     tester,
   ) async {
-    var hears = false, setUps = 0;
+    var hears = false, setUps = 0, shell = 'missing';
     _mock(tester, 'zero_link/sharing', (call) async {
       switch (call.method) {
         case 'hearsClipboard':
           return hears;
         case 'shellState':
-          return 'unasked';
+          return shell;
         case 'setUpShell':
           setUps++;
       }
       return null;
     });
     await _open(tester, phone, grants: _clipboard);
+    Future<void> comeBack() async {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.ensureVisible(find.text('Set up Shizuku'));
+    await tester.tap(find.text('Set up Shizuku'));
+    await tester.pumpAndSettle();
+    expect(find.text('Get Shizuku'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    shell = 'unasked';
+    await comeBack();
     await tester.ensureVisible(find.text('Allow Zero Link'));
     await tester.tap(find.text('Allow Zero Link'));
     expect(setUps, 1);
     hears = true;
-    tester.binding
-      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
-      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
+    await comeBack();
     expect(find.text('Allow Zero Link'), findsNothing);
   });
 

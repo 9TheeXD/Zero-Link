@@ -2407,7 +2407,7 @@ abstract class L10n {
   /// No description provided for @screenGesturesMouse.
   ///
   /// In en, this message translates to:
-  /// **'The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen'**
+  /// **'The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nPinch on a touchpad, or Ctrl+Alt+Shift with the wheel, +, - or 0: zoom the picture, only here\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen'**
   String get screenGesturesMouse;
 
   /// No description provided for @keysGoThere.
@@ -2672,6 +2672,42 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'This folder is empty.'**
   String get folderEmpty;
+
+  /// No description provided for @folderEmptyIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Files that other devices send are kept here. Once there is one, the Files app shows them too: On My iPad (or iPhone), then Zero Link. The button “{folders}” opens other folders.'**
+  String folderEmptyIos(String folders);
+
+  /// No description provided for @folderEmptyAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android shows an app only the files that this app saved itself. To send others, choose them with “{upload}” beside the name of the server.'**
+  String folderEmptyAndroid(String upload);
+
+  /// No description provided for @foldersOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other folders'**
+  String get foldersOther;
+
+  /// No description provided for @folderAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Open another folder…'**
+  String get folderAdd;
+
+  /// No description provided for @folderForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Take “{name}” off this list'**
+  String folderForget(String name);
+
+  /// No description provided for @fileNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'This is only in the cloud and could not be fetched. Check the internet, or open it in the Files app first.'**
+  String get fileNotHere;
 
   /// No description provided for @hideHidden.
   ///
@@ -5058,7 +5094,7 @@ abstract class L10n {
   /// No description provided for @screenGesturesEvery.
   ///
   /// In en, this message translates to:
-  /// **'Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, turn this off first'**
+  /// **'Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, open More in the toolbar. Then drag the scrollbars to move it'**
   String get screenGesturesEvery;
 
   /// No description provided for @screenGesturesPen.
@@ -5088,8 +5124,56 @@ abstract class L10n {
   /// No description provided for @inputOptions.
   ///
   /// In en, this message translates to:
-  /// **'Pointer and controller'**
+  /// **'Pointer, zoom and controller'**
   String get inputOptions;
+
+  /// No description provided for @zoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get zoomIn;
+
+  /// No description provided for @zoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get zoomOut;
+
+  /// No description provided for @wholeScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole screen'**
+  String get wholeScreen;
+
+  /// No description provided for @follow.
+  ///
+  /// In en, this message translates to:
+  /// **'When zoomed in, the picture moves with the pointer'**
+  String get follow;
+
+  /// No description provided for @followEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'When the pointer gets to the edge of the picture'**
+  String get followEdge;
+
+  /// No description provided for @followCentre.
+  ///
+  /// In en, this message translates to:
+  /// **'Always, so that the pointer stays in the middle'**
+  String get followCentre;
+
+  /// No description provided for @followOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Never. Move it yourself, also with the scrollbars'**
+  String get followOff;
+
+  /// No description provided for @screenGesturesViewMouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl+wheel, or pinch on a touchpad: zoom the picture, only here\nWheel, or slide with two fingers on a touchpad: move the zoomed picture'**
+  String get screenGesturesViewMouse;
 
   /// No description provided for @pointerSpeed.
   ///
@@ -5472,7 +5556,7 @@ abstract class L10n {
   /// No description provided for @deckOpen.
   ///
   /// In en, this message translates to:
-  /// **'Button deck'**
+  /// **'Macro Deck (shortcut buttons)'**
   String get deckOpen;
 
   /// No description provided for @deckOf.
@@ -6165,23 +6249,71 @@ abstract class L10n {
   /// **'The free app Shizuku lets Zero Link tap and type here, only while a device you allow controls this one. Android gives this right to no ordinary app. Shizuku passes it on, without root.'**
   String get shellWhat;
 
-  /// No description provided for @shellMissing.
+  /// No description provided for @shellStepGet.
   ///
   /// In en, this message translates to:
-  /// **'It is not on this device yet. After installing it, open it and start it with “Start via Wireless debugging” (Android 11 or newer). It shows each step.'**
-  String get shellMissing;
+  /// **'Install Shizuku from Google Play.'**
+  String get shellStepGet;
 
-  /// No description provided for @shellStopped.
+  /// No description provided for @shellStepDeveloper.
   ///
   /// In en, this message translates to:
-  /// **'It is not running. Open it and choose “Start via Wireless debugging”. It shows each step. Do this again whenever this device was restarted.'**
-  String get shellStopped;
+  /// **'Open Android’s settings › About phone and tap “Build number” 7 times, until it says that you are a developer. Once is enough.'**
+  String get shellStepDeveloper;
 
-  /// No description provided for @shellUnasked.
+  /// No description provided for @shellStepWireless.
   ///
   /// In en, this message translates to:
-  /// **'It is running. Now allow Zero Link to use it.'**
-  String get shellUnasked;
+  /// **'Be on Wi-Fi. In Android’s settings › System › Developer options turn on “Wireless debugging”.'**
+  String get shellStepWireless;
+
+  /// No description provided for @shellStepPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Shizuku, allow its notifications and choose “Pairing” under “Start via Wireless debugging”. Then tap “Wireless debugging” itself in Developer options › “Pair device with pairing code”, and type the 6 digits into Shizuku’s notification. Once is enough.'**
+  String get shellStepPair;
+
+  /// No description provided for @shellStepStart.
+  ///
+  /// In en, this message translates to:
+  /// **'In Shizuku tap “Start” and wait until it says that Shizuku is running.'**
+  String get shellStepStart;
+
+  /// No description provided for @shellStepAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back here and tap “Allow Zero Link”.'**
+  String get shellStepAllow;
+
+  /// No description provided for @shellAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'After each restart of this device: only turn on Wireless debugging and tap “Start” in Shizuku again.'**
+  String get shellAgain;
+
+  /// No description provided for @shellByComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Android 10 or older, or no Wi-Fi: turn on “USB debugging” in Developer options, plug this device into a computer with adb, and run there the command that Shizuku shows under “Start by connecting to a computer”.'**
+  String get shellByComputer;
+
+  /// No description provided for @shellMakers.
+  ///
+  /// In en, this message translates to:
+  /// **'If it runs but taps do nothing: on Xiaomi also turn on “USB debugging (Security settings)”, on OPPO, realme and OnePlus “Disable permission monitoring”, both in Developer options.'**
+  String get shellMakers;
+
+  /// No description provided for @shellRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Shizuku is running. One step is left:'**
+  String get shellRuns;
+
+  /// No description provided for @shellDeveloper.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Developer options'**
+  String get shellDeveloper;
 
   /// No description provided for @shellGet.
   ///
@@ -6452,6 +6584,42 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Waiting for {name}. If it asks to use the camera, allow it there.'**
   String cameraWaiting(String name);
+
+  /// No description provided for @cameraLate.
+  ///
+  /// In en, this message translates to:
+  /// **'No picture from {name} yet. Open Zero Link on its screen, on an iPad in full screen, allow the camera if it asks, and close other apps that use the camera.'**
+  String cameraLate(String name);
+
+  /// No description provided for @cameraFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'An iPad gives its camera only to an app in full screen. Make Zero Link fill the screen there, then try again.'**
+  String get cameraFullScreen;
+
+  /// No description provided for @cameraTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another app there uses the camera. Close it, then try again.'**
+  String get cameraTaken;
+
+  /// No description provided for @cameraHot.
+  ///
+  /// In en, this message translates to:
+  /// **'It is too hot for its camera now. Let it cool down, then try again.'**
+  String get cameraHot;
+
+  /// No description provided for @cameraRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero Link may not use the camera there. Allow it in the settings of that device, then try again.'**
+  String get cameraRefused;
+
+  /// No description provided for @cameraSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'No picture came from its camera. Open Zero Link there again, close other apps that use the camera, then try again.'**
+  String get cameraSilent;
 
   /// No description provided for @cameraOff.
   ///

@@ -121,6 +121,22 @@ Future<void> agreeToControl(BuildContext context) async {
   }
 }
 
+/// How to get and start Shizuku, where there is no switch for control beside it.
+Future<void> showShellSteps(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    scrollable: true,
+    content: const ControlSetup(),
+    actions: [
+      TextButton(
+        autofocus: true,
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+      ),
+    ],
+  ),
+);
+
 /// The same for reading notifications, as Google Play demands.
 Future<void> agreeToNotices(BuildContext context) async {
   final l10n = L10n.of(context);
@@ -171,6 +187,33 @@ class _ControlSetupState extends State<ControlSetup> {
     });
   }
 
+  /// The first one is ticked once Shizuku is here.
+  Widget _step(BuildContext context, int at, String what) {
+    final ThemeData(:textTheme, :colorScheme) = Theme.of(context);
+    final done = at == 0 && _shell == ShellState.stopped;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 28,
+            child: done
+                ? Icon(
+                    Icons.check_circle,
+                    size: 20,
+                    color: colorScheme.primary,
+                    semanticLabel: MaterialLocalizations.of(context)
+                        .okButtonLabel,
+                  )
+                : Text('${at + 1}.', style: textTheme.titleSmall),
+          ),
+          Expanded(child: Text(what, style: textTheme.bodyMedium)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_done) return const SizedBox.shrink();
@@ -202,19 +245,49 @@ class _ControlSetupState extends State<ControlSetup> {
           ] else ...[
             Text(l10n.shellWhat, style: text.bodyMedium),
             const SizedBox(height: 8),
-            Text(switch (_shell) {
-              ShellState.missing => l10n.shellMissing,
-              ShellState.stopped => l10n.shellStopped,
-              _ => l10n.shellUnasked,
-            }, style: text.bodyMedium),
+            if (_shell == ShellState.unasked)
+              Text(l10n.shellRuns, style: text.bodyMedium)
+            else ...[
+              for (final (at, step) in [
+                l10n.shellStepGet,
+                l10n.shellStepDeveloper,
+                l10n.shellStepWireless,
+                l10n.shellStepPair,
+                l10n.shellStepStart,
+                l10n.shellStepAllow,
+              ].indexed)
+                _step(context, at, step),
+              for (final note in [
+                l10n.shellAgain,
+                l10n.shellByComputer,
+                l10n.shellMakers,
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(note, style: text.bodySmall),
+                ),
+            ],
             const SizedBox(height: 8),
-            FilledButton.tonal(
-              onPressed: AndroidSharing.setUpShell,
-              child: Text(switch (_shell) {
-                ShellState.missing => l10n.shellGet,
-                ShellState.stopped => l10n.shellOpen,
-                _ => l10n.shellAsk,
-              }),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonal(
+                  onPressed: AndroidSharing.setUpShell,
+                  child: Text(switch (_shell) {
+                    ShellState.missing => l10n.shellGet,
+                    ShellState.stopped => l10n.shellOpen,
+                    _ => l10n.shellAsk,
+                  }),
+                ),
+                if (_shell != ShellState.unasked)
+                  OutlinedButton(
+                    onPressed: () => AndroidSharing.openSettings(
+                      'android.settings.APPLICATION_DEVELOPMENT_SETTINGS',
+                    ),
+                    child: Text(l10n.shellDeveloper),
+                  ),
+              ],
             ),
           ],
         ],

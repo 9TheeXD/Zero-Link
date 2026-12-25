@@ -1,4 +1,5 @@
 //! Shares this screen with peers and shows theirs: joins the link, the media and the input.
+use crate::camera::Source;
 use crate::guard::{self, Guard, Sealing, PROTECTED, SEALED};
 use anyhow::{bail, Context, Result};
 use core_input::{Coalescer, Input, MAX_PADS, MAX_TEXT};
@@ -59,6 +60,10 @@ const CAMERA_KINDS: [(u8, u8); 5] = [
 ];
 /// As `SOUND`, from a microphone.
 const VOICE: u8 = 2;
+/// How long a camera may take until its first picture, as its owner may have to allow it first, and then
+/// until each next one.
+const FIRST_PICTURE: Duration = Duration::from_secs(if cfg!(test) { 3 } else { 30 });
+const NEXT_PICTURE: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 8 });
 
 /// What is shared.
 #[derive(Clone, Copy, PartialEq)]
@@ -480,8 +485,12 @@ impl Screen {
         };
         let _seen = Seen(&self, &link.peer);
         let mut grants = self.node.watch_grants(&link.peer);
+        // When the next picture of a camera has to be there. Whatever stops one without a word must
+        // not leave the viewer waiting for ever.
+        let due = Mutex::new(None);
         let end = async {
             tokio::select! {
+                () = passed(&due) => End::Failed(crate::camera::NO_PICTURES.into()),
                 _ = grants.wait_for(|g| !self.role.may_view(g)) => End::NotAllowed,
                 _ = link.closed() => End::LinkLost,
                 () = stop.notified() => End::Stopped,
@@ -489,7 +498,7 @@ impl Screen {
         };
         // Not before there is a picture: until then the system may be asking the owner, and the
         // viewer must not be the one who answers.
-        let start = |display: &str, settings, ready, mut sink: Sink| {
+        let start = |display: &str, settings, ready: Ready, mut sink: Sink| {
             seen.store(false, Relaxed);
             let held = self.hold(display, &link.peer)?;
             *lock(&shown) = display.into();
@@ -511,9 +520,23 @@ impl Screen {
             if is_camera {
                 see();
             }
+            let has_picture = is_camera && display != Source::Microphone.to_string();
+            // One of its own, as the capture before may still have a last picture.
+            let next = Arc::new(Mutex::new(Instant::now() + FIRST_PICTURE));
+            *lock(&due) = has_picture.then(|| next.clone());
+            let skipped = next.clone();
+            let ready: Ready = Box::new(move || {
+                let is_ready = ready();
+                // Then it is the link that takes no picture.
+                if !is_ready {
+                    *lock(&skipped) = Instant::now() + NEXT_PICTURE;
+                }
+                is_ready
+            });
             let sink = Box::new(move |output| {
                 if matches!(output, Ok(Output::Frame(_))) {
                     see();
+                    *lock(&next) = Instant::now() + NEXT_PICTURE;
                 }
                 sink(output);
             });
@@ -873,6 +896,17 @@ impl Screen {
             }
             input => drop(view.inputs.send(input)),
         }
+    }
+}
+
+async fn passed(due: &Mutex<Option<Arc<Mutex<Instant>>>>) {
+    let is_time = || {
+        lock(due)
+            .as_ref()
+            .is_some_and(|due| *lock(due) < Instant::now())
+    };
+    while !is_time() {
+        sleep(Duration::from_millis(250)).await;
     }
 }
 
