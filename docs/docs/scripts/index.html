@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scripts for buttons | Zero Link Docs</title>
+<meta name="description" content="When a list of actions is not enough, a button of the Macro Deck can run a script with conditions, repeats and values from the PC.">
+<link rel="canonical" href="https://zerolink.yumistack.net/docs/scripts/">
+<link rel="alternate" hreflang="en" href="https://zerolink.yumistack.net/docs/scripts/">
+<link rel="alternate" hreflang="th" href="https://zerolink.yumistack.net/th/docs/scripts/">
+<link rel="alternate" hreflang="x-default" href="https://zerolink.yumistack.net/docs/scripts/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zero Link">
+<meta property="og:url" content="https://zerolink.yumistack.net/docs/scripts/">
+<meta property="og:title" content="Scripts for buttons | Zero Link Docs">
+<meta property="og:description" content="When a list of actions is not enough, a button of the Macro Deck can run a script with conditions, repeats and values from the PC.">
+<meta property="og:image" content="https://zerolink.yumistack.net/img/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg">
+<link rel="apple-touch-icon" href="../../img/icon-180.png">
+<link rel="preload" href="../../fonts/anuphan-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../docs/docs.css">
+<script src="../../docs/docs.js"></script>
+</head>
+<body data-guide="../../docs/" data-say="{&quot;none&quot;: &quot;Nothing found&quot;, &quot;copy&quot;: &quot;Copy&quot;, &quot;copied&quot;: &quot;Copied&quot;}">
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<button class="menu" type="button" popovertarget="menu">Menu</button>
+<a class="wordmark" href="../../"><img src="../../icon.svg" alt="" width="28" height="28">Zero Link</a>
+<a class="docs" href="../../docs/">Docs</a>
+<button class="find" type="button" aria-haspopup="dialog"><span>Search the docs</span><kbd>Ctrl K</kbd></button>
+<div class="ways"><a class="code" href="https://github.com/9TheeXD/Zero-Link">GitHub</a><a class="language" hreflang="th" lang="th" href="../../th/docs/scripts/">ไทย</a><a class="get" href="../../#download">Download</a></div>
+</header>
+<div class="page">
+<nav id="menu" popover aria-label="Docs">
+<div class="list">
+<h2>Get started</h2>
+<ul><li><a href="../../docs/">What Zero Link does</a></li><li><a href="../../docs/install/">Install Zero Link</a></li><li><a href="../../docs/pair/">Pair two devices</a></li><li><a href="../../docs/permissions/">What a device may do</a></li><li><a href="../../docs/app/">Find your way around</a></li></ul>
+<h2>Connect</h2>
+<ul><li><a href="../../docs/cable/">Link over a USB cable</a></li><li><a href="../../docs/outside/">Links from outside</a></li><li><a href="../../docs/background/">Stay linked in the background</a></li></ul>
+<h2>Screens and control</h2>
+<ul><li><a href="../../docs/view/">See a screen</a></li><li><a href="../../docs/control/">Control with mouse, touch and keyboard</a></li><li><a href="../../docs/controllers/">Game controllers</a></li><li><a href="../../docs/extra-displays/">Extra displays</a></li><li><a href="../../docs/android/">See and control an Android device</a></li><li><a href="../../docs/iphone/">See and control an iPhone or iPad</a></li><li><a href="../../docs/windows-admin/">Administrator questions of Windows</a></li></ul>
+<h2>A phone and a PC</h2>
+<ul><li><a href="../../docs/clipboard/">Share the clipboard</a></li><li><a href="../../docs/send-files/">Send files</a></li><li><a href="../../docs/camera/">A phone as camera and microphone</a></li><li><a href="../../docs/notifications/">Notifications of a phone</a></li><li><a href="../../docs/computer/">Control a PC without its screen</a></li><li><a href="../../docs/macro-deck/">Macro Deck</a></li><li><a href="../../docs/scripts/" aria-current="page">Scripts for buttons</a></li></ul>
+<h2>Servers and files</h2>
+<ul><li><a href="../../docs/servers/">SSH servers</a></li><li><a href="../../docs/terminal/">The terminal</a></li><li><a href="../../docs/keys-on-screen/">Keys on screen</a></li><li><a href="../../docs/look/">The look of terminals</a></li><li><a href="../../docs/saved-commands/">Saved commands</a></li><li><a href="../../docs/ssh-keys/">SSH keys and trust</a></li><li><a href="../../docs/files/">Files</a></li><li><a href="../../docs/forwarding/">Port forwarding</a></li></ul>
+<h2>Help</h2>
+<ul><li><a href="../../docs/shortcuts/">Shortcuts</a></li><li><a href="../../docs/systems/">What each system can do</a></li><li><a href="../../docs/extras/">What you install yourself</a></li><li><a href="../../docs/security/">Security and privacy</a></li><li><a href="../../docs/troubleshooting/">When something does not work</a></li></ul>
+</div>
+<div class="looks" role="group" aria-label="Appearance"><button type="button" value="system">System</button><button type="button" value="light">Light</button><button type="button" value="dark">Dark</button></div>
+</nav>
+<main id="main">
+<p class="section">A phone and a PC</p>
+<h1>Scripts for buttons</h1>
+<p class="lead">When a list of actions is not enough, a button of the <a href="../../docs/macro-deck/">Macro Deck</a> can run a script with conditions, repeats and values from the PC.</p>
+<h2 id="the-first-script">The first script<a class="anchor" href="#the-first-script" aria-label="Link to this part">#</a></h2>
+<p>Add the action "Script" to a button and type:</p>
+<pre><code>if media().playing {
+  volume(&quot;-10&quot;);
+} else {
+  player(&quot;play&quot;);
+}
+</code></pre>
+<p>It makes the sound quieter if something plays, and starts playing otherwise. The language is <a href="https://rhai.rs/book/">Rhai</a>, which looks much like JavaScript and Rust.</p>
+<h2 id="what-a-script-can-call">What a script can call<a class="anchor" href="#what-a-script-can-call" aria-label="Link to this part">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>keys("Ctrl+C")</code></td>
+<td>Presses keys</td>
+</tr>
+<tr>
+<td><code>text("Hello")</code></td>
+<td>Types text</td>
+</tr>
+<tr>
+<td><code>player("play")</code></td>
+<td>Plays or pauses. Also <code>"next"</code> and <code>"previous"</code>.</td>
+</tr>
+<tr>
+<td><code>volume(30)</code></td>
+<td>Sets the volume. Also <code>"+5"</code>, <code>"-5"</code> and <code>"mute"</code>.</td>
+</tr>
+<tr>
+<td><code>volume("+5", "chrome")</code></td>
+<td>The same for one program</td>
+</tr>
+<tr>
+<td><code>power("lock")</code></td>
+<td>Also <code>"sleep"</code>, <code>"restart"</code> and <code>"shutDown"</code>. The last two ask first.</td>
+</tr>
+<tr>
+<td><code>open("firefox", "--new-window")</code></td>
+<td>Opens a program, file, folder or website, with arguments if you like</td>
+</tr>
+<tr>
+<td><code>page("OBS")</code></td>
+<td>Goes to a page of the deck</td>
+</tr>
+<tr>
+<td><code>wait(0.5)</code></td>
+<td>Waits, in seconds</td>
+</tr>
+<tr>
+<td><code>load()</code></td>
+<td>Tells <code>cpu</code>, <code>gpu</code>, <code>memory</code> and <code>heat</code></td>
+</tr>
+<tr>
+<td><code>media()</code></td>
+<td>Tells <code>playing</code>, <code>title</code>, <code>artist</code>, <code>volume</code> and <code>muted</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Each call needs the same <a href="../../docs/macro-deck/#what-a-button-can-do">permission</a> as the button for it. A value that the PC does not tell is <code>()</code>.</p>
+<h3 id="names-of-keys">Names of keys<a class="anchor" href="#names-of-keys" aria-label="Link to this part">#</a></h3>
+<p><code>A</code> to <code>Z</code>, <code>0</code> to <code>9</code>, <code>F1</code> to <code>F24</code>, <code>Ctrl</code>, <code>Shift</code>, <code>Alt</code>, <code>Win</code>, <code>Enter</code>, <code>Esc</code>, <code>Tab</code>, <code>Space</code>, <code>Backspace</code>, <code>Insert</code>, <code>Delete</code>, <code>Home</code>, <code>End</code>, <code>PageUp</code>, <code>PageDown</code>, <code>Left</code>, <code>Right</code>, <code>Up</code>, <code>Down</code>, <code>PrintScreen</code>, <code>Pause</code>, <code>Menu</code>, <code>CapsLock</code>, <code>ScrollLock</code>, <code>Num0</code> to <code>Num9</code>, and the signs of the main keys such as <code>-</code>, <code>=</code>, <code>[</code>, <code>;</code> and <code>/</code>.</p>
+<h2 id="more-examples">More examples<a class="anchor" href="#more-examples" aria-label="Link to this part">#</a></h2>
+<p>Turn the volume down slowly:</p>
+<pre><code>for i in 0..6 {
+  volume(&quot;-5&quot;);
+  wait(1);
+}
+</code></pre>
+<p>Lock the PC once its processor has little left to do. If that takes over 10 minutes, the script ends before:</p>
+<pre><code>while load().cpu != () &amp;&amp; load().cpu &gt; 15 {
+  wait(10);
+}
+power(&quot;lock&quot;);
+</code></pre>
+<h2 id="limits">Limits<a class="anchor" href="#limits" aria-label="Link to this part">#</a></h2>
+<ul>
+<li>A script runs on the device with the deck. It can do what buttons can. It cannot open files there or use the network.</li>
+<li>It ends after 10 minutes, or when you choose <b>Stop what runs</b>.</li>
+<li>It can be 16 KB long.</li>
+<li>If something is wrong, the app names the line.</li>
+</ul>
+<p class="edit"><a href="https://github.com/9TheeXD/Zero-Link/edit/main/guide/en/scripts.md">Improve this page on GitHub</a></p>
+<nav class="turn" aria-label="Next"><a rel="prev" href="../../docs/macro-deck/"><span>Previous</span>Macro Deck</a><a rel="next" href="../../docs/servers/"><span>Next</span>SSH servers</a></nav>
+</main>
+<aside><nav aria-label="On this page"><h2>On this page</h2><ul><li class="h2"><a href="#the-first-script">The first script</a></li><li class="h2"><a href="#what-a-script-can-call">What a script can call</a></li><li class="h3"><a href="#names-of-keys">Names of keys</a></li><li class="h2"><a href="#more-examples">More examples</a></li><li class="h2"><a href="#limits">Limits</a></li></ul></nav></aside>
+</div>
+<dialog aria-label="Search the docs">
+<form method="dialog"><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><button>Close</button></form>
+<ul></ul>
+</dialog>
+</body>
+</html>

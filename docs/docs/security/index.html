@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security and privacy | Zero Link Docs</title>
+<meta name="description" content="What protects your devices, and what the app never does.">
+<link rel="canonical" href="https://zerolink.yumistack.net/docs/security/">
+<link rel="alternate" hreflang="en" href="https://zerolink.yumistack.net/docs/security/">
+<link rel="alternate" hreflang="th" href="https://zerolink.yumistack.net/th/docs/security/">
+<link rel="alternate" hreflang="x-default" href="https://zerolink.yumistack.net/docs/security/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zero Link">
+<meta property="og:url" content="https://zerolink.yumistack.net/docs/security/">
+<meta property="og:title" content="Security and privacy | Zero Link Docs">
+<meta property="og:description" content="What protects your devices, and what the app never does.">
+<meta property="og:image" content="https://zerolink.yumistack.net/img/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg">
+<link rel="apple-touch-icon" href="../../img/icon-180.png">
+<link rel="preload" href="../../fonts/anuphan-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../docs/docs.css">
+<script src="../../docs/docs.js"></script>
+</head>
+<body data-guide="../../docs/" data-say="{&quot;none&quot;: &quot;Nothing found&quot;, &quot;copy&quot;: &quot;Copy&quot;, &quot;copied&quot;: &quot;Copied&quot;}">
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<button class="menu" type="button" popovertarget="menu">Menu</button>
+<a class="wordmark" href="../../"><img src="../../icon.svg" alt="" width="28" height="28">Zero Link</a>
+<a class="docs" href="../../docs/">Docs</a>
+<button class="find" type="button" aria-haspopup="dialog"><span>Search the docs</span><kbd>Ctrl K</kbd></button>
+<div class="ways"><a class="code" href="https://github.com/9TheeXD/Zero-Link">GitHub</a><a class="language" hreflang="th" lang="th" href="../../th/docs/security/">ไทย</a><a class="get" href="../../#download">Download</a></div>
+</header>
+<div class="page">
+<nav id="menu" popover aria-label="Docs">
+<div class="list">
+<h2>Get started</h2>
+<ul><li><a href="../../docs/">What Zero Link does</a></li><li><a href="../../docs/install/">Install Zero Link</a></li><li><a href="../../docs/pair/">Pair two devices</a></li><li><a href="../../docs/permissions/">What a device may do</a></li><li><a href="../../docs/app/">Find your way around</a></li></ul>
+<h2>Connect</h2>
+<ul><li><a href="../../docs/cable/">Link over a USB cable</a></li><li><a href="../../docs/outside/">Links from outside</a></li><li><a href="../../docs/background/">Stay linked in the background</a></li></ul>
+<h2>Screens and control</h2>
+<ul><li><a href="../../docs/view/">See a screen</a></li><li><a href="../../docs/control/">Control with mouse, touch and keyboard</a></li><li><a href="../../docs/controllers/">Game controllers</a></li><li><a href="../../docs/extra-displays/">Extra displays</a></li><li><a href="../../docs/android/">See and control an Android device</a></li><li><a href="../../docs/iphone/">See and control an iPhone or iPad</a></li><li><a href="../../docs/windows-admin/">Administrator questions of Windows</a></li></ul>
+<h2>A phone and a PC</h2>
+<ul><li><a href="../../docs/clipboard/">Share the clipboard</a></li><li><a href="../../docs/send-files/">Send files</a></li><li><a href="../../docs/camera/">A phone as camera and microphone</a></li><li><a href="../../docs/notifications/">Notifications of a phone</a></li><li><a href="../../docs/computer/">Control a PC without its screen</a></li><li><a href="../../docs/macro-deck/">Macro Deck</a></li><li><a href="../../docs/scripts/">Scripts for buttons</a></li></ul>
+<h2>Servers and files</h2>
+<ul><li><a href="../../docs/servers/">SSH servers</a></li><li><a href="../../docs/terminal/">The terminal</a></li><li><a href="../../docs/keys-on-screen/">Keys on screen</a></li><li><a href="../../docs/look/">The look of terminals</a></li><li><a href="../../docs/saved-commands/">Saved commands</a></li><li><a href="../../docs/ssh-keys/">SSH keys and trust</a></li><li><a href="../../docs/files/">Files</a></li><li><a href="../../docs/forwarding/">Port forwarding</a></li></ul>
+<h2>Help</h2>
+<ul><li><a href="../../docs/shortcuts/">Shortcuts</a></li><li><a href="../../docs/systems/">What each system can do</a></li><li><a href="../../docs/extras/">What you install yourself</a></li><li><a href="../../docs/security/" aria-current="page">Security and privacy</a></li><li><a href="../../docs/troubleshooting/">When something does not work</a></li></ul>
+</div>
+<div class="looks" role="group" aria-label="Appearance"><button type="button" value="system">System</button><button type="button" value="light">Light</button><button type="button" value="dark">Dark</button></div>
+</nav>
+<main id="main">
+<p class="section">Help</p>
+<h1>Security and privacy</h1>
+<p class="lead">What protects your devices, and what the app never does.</p>
+<h2 id="the-link">The link<a class="anchor" href="#the-link" aria-label="Link to this part">#</a></h2>
+<ul>
+<li>Everything between two devices is encrypted with TLS 1.3, over QUIC.</li>
+<li>Each device has a certificate of its own. Pairing makes the two remember each other's fingerprint, and nothing else gets in.</li>
+<li>The six digits are checked with SPAKE2, so nobody who listens can learn them. Three wrong tries lock them.</li>
+<li>The link goes straight from one device to the other. There is no server in between and no account.</li>
+</ul>
+<h2 id="who-may-do-what">Who may do what<a class="anchor" href="#who-may-do-what" aria-label="Link to this part">#</a></h2>
+<ul>
+<li>Being paired allows nothing. Every <a href="../../docs/permissions/">permission</a> is off until you turn it on.</li>
+<li>A device says who sees or controls it, with a way to end it at once.</li>
+<li><b>Links from outside</b> is off at first. Even when it is on, only paired devices get an answer.</li>
+<li>On Windows the firewall is opened for this app only, and only for your local network until you turn on <b>Links from outside</b>.</li>
+</ul>
+<h2 id="secrets">Secrets<a class="anchor" href="#secrets" aria-label="Link to this part">#</a></h2>
+<ul>
+<li>Passwords, private keys and saved servers are in one encrypted file. Its key is in the keystore of the system.</li>
+<li>The app does not show a saved password or private key again.</li>
+<li>What a password manager marks as secret is not sent with the clipboard.</li>
+</ul>
+<h2 id="data">Data<a class="anchor" href="#data" aria-label="Link to this part">#</a></h2>
+<p>The app does not collect anything. There are no ads, no tracking and no reports about how you use it. It asks GitHub at most once a day whether there is a newer version. The <a href="https://zerolink.yumistack.net/privacy/">privacy policy</a> has every detail.</p>
+<h2 id="the-code">The code<a class="anchor" href="#the-code" aria-label="Link to this part">#</a></h2>
+<p>Zero Link is open source under the MIT licence. Read it, or report a problem, on <a href="https://github.com/9TheeXD/Zero-Link">GitHub</a>.</p>
+<p class="edit"><a href="https://github.com/9TheeXD/Zero-Link/edit/main/guide/en/security.md">Improve this page on GitHub</a></p>
+<nav class="turn" aria-label="Next"><a rel="prev" href="../../docs/extras/"><span>Previous</span>What you install yourself</a><a rel="next" href="../../docs/troubleshooting/"><span>Next</span>When something does not work</a></nav>
+</main>
+<aside><nav aria-label="On this page"><h2>On this page</h2><ul><li class="h2"><a href="#the-link">The link</a></li><li class="h2"><a href="#who-may-do-what">Who may do what</a></li><li class="h2"><a href="#secrets">Secrets</a></li><li class="h2"><a href="#data">Data</a></li><li class="h2"><a href="#the-code">The code</a></li></ul></nav></aside>
+</div>
+<dialog aria-label="Search the docs">
+<form method="dialog"><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><button>Close</button></form>
+<ul></ul>
+</dialog>
+</body>
+</html>

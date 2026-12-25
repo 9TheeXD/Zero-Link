@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สคริปต์สำหรับปุ่ม | Zero Link คู่มือ</title>
+<meta name="description" content="ถ้าทำทีละอย่างตามลำดับยังไม่พอ ปุ่มของ Macro Deck รันสคริปต์ที่มีเงื่อนไข ทำซ้ำ และใช้ค่าจากคอมได้">
+<link rel="canonical" href="https://zerolink.yumistack.net/th/docs/scripts/">
+<link rel="alternate" hreflang="en" href="https://zerolink.yumistack.net/docs/scripts/">
+<link rel="alternate" hreflang="th" href="https://zerolink.yumistack.net/th/docs/scripts/">
+<link rel="alternate" hreflang="x-default" href="https://zerolink.yumistack.net/docs/scripts/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zero Link">
+<meta property="og:url" content="https://zerolink.yumistack.net/th/docs/scripts/">
+<meta property="og:title" content="สคริปต์สำหรับปุ่ม | Zero Link คู่มือ">
+<meta property="og:description" content="ถ้าทำทีละอย่างตามลำดับยังไม่พอ ปุ่มของ Macro Deck รันสคริปต์ที่มีเงื่อนไข ทำซ้ำ และใช้ค่าจากคอมได้">
+<meta property="og:image" content="https://zerolink.yumistack.net/img/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../icon.svg">
+<link rel="apple-touch-icon" href="../../../img/icon-180.png">
+<link rel="preload" href="../../../fonts/anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../docs/docs.css">
+<script src="../../../docs/docs.js"></script>
+</head>
+<body data-guide="../../../th/docs/" data-say="{&quot;none&quot;: &quot;ไม่พบ&quot;, &quot;copy&quot;: &quot;คัดลอก&quot;, &quot;copied&quot;: &quot;คัดลอกแล้ว&quot;}">
+<a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+<header>
+<button class="menu" type="button" popovertarget="menu">เมนู</button>
+<a class="wordmark" href="../../../th/"><img src="../../../icon.svg" alt="" width="28" height="28">Zero Link</a>
+<a class="docs" href="../../../th/docs/">คู่มือ</a>
+<button class="find" type="button" aria-haspopup="dialog"><span>ค้นหาในคู่มือ</span><kbd>Ctrl K</kbd></button>
+<div class="ways"><a class="code" href="https://github.com/9TheeXD/Zero-Link">GitHub</a><a class="language" hreflang="en" lang="en" href="../../../docs/scripts/">English</a><a class="get" href="../../../th/#download">โหลด</a></div>
+</header>
+<div class="page">
+<nav id="menu" popover aria-label="คู่มือ">
+<div class="list">
+<h2>เริ่มต้น</h2>
+<ul><li><a href="../../../th/docs/">Zero Link ทำอะไรได้บ้าง</a></li><li><a href="../../../th/docs/install/">ติดตั้ง Zero Link</a></li><li><a href="../../../th/docs/pair/">จับคู่สองเครื่อง</a></li><li><a href="../../../th/docs/permissions/">สิ่งที่อีกเครื่องทำได้</a></li><li><a href="../../../th/docs/app/">รู้จักหน้าต่างๆ ในแอป</a></li></ul>
+<h2>เชื่อมต่อ</h2>
+<ul><li><a href="../../../th/docs/cable/">ต่อด้วยสาย USB</a></li><li><a href="../../../th/docs/outside/">ลิงก์จากนอกบ้าน</a></li><li><a href="../../../th/docs/background/">ต่อค้างไว้เบื้องหลัง</a></li></ul>
+<h2>จอและการควบคุม</h2>
+<ul><li><a href="../../../th/docs/view/">ดูหน้าจอ</a></li><li><a href="../../../th/docs/control/">คุมด้วยเมาส์ การแตะ และคีย์บอร์ด</a></li><li><a href="../../../th/docs/controllers/">จอยเกม</a></li><li><a href="../../../th/docs/extra-displays/">จอเสริม</a></li><li><a href="../../../th/docs/android/">ดูและคุม Android</a></li><li><a href="../../../th/docs/iphone/">ดูและคุม iPhone หรือ iPad</a></li><li><a href="../../../th/docs/windows-admin/">คำถามผู้ดูแลระบบของ Windows</a></li></ul>
+<h2>มือถือกับคอม</h2>
+<ul><li><a href="../../../th/docs/clipboard/">แชร์คลิปบอร์ด</a></li><li><a href="../../../th/docs/send-files/">ส่งไฟล์</a></li><li><a href="../../../th/docs/camera/">ใช้มือถือเป็นกล้องและไมค์</a></li><li><a href="../../../th/docs/notifications/">การแจ้งเตือนของมือถือ</a></li><li><a href="../../../th/docs/computer/">คุมคอมโดยไม่เปิดจอ</a></li><li><a href="../../../th/docs/macro-deck/">Macro Deck</a></li><li><a href="../../../th/docs/scripts/" aria-current="page">สคริปต์สำหรับปุ่ม</a></li></ul>
+<h2>เซิร์ฟเวอร์และไฟล์</h2>
+<ul><li><a href="../../../th/docs/servers/">เซิร์ฟเวอร์ SSH</a></li><li><a href="../../../th/docs/terminal/">เทอร์มินัล</a></li><li><a href="../../../th/docs/keys-on-screen/">ปุ่มบนจอ</a></li><li><a href="../../../th/docs/look/">หน้าตาเทอร์มินัล</a></li><li><a href="../../../th/docs/saved-commands/">คำสั่งที่บันทึก</a></li><li><a href="../../../th/docs/ssh-keys/">กุญแจ SSH และความเชื่อถือ</a></li><li><a href="../../../th/docs/files/">ไฟล์</a></li><li><a href="../../../th/docs/forwarding/">ส่งต่อพอร์ต</a></li></ul>
+<h2>ช่วยเหลือ</h2>
+<ul><li><a href="../../../th/docs/shortcuts/">คีย์ลัด</a></li><li><a href="../../../th/docs/systems/">แต่ละระบบทำอะไรได้</a></li><li><a href="../../../th/docs/extras/">สิ่งที่ต้องลงเอง</a></li><li><a href="../../../th/docs/security/">ความปลอดภัยและความเป็นส่วนตัว</a></li><li><a href="../../../th/docs/troubleshooting/">เมื่อมีอะไรใช้ไม่ได้</a></li></ul>
+</div>
+<div class="looks" role="group" aria-label="ธีม"><button type="button" value="system">ตามเครื่อง</button><button type="button" value="light">สว่าง</button><button type="button" value="dark">มืด</button></div>
+</nav>
+<main id="main">
+<p class="section">มือถือกับคอม</p>
+<h1>สคริปต์สำหรับปุ่ม</h1>
+<p class="lead">ถ้าทำทีละอย่างตามลำดับยังไม่พอ ปุ่มของ <a href="../../../th/docs/macro-deck/">Macro Deck</a> รันสคริปต์ที่มีเงื่อนไข ทำซ้ำ และใช้ค่าจากคอมได้</p>
+<h2 id="the-first-script">สคริปต์แรก<a class="anchor" href="#the-first-script" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<p>เพิ่มคำสั่งแบบสคริปต์ให้ปุ่ม แล้วพิมพ์:</p>
+<pre><code>if media().playing {
+  volume(&quot;-10&quot;);
+} else {
+  player(&quot;play&quot;);
+}
+</code></pre>
+<p>ถ้ามีอะไรเล่นอยู่ สคริปต์นี้จะลดเสียง ถ้าไม่มีจะเริ่มเล่น ภาษาที่ใช้คือ <a href="https://rhai.rs/book/">Rhai</a> หน้าตาคล้าย JavaScript และ Rust</p>
+<h2 id="what-a-script-can-call">คำสั่งที่เรียกได้<a class="anchor" href="#what-a-script-can-call" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>คำสั่ง</th>
+<th>ทำอะไร</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>keys("Ctrl+C")</code></td>
+<td>กดปุ่ม</td>
+</tr>
+<tr>
+<td><code>text("Hello")</code></td>
+<td>พิมพ์ข้อความ</td>
+</tr>
+<tr>
+<td><code>player("play")</code></td>
+<td>เล่นหรือหยุด ใช้ <code>"next"</code> และ <code>"previous"</code> ได้ด้วย</td>
+</tr>
+<tr>
+<td><code>volume(30)</code></td>
+<td>ตั้งระดับเสียง ใช้ <code>"+5"</code>, <code>"-5"</code> และ <code>"mute"</code> ได้ด้วย</td>
+</tr>
+<tr>
+<td><code>volume("+5", "chrome")</code></td>
+<td>เหมือนกัน แต่เฉพาะโปรแกรมเดียว</td>
+</tr>
+<tr>
+<td><code>power("lock")</code></td>
+<td>ใช้ <code>"sleep"</code>, <code>"restart"</code> และ <code>"shutDown"</code> ได้ด้วย สองอันหลังจะถามก่อน</td>
+</tr>
+<tr>
+<td><code>open("firefox", "--new-window")</code></td>
+<td>เปิดโปรแกรม ไฟล์ โฟลเดอร์ หรือเว็บ ใส่อาร์กิวเมนต์ได้ถ้าต้องการ</td>
+</tr>
+<tr>
+<td><code>page("OBS")</code></td>
+<td>ไปหน้าอื่นของแผงปุ่ม</td>
+</tr>
+<tr>
+<td><code>wait(0.5)</code></td>
+<td>รอ หน่วยเป็นวินาที</td>
+</tr>
+<tr>
+<td><code>load()</code></td>
+<td>บอก <code>cpu</code>, <code>gpu</code>, <code>memory</code> และ <code>heat</code></td>
+</tr>
+<tr>
+<td><code>media()</code></td>
+<td>บอก <code>playing</code>, <code>title</code>, <code>artist</code>, <code>volume</code> และ <code>muted</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>แต่ละคำสั่งใช้<a href="../../../th/docs/macro-deck/#what-a-button-can-do">สิทธิ์</a>เดียวกับปุ่มแบบนั้น ค่าที่คอมไม่บอกจะเป็น <code>()</code></p>
+<h3 id="names-of-keys">ชื่อปุ่ม<a class="anchor" href="#names-of-keys" aria-label="ลิงก์มาหัวข้อนี้">#</a></h3>
+<p><code>A</code> ถึง <code>Z</code>, <code>0</code> ถึง <code>9</code>, <code>F1</code> ถึง <code>F24</code>, <code>Ctrl</code>, <code>Shift</code>, <code>Alt</code>, <code>Win</code>, <code>Enter</code>, <code>Esc</code>, <code>Tab</code>, <code>Space</code>, <code>Backspace</code>, <code>Insert</code>, <code>Delete</code>, <code>Home</code>, <code>End</code>, <code>PageUp</code>, <code>PageDown</code>, <code>Left</code>, <code>Right</code>, <code>Up</code>, <code>Down</code>, <code>PrintScreen</code>, <code>Pause</code>, <code>Menu</code>, <code>CapsLock</code>, <code>ScrollLock</code>, <code>Num0</code> ถึง <code>Num9</code> และเครื่องหมายบนปุ่มหลัก เช่น <code>-</code>, <code>=</code>, <code>[</code>, <code>;</code> และ <code>/</code></p>
+<h2 id="more-examples">ตัวอย่างอื่น<a class="anchor" href="#more-examples" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<p>ค่อยๆ ลดเสียง:</p>
+<pre><code>for i in 0..6 {
+  volume(&quot;-5&quot;);
+  wait(1);
+}
+</code></pre>
+<p>ล็อกคอมเมื่อซีพียูแทบไม่มีงานแล้ว ถ้านานเกิน 10 นาที สคริปต์จะจบไปก่อน:</p>
+<pre><code>while load().cpu != () &amp;&amp; load().cpu &gt; 15 {
+  wait(10);
+}
+power(&quot;lock&quot;);
+</code></pre>
+<h2 id="limits">ขีดจำกัด<a class="anchor" href="#limits" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<ul>
+<li>สคริปต์รันบนเครื่องที่มีแผงปุ่ม ทำได้เท่าที่ปุ่มทำได้ เปิดไฟล์บนเครื่องนั้นหรือใช้เครือข่ายไม่ได้</li>
+<li>จบเองเมื่อครบ 10 นาที หรือเมื่อกด <b>หยุดที่ทำอยู่</b></li>
+<li>ยาวได้ไม่เกิน 16 KB</li>
+<li>ถ้าเขียนผิด แอปจะบอกว่าบรรทัดไหน</li>
+</ul>
+<p class="edit"><a href="https://github.com/9TheeXD/Zero-Link/edit/main/guide/th/scripts.md">ช่วยแก้หน้านี้บน GitHub</a></p>
+<nav class="turn" aria-label="ถัดไป"><a rel="prev" href="../../../th/docs/macro-deck/"><span>ก่อนหน้า</span>Macro Deck</a><a rel="next" href="../../../th/docs/servers/"><span>ถัดไป</span>เซิร์ฟเวอร์ SSH</a></nav>
+</main>
+<aside><nav aria-label="ในหน้านี้"><h2>ในหน้านี้</h2><ul><li class="h2"><a href="#the-first-script">สคริปต์แรก</a></li><li class="h2"><a href="#what-a-script-can-call">คำสั่งที่เรียกได้</a></li><li class="h3"><a href="#names-of-keys">ชื่อปุ่ม</a></li><li class="h2"><a href="#more-examples">ตัวอย่างอื่น</a></li><li class="h2"><a href="#limits">ขีดจำกัด</a></li></ul></nav></aside>
+</div>
+<dialog aria-label="ค้นหาในคู่มือ">
+<form method="dialog"><input type="search" placeholder="ค้นหาในคู่มือ" aria-label="ค้นหาในคู่มือ" autocomplete="off" spellcheck="false"><button>ปิด</button></form>
+<ul></ul>
+</dialog>
+</body>
+</html>

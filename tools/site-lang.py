@@ -35,7 +35,7 @@ for language, locale in LANGUAGES.items():
     page = page.replace('<html lang="en">', f'<html lang="{language}">').replace("en_US", locale)
     for tag in ('rel="canonical" href="', 'property="og:url" content="'):
         page = page.replace(f"{tag}{site}", f"{tag}{site}{language}/")
-    page = re.sub(r'(href|src)="(?!https?:|#|\./)', r'\1="../', page)
+    page = re.sub(r'(href|src)="(?!https?:|#|\./)', r'\1="../', page).replace('href="../docs/"', 'href="docs/"')
     page = page.replace('privacy/"', f'privacy/#{language}"')
     page = page.replace(f'hreflang="{language}" lang="{language}" href="../{language}/">ไทย', 'hreflang="en" lang="en" href="../">English')
     if language == "th":

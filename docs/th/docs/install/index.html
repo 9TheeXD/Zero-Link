@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ติดตั้ง Zero Link | Zero Link คู่มือ</title>
+<meta name="description" content="เลือกระบบของคุณ ไฟล์ทั้งหมดโหลดฟรีจาก GitHub Releases">
+<link rel="canonical" href="https://zerolink.yumistack.net/th/docs/install/">
+<link rel="alternate" hreflang="en" href="https://zerolink.yumistack.net/docs/install/">
+<link rel="alternate" hreflang="th" href="https://zerolink.yumistack.net/th/docs/install/">
+<link rel="alternate" hreflang="x-default" href="https://zerolink.yumistack.net/docs/install/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zero Link">
+<meta property="og:url" content="https://zerolink.yumistack.net/th/docs/install/">
+<meta property="og:title" content="ติดตั้ง Zero Link | Zero Link คู่มือ">
+<meta property="og:description" content="เลือกระบบของคุณ ไฟล์ทั้งหมดโหลดฟรีจาก GitHub Releases">
+<meta property="og:image" content="https://zerolink.yumistack.net/img/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../icon.svg">
+<link rel="apple-touch-icon" href="../../../img/icon-180.png">
+<link rel="preload" href="../../../fonts/anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../docs/docs.css">
+<script src="../../../docs/docs.js"></script>
+</head>
+<body data-guide="../../../th/docs/" data-say="{&quot;none&quot;: &quot;ไม่พบ&quot;, &quot;copy&quot;: &quot;คัดลอก&quot;, &quot;copied&quot;: &quot;คัดลอกแล้ว&quot;}">
+<a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+<header>
+<button class="menu" type="button" popovertarget="menu">เมนู</button>
+<a class="wordmark" href="../../../th/"><img src="../../../icon.svg" alt="" width="28" height="28">Zero Link</a>
+<a class="docs" href="../../../th/docs/">คู่มือ</a>
+<button class="find" type="button" aria-haspopup="dialog"><span>ค้นหาในคู่มือ</span><kbd>Ctrl K</kbd></button>
+<div class="ways"><a class="code" href="https://github.com/9TheeXD/Zero-Link">GitHub</a><a class="language" hreflang="en" lang="en" href="../../../docs/install/">English</a><a class="get" href="../../../th/#download">โหลด</a></div>
+</header>
+<div class="page">
+<nav id="menu" popover aria-label="คู่มือ">
+<div class="list">
+<h2>เริ่มต้น</h2>
+<ul><li><a href="../../../th/docs/">Zero Link ทำอะไรได้บ้าง</a></li><li><a href="../../../th/docs/install/" aria-current="page">ติดตั้ง Zero Link</a></li><li><a href="../../../th/docs/pair/">จับคู่สองเครื่อง</a></li><li><a href="../../../th/docs/permissions/">สิ่งที่อีกเครื่องทำได้</a></li><li><a href="../../../th/docs/app/">รู้จักหน้าต่างๆ ในแอป</a></li></ul>
+<h2>เชื่อมต่อ</h2>
+<ul><li><a href="../../../th/docs/cable/">ต่อด้วยสาย USB</a></li><li><a href="../../../th/docs/outside/">ลิงก์จากนอกบ้าน</a></li><li><a href="../../../th/docs/background/">ต่อค้างไว้เบื้องหลัง</a></li></ul>
+<h2>จอและการควบคุม</h2>
+<ul><li><a href="../../../th/docs/view/">ดูหน้าจอ</a></li><li><a href="../../../th/docs/control/">คุมด้วยเมาส์ การแตะ และคีย์บอร์ด</a></li><li><a href="../../../th/docs/controllers/">จอยเกม</a></li><li><a href="../../../th/docs/extra-displays/">จอเสริม</a></li><li><a href="../../../th/docs/android/">ดูและคุม Android</a></li><li><a href="../../../th/docs/iphone/">ดูและคุม iPhone หรือ iPad</a></li><li><a href="../../../th/docs/windows-admin/">คำถามผู้ดูแลระบบของ Windows</a></li></ul>
+<h2>มือถือกับคอม</h2>
+<ul><li><a href="../../../th/docs/clipboard/">แชร์คลิปบอร์ด</a></li><li><a href="../../../th/docs/send-files/">ส่งไฟล์</a></li><li><a href="../../../th/docs/camera/">ใช้มือถือเป็นกล้องและไมค์</a></li><li><a href="../../../th/docs/notifications/">การแจ้งเตือนของมือถือ</a></li><li><a href="../../../th/docs/computer/">คุมคอมโดยไม่เปิดจอ</a></li><li><a href="../../../th/docs/macro-deck/">Macro Deck</a></li><li><a href="../../../th/docs/scripts/">สคริปต์สำหรับปุ่ม</a></li></ul>
+<h2>เซิร์ฟเวอร์และไฟล์</h2>
+<ul><li><a href="../../../th/docs/servers/">เซิร์ฟเวอร์ SSH</a></li><li><a href="../../../th/docs/terminal/">เทอร์มินัล</a></li><li><a href="../../../th/docs/keys-on-screen/">ปุ่มบนจอ</a></li><li><a href="../../../th/docs/look/">หน้าตาเทอร์มินัล</a></li><li><a href="../../../th/docs/saved-commands/">คำสั่งที่บันทึก</a></li><li><a href="../../../th/docs/ssh-keys/">กุญแจ SSH และความเชื่อถือ</a></li><li><a href="../../../th/docs/files/">ไฟล์</a></li><li><a href="../../../th/docs/forwarding/">ส่งต่อพอร์ต</a></li></ul>
+<h2>ช่วยเหลือ</h2>
+<ul><li><a href="../../../th/docs/shortcuts/">คีย์ลัด</a></li><li><a href="../../../th/docs/systems/">แต่ละระบบทำอะไรได้</a></li><li><a href="../../../th/docs/extras/">สิ่งที่ต้องลงเอง</a></li><li><a href="../../../th/docs/security/">ความปลอดภัยและความเป็นส่วนตัว</a></li><li><a href="../../../th/docs/troubleshooting/">เมื่อมีอะไรใช้ไม่ได้</a></li></ul>
+</div>
+<div class="looks" role="group" aria-label="ธีม"><button type="button" value="system">ตามเครื่อง</button><button type="button" value="light">สว่าง</button><button type="button" value="dark">มืด</button></div>
+</nav>
+<main id="main">
+<p class="section">เริ่มต้น</p>
+<h1>ติดตั้ง Zero Link</h1>
+<p class="lead">เลือกระบบของคุณ ไฟล์ทั้งหมดโหลดฟรีจาก GitHub Releases</p>
+<h2 id="windows">Windows<a class="anchor" href="#windows" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<p>ใช้ได้กับ Windows 10 และ 11 เปิดเทอร์มินัลแล้วพิมพ์:</p>
+<pre><code>winget install zerolink
+</code></pre>
+<p>ถ้าหาไม่เจอ ให้ใช้ชื่อเต็ม:</p>
+<pre><code>winget install --id 9TheeXD.ZeroLink -e
+</code></pre>
+<p>หรือโหลดไฟล์จาก <a href="https://github.com/9TheeXD/Zero-Link/releases">GitHub Releases</a>:</p>
+<ul>
+<li><code>ZeroLink-…-Windows.exe</code> คือตัวติดตั้ง เปิดไฟร์วอลล์ให้แอปนี้แอปเดียว และเฉพาะเครือข่ายในบ้าน</li>
+<li><code>ZeroLink-…-Windows-Portable.zip</code> ไม่ต้องติดตั้ง แตกไฟล์แล้วเปิด <code>zero_link.exe</code> พอแอปถามเรื่องไฟร์วอลล์ให้กด <b>อนุญาต</b></li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">ควรรู้</p>
+<p>ไฟล์ยังไม่ได้เซ็น Windows SmartScreen จึงเตือนตอนเปิด ให้เลือก "More info" แล้วกด "Run anyway" ถ้าอยากตรวจว่าไฟล์ถูกต้อง เทียบกับ <code>SHA256SUMS.txt</code> ที่อยู่ข้างกัน</p>
+</div>
+<p>ถ้าจะใช้มือถือเป็น<a href="../../../th/docs/camera/">กล้องของคอม</a> หรือกด<a href="../../../th/docs/windows-admin/">คำถามผู้ดูแลระบบ</a>จากเครื่องอื่น ให้ใช้ตัวติดตั้ง ไม่ใช่ zip</p>
+<h2 id="android">Android<a class="anchor" href="#android" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<p>ใช้ได้กับ Android 7 ขึ้นไป บนเครื่อง arm64</p>
+<ol>
+<li>โหลด <code>ZeroLink-…-Android.apk</code> จาก <a href="https://github.com/9TheeXD/Zero-Link/releases">GitHub Releases</a></li>
+<li>แตะไฟล์ อนุญาตให้ติดตั้งแอปจากแหล่งนี้ แล้วติดตั้ง</li>
+</ol>
+<p>คนส่วนใหญ่ใช้ไฟล์นี้ เครื่องอื่นคุมมือถือได้ผ่านแอปฟรีชื่อ <a href="../../../th/docs/android/#control-it-with-shizuku">Shizuku</a></p>
+<h3 id="the-full-version-android-control">ตัวเต็ม Android-Control<a class="anchor" href="#the-full-version-android-control" aria-label="ลิงก์มาหัวข้อนี้">#</a></h3>
+<p>คุมได้โดยไม่ต้องใช้ Shizuku เพราะใช้การช่วยเหลือพิเศษ (Accessibility) ของ Android และ<a href="../../../th/docs/notifications/">ส่งการแจ้งเตือนไปที่คอม</a>ได้ Google บล็อกไฟล์แบบนี้ถ้าเปิดบนมือถือ จึงต้องลงจากคอม</p>
+<ol>
+<li>บนมือถือ เปิด การตั้งค่า &gt; เกี่ยวกับโทรศัพท์ แตะ "หมายเลขบิลด์" 7 ครั้ง แล้วเปิด "การแก้ไขข้อบกพร่อง USB" (USB debugging) ในตัวเลือกสำหรับนักพัฒนา</li>
+<li>บนคอม ลง adb แล้วเปิดเทอร์มินัลใหม่ Windows: <code>winget install Google.PlatformTools</code> Arch: <code>sudo pacman -S android-tools</code> Ubuntu หรือ Debian: <code>sudo apt install adb</code></li>
+<li>เสียบสาย USB พิมพ์ <code>adb devices</code> แล้วกด "อนุญาต" บนมือถือ</li>
+<li>โหลด <code>ZeroLink-…-Android-Control.apk</code> แล้วพิมพ์บรรทัดข้างล่างในโฟลเดอร์นั้น เปลี่ยน X.Y.Z เป็นเลขรุ่นจริง</li>
+<li>เปิดแอป แล้วทำตามที่แอปบอกเพื่อเปิดการช่วยเหลือพิเศษ</li>
+</ol>
+<pre><code>adb install -r ZeroLink-X.Y.Z-Android-Control.apk
+</code></pre>
+<p>ไฟล์นี้จะแทนที่แอปตัวปกติ และเครื่องที่จับคู่ไว้ยังอยู่ ถ้า adb ขึ้น <code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code> ให้ลบแอปเดิมก่อน</p>
+<h2 id="iphone-and-ipad">iPhone และ iPad<a class="anchor" href="#iphone-and-ipad" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<p>แอปไม่ได้อยู่ใน App Store ต้องใช้เครื่องมือที่ลงแอปจากไฟล์</p>
+<ol>
+<li>ตั้งค่า <a href="https://sidestore.io">SideStore</a>, <a href="https://altstore.io">AltStore</a> หรือ <a href="https://sideloadly.io">Sideloadly</a></li>
+<li>โหลด <code>ZeroLink-…-iOS.ipa</code> จาก <a href="https://github.com/9TheeXD/Zero-Link/releases">GitHub Releases</a> แล้วเปิดด้วยเครื่องมือนั้น</li>
+<li>ถ้าถามเรื่อง App Extensions ให้เลือก "Keep App Extensions" ไม่อย่างนั้นเครื่องนี้จะแชร์หน้าจอไม่ได้</li>
+</ol>
+<p>Apple ID ฟรีลงแอปแบบนี้ได้ 3 แอปพร้อมกัน รวมตัวเครื่องมือเอง และต้องต่ออายุทุก 7 วัน</p>
+<h2 id="linux">Linux<a class="anchor" href="#linux" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<h3 id="arch-and-others-with-pacman">Arch และดิสโทรที่ใช้ pacman<a class="anchor" href="#arch-and-others-with-pacman" aria-label="ลิงก์มาหัวข้อนี้">#</a></h3>
+<p>โหลด <code>ZeroLink-…-Arch.pkg.tar.zst</code> จาก <a href="https://github.com/9TheeXD/Zero-Link/releases">GitHub Releases</a> แล้วพิมพ์ในโฟลเดอร์นั้น:</p>
+<pre><code>sudo pacman -U ZeroLink-*-Arch.pkg.tar.zst
+</code></pre>
+<h3 id="ubuntu-debian-fedora">Ubuntu, Debian, Fedora<a class="anchor" href="#ubuntu-debian-fedora" aria-label="ลิงก์มาหัวข้อนี้">#</a></h3>
+<p>AppImage ใช้ได้กับ Ubuntu 24.04, Debian 13 และ Fedora 40 ขึ้นไป โหลด <code>ZeroLink-…-Linux-x86_64.AppImage</code> แล้วพิมพ์ในโฟลเดอร์นั้น:</p>
+<pre><code>chmod +x ZeroLink-*.AppImage
+./ZeroLink-*.AppImage
+</code></pre>
+<p>ใช้ <code>ZeroLink-…-Linux.tar.gz</code> ก็ได้ ต้องมี GTK 3 และ GStreamer 1.22 ขึ้นไป</p>
+<h3 id="let-other-devices-control-this-pc">ให้เครื่องอื่นควบคุมคอมนี้<a class="anchor" href="#let-other-devices-control-this-pc" aria-label="ลิงก์มาหัวข้อนี้">#</a></h3>
+<p>แพ็กเกจของ Arch ตั้งให้แล้ว ถ้าใช้ AppImage หรือ <code>.tar.gz</code> ให้รันครั้งเดียวแล้วล็อกอินใหม่:</p>
+<pre><code>echo 'KERNEL==&quot;uinput&quot;, SUBSYSTEM==&quot;misc&quot;, TAG+=&quot;uaccess&quot;, OPTIONS+=&quot;static_node=uinput&quot;' | sudo tee /etc/udev/rules.d/70-zero-link-uinput.rules
+echo uinput | sudo tee /etc/modules-load.d/zero-link.conf
+</code></pre>
+<h2 id="after-installing">หลังติดตั้ง<a class="anchor" href="#after-installing" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<p>เปิด<b>การตั้งค่า</b> แล้วกด <b>เริ่มตรวจ</b> ใต้หัวข้อ <b>ตรวจเครื่องนี้</b> แอปจะดูทุกอย่างที่ฟีเจอร์ต้องใช้จากระบบ ถ้าขาดอะไรจะมีปุ่มแก้ให้ หรือเปิดหน้าที่ต้องไป</p>
+<p><img src="../../../docs/img/checks-th.webp" alt="หน้าตรวจเครื่องนี้บน Windows" width="1520" height="1021" loading="lazy"></p>
+<p>ไดรเวอร์และโปรแกรมที่บางฟีเจอร์ต้องใช้ อยู่ในหน้า<a href="../../../th/docs/extras/">สิ่งที่ต้องลงเอง</a></p>
+<h2 id="updates">อัปเดต<a class="anchor" href="#updates" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<p>แอปดูว่ามีรุ่นใหม่หรือไม่ไม่เกินวันละครั้ง บน Windows และ Android กด <b>อัปเดตเลย</b> แล้วแอปจะโหลด ตรวจไฟล์ และติดตั้งให้ ระบบอื่นแอปจะพาไปหน้าโหลด</p>
+<h2 id="remove-it">ถอนการติดตั้ง<a class="anchor" href="#remove-it" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<ul>
+<li>Windows: การตั้งค่า &gt; แอป &gt; Zero Link &gt; ถอนการติดตั้ง ไดรเวอร์จอเสริมจะถูกถอนด้วยถ้าแอปเป็นคนลง</li>
+<li>Android, iPhone และ iPad: ลบเหมือนแอปทั่วไป</li>
+<li>Arch: <code>sudo pacman -R zero-link-bin</code> ส่วน AppImage ลบไฟล์ได้เลย</li>
+</ul>
+<p class="edit"><a href="https://github.com/9TheeXD/Zero-Link/edit/main/guide/th/install.md">ช่วยแก้หน้านี้บน GitHub</a></p>
+<nav class="turn" aria-label="ถัดไป"><a rel="prev" href="../../../th/docs/"><span>ก่อนหน้า</span>Zero Link ทำอะไรได้บ้าง</a><a rel="next" href="../../../th/docs/pair/"><span>ถัดไป</span>จับคู่สองเครื่อง</a></nav>
+</main>
+<aside><nav aria-label="ในหน้านี้"><h2>ในหน้านี้</h2><ul><li class="h2"><a href="#windows">Windows</a></li><li class="h2"><a href="#android">Android</a></li><li class="h3"><a href="#the-full-version-android-control">ตัวเต็ม Android-Control</a></li><li class="h2"><a href="#iphone-and-ipad">iPhone และ iPad</a></li><li class="h2"><a href="#linux">Linux</a></li><li class="h3"><a href="#arch-and-others-with-pacman">Arch และดิสโทรที่ใช้ pacman</a></li><li class="h3"><a href="#ubuntu-debian-fedora">Ubuntu, Debian, Fedora</a></li><li class="h3"><a href="#let-other-devices-control-this-pc">ให้เครื่องอื่นควบคุมคอมนี้</a></li><li class="h2"><a href="#after-installing">หลังติดตั้ง</a></li><li class="h2"><a href="#updates">อัปเดต</a></li><li class="h2"><a href="#remove-it">ถอนการติดตั้ง</a></li></ul></nav></aside>
+</div>
+<dialog aria-label="ค้นหาในคู่มือ">
+<form method="dialog"><input type="search" placeholder="ค้นหาในคู่มือ" aria-label="ค้นหาในคู่มือ" autocomplete="off" spellcheck="false"><button>ปิด</button></form>
+<ul></ul>
+</dialog>
+</body>
+</html>

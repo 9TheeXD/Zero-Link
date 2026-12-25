@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSH keys and trust | Zero Link Docs</title>
+<meta name="description" content="Log in without a password, and know that you talk to the right server.">
+<link rel="canonical" href="https://zerolink.yumistack.net/docs/ssh-keys/">
+<link rel="alternate" hreflang="en" href="https://zerolink.yumistack.net/docs/ssh-keys/">
+<link rel="alternate" hreflang="th" href="https://zerolink.yumistack.net/th/docs/ssh-keys/">
+<link rel="alternate" hreflang="x-default" href="https://zerolink.yumistack.net/docs/ssh-keys/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zero Link">
+<meta property="og:url" content="https://zerolink.yumistack.net/docs/ssh-keys/">
+<meta property="og:title" content="SSH keys and trust | Zero Link Docs">
+<meta property="og:description" content="Log in without a password, and know that you talk to the right server.">
+<meta property="og:image" content="https://zerolink.yumistack.net/img/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg">
+<link rel="apple-touch-icon" href="../../img/icon-180.png">
+<link rel="preload" href="../../fonts/anuphan-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../docs/docs.css">
+<script src="../../docs/docs.js"></script>
+</head>
+<body data-guide="../../docs/" data-say="{&quot;none&quot;: &quot;Nothing found&quot;, &quot;copy&quot;: &quot;Copy&quot;, &quot;copied&quot;: &quot;Copied&quot;}">
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<button class="menu" type="button" popovertarget="menu">Menu</button>
+<a class="wordmark" href="../../"><img src="../../icon.svg" alt="" width="28" height="28">Zero Link</a>
+<a class="docs" href="../../docs/">Docs</a>
+<button class="find" type="button" aria-haspopup="dialog"><span>Search the docs</span><kbd>Ctrl K</kbd></button>
+<div class="ways"><a class="code" href="https://github.com/9TheeXD/Zero-Link">GitHub</a><a class="language" hreflang="th" lang="th" href="../../th/docs/ssh-keys/">ไทย</a><a class="get" href="../../#download">Download</a></div>
+</header>
+<div class="page">
+<nav id="menu" popover aria-label="Docs">
+<div class="list">
+<h2>Get started</h2>
+<ul><li><a href="../../docs/">What Zero Link does</a></li><li><a href="../../docs/install/">Install Zero Link</a></li><li><a href="../../docs/pair/">Pair two devices</a></li><li><a href="../../docs/permissions/">What a device may do</a></li><li><a href="../../docs/app/">Find your way around</a></li></ul>
+<h2>Connect</h2>
+<ul><li><a href="../../docs/cable/">Link over a USB cable</a></li><li><a href="../../docs/outside/">Links from outside</a></li><li><a href="../../docs/background/">Stay linked in the background</a></li></ul>
+<h2>Screens and control</h2>
+<ul><li><a href="../../docs/view/">See a screen</a></li><li><a href="../../docs/control/">Control with mouse, touch and keyboard</a></li><li><a href="../../docs/controllers/">Game controllers</a></li><li><a href="../../docs/extra-displays/">Extra displays</a></li><li><a href="../../docs/android/">See and control an Android device</a></li><li><a href="../../docs/iphone/">See and control an iPhone or iPad</a></li><li><a href="../../docs/windows-admin/">Administrator questions of Windows</a></li></ul>
+<h2>A phone and a PC</h2>
+<ul><li><a href="../../docs/clipboard/">Share the clipboard</a></li><li><a href="../../docs/send-files/">Send files</a></li><li><a href="../../docs/camera/">A phone as camera and microphone</a></li><li><a href="../../docs/notifications/">Notifications of a phone</a></li><li><a href="../../docs/computer/">Control a PC without its screen</a></li><li><a href="../../docs/macro-deck/">Macro Deck</a></li><li><a href="../../docs/scripts/">Scripts for buttons</a></li></ul>
+<h2>Servers and files</h2>
+<ul><li><a href="../../docs/servers/">SSH servers</a></li><li><a href="../../docs/terminal/">The terminal</a></li><li><a href="../../docs/keys-on-screen/">Keys on screen</a></li><li><a href="../../docs/look/">The look of terminals</a></li><li><a href="../../docs/saved-commands/">Saved commands</a></li><li><a href="../../docs/ssh-keys/" aria-current="page">SSH keys and trust</a></li><li><a href="../../docs/files/">Files</a></li><li><a href="../../docs/forwarding/">Port forwarding</a></li></ul>
+<h2>Help</h2>
+<ul><li><a href="../../docs/shortcuts/">Shortcuts</a></li><li><a href="../../docs/systems/">What each system can do</a></li><li><a href="../../docs/extras/">What you install yourself</a></li><li><a href="../../docs/security/">Security and privacy</a></li><li><a href="../../docs/troubleshooting/">When something does not work</a></li></ul>
+</div>
+<div class="looks" role="group" aria-label="Appearance"><button type="button" value="system">System</button><button type="button" value="light">Light</button><button type="button" value="dark">Dark</button></div>
+</nav>
+<main id="main">
+<p class="section">Servers and files</p>
+<h1>SSH keys and trust</h1>
+<p class="lead">Log in without a password, and know that you talk to the right server.</p>
+<h2 id="make-a-key">Make a key<a class="anchor" href="#make-a-key" aria-label="Link to this part">#</a></h2>
+<ol>
+<li>Open <b>Keys</b> and choose <b>New key</b>. It makes an Ed25519 key.</li>
+<li>Choose <b>Copy the public key</b>.</li>
+<li>On the server, add it as a line to <code>~/.ssh/authorized_keys</code>.</li>
+<li>Choose the key in the settings of the server.</li>
+</ol>
+<p>Every device also has a key of its own, which is used if you choose none.</p>
+<h2 id="import-a-key">Import a key<a class="anchor" href="#import-a-key" aria-label="Link to this part">#</a></h2>
+<p><b>Import a key</b> takes a private key as a file or as text. If it has a passphrase, type it once. The file itself is left as it is.</p>
+<h2 id="how-they-are-kept">How they are kept<a class="anchor" href="#how-they-are-kept" aria-label="Link to this part">#</a></h2>
+<p>Keys, passwords and saved servers are in one encrypted file. The key to that file is in the keystore of the system. The app never shows a private key or a password again. On Linux this needs a keyring such as GNOME Keyring or KWallet.</p>
+<h2 id="trusted-servers">Trusted servers<a class="anchor" href="#trusted-servers" aria-label="Link to this part">#</a></h2>
+<p>On the first connection the app shows the fingerprint of the server. Compare it with the one from whoever runs the server, then choose <b>Trust and connect</b>.</p>
+<p>If the key of a server has changed, the app stops and shows both. That happens after a server was installed anew, but also when someone is in between. Ask whoever runs it before you choose <b>Replace the key and connect</b>.</p>
+<p><strong>Settings</strong> &gt; <b>Show trusted servers</b> lists them all. A server you remove there is asked about again.</p>
+<p class="edit"><a href="https://github.com/9TheeXD/Zero-Link/edit/main/guide/en/ssh-keys.md">Improve this page on GitHub</a></p>
+<nav class="turn" aria-label="Next"><a rel="prev" href="../../docs/saved-commands/"><span>Previous</span>Saved commands</a><a rel="next" href="../../docs/files/"><span>Next</span>Files</a></nav>
+</main>
+<aside><nav aria-label="On this page"><h2>On this page</h2><ul><li class="h2"><a href="#make-a-key">Make a key</a></li><li class="h2"><a href="#import-a-key">Import a key</a></li><li class="h2"><a href="#how-they-are-kept">How they are kept</a></li><li class="h2"><a href="#trusted-servers">Trusted servers</a></li></ul></nav></aside>
+</div>
+<dialog aria-label="Search the docs">
+<form method="dialog"><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><button>Close</button></form>
+<ul></ul>
+</dialog>
+</body>
+</html>

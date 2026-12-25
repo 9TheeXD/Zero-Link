@@ -31,7 +31,8 @@ jobs:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - run: tools/next-version.test.sh
-      - run: tools/site-lang.py && git diff --exit-code docs
+      - run: python3 -m pip install --break-system-packages markdown==3.11.5
+      - run: tools/site-lang.py && tools/site-docs.py && git add -N docs && git diff --exit-code docs
       - id: v
         run: |
           name=$(tools/next-version.sh)

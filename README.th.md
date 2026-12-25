@@ -10,7 +10,7 @@ Windows, Linux, Android, iPhone และ iPad
 [![รุ่นล่าสุด](https://img.shields.io/github/v/release/9TheeXD/Zero-Link?include_prereleases&label=beta&color=00674f)](https://github.com/9TheeXD/Zero-Link/releases)
 [![MIT](https://img.shields.io/badge/license-MIT-00674f)](LICENSE)
 
-[เว็บไซต์](https://zerolink.yumistack.net/th/) &nbsp;|&nbsp; [ติดตั้ง](#ติดตั้ง) &nbsp;|&nbsp; [เริ่มใช้](#เริ่มใช้) &nbsp;|&nbsp; [วิธีใช้แต่ละอย่าง](#วิธีใช้แต่ละอย่าง) &nbsp;|&nbsp; [English](README.md)
+[เว็บไซต์](https://zerolink.yumistack.net/th/) &nbsp;|&nbsp; [คู่มือ](https://zerolink.yumistack.net/th/docs/) &nbsp;|&nbsp; [ติดตั้ง](#ติดตั้ง) &nbsp;|&nbsp; [เริ่มใช้](#เริ่มใช้) &nbsp;|&nbsp; [วิธีใช้แต่ละอย่าง](#วิธีใช้แต่ละอย่าง) &nbsp;|&nbsp; [English](README.md)
 
 <img src="docs/img/screen.webp" width="820" alt="ดูและคุมจอคอมจากแท็บเล็ต มีแถบปุ่มคีย์บอร์ดอยู่ด้านล่าง">
 

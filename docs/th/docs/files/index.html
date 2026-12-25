@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ไฟล์ | Zero Link คู่มือ</title>
+<meta name="description" content="เปิดดู ดูตัวอย่าง และคัดลอกไฟล์บนเครื่องนี้ บนเซิร์ฟเวอร์ SSH และบนเครื่องที่ต่ออยู่">
+<link rel="canonical" href="https://zerolink.yumistack.net/th/docs/files/">
+<link rel="alternate" hreflang="en" href="https://zerolink.yumistack.net/docs/files/">
+<link rel="alternate" hreflang="th" href="https://zerolink.yumistack.net/th/docs/files/">
+<link rel="alternate" hreflang="x-default" href="https://zerolink.yumistack.net/docs/files/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zero Link">
+<meta property="og:url" content="https://zerolink.yumistack.net/th/docs/files/">
+<meta property="og:title" content="ไฟล์ | Zero Link คู่มือ">
+<meta property="og:description" content="เปิดดู ดูตัวอย่าง และคัดลอกไฟล์บนเครื่องนี้ บนเซิร์ฟเวอร์ SSH และบนเครื่องที่ต่ออยู่">
+<meta property="og:image" content="https://zerolink.yumistack.net/img/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../icon.svg">
+<link rel="apple-touch-icon" href="../../../img/icon-180.png">
+<link rel="preload" href="../../../fonts/anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../docs/docs.css">
+<script src="../../../docs/docs.js"></script>
+</head>
+<body data-guide="../../../th/docs/" data-say="{&quot;none&quot;: &quot;ไม่พบ&quot;, &quot;copy&quot;: &quot;คัดลอก&quot;, &quot;copied&quot;: &quot;คัดลอกแล้ว&quot;}">
+<a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+<header>
+<button class="menu" type="button" popovertarget="menu">เมนู</button>
+<a class="wordmark" href="../../../th/"><img src="../../../icon.svg" alt="" width="28" height="28">Zero Link</a>
+<a class="docs" href="../../../th/docs/">คู่มือ</a>
+<button class="find" type="button" aria-haspopup="dialog"><span>ค้นหาในคู่มือ</span><kbd>Ctrl K</kbd></button>
+<div class="ways"><a class="code" href="https://github.com/9TheeXD/Zero-Link">GitHub</a><a class="language" hreflang="en" lang="en" href="../../../docs/files/">English</a><a class="get" href="../../../th/#download">โหลด</a></div>
+</header>
+<div class="page">
+<nav id="menu" popover aria-label="คู่มือ">
+<div class="list">
+<h2>เริ่มต้น</h2>
+<ul><li><a href="../../../th/docs/">Zero Link ทำอะไรได้บ้าง</a></li><li><a href="../../../th/docs/install/">ติดตั้ง Zero Link</a></li><li><a href="../../../th/docs/pair/">จับคู่สองเครื่อง</a></li><li><a href="../../../th/docs/permissions/">สิ่งที่อีกเครื่องทำได้</a></li><li><a href="../../../th/docs/app/">รู้จักหน้าต่างๆ ในแอป</a></li></ul>
+<h2>เชื่อมต่อ</h2>
+<ul><li><a href="../../../th/docs/cable/">ต่อด้วยสาย USB</a></li><li><a href="../../../th/docs/outside/">ลิงก์จากนอกบ้าน</a></li><li><a href="../../../th/docs/background/">ต่อค้างไว้เบื้องหลัง</a></li></ul>
+<h2>จอและการควบคุม</h2>
+<ul><li><a href="../../../th/docs/view/">ดูหน้าจอ</a></li><li><a href="../../../th/docs/control/">คุมด้วยเมาส์ การแตะ และคีย์บอร์ด</a></li><li><a href="../../../th/docs/controllers/">จอยเกม</a></li><li><a href="../../../th/docs/extra-displays/">จอเสริม</a></li><li><a href="../../../th/docs/android/">ดูและคุม Android</a></li><li><a href="../../../th/docs/iphone/">ดูและคุม iPhone หรือ iPad</a></li><li><a href="../../../th/docs/windows-admin/">คำถามผู้ดูแลระบบของ Windows</a></li></ul>
+<h2>มือถือกับคอม</h2>
+<ul><li><a href="../../../th/docs/clipboard/">แชร์คลิปบอร์ด</a></li><li><a href="../../../th/docs/send-files/">ส่งไฟล์</a></li><li><a href="../../../th/docs/camera/">ใช้มือถือเป็นกล้องและไมค์</a></li><li><a href="../../../th/docs/notifications/">การแจ้งเตือนของมือถือ</a></li><li><a href="../../../th/docs/computer/">คุมคอมโดยไม่เปิดจอ</a></li><li><a href="../../../th/docs/macro-deck/">Macro Deck</a></li><li><a href="../../../th/docs/scripts/">สคริปต์สำหรับปุ่ม</a></li></ul>
+<h2>เซิร์ฟเวอร์และไฟล์</h2>
+<ul><li><a href="../../../th/docs/servers/">เซิร์ฟเวอร์ SSH</a></li><li><a href="../../../th/docs/terminal/">เทอร์มินัล</a></li><li><a href="../../../th/docs/keys-on-screen/">ปุ่มบนจอ</a></li><li><a href="../../../th/docs/look/">หน้าตาเทอร์มินัล</a></li><li><a href="../../../th/docs/saved-commands/">คำสั่งที่บันทึก</a></li><li><a href="../../../th/docs/ssh-keys/">กุญแจ SSH และความเชื่อถือ</a></li><li><a href="../../../th/docs/files/" aria-current="page">ไฟล์</a></li><li><a href="../../../th/docs/forwarding/">ส่งต่อพอร์ต</a></li></ul>
+<h2>ช่วยเหลือ</h2>
+<ul><li><a href="../../../th/docs/shortcuts/">คีย์ลัด</a></li><li><a href="../../../th/docs/systems/">แต่ละระบบทำอะไรได้</a></li><li><a href="../../../th/docs/extras/">สิ่งที่ต้องลงเอง</a></li><li><a href="../../../th/docs/security/">ความปลอดภัยและความเป็นส่วนตัว</a></li><li><a href="../../../th/docs/troubleshooting/">เมื่อมีอะไรใช้ไม่ได้</a></li></ul>
+</div>
+<div class="looks" role="group" aria-label="ธีม"><button type="button" value="system">ตามเครื่อง</button><button type="button" value="light">สว่าง</button><button type="button" value="dark">มืด</button></div>
+</nav>
+<main id="main">
+<p class="section">เซิร์ฟเวอร์และไฟล์</p>
+<h1>ไฟล์</h1>
+<p class="lead">เปิดดู ดูตัวอย่าง และคัดลอกไฟล์บนเครื่องนี้ บนเซิร์ฟเวอร์ SSH และบนเครื่องที่ต่ออยู่</p>
+<p><img src="../../../docs/img/files-grid-th.webp" alt="ไฟล์บนเครื่องนี้และบนเซิร์ฟเวอร์" width="1520" height="1021" loading="lazy"></p>
+<h2 id="two-sides">สองฝั่ง<a class="anchor" href="#two-sides" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<p>บนหน้าต่างกว้าง เครื่องนี้อยู่ซ้าย อีกที่อยู่ขวา เลือกที่จะเปิดใน <b>เปิดไฟล์บน</b> เป็นเซิร์ฟเวอร์ หรือเครื่องที่เปิดสิทธิ์ <b>ใช้ไฟล์</b> ให้ บนมือถือจะเห็นทีละฝั่ง</p>
+<h2 id="views">มุมมอง<a class="anchor" href="#views" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<p><b>มุมมองและการเรียง</b> สลับระหว่าง<b>รายการ</b>กับ<b>ตาราง</b> มีห้าขนาด และเรียงตามชื่อ ขนาด วันที่ หรือประเภท ไฟล์ที่ซ่อนอยู่แตะดูได้ที่ท้ายรายการ</p>
+<h2 id="copy-and-move">คัดลอกและย้าย<a class="anchor" href="#copy-and-move" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<ul>
+<li>ลากไฟล์ไปอีกฝั่งเพื่อคัดลอก ลากในฝั่งเดียวกันคือย้าย</li>
+<li>เลือกหลายไฟล์ด้วย <kbd>Ctrl</kbd> หรือ <kbd>Shift</kbd> แล้วลากไปพร้อมกัน ถ้าใช้นิ้ว กดค้างที่ไฟล์หนึ่งแล้วแตะไฟล์อื่น</li>
+<li>หรือใช้คัดลอก ตัด และวาง</li>
+</ul>
+<p>โอนพร้อมกันครั้งละสามรายการ ที่เหลือรอคิว พักแต่ละอันได้ ถ้าหลุดจะทำต่อจากที่ค้าง ถ้าชื่อซ้ำ แอปถามก่อนทับ</p>
+<p>ตอนนี้ยังลากไฟล์จาก File Explorer ของ Windows หรือโปรแกรมอื่นเข้ามาในแอปไม่ได้</p>
+<h2 id="preview">ดูตัวอย่าง<a class="anchor" href="#preview" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<p>กด <kbd>Space</kbd> หรือ <b>ดูตัวอย่าง</b> เพื่อดูรูปและข้อความ ลูกศรไปไฟล์ถัดไป ถ้าไฟล์บนเซิร์ฟเวอร์ใหญ่กว่า 5 MB แอปจะถามก่อนโหลด และโหลดได้ไม่เกิน 100 MB ข้อความยาวๆ แสดง 1 MB แรก</p>
+<h2 id="keys">ปุ่ม<a class="anchor" href="#keys" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>ปุ่ม</th>
+<th>ทำอะไร</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ลูกศร, <kbd>Page Up</kbd>, <kbd>Page Down</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td>
+<td>เลื่อน</td>
+</tr>
+<tr>
+<td><kbd>Enter</kbd></td>
+<td>เปิด</td>
+</tr>
+<tr>
+<td><kbd>Space</kbd></td>
+<td>ดูตัวอย่าง</td>
+</tr>
+<tr>
+<td><kbd>Backspace</kbd> หรือ <kbd>Alt</kbd> <kbd>↑</kbd></td>
+<td>โฟลเดอร์ก่อนหน้า</td>
+</tr>
+<tr>
+<td><kbd>Ctrl</kbd> กับ <kbd>A</kbd>, <kbd>C</kbd>, <kbd>X</kbd>, <kbd>V</kbd></td>
+<td>เลือกทั้งหมด คัดลอก ตัด วาง</td>
+</tr>
+<tr>
+<td><kbd>F2</kbd></td>
+<td>เปลี่ยนชื่อ</td>
+</tr>
+<tr>
+<td><kbd>F5</kbd></td>
+<td>โหลดใหม่</td>
+</tr>
+<tr>
+<td><kbd>Delete</kbd></td>
+<td>ลบ โดยถามก่อน</td>
+</tr>
+<tr>
+<td><kbd>Esc</kbd></td>
+<td>ยกเลิกการเลือก</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="on-a-phone-or-tablet">บนมือถือหรือแท็บเล็ต<a class="anchor" href="#on-a-phone-or-tablet" aria-label="ลิงก์มาหัวข้อนี้">#</a></h2>
+<p>iPhone และ iPad: เห็นโฟลเดอร์ Zero Link เหมือนในแอปไฟล์ กด <b>โฟลเดอร์อื่น</b> เพื่อเปิดโฟลเดอร์อื่นเพิ่ม</p>
+<p>Android ให้แอปเห็นเฉพาะไฟล์ที่แอปนี้บันทึกเอง ถ้าจะส่งไฟล์อื่นไปเซิร์ฟเวอร์ ให้เลือกผ่านปุ่ม <b>อัปโหลด</b></p>
+<p class="edit"><a href="https://github.com/9TheeXD/Zero-Link/edit/main/guide/th/files.md">ช่วยแก้หน้านี้บน GitHub</a></p>
+<nav class="turn" aria-label="ถัดไป"><a rel="prev" href="../../../th/docs/ssh-keys/"><span>ก่อนหน้า</span>กุญแจ SSH และความเชื่อถือ</a><a rel="next" href="../../../th/docs/forwarding/"><span>ถัดไป</span>ส่งต่อพอร์ต</a></nav>
+</main>
+<aside><nav aria-label="ในหน้านี้"><h2>ในหน้านี้</h2><ul><li class="h2"><a href="#two-sides">สองฝั่ง</a></li><li class="h2"><a href="#views">มุมมอง</a></li><li class="h2"><a href="#copy-and-move">คัดลอกและย้าย</a></li><li class="h2"><a href="#preview">ดูตัวอย่าง</a></li><li class="h2"><a href="#keys">ปุ่ม</a></li><li class="h2"><a href="#on-a-phone-or-tablet">บนมือถือหรือแท็บเล็ต</a></li></ul></nav></aside>
+</div>
+<dialog aria-label="ค้นหาในคู่มือ">
+<form method="dialog"><input type="search" placeholder="ค้นหาในคู่มือ" aria-label="ค้นหาในคู่มือ" autocomplete="off" spellcheck="false"><button>ปิด</button></form>
+<ul></ul>
+</dialog>
+</body>
+</html>

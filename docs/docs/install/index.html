@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Zero Link | Zero Link Docs</title>
+<meta name="description" content="Choose your system. All files are free and on GitHub Releases.">
+<link rel="canonical" href="https://zerolink.yumistack.net/docs/install/">
+<link rel="alternate" hreflang="en" href="https://zerolink.yumistack.net/docs/install/">
+<link rel="alternate" hreflang="th" href="https://zerolink.yumistack.net/th/docs/install/">
+<link rel="alternate" hreflang="x-default" href="https://zerolink.yumistack.net/docs/install/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zero Link">
+<meta property="og:url" content="https://zerolink.yumistack.net/docs/install/">
+<meta property="og:title" content="Install Zero Link | Zero Link Docs">
+<meta property="og:description" content="Choose your system. All files are free and on GitHub Releases.">
+<meta property="og:image" content="https://zerolink.yumistack.net/img/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../icon.svg">
+<link rel="apple-touch-icon" href="../../img/icon-180.png">
+<link rel="preload" href="../../fonts/anuphan-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../docs/docs.css">
+<script src="../../docs/docs.js"></script>
+</head>
+<body data-guide="../../docs/" data-say="{&quot;none&quot;: &quot;Nothing found&quot;, &quot;copy&quot;: &quot;Copy&quot;, &quot;copied&quot;: &quot;Copied&quot;}">
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<button class="menu" type="button" popovertarget="menu">Menu</button>
+<a class="wordmark" href="../../"><img src="../../icon.svg" alt="" width="28" height="28">Zero Link</a>
+<a class="docs" href="../../docs/">Docs</a>
+<button class="find" type="button" aria-haspopup="dialog"><span>Search the docs</span><kbd>Ctrl K</kbd></button>
+<div class="ways"><a class="code" href="https://github.com/9TheeXD/Zero-Link">GitHub</a><a class="language" hreflang="th" lang="th" href="../../th/docs/install/">ไทย</a><a class="get" href="../../#download">Download</a></div>
+</header>
+<div class="page">
+<nav id="menu" popover aria-label="Docs">
+<div class="list">
+<h2>Get started</h2>
+<ul><li><a href="../../docs/">What Zero Link does</a></li><li><a href="../../docs/install/" aria-current="page">Install Zero Link</a></li><li><a href="../../docs/pair/">Pair two devices</a></li><li><a href="../../docs/permissions/">What a device may do</a></li><li><a href="../../docs/app/">Find your way around</a></li></ul>
+<h2>Connect</h2>
+<ul><li><a href="../../docs/cable/">Link over a USB cable</a></li><li><a href="../../docs/outside/">Links from outside</a></li><li><a href="../../docs/background/">Stay linked in the background</a></li></ul>
+<h2>Screens and control</h2>
+<ul><li><a href="../../docs/view/">See a screen</a></li><li><a href="../../docs/control/">Control with mouse, touch and keyboard</a></li><li><a href="../../docs/controllers/">Game controllers</a></li><li><a href="../../docs/extra-displays/">Extra displays</a></li><li><a href="../../docs/android/">See and control an Android device</a></li><li><a href="../../docs/iphone/">See and control an iPhone or iPad</a></li><li><a href="../../docs/windows-admin/">Administrator questions of Windows</a></li></ul>
+<h2>A phone and a PC</h2>
+<ul><li><a href="../../docs/clipboard/">Share the clipboard</a></li><li><a href="../../docs/send-files/">Send files</a></li><li><a href="../../docs/camera/">A phone as camera and microphone</a></li><li><a href="../../docs/notifications/">Notifications of a phone</a></li><li><a href="../../docs/computer/">Control a PC without its screen</a></li><li><a href="../../docs/macro-deck/">Macro Deck</a></li><li><a href="../../docs/scripts/">Scripts for buttons</a></li></ul>
+<h2>Servers and files</h2>
+<ul><li><a href="../../docs/servers/">SSH servers</a></li><li><a href="../../docs/terminal/">The terminal</a></li><li><a href="../../docs/keys-on-screen/">Keys on screen</a></li><li><a href="../../docs/look/">The look of terminals</a></li><li><a href="../../docs/saved-commands/">Saved commands</a></li><li><a href="../../docs/ssh-keys/">SSH keys and trust</a></li><li><a href="../../docs/files/">Files</a></li><li><a href="../../docs/forwarding/">Port forwarding</a></li></ul>
+<h2>Help</h2>
+<ul><li><a href="../../docs/shortcuts/">Shortcuts</a></li><li><a href="../../docs/systems/">What each system can do</a></li><li><a href="../../docs/extras/">What you install yourself</a></li><li><a href="../../docs/security/">Security and privacy</a></li><li><a href="../../docs/troubleshooting/">When something does not work</a></li></ul>
+</div>
+<div class="looks" role="group" aria-label="Appearance"><button type="button" value="system">System</button><button type="button" value="light">Light</button><button type="button" value="dark">Dark</button></div>
+</nav>
+<main id="main">
+<p class="section">Get started</p>
+<h1>Install Zero Link</h1>
+<p class="lead">Choose your system. All files are free and on GitHub Releases.</p>
+<h2 id="windows">Windows<a class="anchor" href="#windows" aria-label="Link to this part">#</a></h2>
+<p>Windows 10 or 11. Open a terminal and type:</p>
+<pre><code>winget install zerolink
+</code></pre>
+<p>If that finds nothing, use the full name:</p>
+<pre><code>winget install --id 9TheeXD.ZeroLink -e
+</code></pre>
+<p>You can also download a file from <a href="https://github.com/9TheeXD/Zero-Link/releases">GitHub Releases</a>:</p>
+<ul>
+<li><code>ZeroLink-…-Windows.exe</code> is the installer. It opens the firewall for this app only, and only for your local network.</li>
+<li><code>ZeroLink-…-Windows-Portable.zip</code> needs no setup. Unpack it, open <code>zero_link.exe</code> and choose <b>Allow</b> when the app asks about the firewall.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The files are not signed yet, so Windows SmartScreen warns when you open them. Choose "More info", then "Run anyway". <code>SHA256SUMS.txt</code> beside the files lets you check that yours is the right one.</p>
+</div>
+<p>Use the installer rather than the zip if you want a phone as <a href="../../docs/camera/">the camera of this PC</a> or need the <a href="../../docs/windows-admin/">administrator questions</a> of Windows.</p>
+<h2 id="android">Android<a class="anchor" href="#android" aria-label="Link to this part">#</a></h2>
+<p>Android 7 or newer, on an arm64 device.</p>
+<ol>
+<li>Download <code>ZeroLink-…-Android.apk</code> from <a href="https://github.com/9TheeXD/Zero-Link/releases">GitHub Releases</a>.</li>
+<li>Tap the file, allow installing apps from this source, and install it.</li>
+</ol>
+<p>This is the right file for most people. Other devices can control the phone through the free app <a href="../../docs/android/#control-it-with-shizuku">Shizuku</a>.</p>
+<h3 id="the-full-version-android-control">The full version, Android-Control<a class="anchor" href="#the-full-version-android-control" aria-label="Link to this part">#</a></h3>
+<p>It can be controlled without Shizuku, through Android's accessibility service, and it can <a href="../../docs/notifications/">show its notifications on a PC</a>. Google blocks such a file when it is opened on the phone, so it is installed from a computer.</p>
+<ol>
+<li>On the phone, open Settings &gt; About phone and tap "Build number" 7 times. Then turn on "USB debugging" in Developer options.</li>
+<li>On the computer, install adb and open a new terminal. Windows: <code>winget install Google.PlatformTools</code>. Arch: <code>sudo pacman -S android-tools</code>. Ubuntu or Debian: <code>sudo apt install adb</code>.</li>
+<li>Connect the phone by USB, type <code>adb devices</code>, and tap "Allow" on the phone.</li>
+<li>Download <code>ZeroLink-…-Android-Control.apk</code>, and in its folder type the line below with the real version.</li>
+<li>Open the app and follow what it says to turn on the accessibility service.</li>
+</ol>
+<pre><code>adb install -r ZeroLink-X.Y.Z-Android-Control.apk
+</code></pre>
+<p>It replaces the usual app and keeps its devices. If adb says <code>INSTALL_FAILED_UPDATE_INCOMPATIBLE</code>, remove the app first.</p>
+<h2 id="iphone-and-ipad">iPhone and iPad<a class="anchor" href="#iphone-and-ipad" aria-label="Link to this part">#</a></h2>
+<p>The app is not in the App Store. A tool that installs apps from a file is needed.</p>
+<ol>
+<li>Set up <a href="https://sidestore.io">SideStore</a>, <a href="https://altstore.io">AltStore</a> or <a href="https://sideloadly.io">Sideloadly</a>.</li>
+<li>Download <code>ZeroLink-…-iOS.ipa</code> from <a href="https://github.com/9TheeXD/Zero-Link/releases">GitHub Releases</a> and open it with that tool.</li>
+<li>If it asks about App Extensions, choose "Keep App Extensions". Without them the device cannot share its screen.</li>
+</ol>
+<p>A free Apple ID holds 3 such apps at a time, the tool included, and they have to be renewed every 7 days.</p>
+<h2 id="linux">Linux<a class="anchor" href="#linux" aria-label="Link to this part">#</a></h2>
+<h3 id="arch-and-others-with-pacman">Arch and others with pacman<a class="anchor" href="#arch-and-others-with-pacman" aria-label="Link to this part">#</a></h3>
+<p>Download <code>ZeroLink-…-Arch.pkg.tar.zst</code> from <a href="https://github.com/9TheeXD/Zero-Link/releases">GitHub Releases</a>, then type in that folder:</p>
+<pre><code>sudo pacman -U ZeroLink-*-Arch.pkg.tar.zst
+</code></pre>
+<h3 id="ubuntu-debian-fedora">Ubuntu, Debian, Fedora<a class="anchor" href="#ubuntu-debian-fedora" aria-label="Link to this part">#</a></h3>
+<p>The AppImage runs on Ubuntu 24.04, Debian 13 and Fedora 40, or newer. Download <code>ZeroLink-…-Linux-x86_64.AppImage</code>, then type in that folder:</p>
+<pre><code>chmod +x ZeroLink-*.AppImage
+./ZeroLink-*.AppImage
+</code></pre>
+<p><code>ZeroLink-…-Linux.tar.gz</code> works too. It needs GTK 3 and GStreamer 1.22 or newer.</p>
+<h3 id="let-other-devices-control-this-pc">Let other devices control this PC<a class="anchor" href="#let-other-devices-control-this-pc" aria-label="Link to this part">#</a></h3>
+<p>The Arch package sets this up. With the AppImage or the <code>.tar.gz</code>, run this once and sign in again:</p>
+<pre><code>echo 'KERNEL==&quot;uinput&quot;, SUBSYSTEM==&quot;misc&quot;, TAG+=&quot;uaccess&quot;, OPTIONS+=&quot;static_node=uinput&quot;' | sudo tee /etc/udev/rules.d/70-zero-link-uinput.rules
+echo uinput | sudo tee /etc/modules-load.d/zero-link.conf
+</code></pre>
+<h2 id="after-installing">After installing<a class="anchor" href="#after-installing" aria-label="Link to this part">#</a></h2>
+<p>Open <strong>Settings</strong> and choose <b>Check now</b> under <b>Check this device</b>. The app looks at everything its features need from your system. What is missing gets a button that fixes it or opens the right page.</p>
+<p><img src="../../docs/img/checks-en.webp" alt="The page Check this device on Windows" width="1520" height="1021" loading="lazy"></p>
+<p><a href="../../docs/extras/">What you install yourself</a> lists the drivers and programs that some features need.</p>
+<h2 id="updates">Updates<a class="anchor" href="#updates" aria-label="Link to this part">#</a></h2>
+<p>The app looks for a new version at most once a day. On Windows and Android, choose <b>Update now</b> and it downloads, checks and installs the update. On the other systems it takes you to the download.</p>
+<h2 id="remove-it">Remove it<a class="anchor" href="#remove-it" aria-label="Link to this part">#</a></h2>
+<ul>
+<li>Windows: Settings &gt; Apps &gt; Zero Link &gt; Uninstall. The driver for extra displays goes too, if the app installed it.</li>
+<li>Android, iPhone and iPad: remove it like any other app.</li>
+<li>Arch: <code>sudo pacman -R zero-link-bin</code>. AppImage: delete the file.</li>
+</ul>
+<p class="edit"><a href="https://github.com/9TheeXD/Zero-Link/edit/main/guide/en/install.md">Improve this page on GitHub</a></p>
+<nav class="turn" aria-label="Next"><a rel="prev" href="../../docs/"><span>Previous</span>What Zero Link does</a><a rel="next" href="../../docs/pair/"><span>Next</span>Pair two devices</a></nav>
+</main>
+<aside><nav aria-label="On this page"><h2>On this page</h2><ul><li class="h2"><a href="#windows">Windows</a></li><li class="h2"><a href="#android">Android</a></li><li class="h3"><a href="#the-full-version-android-control">The full version, Android-Control</a></li><li class="h2"><a href="#iphone-and-ipad">iPhone and iPad</a></li><li class="h2"><a href="#linux">Linux</a></li><li class="h3"><a href="#arch-and-others-with-pacman">Arch and others with pacman</a></li><li class="h3"><a href="#ubuntu-debian-fedora">Ubuntu, Debian, Fedora</a></li><li class="h3"><a href="#let-other-devices-control-this-pc">Let other devices control this PC</a></li><li class="h2"><a href="#after-installing">After installing</a></li><li class="h2"><a href="#updates">Updates</a></li><li class="h2"><a href="#remove-it">Remove it</a></li></ul></nav></aside>
+</div>
+<dialog aria-label="Search the docs">
+<form method="dialog"><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><button>Close</button></form>
+<ul></ul>
+</dialog>
+</body>
+</html>

@@ -10,7 +10,7 @@ Windows, Linux, Android, iPhone and iPad
 [![Newest version](https://img.shields.io/github/v/release/9TheeXD/Zero-Link?include_prereleases&label=beta&color=00674f)](https://github.com/9TheeXD/Zero-Link/releases)
 [![MIT](https://img.shields.io/badge/license-MIT-00674f)](LICENSE)
 
-[Website](https://zerolink.yumistack.net/) &nbsp;|&nbsp; [Install](#install) &nbsp;|&nbsp; [Get started](#get-started) &nbsp;|&nbsp; [How to](#how-to) &nbsp;|&nbsp; [ภาษาไทย](README.th.md)
+[Website](https://zerolink.yumistack.net/) &nbsp;|&nbsp; [Docs](https://zerolink.yumistack.net/docs/) &nbsp;|&nbsp; [Install](#install) &nbsp;|&nbsp; [Get started](#get-started) &nbsp;|&nbsp; [How to](#how-to) &nbsp;|&nbsp; [ภาษาไทย](README.th.md)
 
 <img src="docs/img/screen.webp" width="820" alt="Seeing and controlling a PC from a tablet, with a row of keyboard keys below">
 
