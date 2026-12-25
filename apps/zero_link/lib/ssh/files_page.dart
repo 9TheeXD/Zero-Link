@@ -1,4 +1,5 @@
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import '../cards.dart';
@@ -6,6 +7,7 @@ import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'file_pane.dart';
 import 'files.dart';
+import 'folders.dart';
 import 'hosts_page.dart';
 import 'session_state.dart';
 import 'ssh.dart';
@@ -111,6 +113,55 @@ class _FilesPageState extends State<FilesPage> {
           ? null
           : (entries) =>
                 _desk.upload([for (final e in entries) (e.path, e.name)]),
+      actions: [
+        if (defaultTargetPlatform == TargetPlatform.iOS)
+          if (_desk.here.side case final LocalFiles side)
+            _otherFolders(l10n, side),
+      ],
+    );
+  }
+
+  /// Beside its own folder iOS gives an app those that its owner opens for it.
+  Widget _otherFolders(L10n l10n, LocalFiles side) {
+    final view = _desk.here;
+    void change(Future<String?> Function() what) => view.change(() async {
+      final to = await what();
+      await side.findFolders();
+      if (to != null) await view.open(to);
+    });
+    return ListenableBuilder(
+      listenable: view,
+      builder: (context, _) => PopupMenuButton<VoidCallback>(
+        enabled: side.roots.isNotEmpty,
+        tooltip: l10n.foldersOther,
+        icon: const Icon(Icons.folder_copy_outlined),
+        onSelected: (act) => act(),
+        itemBuilder: (context) {
+          final MapEntry(key: own, value: _) = side.roots.entries.first;
+          final now = crumbs(side, view.folder ?? own).first.$1;
+          return [
+            for (final MapEntry(key: path, value: name) in side.roots.entries)
+              CheckedPopupMenuItem(
+                value: () => view.open(path),
+                checked: path == now,
+                child: Text(name),
+              ),
+            const PopupMenuDivider(),
+            PopupMenuItem(
+              value: () => change(Folders.add),
+              child: Text(l10n.folderAdd),
+            ),
+            if (now != own)
+              PopupMenuItem(
+                value: () => change(() async {
+                  await Folders.remove(now);
+                  return own;
+                }),
+                child: Text(l10n.folderForget(side.show(now))),
+              ),
+          ];
+        },
+      ),
     );
   }
 
@@ -119,9 +170,13 @@ class _FilesPageState extends State<FilesPage> {
     final server = _desk.server;
     if (server == null) return _choose(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([server, _desk.there]),
+      listenable: Listenable.merge([server, _desk.there, _desk.here]),
       builder: (context, _) {
         final state = server.state;
+        final isPhone = switch (_desk.here.side) {
+          LocalFiles(:final roots) => roots.isNotEmpty,
+          _ => false,
+        };
         if (state is SshAskTrust ||
             state is SshAskLogin ||
             _desk.there!.folder == null && state is! SshConnected) {
@@ -148,7 +203,8 @@ class _FilesPageState extends State<FilesPage> {
                   }
                 },
                 actions: [
-                  if (!wide)
+                  // The pane of a phone does not have all of its files.
+                  if (!wide || isPhone)
                     IconButton(
                       onPressed: _desk.there!.folder == null ? null : _pick,
                       tooltip: l10n.upload,

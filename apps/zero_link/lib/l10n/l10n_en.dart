@@ -1574,6 +1574,31 @@ class L10nEn extends L10n {
   String get folderEmpty => 'This folder is empty.';
 
   @override
+  String folderEmptyIos(String folders) {
+    return 'Files that other devices send are kept here. Once there is one, the Files app shows them too: On My iPad (or iPhone), then Zero Link. The button “$folders” opens other folders.';
+  }
+
+  @override
+  String folderEmptyAndroid(String upload) {
+    return 'Android shows an app only the files that this app saved itself. To send others, choose them with “$upload” beside the name of the server.';
+  }
+
+  @override
+  String get foldersOther => 'Other folders';
+
+  @override
+  String get folderAdd => 'Open another folder…';
+
+  @override
+  String folderForget(String name) {
+    return 'Take “$name” off this list';
+  }
+
+  @override
+  String get fileNotHere =>
+      'This is only in the cloud and could not be fetched. Check the internet, or open it in the Files app first.';
+
+  @override
   String get hideHidden => 'Hide hidden files';
 
   @override
@@ -3969,6 +3994,31 @@ class L10nEn extends L10n {
   String cameraWaiting(String name) {
     return 'Waiting for $name. If it asks to use the camera, allow it there.';
   }
+
+  @override
+  String cameraLate(String name) {
+    return 'No picture from $name yet. Open Zero Link on its screen, on an iPad in full screen, allow the camera if it asks, and close other apps that use the camera.';
+  }
+
+  @override
+  String get cameraFullScreen =>
+      'An iPad gives its camera only to an app in full screen. Make Zero Link fill the screen there, then try again.';
+
+  @override
+  String get cameraTaken =>
+      'Another app there uses the camera. Close it, then try again.';
+
+  @override
+  String get cameraHot =>
+      'It is too hot for its camera now. Let it cool down, then try again.';
+
+  @override
+  String get cameraRefused =>
+      'Zero Link may not use the camera there. Allow it in the settings of that device, then try again.';
+
+  @override
+  String get cameraSilent =>
+      'No picture came from its camera. Open Zero Link there again, close other apps that use the camera, then try again.';
 
   @override
   String get cameraOff => 'The camera is off';

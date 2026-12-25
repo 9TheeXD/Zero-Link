@@ -53,9 +53,9 @@ objc2-video-toolbox = { version = "0.3", default-features = false, features = ["
 block2 = "0.6"
 dispatch2 = { version = "0.3", default-features = false, features = ["alloc", "std"] }
 objc2 = "0.6"
-objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "AVCaptureDevice", "AVCaptureInput", "AVCaptureOutputBase", "AVCaptureSession", "AVCaptureSessionPreset", "AVCaptureVideoDataOutput", "AVMediaFormat", "block2", "dispatch2", "objc2-core-media", "objc2-core-video"] }
+objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "AVCaptureDevice", "AVCaptureInput", "AVCaptureOutputBase", "AVCaptureSession", "AVCaptureSessionPreset", "AVCaptureVideoDataOutput", "AVMediaFormat", "block2", "dispatch2", "objc2-core-foundation", "objc2-core-media", "objc2-core-video"] }
 objc2-avf-audio = { version = "0.3", default-features = false, features = ["AVAudioSession", "AVAudioSessionTypes"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["NSDictionary", "NSError", "NSObject", "NSString", "NSValue"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["NSDictionary", "NSError", "NSNotification", "NSObject", "NSOperation", "NSString", "NSValue", "block2"] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.101", features = [

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../widgets.dart';
 import 'files.dart';
+import 'folders.dart';
 import 'hosts_page.dart';
 import 'ssh.dart';
 
@@ -34,6 +35,7 @@ String explainSshFailure(L10n l10n, String error) =>
       'You may not open or change this file or folder' => l10n.fileDenied,
       alreadyExists => l10n.fileExists,
       otherDrive => l10n.fileOtherDrive,
+      NotHere.sentence => l10n.fileNotHere,
       'This name cannot be used on this device' => l10n.fileBadName,
       'The file changed while it was copied' => l10n.fileChanged,
       'The other side could not do this with its files' => l10n.filesOther,

@@ -2673,6 +2673,42 @@ abstract class L10n {
   /// **'This folder is empty.'**
   String get folderEmpty;
 
+  /// No description provided for @folderEmptyIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Files that other devices send are kept here. Once there is one, the Files app shows them too: On My iPad (or iPhone), then Zero Link. The button “{folders}” opens other folders.'**
+  String folderEmptyIos(String folders);
+
+  /// No description provided for @folderEmptyAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android shows an app only the files that this app saved itself. To send others, choose them with “{upload}” beside the name of the server.'**
+  String folderEmptyAndroid(String upload);
+
+  /// No description provided for @foldersOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other folders'**
+  String get foldersOther;
+
+  /// No description provided for @folderAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Open another folder…'**
+  String get folderAdd;
+
+  /// No description provided for @folderForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Take “{name}” off this list'**
+  String folderForget(String name);
+
+  /// No description provided for @fileNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'This is only in the cloud and could not be fetched. Check the internet, or open it in the Files app first.'**
+  String get fileNotHere;
+
   /// No description provided for @hideHidden.
   ///
   /// In en, this message translates to:
@@ -6524,6 +6560,42 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Waiting for {name}. If it asks to use the camera, allow it there.'**
   String cameraWaiting(String name);
+
+  /// No description provided for @cameraLate.
+  ///
+  /// In en, this message translates to:
+  /// **'No picture from {name} yet. Open Zero Link on its screen, on an iPad in full screen, allow the camera if it asks, and close other apps that use the camera.'**
+  String cameraLate(String name);
+
+  /// No description provided for @cameraFullScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'An iPad gives its camera only to an app in full screen. Make Zero Link fill the screen there, then try again.'**
+  String get cameraFullScreen;
+
+  /// No description provided for @cameraTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another app there uses the camera. Close it, then try again.'**
+  String get cameraTaken;
+
+  /// No description provided for @cameraHot.
+  ///
+  /// In en, this message translates to:
+  /// **'It is too hot for its camera now. Let it cool down, then try again.'**
+  String get cameraHot;
+
+  /// No description provided for @cameraRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero Link may not use the camera there. Allow it in the settings of that device, then try again.'**
+  String get cameraRefused;
+
+  /// No description provided for @cameraSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'No picture came from its camera. Open Zero Link there again, close other apps that use the camera, then try again.'**
+  String get cameraSilent;
 
   /// No description provided for @cameraOff.
   ///

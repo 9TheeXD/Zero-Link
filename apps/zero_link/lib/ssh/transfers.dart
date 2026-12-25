@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'files.dart';
+import 'folders.dart';
 import 'ssh.dart';
 
 enum CopyState { waiting, running, paused, exists, failed, done }
@@ -15,6 +16,7 @@ class Transfer extends ChangeNotifier {
     required this.upload,
     required this.name,
     required this.into,
+    this.from,
   });
 
   final SshCopy work;
@@ -24,6 +26,9 @@ class Transfer extends ChangeNotifier {
 
   /// The folder it goes to, on the side it goes to.
   final String into;
+
+  /// What to read on this device, for an upload.
+  final String? from;
 
   CopyState state = CopyState.waiting;
   int done = 0, total = 0;
@@ -48,8 +53,8 @@ class Transfer extends ChangeNotifier {
 
 /// The file section: the folders on screen and every copy. It outlives the page.
 class FilesDesk extends ChangeNotifier {
-  FilesDesk(this.ssh, {FileSide local = const LocalFiles()})
-    : here = FileView(local);
+  FilesDesk(this.ssh, {FileSide? local})
+    : here = FileView(local ?? LocalFiles());
 
   // Folders already copy several files at once.
   static const _atOnce = 3;
@@ -145,6 +150,7 @@ class FilesDesk extends ChangeNotifier {
         upload: true,
         into: into,
         work: server!.upload(path, into),
+        from: path,
       );
     }
   }
@@ -203,6 +209,7 @@ class FilesDesk extends ChangeNotifier {
     required bool upload,
     required String into,
     required SshCopy work,
+    String? from,
   }) {
     transfers.add(
       Transfer(
@@ -211,6 +218,7 @@ class FilesDesk extends ChangeNotifier {
         upload: upload,
         name: name,
         into: into,
+        from: from,
       ),
     );
     _next();
@@ -233,7 +241,18 @@ class FilesDesk extends ChangeNotifier {
       ..error = null
       .._set(CopyState.running);
     await copy._stopped;
-    if (copy.state != CopyState.running || copy._run != null) return;
+    bool isOver() => copy.state != CopyState.running || copy._run != null;
+    if (isOver()) return;
+    if (copy.from case final from?) {
+      try {
+        await Folders.fetch(from);
+      } catch (e) {
+        if (isOver()) return;
+        copy.error = e;
+        return _ended(copy, CopyState.failed);
+      }
+      if (isOver()) return;
+    }
     copy._run = copy.work
         .run(overwrite: copy._overwrite)
         .listen(

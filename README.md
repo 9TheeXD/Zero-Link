@@ -134,7 +134,7 @@ It replaces the usual app and keeps its devices. If adb says `INSTALL_FAILED_UPD
 
 - Windows: กล้องต้องใช้ Windows 11 และลงแอปด้วยตัวติดตั้ง ส่วนไมค์ต้องลง VB-CABLE แล้วเลือกไมค์ชื่อ `CABLE Output`
 - Linux: OBS ใช้ได้เลย Firefox ของบางดิสโทรต้องเปิด `media.webrtc.camera.allow-pipewire` ใน `about:config` ส่วน Chrome เปิดที่ `chrome://flags/#enable-webrtc-pipewire-camera` หรือลง v4l2loopback แล้วใช้ได้ทุกโปรแกรม
-- iOS: ต้องเปิด Zero Link ค้างหน้าจอไว้ ส่วน Android พับแอปได้
+- iOS: ต้องเปิด Zero Link ค้างหน้าจอไว้ บน iPad ต้องเปิดเต็มจอ ส่วน Android พับแอปได้
 
 ### ให้เครื่องอื่นคุม Linux
 
