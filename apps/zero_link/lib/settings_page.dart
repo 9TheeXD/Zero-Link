@@ -52,8 +52,8 @@ class SettingsPage extends StatelessWidget {
                     value: state.language,
                     options: {
                       null: l10n.likeSystem,
-                      'th': 'ไทย',
                       'en': 'English',
+                      'th': 'ไทย',
                     },
                     onChanged: state.setLanguage,
                   ),
@@ -184,7 +184,10 @@ class SettingsPage extends StatelessWidget {
                           FilledButton.tonal(
                             onPressed: () => openPage(
                               context,
-                              Uri.https('zerolink.yumistack.net', '/privacy/'),
+                              Uri.https(
+                                'zerolink.yumistack.net',
+                                '/privacy/',
+                              ).replace(fragment: l10n.localeName),
                             ),
                             child: Text(l10n.privacyPolicy),
                           ),

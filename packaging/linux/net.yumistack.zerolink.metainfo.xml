@@ -26,7 +26,7 @@
     <p xml:lang="th">เครื่องอื่นดูจอเครื่องนี้ได้เมื่อใช้ Wayland ถ้าจะให้คุมได้ด้วย ระบบต้องเปิดสิทธิ์ /dev/uinput ให้แอป แพ็กเกจของ Arch Linux เปิดให้แล้ว ระบบอื่นดูวิธีได้ใน README ของโปรเจกต์</p>
   </description>
   <launchable type="desktop-id">net.yumistack.zerolink.desktop</launchable>
-  <url type="homepage">https://zerolink.yumistack.net/en/</url>
+  <url type="homepage">https://zerolink.yumistack.net/</url>
   <url type="bugtracker">https://github.com/9TheeXD/Zero-Link/issues</url>
   <url type="vcs-browser">https://github.com/9TheeXD/Zero-Link</url>
   <categories>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zero Link: รีโมตคอมจากมือถือ พร้อม SSH และ SFTP ฟรี</title>
+<meta name="description" content="รีโมตคอมจากมือถือ แท็บเล็ต หรือคอมอีกเครื่อง ต่อตรงในวง LAN พร้อม SSH, SFTP และเทอร์มินัลที่ต่อกลับเองเมื่อเน็ตหลุด ฟรี บน Windows, Linux, Android และ iOS">
+<meta name="keywords" content="รีโมตคอมจากมือถือ, รีโมทคอมจากมือถือ, รีโมทเดสก์ท็อป, ควบคุมคอมจากมือถือ, ดูจอคอมบนมือถือ, แชร์หน้าจอคอม, คุมคอมจาก iPad, รีโมตคอมฟรี, รีโมตคอมใน LAN, แอป SSH, แอป SFTP, เทอร์มินัลบนมือถือ, SSH Android, SSH iOS, ส่งไฟล์เข้าเซิร์ฟเวอร์, port forwarding, tmux, Zero Link">
+<link rel="canonical" href="https://zerolink.yumistack.net/th/">
+<link rel="alternate" hreflang="en" href="https://zerolink.yumistack.net/">
+<link rel="alternate" hreflang="th" href="https://zerolink.yumistack.net/th/">
+<link rel="alternate" hreflang="x-default" href="https://zerolink.yumistack.net/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zero Link">
+<meta property="og:url" content="https://zerolink.yumistack.net/th/">
+<meta property="og:locale" content="th_TH">
+<meta property="og:title" content="Zero Link: รีโมตคอมจากมือถือ พร้อม SSH และ SFTP ฟรี">
+<meta property="og:description" content="รีโมตคอมจากมือถือ แท็บเล็ต หรือคอมอีกเครื่อง ต่อตรงในวง LAN พร้อม SSH, SFTP และเทอร์มินัลที่ต่อกลับเองเมื่อเน็ตหลุด ฟรี บน Windows, Linux, Android และ iOS">
+<meta property="og:image" content="https://zerolink.yumistack.net/img/cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zero Link: Move it here. It moves there.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Zero Link", "url": "https://zerolink.yumistack.net/", "image": "https://zerolink.yumistack.net/img/cover.png",
+ "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows, Linux, Android, iOS",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "รีโมตคอมจากมือถือ แท็บเล็ต หรือคอมอีกเครื่อง ต่อตรงในวง LAN พร้อม SSH, SFTP และเทอร์มินัลที่ต่อกลับเองเมื่อเน็ตหลุด ฟรี บน Windows, Linux, Android และ iOS"}
+</script>
+<meta name="theme-color" content="#f2f6f3">
+<link rel="icon" href="../icon.svg">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
+<link rel="preload" href="../fonts/anuphan-thai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<script src="../main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+<header class="nav container">
+  <a class="wordmark" href="./"><img src="../icon.svg" alt="" width="32" height="32">Zero Link</a>
+  <nav aria-label="Zero Link">
+    <a class="wide" href="#ssh">SSH</a>
+    <a class="wide" href="#sftp">SFTP</a>
+    <a href="https://github.com/9TheeXD/Zero-Link">GitHub</a>
+    <a class="button small" href="#download">โหลด</a>
+    <a class="language" hreflang="en" lang="en" href="../">English</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="container head">
+      <h1><span>ขยับเครื่องนี้</span> <span>เครื่องโน้นขยับตาม</span></h1>
+      <div class="say">
+        <p class="lead">รีโมตคอมจากมือถือ แท็บเล็ต หรือคอมอีกเครื่อง พร้อม SSH และ SFTP ในแอปเดียว</p>
+        <p class="actions">
+          <a class="button" id="get" href="#download">โหลดแอป</a>
+          <a class="button quiet" href="https://github.com/9TheeXD/Zero-Link">ดูโค้ดบน GitHub</a>
+        </p>
+      </div>
+    </div>
+    <div class="stage" aria-hidden="true"><canvas id="stage"></canvas></div>
+  </section>
+
+  <section class="screen container">
+    <div class="head">
+      <h2>จอคอมทั้งจอ ในมือคุณ</h2>
+      <p class="lead">แตะแทนเมาส์ พิมพ์ไทยได้ ปุ่ม Ctrl, Alt, Win และ F1 ถึง F12 อยู่ครบ ปากกาวาดได้ตามน้ำหนักมือ จอยเกมใช้กับเกมบนเครื่องนั้นได้ (Windows ต้องติดตั้งไดรเวอร์ ViGEmBus เอง) ถ้าไม่มีจอย ใช้จอยบนหน้าจอที่จัดปุ่มเองได้ ใช้มือถือหรือแท็บเล็ตหลายเครื่องพร้อมกันเป็นจอเพิ่มของคอม Windows หรือ Linux ก็ได้</p>
+    </div>
+    <img class="rise" src="../img/screen.webp" width="2388" height="1668" loading="lazy" alt="แท็บเล็ตกำลังดูจอคอมใน Zero Link มีแถบปุ่มคีย์บอร์ดด้านล่าง">
+  </section>
+
+  <section class="pairs container">
+    <div class="head">
+      <h2>คู่ไหนก็ต่อกันได้</h2>
+      <p class="lead">สแกนคิวอาร์หรือพิมพ์เลข 6 หลักครั้งเดียว ครั้งต่อไปเปิดแอปแล้วต่อเอง ส่งไฟล์ถึงกันได้ และแชร์ข้อความและรูปที่คัดลอกได้ คอมและ Android ส่งให้เอง (Android ตอนอยู่เบื้องหลังต้องมีแอปฟรี Shizuku) ส่วน iPhone ส่งเมื่อคุณแตะ มือถือหรือแท็บเล็ตเป็นกล้องและไมค์ให้คอมที่ใช้ Windows 11 หรือ Linux ได้ด้วย (บางโปรแกรมต้องลงตัวเสริมเอง)</p>
+    </div>
+    <table>
+      <thead><tr><th scope="col">เครื่องของคุณ</th><th scope="col">ดูจอเครื่องอื่น</th><th scope="col">แชร์จอตัวเอง</th><th scope="col">ให้เครื่องอื่นคุม</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Windows</th><td>ได้</td><td>ได้</td><td>ได้</td></tr>
+        <tr><th scope="row">Linux</th><td>ได้</td><td>ได้ บน Wayland</td><td>ได้</td></tr>
+        <tr><th scope="row">Android</th><td>ได้</td><td>ได้</td><td>ได้ ผ่านแอปฟรี Shizuku</td></tr>
+        <tr><th scope="row">iOS</th><td>ได้</td><td>ได้</td><td>ได้ ผ่านบลูทูธจาก Windows, Linux หรือ Android</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="lost" id="ssh">
+    <div class="container split">
+      <div class="head">
+        <h2>เน็ตหลุด งานยังอยู่</h2>
+        <p class="lead">SSH ไปเซิร์ฟเวอร์ที่ไหนก็ได้ สายขาดแล้วแอปต่อให้เอง ถ้าเซิร์ฟเวอร์มี tmux คุณได้หน้าจอเดิมกลับมา</p>
+      </div>
+      <div class="stack">
+        <figure><figcaption>ก่อนเน็ตหลุด</figcaption><img src="../img/link-1.webp" width="1600" height="523" loading="lazy" alt="เทอร์มินัลตั้งค่า WORK=still-here"></figure>
+        <figure><figcaption>แอปกำลังต่อใหม่</figcaption><img src="../img/link-2.webp" width="1600" height="523" loading="lazy" alt="แถบบอกว่าเชื่อมต่อใหม่ครั้งที่ 3 ในอีก 4 วินาที ข้อความเดิมยังอยู่"></figure>
+        <figure><figcaption>กลับมาแล้ว ค่าเดิมยังอยู่</figcaption><img src="../img/link-3.webp" width="1600" height="523" loading="lazy" alt="หลังต่อกลับ คำสั่ง echo $WORK ตอบว่า still-here"></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="terminal" id="terminal" data-look="zero-link">
+    <div class="container">
+      <div class="head">
+        <h2>เทอร์มินัลหน้าตาแบบคุณ</h2>
+        <p class="lead">มีธีมให้ 65 แบบหรือแต่งเอง เลือกปุ่มลัดได้ทุกปุ่ม พิมพ์ไม่กี่ตัวก็ขึ้นคำสั่งที่เคยใช้</p>
+      </div>
+      <div class="looks" role="group" aria-label="ลองเปลี่ยนธีม">
+        <button type="button" value="zero-link" aria-pressed="true">Zero Link</button>
+        <button type="button" value="dracula" aria-pressed="false">Dracula</button>
+        <button type="button" value="nord" aria-pressed="false">Nord</button>
+        <button type="button" value="gruvbox" aria-pressed="false">Gruvbox</button>
+        <button type="button" value="rose-pine" aria-pressed="false">Rosé Pine</button>
+        <button type="button" value="solarized" aria-pressed="false">Solarized</button>
+      </div>
+      <div class="look"><img src="../img/term-zero-link.webp" width="1800" height="952" loading="lazy" alt="เทอร์มินัลใน Zero Link พิมพ์ tmu แล้วขึ้นคำสั่ง tmux ที่เคยใช้"></div>
+    </div>
+  </section>
+
+  <section class="files container" id="sftp">
+    <div class="head">
+      <h2>ย้ายไฟล์ด้วย SFTP</h2>
+      <p class="lead">เครื่องนี้อยู่ซ้าย เซิร์ฟเวอร์อยู่ขวา ลากไฟล์ข้ามฝั่งได้ เปิดดูก่อนได้ ค้างกลางทางก็ทำต่อได้ คอมที่จับคู่ไว้ก็เปิดไฟล์ได้แบบเดียวกัน</p>
+    </div>
+    <img class="rise" src="../img/files.webp" width="2560" height="1440" loading="lazy" alt="หน้าไฟล์ใน Zero Link เครื่องนี้อยู่ซ้าย เซิร์ฟเวอร์ web-1 อยู่ขวา ด้านล่างกำลังส่งไฟล์">
+    <dl class="tools">
+      <div><dt>บันทึกเซิร์ฟเวอร์</dt><dd>ใส่ได้หลายที่อยู่ เช่น LAN กับเน็ตนอก แอปลองจนต่อได้</dd></div>
+      <div><dt>Port forwarding</dt><dd>เปิดเว็บหรือฐานข้อมูลหลังเซิร์ฟเวอร์ได้จากเครื่องนี้</dd></div>
+      <div><dt>Jump host</dt><dd>ผ่านเซิร์ฟเวอร์หนึ่ง ไปหาเครื่องที่ต่อตรงไม่ได้</dd></div>
+      <div><dt>กุญแจ SSH</dt><dd>สร้างในแอปได้ และเก็บแบบเข้ารหัส</dd></div>
+      <div><dt>คำสั่งที่บันทึกไว้</dt><dd>ส่งเข้าเทอร์มินัลที่เปิดอยู่ได้ทันที</dd></div>
+      <div><dt>~/.ssh/config</dt><dd>นำเข้าเซิร์ฟเวอร์เดิมได้ ไม่ต้องพิมพ์ใหม่</dd></div>
+    </dl>
+  </section>
+
+  <section class="allow container split">
+    <div class="head">
+      <h2>คุณเปิดสิทธิ์เองทีละเครื่อง</h2>
+      <p class="lead">จับคู่แล้ว อีกเครื่องยังดูหรือคุมอะไรไม่ได้ จนกว่าคุณจะเปิดให้</p>
+      <dl>
+        <div><dt>ไม่มีคนกลาง</dt><dd>ไม่ต้องสมัครบัญชี ภาพและไฟล์วิ่งตรงระหว่างเครื่องของคุณ</dd></div>
+        <div><dt>เข้ารหัสทุกสาย</dt><dd>TLS 1.3 และรับเฉพาะเครื่องที่จับคู่ไว้เท่านั้น</dd></div>
+        <div><dt>เดารหัสไม่ได้</dt><dd>ใส่เลข 6 หลักผิด 3 ครั้ง รหัสนั้นใช้ไม่ได้อีก</dd></div>
+      </dl>
+    </div>
+    <img class="rise" src="../img/allow.webp" width="780" height="1280" loading="lazy" alt="หน้าสิทธิ์ของเครื่อง WORKSTATION เปิดให้ดูหน้าจอและใช้ไฟล์ ปิดการควบคุม เทอร์มินัล และเครือข่าย">
+  </section>
+
+  <section class="faq container split">
+    <div class="head"><h2>ก่อนโหลด อยากรู้อะไร</h2></div>
+    <div>
+      <details><summary>รีโมตคอมจากมือถือต้องทำยังไง</summary><p>เปิด Zero Link ทั้งสองเครื่องในวง LAN เดียวกัน สแกนคิวอาร์ แล้วเปิดสิทธิ์ดูและคุมให้มือถือบนคอม</p></details>
+      <details><summary>รู้ได้ยังไงว่าใครดูจออยู่</summary><p>แอปขึ้นชื่อทุกเครื่องที่กำลังดูหรือคุมเครื่องคุณ และมีปุ่มให้หยุดทันที</p></details>
+      <details><summary>ปิดหรือปลุกคอมจากมือถือได้ไหม</summary><p>ได้ ทั้ง Windows และ Linux ล็อก พักเครื่อง ปิดเครื่อง คุมเพลง และปรับเสียงได้โดยไม่ต้องเปิดจอ ส่วนการปลุกต้องเปิด Wake-on-LAN ใน BIOS ก่อน และใช้จาก iOS ไม่ได้</p></details>
+      <details><summary>ใช้มือถือเป็น Macro Deck (แผงปุ่มลัด) ได้ไหม</summary><p>ได้ กับคอม Windows และ Linux ทำปุ่มเองได้ ทั้งกดคีย์บอร์ด พิมพ์ข้อความ คุมเพลง และเปิดโปรแกรม แผงเปลี่ยนหน้าตามโปรแกรมที่อยู่หน้าสุดได้ด้วย ยกเว้น GNOME บน Wayland ที่ไม่บอกว่าเป็นโปรแกรมไหน</p></details>
+      <details><summary>ใช้นอกบ้านได้ไหม</summary><p>ได้ ระหว่างเครื่องที่จับคู่ไว้แล้ว เมื่อเปิด “ลิงก์จากนอกบ้าน” เราเตอร์ต้องเปิดพอร์ตให้ ซึ่งทำให้เองถ้าเปิด UPnP ไว้ ถ้าเน็ตบ้านไม่มีที่อยู่ของตัวเอง (CGNAT) ให้ใช้ VPN อย่าง Tailscale หรือ WireGuard ส่วน SSH และ SFTP ต่อไปเซิร์ฟเวอร์ที่ไหนก็ได้</p></details>
+      <details><summary>ต้องลงอะไรบนเซิร์ฟเวอร์ไหม</summary><p>ไม่ต้อง ถ้ามี tmux หรือ screen อยู่แล้ว งานที่รันค้างจะอยู่ต่อเมื่อเน็ตหลุด</p></details>
+      <details><summary>ลงบน iOS ยังไง</summary><p>เซ็นไฟล์ .ipa ด้วย Apple ID ของคุณผ่าน SideStore, AltStore หรือ Sideloadly แบบฟรีลงได้ 3 แอปต่อเครื่อง ถ้าถามเรื่อง App Extensions ให้เลือกเก็บไว้ เพราะใช้แชร์หน้าจอ</p></details>
+      <details><summary>ให้เครื่องอื่นคุม Android ต้องทำยังไง</summary><p>เปิดสิทธิ์ให้เครื่องนั้นใน Zero Link แล้วแอปจะให้ลง Shizuku แอปฟรีจาก Google Play ที่ช่วยส่งต่อสิทธิ์แตะและพิมพ์ให้ เริ่ม Shizuku ผ่าน Wireless debugging ได้เลย Android 11 ขึ้นไปไม่ต้องใช้คอมและไม่ต้อง root แต่ต้องเริ่มใหม่ทุกครั้งที่ปิดเปิดมือถือ</p></details>
+      <details><summary>ดูการแจ้งเตือนของมือถือบนคอมได้ไหม</summary><p>ได้ ถ้าเป็นมือถือ Android ที่ลงไฟล์ Android-Control ตอบข้อความจากคอมได้ด้วย และเลือกได้ว่าไม่ส่งของแอปไหน iPhone ยังไม่ได้</p></details>
+      <details><summary>ฟรีจริงไหม</summary><p>ฟรี ไม่มีโฆษณา และดูโค้ดทั้งหมดได้บน GitHub</p></details>
+      <details><summary>มีบน Mac ไหม</summary><p>ยังไม่มี ตอนนี้มี Windows, Linux, Android และ iOS</p></details>
+    </div>
+  </section>
+
+  <section class="download" id="download">
+    <div class="container">
+      <div class="head">
+        <h2>ลงในเครื่องของคุณ</h2>
+        <p class="lead" id="version">ฟรี รุ่นทดลอง (Beta) กดที่ระบบของคุณเพื่อดูวิธีลง</p>
+      </div>
+      <div class="systems">
+        <details id="windows">
+          <summary><b>Windows</b><span>Windows 10 และ 11</span></summary>
+          <div class="panel">
+            <ol>
+              <li><p>กดปุ่ม Start พิมพ์ PowerShell แล้วเปิด</p></li>
+              <li><p>วางคำสั่งนี้แล้วกด Enter ถ้าถามให้ตอบ Y แล้วกดยอมรับเมื่อ Windows ขอสิทธิ์</p><pre><code>winget install zerolink</code></pre><p>ถ้าหาไม่เจอ ใช้ชื่อเต็ม</p><pre><code>winget install --id 9TheeXD.ZeroLink -e</code></pre></li>
+              <li><p>เปิด Zero Link จากเมนู Start</p></li>
+            </ol>
+            <div class="or"><a data-end="-Windows.exe" href="https://github.com/9TheeXD/Zero-Link/releases">หรือโหลดไฟล์ .exe จาก GitHub Releases</a><a data-end="-Windows-Portable.zip" href="https://github.com/9TheeXD/Zero-Link/releases">แบบไม่ต้องติดตั้ง (.zip)</a><p>ไฟล์ยังไม่มีลายเซ็น ถ้า Windows เตือนตอนเปิด ให้กด ข้อมูลเพิ่มเติม แล้วกด เรียกใช้ต่อไป</p></div>
+          </div>
+        </details>
+        <details id="android">
+          <summary><b>Android</b><span>Android 7 ขึ้นไป</span></summary>
+          <div class="panel">
+            <ol>
+              <li><a data-end="-Android.apk" href="https://github.com/9TheeXD/Zero-Link/releases">โหลดไฟล์ .apk จาก GitHub Releases</a></li>
+              <li><p>แตะไฟล์ที่โหลดมา ถ้า Android ถาม ให้อนุญาตการติดตั้งจากแหล่งนี้ แล้วกดติดตั้ง</p></li>
+              <li><p>เปิดแอป ใช้ดูและคุมเครื่องอื่นได้เลย ถ้าจะให้เครื่องอื่นคุมมือถือเครื่องนี้ แอปจะพาลงแอปฟรีชื่อ Shizuku ทีละขั้น</p></li>
+            </ol>
+            <details id="adb">
+              <summary>คุมมือถือโดยไม่ใช้ Shizuku: ไฟล์ Android-Control</summary>
+              <p>รุ่นนี้ใช้การช่วยเหลือพิเศษของ Android และส่งการแจ้งเตือนไปที่คอมได้ Google บล็อกไฟล์แบบนี้ถ้าเปิดบนมือถือ จึงต้องลงจากคอม คนส่วนใหญ่ไม่ต้องใช้</p>
+            <ol>
+              <li><p>บนมือถือ เปิด การตั้งค่า &gt; เกี่ยวกับโทรศัพท์ แล้วแตะ หมายเลขบิลด์ 7 ครั้ง จากนั้นเปิด การแก้ไขข้อบกพร่อง USB ในตัวเลือกสำหรับนักพัฒนาซอฟต์แวร์</p></li>
+              <li><p>บนคอม ลง adb แล้วเปิดเทอร์มินัลใหม่</p><p>Windows</p><pre><code>winget install Google.PlatformTools</code></pre><p>Arch</p><pre><code>sudo pacman -S android-tools</code></pre><p>Ubuntu, Debian</p><pre><code>sudo apt install adb</code></pre></li>
+              <li><p>ต่อมือถือกับคอมด้วยสาย USB พิมพ์คำสั่งนี้ แล้วแตะ อนุญาต บนมือถือ</p><pre><code>adb devices</code></pre></li>
+              <li><a data-end="-Android-Control.apk" href="https://github.com/9TheeXD/Zero-Link/releases">โหลดไฟล์ Android-Control จาก GitHub Releases</a></li>
+              <li><p>เปิดเทอร์มินัลในโฟลเดอร์ที่โหลดไว้ แล้วลงด้วยชื่อไฟล์เต็ม</p><pre><code data-file="-Android-Control.apk">adb install -r ZeroLink-X.Y.Z-Android-Control.apk</code></pre></li>
+              <li><p>เปิดแอป แล้วทำตามที่บอก Android 13 ขึ้นไปอาจต้องกด อนุญาตการตั้งค่าที่จำกัด ในหน้าข้อมูลแอปก่อน</p></li>
+            </ol>
+              <p>ลงทับแอปปกติได้และเครื่องที่จับคู่ไว้ยังอยู่ ถ้า adb ขึ้นว่า INSTALL_FAILED_UPDATE_INCOMPATIBLE ให้ถอนแอปเดิมก่อน ลงเสร็จแล้วปิดการแก้ไขข้อบกพร่อง USB ได้</p>
+            </details>
+          </div>
+        </details>
+        <details id="ios">
+          <summary><b>iOS</b><span>iPhone และ iPad</span></summary>
+          <div class="panel">
+            <ol>
+              <li><p>ลงโปรแกรมช่วยติดตั้งตัวใดตัวหนึ่ง แล้วเข้าสู่ระบบด้วย Apple ID ตามที่มันบอก</p><p class="names"><a href="https://sidestore.io">SideStore</a> <a href="https://altstore.io">AltStore</a> <a href="https://sideloadly.io">Sideloadly</a></p></li>
+              <li><a data-end="-iOS.ipa" href="https://github.com/9TheeXD/Zero-Link/releases">โหลดไฟล์ .ipa จาก GitHub Releases</a></li>
+              <li><p>เปิดไฟล์ด้วยโปรแกรมนั้น ถ้าถามเรื่อง App Extensions ให้เลือก Keep App Extensions ไม่อย่างนั้นแชร์จอไม่ได้</p></li>
+            </ol>
+            <div class="or"><p>Apple ID แบบฟรีลงได้พร้อมกัน 3 แอป นับตัว SideStore หรือ AltStore ด้วย และต้องต่ออายุทุก 7 วัน</p></div>
+          </div>
+        </details>
+        <details id="linux">
+          <summary><b>Linux</b><span>Arch, Ubuntu 24.04, Debian 13, Fedora 40 ขึ้นไป</span></summary>
+          <div class="panel">
+            <details id="arch">
+              <summary>Arch และดิสโทรที่ใช้ pacman</summary>
+              <ol>
+                <li><a data-end="-Arch.pkg.tar.zst" href="https://github.com/9TheeXD/Zero-Link/releases">โหลดไฟล์ .pkg.tar.zst จาก GitHub Releases</a></li>
+                <li><p>เปิดเทอร์มินัลในโฟลเดอร์ที่โหลดไว้ แล้วพิมพ์</p><pre><code>sudo pacman -U ZeroLink-*-Arch.pkg.tar.zst</code></pre></li>
+                <li><p>เปิด Zero Link จากเมนูแอป</p></li>
+              </ol>
+            </details>
+            <details id="appimage">
+              <summary>ดิสโทรอื่น: Ubuntu, Debian, Fedora</summary>
+              <ol>
+                <li><a data-end="-Linux-x86_64.AppImage" href="https://github.com/9TheeXD/Zero-Link/releases">โหลดไฟล์ .AppImage จาก GitHub Releases</a></li>
+                <li><p>เปิดเทอร์มินัลในโฟลเดอร์ที่โหลดไว้ แล้วพิมพ์</p><pre><code>chmod +x ZeroLink-*.AppImage
+./ZeroLink-*.AppImage</code></pre></li>
+                <li><p>ถ้าจะให้เครื่องอื่นคุมคอมนี้ เปิด การตั้งค่า &gt; ตรวจเครื่องนี้ แล้วกด อนุญาต</p></li>
+              </ol>
+              <div class="or"><a data-end="-Linux.tar.gz" href="https://github.com/9TheeXD/Zero-Link/releases">หรือโหลดแบบ .tar.gz ที่ใช้ GStreamer ของเครื่อง</a></div>
+            </details>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="container">
+  <p class="mast">Zero Link</p>
+  <p class="links"><a href="https://github.com/9TheeXD/Zero-Link">โค้ด</a><a href="https://github.com/9TheeXD/Zero-Link/releases">ทุกรุ่น</a><a href="https://github.com/9TheeXD/Zero-Link/issues">แจ้งปัญหา</a><a href="../privacy/#th">ความเป็นส่วนตัว</a></p>
+</footer>
+</body>
+</html>

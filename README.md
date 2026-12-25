@@ -4,81 +4,66 @@
 
 # Zero Link
 
-ดูจอ คุม และส่งไฟล์ระหว่างเครื่องไหนกับเครื่องไหนก็ได้<br>
-Windows, Linux, Android, iPhone และ iPad
+See, control and send files between any two of your devices<br>
+Windows, Linux, Android, iPhone and iPad
 
-[![รุ่นล่าสุด](https://img.shields.io/github/v/release/9TheeXD/Zero-Link?include_prereleases&label=beta&color=00674f)](https://github.com/9TheeXD/Zero-Link/releases)
+[![Newest version](https://img.shields.io/github/v/release/9TheeXD/Zero-Link?include_prereleases&label=beta&color=00674f)](https://github.com/9TheeXD/Zero-Link/releases)
 [![MIT](https://img.shields.io/badge/license-MIT-00674f)](LICENSE)
 
-[เว็บไซต์](https://zerolink.yumistack.net/) &nbsp;|&nbsp; [ติดตั้ง](#ติดตั้ง) &nbsp;|&nbsp; [เริ่มใช้](#เริ่มใช้) &nbsp;|&nbsp; [วิธีใช้แต่ละอย่าง](#วิธีใช้แต่ละอย่าง) &nbsp;|&nbsp; [English](https://zerolink.yumistack.net/en/)
+[Website](https://zerolink.yumistack.net/) &nbsp;|&nbsp; [Install](#install) &nbsp;|&nbsp; [Get started](#get-started) &nbsp;|&nbsp; [How to](#how-to) &nbsp;|&nbsp; [ภาษาไทย](README.th.md)
 
-<img src="docs/img/screen.webp" width="820" alt="ดูและคุมจอคอมจากแท็บเล็ต มีแถบปุ่มคีย์บอร์ดอยู่ด้านล่าง">
+<img src="docs/img/screen.webp" width="820" alt="Seeing and controlling a PC from a tablet, with a row of keyboard keys below">
 
 </div>
 
-เครื่องต่อหากันตรง ๆ ผ่าน LAN หรือสาย USB และผ่านอินเทอร์เน็ตถ้าเปิดเอง เข้ารหัสทั้งเส้นทาง ไม่ต้องมีบัญชี ไม่ผ่านเซิร์ฟเวอร์กลาง ตอนนี้ยังเป็นรุ่น Beta
+Devices link directly, over your own network or a USB cable, and over the internet if you turn that on. Everything is encrypted all the way, with no account and no server in between. It is still in beta.
 
 | | |
 |---|---|
-| **จอ** | ดูและคุมจอเครื่องอื่น หรือใช้แท็บเล็ตเป็นจอเสริมของคอม ได้หลายเครื่องพร้อมกัน |
-| **เทอร์มินัลและไฟล์** | SSH และ SFTP ไปเครื่องที่จับคู่ไว้หรือเซิร์ฟเวอร์ไหนก็ได้ ลากไฟล์ข้ามเครื่องได้ |
-| **มือถือช่วยคอม** | เป็นกล้องและไมค์ เป็นจอยเกม หรือเป็น Macro Deck ที่จัดปุ่มเอง |
-| **ใช้ต่อเนื่องกัน** | คลิปบอร์ด การแจ้งเตือน เพลงและเสียง เปิด ล็อก และปิดคอมจากอีกเครื่อง |
+| **Screens** | See and control the screen of another device, or use tablets as extra displays of a PC, several at once |
+| **Terminal and files** | SSH and SFTP to a paired device or any server, and drag files from one to the other |
+| **A phone that helps the PC** | As its camera and microphone, a game controller, or a Macro Deck with your own buttons |
+| **One device to the next** | Clipboard, notifications, music and volume, and waking, locking or shutting down a PC |
 
-iPhone กับ iPad ให้เครื่องอื่นดูจอได้ ส่วนการคุมต้องผ่านบลูทูธ บน Linux ต้องใช้ Wayland ถ้าจะแชร์จอ
+Other devices can see the screen of an iPhone or iPad, and control it over Bluetooth. Linux shares its screen on Wayland only.
 
-## ติดตั้ง
+## Install
 
-บน Windows ใช้คำสั่งเดียว
+On Windows, one command is enough:
 
 ```powershell
 winget install zerolink
 ```
 
-ระบบอื่น กดที่ชื่อเพื่อดูขั้นตอน ไฟล์ทั้งหมดอยู่ใน [Releases](https://github.com/9TheeXD/Zero-Link/releases)
+For the other systems, choose a name to see the steps. All files are in [Releases](https://github.com/9TheeXD/Zero-Link/releases).
 
 <details>
-<summary><b>Windows 10 และ 11</b></summary>
+<summary><b>Windows 10 and 11</b></summary>
 
-ถ้าคำสั่งด้านบนหาไม่เจอ ใช้ชื่อเต็ม
+If the command above finds nothing, use the full name:
 
 ```powershell
 winget install --id 9TheeXD.ZeroLink -e
 ```
 
-หรือโหลดไฟล์จาก [Releases](https://github.com/9TheeXD/Zero-Link/releases)
+Or download a file from [Releases](https://github.com/9TheeXD/Zero-Link/releases):
 
-- `ZeroLink-…-Windows.exe` ตัวติดตั้ง เปิด firewall ให้เฉพาะแอปนี้ เฉพาะเครื่องใน LAN เดียวกัน จนกว่าจะเปิด "ลิงก์จากนอกบ้าน"
-- `ZeroLink-…-Windows-Portable.zip` ไม่ต้องติดตั้ง แตก zip แล้วเปิด `zero_link.exe` กดอนุญาต firewall ในแอป
+- `ZeroLink-…-Windows.exe` is the installer. It opens the firewall for this app only, and only for devices in the same network until you turn on "Links from outside".
+- `ZeroLink-…-Windows-Portable.zip` needs no setup. Unpack it, open `zero_link.exe` and allow the firewall in the app.
 
-ไฟล์ Windows ยังไม่มีลายเซ็น SmartScreen จึงเตือนตอนเปิด ให้กด "ข้อมูลเพิ่มเติม" แล้วกด "เรียกใช้ต่อไป" ตรวจไฟล์ได้กับ `SHA256SUMS.txt`
-
-</details>
-
-<details>
-<summary><b>Android 7 ขึ้นไป</b></summary>
-
-1. โหลด `ZeroLink-…-Android.apk` จาก [Releases](https://github.com/9TheeXD/Zero-Link/releases) (เครื่องแบบ arm64)
-2. แตะไฟล์ อนุญาตให้ติดตั้งแอปนอก Store แล้วกดติดตั้ง
-3. ถ้าจะให้เครื่องอื่นคุมมือถือเครื่องนี้ แอปจะพาลงแอปฟรี [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) ทีละขั้น
-
-<details>
-<summary>ตัวเต็ม <code>Android-Control</code>: คุมได้โดยไม่ใช้ Shizuku และส่งการแจ้งเตือนไปที่คอม</summary>
-
-ตัวเต็มใช้การช่วยเหลือพิเศษของ Android ซึ่ง Google บล็อกถ้าเปิดไฟล์บนมือถือ จึงต้องลงจากคอม
-
-1. บนมือถือ เปิด การตั้งค่า > เกี่ยวกับโทรศัพท์ แตะ "หมายเลขบิลด์" 7 ครั้ง แล้วเปิด "การแก้ไขข้อบกพร่อง USB" ในตัวเลือกสำหรับนักพัฒนาซอฟต์แวร์
-2. บนคอม ลง adb แล้วเปิดเทอร์มินัลใหม่: Windows `winget install Google.PlatformTools`, Arch `sudo pacman -S android-tools`, Ubuntu หรือ Debian `sudo apt install adb`
-3. ต่อสาย USB พิมพ์ `adb devices` แล้วแตะ "อนุญาต" บนมือถือ
-4. โหลดไฟล์จาก [Releases](https://github.com/9TheeXD/Zero-Link/releases) แล้วในโฟลเดอร์นั้นพิมพ์ `adb install -r ZeroLink-X.Y.Z-Android-Control.apk` (ใส่เลขรุ่นจริง)
-5. เปิดแอป แล้วทำตามที่บอกเพื่อเปิดการช่วยเหลือพิเศษ Android 13 ขึ้นไปอาจต้องกด "อนุญาตการตั้งค่าที่จำกัด" ในหน้าข้อมูลแอปก่อน
-
-ลงทับแอปปกติได้และเครื่องที่จับคู่ไว้ยังอยู่ ถ้า adb ขึ้นว่า `INSTALL_FAILED_UPDATE_INCOMPATIBLE` ให้ถอนแอปเดิมก่อน
+The Windows files are not signed yet, so SmartScreen warns when you open them. Choose "More info", then "Run anyway". You can check a file against `SHA256SUMS.txt`.
 
 </details>
 
 <details>
-<summary>Android-Control in English</summary>
+<summary><b>Android 7 or newer</b></summary>
+
+1. Download `ZeroLink-…-Android.apk` from [Releases](https://github.com/9TheeXD/Zero-Link/releases) (for arm64 devices).
+2. Tap the file, allow installing apps from outside the Store, and install it.
+3. To let other devices control this one, the app takes you through the free app [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) step by step.
+
+<details>
+<summary>The full version, <code>Android-Control</code>: control without Shizuku, and notifications on the PC</summary>
 
 The full version uses Android's accessibility service. Google blocks such a file when it is opened on the phone, so install it from a computer. Most people do not need it: the usual app is controlled through Shizuku.
 
@@ -95,13 +80,13 @@ It replaces the usual app and keeps its devices. If adb says `INSTALL_FAILED_UPD
 </details>
 
 <details>
-<summary><b>iPhone และ iPad</b></summary>
+<summary><b>iPhone and iPad</b></summary>
 
-1. ลง [SideStore](https://sidestore.io), [AltStore](https://altstore.io) หรือ [Sideloadly](https://sideloadly.io)
-2. โหลด `ZeroLink-…-iOS.ipa` จาก [Releases](https://github.com/9TheeXD/Zero-Link/releases) แล้วเปิดด้วยโปรแกรมนั้น
-3. ถ้าถามเรื่อง App Extensions ให้เลือก **Keep App Extensions** ไม่อย่างนั้นแชร์จอไม่ได้
+1. Set up [SideStore](https://sidestore.io), [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io).
+2. Download `ZeroLink-…-iOS.ipa` from [Releases](https://github.com/9TheeXD/Zero-Link/releases) and open it with that program.
+3. If it asks about App Extensions, choose **Keep App Extensions**. Without them the screen cannot be shared.
 
-Apple ID แบบฟรีลงได้พร้อมกันแค่ 3 แอป นับตัว SideStore หรือ AltStore ด้วย และต้องต่ออายุทุก 7 วัน
+A free Apple ID holds only 3 such apps at a time, SideStore or AltStore included, and they have to be renewed every 7 days.
 
 </details>
 
@@ -109,9 +94,9 @@ Apple ID แบบฟรีลงได้พร้อมกันแค่ 3 �
 <summary><b>Linux</b></summary>
 
 <details>
-<summary>Arch และดิสโทรที่ใช้ pacman</summary>
+<summary>Arch and others with pacman</summary>
 
-โหลด `ZeroLink-…-Arch.pkg.tar.zst` จาก [Releases](https://github.com/9TheeXD/Zero-Link/releases) แล้วในโฟลเดอร์นั้นพิมพ์
+Download `ZeroLink-…-Arch.pkg.tar.zst` from [Releases](https://github.com/9TheeXD/Zero-Link/releases), then type in that folder:
 
 ```bash
 sudo pacman -U ZeroLink-*-Arch.pkg.tar.zst
@@ -120,9 +105,9 @@ sudo pacman -U ZeroLink-*-Arch.pkg.tar.zst
 </details>
 
 <details>
-<summary>ดิสโทรอื่น: Ubuntu, Debian, Fedora</summary>
+<summary>Others: Ubuntu, Debian, Fedora</summary>
 
-AppImage ใช้ได้บน Ubuntu 24.04, Debian 13, Fedora 40 ขึ้นไป (ต้องมี GTK 3 และ glibc 2.39) โหลด `ZeroLink-…-Linux-x86_64.AppImage` จาก [Releases](https://github.com/9TheeXD/Zero-Link/releases) แล้วในโฟลเดอร์นั้นพิมพ์
+The AppImage runs on Ubuntu 24.04, Debian 13, Fedora 40 or newer (it needs GTK 3 and glibc 2.39). Download `ZeroLink-…-Linux-x86_64.AppImage` from [Releases](https://github.com/9TheeXD/Zero-Link/releases), then type in that folder:
 
 ```bash
 chmod +x ZeroLink-*.AppImage
@@ -132,119 +117,123 @@ chmod +x ZeroLink-*.AppImage
 ./ZeroLink-*.AppImage
 ```
 
-หรือใช้ `ZeroLink-…-Linux.tar.gz` ซึ่งต้องมี GTK 3 และ GStreamer 1.22 ขึ้นไป (base, bad, ปลั๊กอิน PipeWire และ PulseAudio)
+Or use `ZeroLink-…-Linux.tar.gz`, which needs GTK 3 and GStreamer 1.22 or newer (base, bad, and the plugins for PipeWire and PulseAudio).
 
-ถ้าจะให้เครื่องอื่นคุมคอมเครื่องนี้ ต้องเปิดสิทธิ์ก่อนหนึ่งครั้ง ดู "ให้เครื่องอื่นคุม Linux" ด้านล่าง
-
-</details>
+To let other devices control this PC, give the app the right to do so once: see "Let other devices control Linux" below.
 
 </details>
 
-Windows และ Android อัปเดตจากในแอปได้เลย ระบบอื่นแอปจะพาไปหน้าโหลด
+</details>
 
-## เริ่มใช้
+The Windows and Android apps update themselves. On other systems the app takes you to the download.
 
-1. เปิดแอปทั้งสองเครื่องใน LAN เดียวกัน
-2. ที่เครื่องหนึ่ง เลือกอีกเครื่องจากรายการใกล้เคียง แล้วพิมพ์รหัส 6 หลักที่ขึ้นบนเครื่องนั้น หรือสแกน QR ถ้ามีกล้อง
-3. ที่เครื่องที่จะถูกดูหรือคุม เปิดสิทธิ์ให้อีกเครื่อง ทุกสิทธิ์ปิดไว้ตั้งแต่แรก
+## Get started
 
-ครั้งต่อไปเปิดแอปแล้วต่อเอง ถ้าไม่เห็นกันในรายการ ให้พิมพ์ `IP:พอร์ต` ที่ขึ้นบนอีกเครื่อง พอร์ตเปลี่ยนเองได้เมื่อโปรแกรมอื่นใช้อยู่
+1. Open the app on both devices, in the same network.
+2. On one of them, choose the other from the list of devices nearby and type the 6 digits it shows, or scan its QR code.
+3. On the device that is to be seen or controlled, turn on what the other one may do. Everything is off at first.
 
-เมื่อมีเครื่องอื่นดูหรือคุมจอนี้อยู่ แอปจะบอกชื่อทุกเครื่องและมีปุ่มหยุดทันที บนคอมดูได้ที่ไอคอนใน tray ด้วย
+From then on they link by themselves when you open the app. If they do not see each other in the list, type the `IP:port` shown on the other device. The port changes by itself when another program uses it.
 
-ถ้าอะไรใช้ไม่ได้ เปิด **การตั้งค่า > ตรวจเครื่องนี้** แอปจะบอกว่าระบบยังขาดอะไร พร้อมปุ่มแก้หรือเปิดหน้าที่ต้องไปตั้งค่า
+While another device sees or controls this one, the app names each of them and has a button to stop at once. On a computer the tray icon shows it too.
+
+If something does not work, open **Settings > Check this device**. The app says what the system still lacks, with a button that fixes it or opens the right page.
 
 <p align="center">
-<img src="docs/img/files.webp" width="410" alt="หน้าไฟล์ มีไฟล์ของเครื่องนี้กับของเซิร์ฟเวอร์อยู่ข้างกัน">
-<img src="docs/img/term-zero-link.webp" width="410" alt="เทอร์มินัลที่ต่ออยู่กับเซิร์ฟเวอร์">
+<img src="docs/img/files.webp" width="410" alt="The files page, with this device and a server side by side">
+<img src="docs/img/term-zero-link.webp" width="410" alt="A terminal connected to a server">
 </p>
 
-## วิธีใช้แต่ละอย่าง
+## How to
 
-### เชื่อมต่อ
+### Connect
 
 <details>
-<summary><b>ต่อด้วยสาย USB</b></summary>
+<summary><b>Use a USB cable</b></summary>
 
-เร็วและนิ่งกว่า Wi-Fi ใช้ได้ระหว่างคอมกับมือถือหรือแท็บเล็ต ทั้งสองเครื่องเห็นกันเองเหมือนอยู่ใน LAN เดียวกัน
+Faster and steadier than Wi-Fi, between a computer and a phone or tablet. The two find each other as if they were in the same network.
 
-- Android: เสียบสาย แล้วเปิด "การแชร์อินเทอร์เน็ตผ่าน USB" (USB tethering) ในการตั้งค่า
-- iPhone, iPad: เปิดฮอตสปอตส่วนบุคคล เสียบสาย แล้วแตะ "เชื่อถือ"
+- Android: plug in the cable, then turn on "USB tethering" in the settings of the phone.
+- iPhone, iPad: turn on Personal Hotspot, plug in the cable and tap "Trust".
 
-ถ้ามีทั้งสายและ Wi-Fi แอปเลือกสาย ถ้าเชื่อมต่อผ่าน Wi-Fi อยู่แล้ว ให้ตัดแล้วเชื่อมต่อใหม่ คอมอาจใช้เน็ตของมือถือระหว่างนั้น
+With both a cable and Wi-Fi, the app takes the cable. If it is already connected over Wi-Fi, disconnect and connect again. The computer may use the internet of the phone meanwhile.
 
 </details>
 
 <details>
-<summary><b>ลิงก์จากนอกบ้าน</b></summary>
+<summary><b>Links from outside</b></summary>
 
-ปิดไว้ตั้งแต่แรก เปิดได้ใน **การตั้งค่า > ลิงก์จากนอกบ้าน** ของเครื่องที่อยากต่อเข้ามา แล้วลิงก์กันในบ้านหนึ่งครั้ง
+Off at first. Turn it on under **Settings > Links from outside** on the device you want to reach, then link the two at home once.
 
-- ใช้ได้เฉพาะเครื่องที่จับคู่ไว้แล้ว การจับคู่ทำได้แค่ใน LAN เครื่องอื่นที่เรียกเข้ามาไม่ได้คำตอบ
-- แอปขอให้เราเตอร์เปิดพอร์ต (UPnP หรือ NAT-PMP) และปิดคืนเมื่อปิดสวิตช์หรือออกจากแอป ไม่มีเซิร์ฟเวอร์กลาง ไม่มีบัญชี
-- ถ้าที่อยู่ของเน็ตบ้านเปลี่ยน ให้ลิงก์ในบ้านใหม่หนึ่งครั้ง
-- ถ้าเน็ตบ้านไม่มีที่อยู่ของตัวเอง (CGNAT) ใช้วิธีนี้ไม่ได้ แอปจะบอกตรง ๆ ให้ลง VPN อย่าง Tailscale หรือ WireGuard บนทั้งสองเครื่อง แล้วลิงก์ในบ้านหนึ่งครั้ง จากนั้นใช้ได้เหมือนอยู่ใน LAN เดียวกัน
-
-</details>
-
-<details>
-<summary><b>พับแอปหรือปิดหน้าจอ</b></summary>
-
-มือถือกับแท็บเล็ตที่ต่อกันแล้วจะต่อค้างไว้ และมีแจ้งเตือนแบบเงียบบอกว่าต่อกับเครื่องไหน ปิดได้ในหน้าตั้งค่าถ้าอยากประหยัดแบต ปัดแอปทิ้งคือเลิกต่อ
-
-ถ้า Android ปิดการเชื่อมต่อเองเมื่อพับแอปไว้นานๆ ไปที่ ตั้งค่า > ตรวจเครื่องนี้ > "ทำงานเบื้องหลังได้ต่อเนื่อง" แล้วตั้งแบตเตอรี่ของแอปเป็น "ไม่จำกัด"
-
-บน Windows และ Linux กด X แล้วแอปยังอยู่ใน tray ข้างนาฬิกา จะปิดจริงให้เลือก "ออก" จากเมนูของไอคอน ถ้าหน้าจอ Linux ที่ใช้ไม่มี tray (เช่น GNOME ที่ไม่ได้ลงส่วนเสริม) กด X คือปิดแอป
-
-</details>
-
-### จอและการควบคุม
-
-<details>
-<summary><b>จอเสริม</b></summary>
-
-จอเสริมบน Windows ใช้ [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) (MIT) เพิ่มและปิดได้ในหน้าตั้งค่าของแอป ครั้งละหนึ่งจอ สูงสุด 16 จอ แต่ละจอดูได้ครั้งละหนึ่งเครื่อง
-
-จอเสริมบน Linux ไม่ต้องลงไดรเวอร์ ให้เครื่องที่ดูจอกดเพิ่มเอง ใช้ได้บน KDE Plasma 6, GNOME, Sway และ Hyprland จอจะหายไปเองเมื่อเลิกดู บน Sway และ Hyprland เจ้าของคอมต้องกดยอมให้แชร์จอนั้นก่อน ส่วน KDE ที่เก่ากว่า Plasma 6.8 ใช้ได้กับแพ็กเกจ Arch เท่านั้น
+- It works only between devices that are already paired, and pairing works only in the same network. Any other device that calls gets no answer.
+- The app asks your router to open a port (UPnP or NAT-PMP), and closes it when you turn this off or quit. There is no server in between and no account.
+- If the address of your home connection changes, link at home once more.
+- If your provider gives your home no address of its own (CGNAT), this cannot work, and the app says so. Install a VPN such as Tailscale or WireGuard on both devices and link at home once. After that it works as if they were in the same network.
 
 </details>
 
 <details>
-<summary><b>ซูมจอที่ดูอยู่</b></summary>
+<summary><b>Leave the app or turn the screen off</b></summary>
 
-กางหรือบีบสองนิ้วบนจอหรือทัชแพดเพื่อซูมภาพ จอจริงของเครื่องนั้นไม่เปลี่ยน ใช้เมาส์ก็ซูมได้จากปุ่ม "เพิ่มเติม" หรือกด Ctrl+Alt+Shift พร้อมล้อเลื่อน ใน "ตัวชี้ ซูม และจอยเกม" เลือกได้ว่าให้ภาพเลื่อนตามเมื่อตัวชี้ถึงขอบ ให้ตัวชี้อยู่ตรงกลางตลอด หรือไม่ตาม
+Linked phones and tablets stay linked, with a silent notification that names the other device. You can turn that off in the settings to save battery. Swiping the app away ends the link.
+
+If Android ends the link after a while in the background, open Settings > Check this device > "Keep running in the background" and set the battery use of the app to "Unrestricted".
+
+On Windows and Linux, closing the window leaves the app in the tray, next to the clock. To end it, choose "Quit" from the menu of the icon. On a Linux desktop without a tray (such as GNOME without the extension), closing the window ends the app.
+
+</details>
+
+### Screens and control
+
+<details>
+<summary><b>Extra displays</b></summary>
+
+On Windows they use the [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) (MIT). Add and remove them in the settings of the app, one at a time and up to 16. One device at a time can view each of them.
+
+Linux needs no driver. The device that views adds the display itself, on KDE Plasma 6, GNOME, Sway and Hyprland, and it goes away when the view ends. On Sway and Hyprland the owner of the PC has to agree to share it first. KDE before Plasma 6.8 allows it only to the Arch package.
 
 </details>
 
 <details>
-<summary><b>ปากกา หลายนิ้ว และจอยเกม</b></summary>
+<summary><b>Zoom into the screen you see</b></summary>
 
-ตอนดูจอ Windows หรือ Linux ที่ให้คุมได้ ปากกาส่งน้ำหนักมือ ความเอียง และยางลบไปด้วย ในปุ่ม "เพิ่มเติม" เลือกส่งทุกนิ้ว (จอ Android ก็ได้ ตั้งแต่ Android 8) เปิดจอยบนหน้าจอมือถือ ปรับความเร็วตัวชี้ และหมุนเครื่องแทนก้านจอยได้ จอยบนหน้าจอเลือกแบบ Xbox, PlayStation, Nintendo หรือย้อนยุคได้ และกด "จัดปุ่มจอย" เพื่อย้าย ปรับขนาด ซ่อน หรือเพิ่มปุ่มเอง เกมจะเห็นเป็นจอย Xbox ทุกแบบ ตำแหน่งปุ่มจึงตรงกัน แต่สัญลักษณ์ในเกมเป็นของ Xbox จอยเกมที่ต่อกับเครื่องที่ดูใช้ได้เลยและสั่นตามเกม บนคอมกดจับเมาส์ไว้เล่นเกมได้ (ฝั่ง Linux ต้องเป็น Wayland)
-
-</details>
-
-<details>
-<summary><b>ดูและคุม Android</b></summary>
-
-- ดูหน้าจอ: อนุญาตเครื่องนั้นในแอปก่อน พอมีคนขอดู Android จะถามอีกครั้ง ต้องเปิด Zero Link ค้างหน้าจอไว้ตอนนั้น
-- คุมเครื่อง: ลงแอปฟรี [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) แล้วเริ่มด้วย "Start via Wireless debugging" ไม่ต้อง root และ Android 11 ขึ้นไปไม่ต้องใช้คอม แอปจะบอกทีละขั้น ต้องเริ่ม Shizuku ใหม่ทุกครั้งที่ปิดเปิดมือถือ พิมพ์ภาษาไทยแบบนี้จะผ่านคลิปบอร์ดของมือถือ ของที่คัดลอกค้างไว้จะหาย มือถือบางยี่ห้อ เช่น Xiaomi ต้องเปิด "USB debugging (Security settings)" ด้วย
-- ส่งคลิปบอร์ดอัตโนมัติ: Android 10 ขึ้นไปส่งตอนเปิด Zero Link ถ้ามี Shizuku จะส่งทันทีจากทุกแอป ปุ่ม **ส่งคลิปบอร์ด** ใช้ส่งเองได้เสมอ
-- ไม่อยากใช้ Shizuku หรืออยากส่งการแจ้งเตือนไปที่คอม: ใช้ไฟล์ `Android-Control` ดูวิธีลงใต้หัวข้อ Android ด้านบน คนส่วนใหญ่ไม่ต้องใช้
+Spread or pinch two fingers on the screen or touchpad. The real screen over there does not change. With a mouse, zoom from the "More" button, or hold Ctrl+Alt+Shift and turn the wheel. Under "Pointer, zoom and controller" you choose whether the picture moves when the pointer reaches the edge, keeps the pointer in the middle, or stays where it is.
 
 </details>
 
 <details>
-<summary><b>ดูและคุม iPhone กับ iPad</b></summary>
+<summary><b>Pens, several fingers and game controllers</b></summary>
 
-- ดูหน้าจอ: อนุญาตเครื่องนั้นในแอปก่อน พอมีคนขอดู iOS จะถามอีกครั้ง ต้องเปิด Zero Link ค้างไว้ตอนนั้น
-- คุมเครื่อง: iOS ไม่ให้แอปแตะหรือพิมพ์แทน เครื่องที่ดูอยู่จึงทำหน้าที่เป็นอุปกรณ์บลูทูธ ใช้ได้จาก Windows, Linux และ Android ที่มีบลูทูธและอยู่ใกล้กัน จับคู่ในการตั้งค่าบลูทูธของ iPhone แล้วเปิด การช่วยการเข้าถึง > ซูม หรือ AssistiveTouch แอปจะบอกทีละขั้น บางเครื่องไม่รองรับ แอปจะบอกถ้าใช้ไม่ได้
+On a Windows or Linux screen that you may control, a pen sends its pressure, its tilt and its eraser. The "More" button lets you send every finger (to Android 8 or newer too), open a controller on the screen, set the speed of the pointer, and turn the device in place of a stick.
+
+The controller on the screen comes in the styles of Xbox, PlayStation, Nintendo and older consoles. Tap "Arrange the controller" to move, resize, hide or add buttons. Games always see an Xbox controller, so the places of the buttons match while the signs in a game are those of Xbox.
+
+A real controller connected to the device you view with works right away, and rumbles with the game. On a computer you can capture the mouse to play. Linux has to run Wayland for this.
 
 </details>
 
 <details>
-<summary><b>ให้เครื่องอื่นคุม Linux</b></summary>
+<summary><b>See and control Android</b></summary>
 
-แพ็กเกจของ Arch ตั้งให้แล้ว ถ้าใช้ AppImage หรือ `.tar.gz` ให้รันครั้งเดียวแล้วล็อกอินใหม่
+- See the screen: allow the other device in the app first. When it asks to see, Android asks once more, and Zero Link has to be open on the screen then.
+- Control it: install the free app [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) and start it with "Start via Wireless debugging". It needs no root, and no computer from Android 11 on. The app takes you through it. Shizuku has to be started again after each restart of the phone. Thai is typed through the clipboard of the phone, so what was copied there is lost. Some makers, such as Xiaomi, also need "USB debugging (Security settings)".
+- Send the clipboard automatically: from Android 10 on, it is sent when you open Zero Link, and with Shizuku at once from any app. The **Send clipboard** button always works.
+- Without Shizuku, or to see notifications on the PC: use the file `Android-Control`, described under Android above. Most people do not need it.
+
+</details>
+
+<details>
+<summary><b>See and control an iPhone or iPad</b></summary>
+
+- See the screen: allow the other device in the app first. When it asks to see, iOS asks once more, and Zero Link has to be open then.
+- Control it: iOS lets no app tap or type, so the device that views acts as a Bluetooth device. That works from Windows, Linux and Android with Bluetooth, close by. Pair it in the Bluetooth settings of the iPhone, then turn on Accessibility > Zoom or AssistiveTouch. The app takes you through it, and says so if a device cannot do this.
+
+</details>
+
+<details>
+<summary><b>Let other devices control Linux</b></summary>
+
+The Arch package sets this up. With the AppImage or the `.tar.gz`, run this once and sign in again:
 
 ```bash
 echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/70-zero-link-uinput.rules
@@ -254,90 +243,88 @@ echo uinput | sudo tee /etc/modules-load.d/zero-link.conf
 </details>
 
 <details>
-<summary><b>คำถามผู้ดูแลระบบและหน้าจอล็อกของ Windows</b></summary>
+<summary><b>Administrator questions and the lock screen of Windows</b></summary>
 
-ปกติ Windows ไม่ให้แอปไหนกดคำถามขอสิทธิ์ผู้ดูแลระบบหรือใช้หน้าจอล็อก ถ้าต้องการทำจากอุปกรณ์อื่น เปิดสวิตช์ “คำถามผู้ดูแลระบบและหน้าจอลงชื่อเข้าใช้” ในหน้าตั้งค่าของ Windows เครื่องนั้น (ปิดอยู่ตั้งแต่แรก และต้องติดตั้งแอปไว้ใน Program Files) หลังเปิดเครื่องใหม่ต้องลงชื่อเข้าใช้ที่เครื่องก่อนหนึ่งครั้ง เพราะแอปเริ่มทำงานหลังจากนั้น
-
-</details>
-
-### ใช้มือถือกับคอม
-
-<details>
-<summary><b>ใช้มือถือเป็นกล้องและไมค์ของคอม</b></summary>
-
-เปิดได้จากทั้งสองฝั่ง: บนมือถือเลือกคอมแล้วกด "เป็นกล้องและไมค์ให้…" หรือเปิดสิทธิ์ "กล้องและไมค์" ให้คอมนั้นก่อน แล้วกดใช้จากคอม จากนั้นเลือกกล้องและไมค์ชื่อ `Zero Link` ในโปรแกรมที่จะใช้ มือถือบอกตลอดว่าใครใช้อยู่และหยุดได้ทันที ใช้ได้ทีละคอม
-
-- Windows: กล้องต้องใช้ Windows 11 และลงแอปด้วยตัวติดตั้ง ส่วนไมค์ต้องลง VB-CABLE แล้วเลือกไมค์ชื่อ `CABLE Output`
-- Linux: OBS ใช้ได้เลย Firefox ของบางดิสโทรต้องเปิด `media.webrtc.camera.allow-pipewire` ใน `about:config` ส่วน Chrome เปิดที่ `chrome://flags/#enable-webrtc-pipewire-camera` หรือลง v4l2loopback แล้วใช้ได้ทุกโปรแกรม
-- iOS: ต้องเปิด Zero Link ค้างหน้าจอไว้ บน iPad ต้องเปิดเต็มจอ ส่วน Android พับแอปได้
+Windows normally lets no app answer its administrator questions or use the lock screen. To do that from another device, turn on "Administrator questions and sign-in screen" in the settings of the app on that PC. It is off at first, and the app has to be installed in Program Files. After a restart, sign in at the PC once, because the app starts after that.
 
 </details>
 
+### A phone with a PC
+
 <details>
-<summary><b>Macro Deck (แผงปุ่มลัด)</b></summary>
+<summary><b>Use a phone as camera and microphone</b></summary>
 
-กด "Macro Deck (แผงปุ่มลัด)" ในหน้าของคอมที่ต่ออยู่ แล้วแตะรูปดินสอเพื่อจัดปุ่มเอง ปุ่มหนึ่งกดคีย์บอร์ด พิมพ์ข้อความ คุมเพลงและเสียง ล็อกหรือปิดเครื่อง เปิดโปรแกรม ไฟล์ หรือเว็บ หรือทำหลายอย่างต่อกันได้ แต่ละอย่างใช้สิทธิ์ที่เปิดไว้บนคอมเครื่องนั้น การเปิดโปรแกรมต้องเปิดสิทธิ์ "เปิดเทอร์มินัล"
+Start it from either side. On the phone, choose the computer and tap "Be the camera of …". Or first allow "Camera and microphone" for that computer, then start it there. After that, choose the camera and microphone named `Zero Link` in the program you use. The phone always says who uses it and stops with one tap. One computer at a time can have it.
 
-แผงเปลี่ยนหน้าเองตามโปรแกรมที่อยู่หน้าสุดได้ เมื่อเปิดสิทธิ์ "ระบบ" ใช้ได้บน Windows, KDE Plasma, Hyprland, Sway และ X11 ส่วน GNOME บน Wayland ไม่บอกแอปอื่นว่าโปรแกรมไหนอยู่หน้าสุด
-
-ปุ่มที่ต้องมีเงื่อนไขหรือทำซ้ำ เขียนเป็นสคริปต์ [Rhai](https://rhai.rs/book/) ได้ ในหน้าแก้ไขมีคำสั่งทั้งหมดให้ดู สคริปต์ทำได้เท่าที่ปุ่มทำได้ และเปิดไฟล์หรือใช้เน็ตไม่ได้
+- Windows: the camera needs Windows 11 and the app installed by its setup. The microphone needs VB-CABLE; then choose the microphone named `CABLE Output`.
+- Linux: OBS works right away. Firefox on some distributions needs `media.webrtc.camera.allow-pipewire` turned on in `about:config`. For Chrome, turn on `chrome://flags/#enable-webrtc-pipewire-camera`, or install v4l2loopback, which works with every program.
+- iOS: Zero Link has to stay open on the screen, and in full screen on an iPad. Android may leave the app.
 
 </details>
 
 <details>
-<summary><b>คุมคอมโดยไม่เปิดจอ</b></summary>
+<summary><b>Macro Deck (shortcut buttons)</b></summary>
 
-เปิดสิทธิ์ "เพลงและเสียง" หรือ "ระบบ" บนคอมก่อน (Windows และ Linux) แล้วเครื่องอื่นคุมเพลง ปรับเสียงแยกโปรแกรม ดูการทำงานของเครื่อง ล็อก พักเครื่อง รีสตาร์ต และปิดเครื่องได้
+Tap "Macro Deck (shortcut buttons)" on the page of a connected computer, then the pencil to arrange your own buttons. A button can press keys, type text, control music and volume, lock or shut down the PC, open a program, file or website, or do several of these in a row. Each uses the permission you turned on at that computer. Opening programs needs "Open a terminal".
 
-ปลุกคอมที่ปิดอยู่ได้จาก Windows, Linux และ Android ต้องเปิด Wake-on-LAN ใน BIOS และในการ์ดแลนก่อน และสองเครื่องต้องเคยต่อกันหลังเปิดสิทธิ์ "ระบบ" แล้ว iOS ปลุกไม่ได้เพราะ Apple ไม่ให้แอปทั่วไปส่งแบบกระจายทั้งวง
+The deck can change its page with the program in front, once "System" is allowed. That works on Windows, KDE Plasma, Hyprland, Sway and X11. GNOME on Wayland does not tell other apps which program is in front.
 
-บน Linux การล็อกใช้โปรแกรมล็อกจอที่ฟัง logind เช่นของ KDE กับ GNOME หรือ hypridle
+For buttons with conditions or repeats, write a script in [Rhai](https://rhai.rs/book/). The editor lists all commands. A script can do what buttons can, and cannot open files or use the network.
 
 </details>
 
 <details>
-<summary><b>การแจ้งเตือนของมือถือบนคอม</b></summary>
+<summary><b>Control a PC without opening its screen</b></summary>
 
-ใช้ไฟล์ `Android-Control` เปิดสิทธิ์ "การแจ้งเตือน" ให้เครื่องที่ต้องการ แล้วทำตามที่แอปบอก การแจ้งเตือนจะขึ้นบนคอม ปิดและตอบข้อความจากตรงนั้นได้ เลือกได้ว่าไม่ส่งของแอปไหน ถ้าเป็น Android 14 หรือเก่ากว่า แอป SMS จะปิดไว้ก่อนเพราะระบบไม่ซ่อนรหัส OTP การแจ้งเตือนของ iPhone ยังส่งไม่ได้
+Allow "Music and volume" or "System" on the PC first (Windows and Linux). Other devices can then control music, set the volume of each program, see the load, and lock, suspend, restart or shut down the PC.
+
+Windows, Linux and Android can wake a PC that is off. Turn on Wake-on-LAN in its BIOS and network card first, and link the two once after allowing "System". iOS cannot, since Apple does not let ordinary apps send to the whole network.
+
+Locking on Linux uses a screen locker that listens to logind, such as those of KDE and GNOME, or hypridle.
 
 </details>
 
-## ส่วนที่ต้องลงเอง
+<details>
+<summary><b>Notifications of a phone on the PC</b></summary>
 
-บางฟีเจอร์ใช้ของที่ไม่ได้แถมมากับแอป ลงเฉพาะอันที่ต้องใช้
+Use the file `Android-Control`, allow "Notifications" for the device you want, and follow the app. Notifications then appear on the PC, where you can dismiss them and answer messages. You choose which apps are left out. On Android 14 or older the SMS app starts left out, because the system does not hide one-time codes. An iPhone cannot send its notifications yet.
+
+</details>
+
+## What you install yourself
+
+Some features use parts that do not come with the app. Install only what you need.
 
 <details>
-<summary><b>ดูรายการทั้งหมด</b></summary>
+<summary><b>See the whole list</b></summary>
 
-| ระบบ | ใช้ทำอะไร | ต้องลง |
+| System | What for | Install |
 |---|---|---|
-| Windows | ดูจอเครื่องอื่นด้วย HEVC (ถ้าไม่มี แอปใช้ H.264 แทน) | [HEVC Video Extensions](https://apps.microsoft.com/detail/9NMZLZ57R3T7) จาก Microsoft Store และการ์ดจอที่รองรับ |
-| Windows | ให้จอยเกมของเครื่องอื่นใช้กับเกมบนคอมนี้ | [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest) (BSD-3-Clause) ผู้พัฒนาเลิกดูแลแล้วแต่ยังใช้งานได้ |
-| Windows | ใช้มือถือเป็นไมค์ | [VB-CABLE](https://vb-audio.com/Cable/) ไดรเวอร์ของ VB-Audio ใช้ส่วนตัวฟรี ใช้ในงานดู[เงื่อนไข](https://vb-audio.com/Services/licensing.htm) |
-| Windows | ต่อ iPhone หรือ iPad ด้วยสาย | แอป [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) หรือ iTunes (ของ Apple) |
-| Linux | แชร์หน้าจอ | `xdg-desktop-portal` กับตัวที่ตรงกับเดสก์ท็อป (`-kde`, `-gnome`, `-hyprland`, `-wlr`) และ `gst-plugin-pipewire` |
-| Linux | ดูและแชร์วิดีโอ (AppImage มีให้แล้ว) | ปลั๊กอิน H.264 ของ GStreamer เช่น `gst-plugins-bad`, `gst-plugin-va`, `gst-libav` |
-| Linux | เก็บรหัสผ่าน SSH | `gnome-keyring` หรือ `kwallet` |
-| Linux | ใช้มือถือเป็นกล้องในโปรแกรมที่ไม่รู้จักกล้องของ PipeWire เช่น Zoom, Discord, Chrome | [v4l2loopback](https://github.com/v4l2loopback/v4l2loopback) (GPL-2.0) โมดูลของเคอร์เนล บน Arch คือ `v4l2loopback-dkms` |
-| Linux | ใช้มือถือเป็นกล้องใน OBS, Firefox | `gst-plugin-pipewire` กับ `wireplumber` (AppImage มีตัวแรกให้แล้ว) |
-| Linux | อยู่ใน tray เมื่อปิดหน้าต่าง | `libayatana-appindicator` |
-| Linux | ให้เครื่องอื่นปรับเสียง | `pactl` (แพ็กเกจ `libpulse` บน Arch) |
-| Linux | คุม iPhone หรือ iPad | [BlueZ](https://www.bluez.org/) (แพ็กเกจ `bluez`) แล้วเปิดด้วย `sudo systemctl enable --now bluetooth` |
-| Linux | ให้เครื่องอื่นเปิดไฟล์และเว็บ | `xdg-utils` (MIT) |
-| Android | ให้เครื่องอื่นคุม (ไฟล์ `Android-Control` ไม่ต้องใช้) และส่งคลิปบอร์ดทันทีจากทุกแอป | [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) (Apache-2.0) |
-| ทุกระบบ | ลิงก์จากนอกบ้านเมื่อเราเตอร์เปิดพอร์ตไม่ได้ | VPN เช่น [Tailscale](https://tailscale.com/download) (BSD-3-Clause) หรือ [WireGuard](https://www.wireguard.com/install/) (GPL-2.0 และ MIT) |
+| Windows | Viewing in HEVC (without it the app uses H.264) | [HEVC Video Extensions](https://apps.microsoft.com/detail/9NMZLZ57R3T7) from the Microsoft Store, and a graphics card that can do it |
+| Windows | Controllers of other devices in games on this PC | [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest) (BSD-3-Clause). Its developer no longer maintains it, but it still works |
+| Windows | A phone as microphone | [VB-CABLE](https://vb-audio.com/Cable/), a driver by VB-Audio. Free for personal use; for work see the [terms](https://vb-audio.com/Services/licensing.htm) |
+| Windows | An iPhone or iPad on a cable | [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) or iTunes (by Apple) |
+| Linux | Sharing the screen | `xdg-desktop-portal` with the one for your desktop (`-kde`, `-gnome`, `-hyprland`, `-wlr`), and `gst-plugin-pipewire` |
+| Linux | Seeing and sharing video (in the AppImage already) | H.264 plugins of GStreamer, such as `gst-plugins-bad`, `gst-plugin-va`, `gst-libav` |
+| Linux | Keeping SSH passwords | `gnome-keyring` or `kwallet` |
+| Linux | A phone as camera in programs that do not know PipeWire cameras, such as Zoom, Discord, Chrome | [v4l2loopback](https://github.com/v4l2loopback/v4l2loopback) (GPL-2.0), a kernel module. On Arch: `v4l2loopback-dkms` |
+| Linux | A phone as camera in OBS, Firefox | `gst-plugin-pipewire` and `wireplumber` (the first is in the AppImage) |
+| Linux | Staying in the tray when the window closes | `libayatana-appindicator` |
+| Linux | Other devices set the volume | `pactl` (package `libpulse` on Arch) |
+| Linux | Controlling an iPhone or iPad | [BlueZ](https://www.bluez.org/) (package `bluez`), then `sudo systemctl enable --now bluetooth` |
+| Linux | Other devices open files and websites | `xdg-utils` (MIT) |
+| Android | Being controlled (not needed with `Android-Control`), and sending the clipboard at once from any app | [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) (Apache-2.0) |
+| All | Links from outside when the router cannot open a port | A VPN such as [Tailscale](https://tailscale.com/download) (BSD-3-Clause) or [WireGuard](https://www.wireguard.com/install/) (GPL-2.0 and MIT) |
 
 </details>
 
-## ความเป็นส่วนตัว
+## Privacy
 
-ไม่มีบัญชี ไม่มีตัวติดตาม และไม่มีเซิร์ฟเวอร์ของเรา อ่าน[นโยบายความเป็นส่วนตัว](PRIVACY.md)
+No account, no tracking and no server of ours. Read the [privacy policy](PRIVACY.md).
 
-## พัฒนา
+## Develop
 
-วิธีลง Google Play อยู่ใน [packaging/android/play.md](packaging/android/play.md)
-
-ต้องมี Rust stable และ Flutter 3.50.4 โครงสร้าง กฎเลขเวอร์ชัน และข้อตกลงของโปรโตคอลอยู่ใน [CLAUDE.md](CLAUDE.md)
+You need stable Rust and Flutter 3.50.4. The layout, the rules for versions and the protocol are in [CLAUDE.md](CLAUDE.md).
 
 ```bash
 cargo test --workspace
@@ -347,6 +334,8 @@ cargo test --workspace
 cd apps/zero_link && flutter run
 ```
 
-## สัญญาอนุญาต
+How to publish on Google Play is in [packaging/android/play.md](packaging/android/play.md) (in Thai).
+
+## Licence
 
 [MIT](LICENSE)

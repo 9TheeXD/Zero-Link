@@ -113,7 +113,7 @@ terminal.querySelector('.looks').addEventListener('click', async ({ target }) =>
   setTimeout(() => { while (look.firstElementChild !== next && next.isConnected) look.firstElementChild.remove(); }, 650);
 });
 
-const version = document.getElementById('version'), say = (e, says) => { e.textContent = says[document.documentElement.lang]; };
+const version = document.getElementById('version'), say = (e, says) => { e.textContent = says[document.documentElement.lang] ?? says.en; };
 
 // A link to one of the systems opens its steps.
 function show() {
@@ -127,16 +127,16 @@ if (location.hash) show();
 const agent = navigator.userAgent, get = document.getElementById('get');
 const mine = /Android/.test(agent) ? 'Android' : /Windows/.test(agent) ? 'Windows' : /iPhone|iPad/.test(agent) ? 'iOS' : null;
 if (mine) {
-  get.href = `#${mine.toLowerCase()}`; say(get, { th: `ลงใน ${mine}`, en: `Get it for ${mine}` });
+  get.href = `#${mine.toLowerCase()}`; say(get, { en: `Get it for ${mine}`, th: `ลงใน ${mine}` });
   get.addEventListener('click', () => { if (location.hash === get.hash) show(); });
 }
 
 for (const code of document.querySelectorAll('.download pre code')) {
-  const copy = document.createElement('button'), rest = { th: 'คัดลอก', en: 'Copy' };
+  const copy = document.createElement('button'), rest = { en: 'Copy', th: 'คัดลอก' };
   copy.type = 'button'; say(copy, rest);
   copy.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(code.textContent); } catch { getSelection().selectAllChildren(code); return; }
-    say(copy, { th: 'คัดลอกแล้ว', en: 'Copied' }); setTimeout(say, 2000, copy, rest);
+    say(copy, { en: 'Copied', th: 'คัดลอกแล้ว' }); setTimeout(say, 2000, copy, rest);
   });
   code.after(copy);
 }
@@ -145,8 +145,8 @@ for (const code of document.querySelectorAll('.download pre code')) {
 fetch('https://api.github.com/repos/9TheeXD/Zero-Link/releases?per_page=1').then(async (reply) => {
   if (!reply.ok) return;
   const [release] = await reply.json(); // `latest` leaves betas out
-  if (!release) { say(version, { th: 'รุ่นแรกกำลังเตรียม ตอนนี้ลิงก์จะพาไป GitHub ก่อน', en: 'The first release is on its way. Until then these links open GitHub.' }); return; }
-  say(version, { th: `ฟรี รุ่นทดลอง (Beta) ${release.tag_name}\nกดที่ระบบของคุณเพื่อดูวิธีลง`, en: `Free, in beta, ${release.tag_name}.\nChoose your system to see how.` });
+  if (!release) { say(version, { en: 'The first release is on its way. Until then these links open GitHub.', th: 'รุ่นแรกกำลังเตรียม ตอนนี้ลิงก์จะพาไป GitHub ก่อน' }); return; }
+  say(version, { en: `Free, in beta, ${release.tag_name}.\nChoose your system to see how.`, th: `ฟรี รุ่นทดลอง (Beta) ${release.tag_name}\nกดที่ระบบของคุณเพื่อดูวิธีลง` });
   const named = (end) => release.assets.find((f) => f.name.endsWith(end));
   for (const a of document.querySelectorAll('[data-end]')) a.href = named(a.dataset.end)?.browser_download_url ?? a.href;
   for (const code of document.querySelectorAll('[data-file]')) {
