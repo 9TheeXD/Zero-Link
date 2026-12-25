@@ -1,8 +1,6 @@
 ; makensis -DVERSION=0.0.1 -DBUNDLE=<Release dir> -DOUT=<setup.exe> installer.nsi
 ; The app updates itself with `setup.exe /UPDATE`: only the progress is seen. Versions up to 0.1.0
 ; add /S and show nothing.
-; To sign the uninstaller, which only exists inside setup, setup is made twice: -DUNINSTALLER_OUT=<file>
-; takes it out, -DUNINSTALLER_IN=<file> puts the signed one back.
 Unicode true
 !include nsDialogs.nsh
 !include LogicLib.nsh
@@ -44,12 +42,6 @@ AutoCloseWindow true
 MiscButtonText "" "" "$(CLOSE)"
 ; A file that cannot be written ends setup. Skipped, it would leave a mix of two versions.
 AllowSkipFiles off
-!ifdef UNINSTALLER_OUT
-  !uninstfinalize 'cp "%1" "${UNINSTALLER_OUT}"' = 0
-!endif
-!ifdef UNINSTALLER_IN
-  !uninstfinalize 'cp "${UNINSTALLER_IN}" "%1"' = 0
-!endif
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey ProductName "Zero Link"
 VIAddVersionKey FileDescription "Zero Link Setup"

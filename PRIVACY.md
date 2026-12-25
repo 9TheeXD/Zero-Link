@@ -20,7 +20,7 @@ This program will not transfer any information to other networked systems unless
 
 Settings, paired devices and saved servers. Passwords and SSH keys are in an encrypted file whose key is in the keystore of the system.
 
-The [full policy](https://zerolink.yumistack.net/privacy/#en) also covers special access on Android and the website. The [code signing policy](https://zerolink.yumistack.net/privacy/#signing-en) is on the same page. Questions: [GitHub Issues](https://github.com/9TheeXD/Zero-Link/issues).
+The [full policy](https://zerolink.yumistack.net/privacy/#en) also covers special access on Android and the website. Questions: [GitHub Issues](https://github.com/9TheeXD/Zero-Link/issues).
 
 # นโยบายความเป็นส่วนตัว
 
@@ -42,4 +42,4 @@ The [full policy](https://zerolink.yumistack.net/privacy/#en) also covers specia
 
 การตั้งค่า รายชื่อเครื่องที่จับคู่ และเซิร์ฟเวอร์ที่บันทึกไว้ รหัสผ่านและกุญแจ SSH อยู่ในไฟล์ที่เข้ารหัส กุญแจของไฟล์นั้นอยู่ในที่เก็บรหัสของระบบ
 
-[นโยบายฉบับเต็ม](https://zerolink.yumistack.net/privacy/)มีเรื่องสิทธิ์พิเศษบน Android และเว็บไซต์ด้วย [นโยบายการเซ็นโปรแกรม](https://zerolink.yumistack.net/privacy/#signing)อยู่หน้าเดียวกัน สอบถามได้ที่ [GitHub Issues](https://github.com/9TheeXD/Zero-Link/issues)
+[นโยบายฉบับเต็ม](https://zerolink.yumistack.net/privacy/)มีเรื่องสิทธิ์พิเศษบน Android และเว็บไซต์ด้วย สอบถามได้ที่ [GitHub Issues](https://github.com/9TheeXD/Zero-Link/issues)

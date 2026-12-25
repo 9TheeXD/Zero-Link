@@ -11,10 +11,9 @@
 | 1 | AppImage | ฟรี | ได้เลย ไม่ต้องทำอะไร | ไม่มี |
 | 2 | AUR | ฟรี | ได้เลย | ไม่มี |
 | 3 | winget | ฟรี | ได้เลย | ไม่มี |
-| 4 | SignPath Foundation | ฟรี | สมัครเมื่อมีคนใช้และรู้จักบ้างแล้ว | โปรเจกต์เพิ่งเริ่ม 22 ธ.ค. 2026 มีโอกาสถูกปฏิเสธสูง |
-| 5 | Microsoft Store | ฟรี (บัญชีบุคคล) | หลังมีลายเซ็น | ทุกไฟล์โปรแกรมต้องเซ็น รวมไฟล์ของ Flutter |
-| 6 | Flathub | ฟรี | หลังออกจาก Beta และมีประวัติพอ | ห้ามใช้ AI เขียนไฟล์ manifest และห้าม AI ส่งให้ |
-| 7 | Google Play | 25 ดอลลาร์ ครั้งเดียว | ได้เลย บัญชีบุคคลใหม่ต้องมีผู้ทดสอบ 12 คน นาน 14 วันก่อน | ทำตาม [android/play.md](android/play.md) |
+| 4 | Microsoft Store | ฟรี (บัญชีบุคคล) | หลังมีลายเซ็น | ทุกไฟล์โปรแกรมต้องเซ็น รวมไฟล์ของ Flutter |
+| 5 | Flathub | ฟรี | หลังออกจาก Beta และมีประวัติพอ | ห้ามใช้ AI เขียนไฟล์ manifest และห้าม AI ส่งให้ |
+| 6 | Google Play | 25 ดอลลาร์ ครั้งเดียว | ได้เลย บัญชีบุคคลใหม่ต้องมีผู้ทดสอบ 12 คน นาน 14 วันก่อน | ทำตาม [android/play.md](android/play.md) |
 
 ใส่ secret กับ variable ได้ที่หน้า repo บน GitHub: **Settings > Secrets and variables > Actions** ชื่อต้องตรงทุกตัวอักษร
 
@@ -22,12 +21,10 @@
 |---|---|---|
 | `AUR_SSH_KEY` | Secret | AUR |
 | `WINGET_TOKEN` | Secret | winget |
-| `SIGNPATH_API_TOKEN` | Secret | SignPath |
-| `SIGNPATH_ORGANIZATION_ID` | Variable | SignPath ใส่ตัวนี้เป็นตัวสุดท้าย เพราะใส่แล้วระบบเริ่มเซ็นทันที |
 
 ก่อนเริ่ม ควรทำ 2 อย่างบน GitHub:
 
-- เปิดยืนยันตัวตนสองชั้น (2FA) ให้บัญชี SignPath บังคับข้อนี้
+- เปิดยืนยันตัวตนสองชั้น (2FA) ให้บัญชี
 - เปิด **Settings > General > Releases > Enable release immutability** ไฟล์ที่ปล่อยแล้วจะถูกแก้ไม่ได้ ซึ่ง Microsoft Store กับ winget ต้องการแบบนั้น
 
 ## 1. AppImage
@@ -76,37 +73,13 @@
 - รอคนของ winget ตรวจ แพ็กเกจใหม่ช้ากว่าปกติ ถ้าโดนติดป้ายว่าต้องแก้ ให้ดูใน PR
 - ถ้า Microsoft Defender เตือนไฟล์ผิด ให้ส่งไฟล์ไปที่ <https://www.microsoft.com/wdsi/filesubmission>
 
-## 4. SignPath Foundation (ลายเซ็นของ Windows)
-
-เซ็นฟรีให้โปรเจกต์เปิดโค้ด ผลคือ Windows แสดงชื่อผู้เผยแพร่เป็น "SignPath Foundation" และ SmartScreen เตือนน้อยลงเมื่อมีคนใช้มากขึ้น
-
-**ก่อนสมัคร:** [เงื่อนไขของเขา](https://signpath.org/terms.html) บอกว่าเซ็นให้โปรเจกต์ที่ไม่มีใครรู้จักไม่ได้ และต้องมีชื่อเสียงที่ตรวจสอบได้ ตอนนี้โปรเจกต์เพิ่งเริ่ม แนะนำให้ขึ้น AUR กับ winget ก่อน รอให้มีผู้ใช้ ดาว หรือคนพูดถึง แล้วค่อยสมัคร
-
-สิ่งที่เขาขอและเตรียมให้แล้ว: ไลเซนส์ MIT, หน้า[นโยบายการเซ็นและความเป็นส่วนตัว](https://zerolink.yumistack.net/privacy/#signing) ที่ลิงก์จากหน้าแรกและ README, ตัวติดตั้งบอกเรื่อง firewall ก่อนลง, ถอนการติดตั้งได้หมด และทุกไฟล์มีชื่อกับเวอร์ชันตรงกัน
-
-1. สมัครที่ <https://signpath.org/apply> ใส่ลิงก์ repo เว็บ และหน้านโยบายด้านบน
-2. เมื่อได้รับเลือก ในเว็บ SignPath ให้ตั้งค่าดังนี้
-   - เปิดยืนยันตัวตนสองชั้น
-   - เพิ่ม Trusted build system แบบ **GitHub.com** แล้วลิงก์กับโปรเจกต์ และลง GitHub App ของ SignPath ใน repo
-   - Project slug: `zero-link`
-   - Signing policy slug: `release-signing` ให้คุณเป็น Approver
-   - Artifact configuration สองอัน slug `app` และ `installer` คัดลอกจาก [`signpath/app.xml`](signpath/app.xml) และ [`signpath/installer.xml`](signpath/installer.xml)
-   - สร้าง CI user ให้เป็น Submitter ของ policy นี้ แล้วสร้าง API token
-3. สร้าง secret ชื่อ `SIGNPATH_API_TOKEN`
-4. ลบประโยคที่บอกว่าไฟล์ยังไม่ได้เซ็นใน `docs/privacy/index.html` (ไทยและอังกฤษ) และใน README ส่วนข้อความที่ SignPath บังคับมีอยู่แล้ว
-5. สร้าง variable ชื่อ `SIGNPATH_ORGANIZATION_ID` ใส่ Organization ID
-
-**หลังจากนั้น ทุกรุ่นใหม่คุณต้องกดอนุมัติ 2 ครั้ง** ครั้งแรกคือโปรแกรมกับตัวถอนการติดตั้ง ครั้งที่สองคือตัวติดตั้ง ระบบรอครั้งละไม่เกิน 2 ชั่วโมง ถ้าไม่ทัน รุ่นนั้นจะยังไม่ออก ให้กด **Re-run failed jobs** ใน Actions แล้วอนุมัติใหม่
-
-อยากหยุดเซ็น ให้ลบ variable `SIGNPATH_ORGANIZATION_ID`
-
-## 5. Microsoft Store
+## 4. Microsoft Store
 
 **เลือกแบบ EXE** (ไม่ใช่ MSIX) เพราะแอปต้องเปิด firewall ลงไดรเวอร์จอเสริม และอัปเดตตัวเองได้ ถ้าใช้ MSIX ต้องตัดไดรเวอร์กับตัวอัปเดตออก แต่ได้ลายเซ็นฟรีจาก Microsoft
 
 **ติดอยู่สองเรื่อง:**
 
-- [นโยบายข้อ 10.2.9](https://learn.microsoft.com/windows/apps/publish/store-policies) ให้เซ็นทั้งตัวติดตั้งและทุกไฟล์โปรแกรมข้างใน แต่ SignPath Foundation เซ็นได้เฉพาะไฟล์ที่เราสร้างเอง ไฟล์ของ Flutter และปลั๊กอินบางตัว (เช่น `flutter_windows.dll`) จึงไม่มีลายเซ็น อาจไม่ผ่าน ถ้าไม่ผ่านมีสองทาง: ซื้อใบรับรองเอง (ราว 150-300 ดอลลาร์ต่อปี เซ็นได้ทุกไฟล์) หรือทำรุ่น MSIX ที่ไม่มีไดรเวอร์ ส่วน Azure Artifact Signing แบบบุคคลเปิดให้เฉพาะสหรัฐฯ กับแคนาดา
+- [นโยบายข้อ 10.2.9](https://learn.microsoft.com/windows/apps/publish/store-policies) ให้เซ็นทั้งตัวติดตั้งและทุกไฟล์โปรแกรมข้างใน แต่ตอนนี้ไฟล์ Windows ยังไม่มีลายเซ็น SignPath Foundation (เซ็นฟรี) ปฏิเสธเมื่อ 25 ธันวาคม 2026 เพราะโปรเจกต์ยังไม่เป็นที่รู้จัก สมัครใหม่ได้เมื่อมีคนใช้และพูดถึงมากขึ้น ระหว่างนี้มีสองทาง: ซื้อใบรับรองเอง (ราว 150-300 ดอลลาร์ต่อปี เซ็นได้ทุกไฟล์) หรือทำรุ่น MSIX ที่ไม่มีไดรเวอร์ ส่วน Azure Artifact Signing แบบบุคคลเปิดให้เฉพาะสหรัฐฯ กับแคนาดา
 - ไดรเวอร์ที่ไม่ใช่ของ Microsoft ต้องแจ้งตอนส่ง และเขาพิจารณาเป็นรายกรณี ข้อความเตรียมไว้แล้ว
 
 1. สมัครแบบบุคคลที่ <https://storedeveloper.microsoft.com> ฟรี ใช้บัตรประชาชนหรือพาสปอร์ตกับถ่ายรูปหน้า
@@ -117,7 +90,7 @@
 
 **หลังจากนั้น:** คนที่ลงแล้วอัปเดตจากในแอปได้เอง ซึ่ง Store อนุญาต แต่คนที่ลงใหม่จะได้รุ่นที่คุณส่งไว้ เมื่อมีรุ่นใหญ่ให้เปลี่ยน Package URL เป็นเวอร์ชันใหม่แล้วส่งอีกครั้ง ส่วนนี้ไม่มีระบบอัตโนมัติ
 
-## 6. Flathub
+## 5. Flathub
 
 **ยังไม่ควรส่งตอนนี้** และมีส่วนที่ต้องเขียนเองโดยไม่ใช้ AI
 
@@ -154,8 +127,7 @@
 ## เมื่อปล่อยรุ่นใหม่ มีอะไรเกิดขึ้นเอง
 
 1. merge เข้า `main` ระบบคิดเลขเวอร์ชัน แล้ว build และทดสอบทุกระบบ
-2. ถ้าเปิด SignPath ไว้ ระบบรอคุณอนุมัติ 2 ครั้ง
-3. ออก GitHub Release พร้อม `SHA256SUMS.txt`
-4. ส่ง winget ถ้ามี `WINGET_TOKEN` และส่ง AUR ถ้ามี `AUR_SSH_KEY`
+2. ออก GitHub Release พร้อม `SHA256SUMS.txt`
+3. ส่ง winget ถ้ามี `WINGET_TOKEN` และส่ง AUR ถ้ามี `AUR_SSH_KEY`
 
-ถ้าข้อ 4 พัง รุ่นบน GitHub ออกไปแล้วและไม่เสีย ส่ง winget ซ้ำได้ที่ **Actions > winget > Run workflow** แล้วใส่เลขรุ่น ส่วน AUR รุ่นถัดไปจะส่งให้ใหม่เอง
+ถ้าข้อ 3 พัง รุ่นบน GitHub ออกไปแล้วและไม่เสีย ส่ง winget ซ้ำได้ที่ **Actions > winget > Run workflow** แล้วใส่เลขรุ่น ส่วน AUR รุ่นถัดไปจะส่งให้ใหม่เอง

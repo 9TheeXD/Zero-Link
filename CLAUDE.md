@@ -21,7 +21,7 @@ Low-latency screen and control link between any two devices: Windows, Arch Linux
 - The app's name is `Zero Link` wherever a person reads it. Only ids and the repository have a hyphen.
 - The Android app's id is `net.yumistack.zerolink`, registered with Google together with the signing key. A phone takes another id or key for another app, so never change either.
 - The Linux app has the same id. Up to 0.2 it was `io.github.theexd.zerolink`, whose data folder the app takes over at its start.
-- Signing by SignPath, winget and the AUR turn on by themselves once their secrets are set. `packaging/PUBLISHING.md` (Thai) says what the owner does for each place, `packaging/store/` has the texts for the Microsoft Store.
+- winget and the AUR turn on by themselves once their secrets are set. `packaging/PUBLISHING.md` (Thai) says what the owner does for each place. The Windows files are not signed: SignPath Foundation refused on 25 December 2026, until the project is better known. `packaging/store/` has the texts for the Microsoft Store.
 
 ## Rules
 

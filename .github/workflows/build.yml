@@ -187,6 +187,8 @@ jobs:
       fail-fast: false
       matrix: { control: [service, shizuku] }
     runs-on: ubuntu-latest
+    # It takes 17. An emulator that hangs would hold up the release for six hours.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
@@ -274,13 +276,8 @@ jobs:
   windows:
     needs: version
     runs-on: windows-latest
-    permissions:
-      contents: read
-      actions: read # SignPath reads which build a file comes from
     env:
       ZL_VERSION: ${{ needs.version.outputs.name }}
-      # Once the owner has it set up (packaging/PUBLISHING.md). Until then all goes the same way, unsigned.
-      SIGN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/flutter
@@ -309,73 +306,22 @@ jobs:
       - name: Bundle the driver of the extra display
         shell: bash
         run: tools/extra-display.sh "$APP/build/windows/x64/runner/Release/extra-display"
-      # Only what this project builds is signed, never the files of others (packaging/signpath/app.xml has
-      # the same names). The uninstaller only exists inside setup, so a first one is made to take it out.
-      - name: Own programs, with the uninstaller
-        shell: pwsh
-        run: |
-          $release = "$env:APP\build\windows\x64\runner\Release"
-          $own = New-Item -ItemType Directory own
-          'zero_link.exe', 'zero_link_guard.exe', 'rust_lib_zero_link.dll', 'zl_video_plugin.dll', 'zero_link_camera.dll' | ForEach-Object { Copy-Item "$release\$_" $own }
-          foreach ($file in Get-ChildItem $own) {
-            if ($file.VersionInfo.ProductName -ne 'Zero Link' -or $file.VersionInfo.ProductVersion -ne $env:ZL_VERSION) {
-              throw "$($file.Name) says it is $($file.VersionInfo.ProductName) $($file.VersionInfo.ProductVersion)"
-            }
-          }
-          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
-          if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress }
-          & $makensis -V2 "-DVERSION=$env:ZL_VERSION" "-DBUNDLE=$own" "-DOUT=$env:RUNNER_TEMP\first.exe" "-DUNINSTALLER_OUT=$own\uninstall.exe" packaging\windows\installer.nsi
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (-not (Test-Path "$own\uninstall.exe")) { throw 'no uninstaller' }
-      - uses: actions/upload-artifact@v7
-        id: own
-        if: env.SIGN == 'true'
-        with: { name: unsigned-own, path: own, retention-days: 1, if-no-files-found: error }
-      # The owner has to approve each of the two requests at SignPath.
-      - uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
-        if: env.SIGN == 'true'
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: zero-link
-          signing-policy-slug: release-signing
-          artifact-configuration-slug: app
-          github-artifact-id: ${{ steps.own.outputs.artifact-id }}
-          parameters: |
-            version: "${{ env.ZL_VERSION }}"
-          wait-for-completion-timeout-in-seconds: 7200
-          output-artifact-directory: own-signed
       - name: Installer and portable zip
         shell: pwsh
         run: |
-          $own = Resolve-Path $(if ($env:SIGN -eq 'true') { 'own-signed' } else { 'own' })
           $release = Resolve-Path "$env:APP\build\windows\x64\runner\Release"
+          'zero_link.exe', 'zero_link_guard.exe', 'rust_lib_zero_link.dll', 'zl_video_plugin.dll', 'zero_link_camera.dll' | ForEach-Object {
+            $info = (Get-Item "$release\$_").VersionInfo
+            if ($info.ProductName -ne 'Zero Link' -or $info.ProductVersion -ne $env:ZL_VERSION) {
+              throw "$_ says it is $($info.ProductName) $($info.ProductVersion)"
+            }
+          }
           $dist = New-Item -ItemType Directory dist
-          Copy-Item "$own\*" $release -Exclude uninstall.exe -Force
-          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" -V2 "-DVERSION=$env:ZL_VERSION" "-DBUNDLE=$release" "-DOUT=$dist\ZeroLink-$env:ZL_VERSION-Windows.exe" "-DUNINSTALLER_IN=$own\uninstall.exe" packaging\windows\installer.nsi
+          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress }
+          & $makensis -V2 "-DVERSION=$env:ZL_VERSION" "-DBUNDLE=$release" "-DOUT=$dist\ZeroLink-$env:ZL_VERSION-Windows.exe" packaging\windows\installer.nsi
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Compress-Archive "$release\*" "$dist\ZeroLink-$env:ZL_VERSION-Windows-Portable.zip"
-      - uses: actions/upload-artifact@v7
-        id: setup
-        if: env.SIGN == 'true'
-        with: { name: unsigned-setup, path: dist/*.exe, retention-days: 1, if-no-files-found: error }
-      - uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
-        if: env.SIGN == 'true'
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: zero-link
-          signing-policy-slug: release-signing
-          artifact-configuration-slug: installer
-          github-artifact-id: ${{ steps.setup.outputs.artifact-id }}
-          parameters: |
-            version: "${{ env.ZL_VERSION }}"
-          wait-for-completion-timeout-in-seconds: 7200
-          output-artifact-directory: setup-signed
-      - name: The signed setup takes the place of the other
-        if: env.SIGN == 'true'
-        shell: pwsh
-        run: Copy-Item setup-signed\*.exe dist -Force
       - name: winget accepts the manifest
         run: |
           tools/winget-manifest.sh "$ZL_VERSION" "dist/ZeroLink-$ZL_VERSION-Windows.exe" winget
@@ -445,12 +391,6 @@ jobs:
           function Get-Extra { Get-CimInstance Win32_PnPEntity | Where-Object HardwareID -contains 'Root\MttVDD' }
           $installing = Start-Process $exe '--extra-display install' -Wait -PassThru
           if ($installing.ExitCode -or -not (Get-Extra)) { throw 'no extra display' }
-          if ($env:SIGN -eq 'true') {
-            foreach ($file in (Get-Item dist\*.exe), "$dir\zero_link.exe", "$dir\zero_link_guard.exe", "$dir\rust_lib_zero_link.dll", "$dir\zl_video_plugin.dll", "$dir\uninstall.exe", "$env:CommonProgramFiles\Zero Link\zero_link_camera.dll") {
-              $signature = Get-AuthenticodeSignature $file
-              if ($signature.Status -ne 'Valid') { throw "$file is not signed: $($signature.StatusMessage)" }
-            }
-          }
           $class = 'HKLM:\SOFTWARE\Classes\CLSID\{6f1c5f0a-3c1b-4b0e-9d53-7a9f1e0c4d21}'
           $camera = (Get-ItemProperty "$class\InprocServer32").'(default)'
           if (-not (Test-Path $camera)) { throw 'no camera' }
