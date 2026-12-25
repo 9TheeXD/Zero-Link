@@ -783,6 +783,7 @@ class _ZoomRowState extends State<_ZoomRow> {
       if (widget.area.mounted) setState(() => widget.area.zoomBy(factor));
     },
     tooltip: label,
+    color: Theme.of(context).colorScheme.onSurface,
     icon: Icon(icon),
   );
 
