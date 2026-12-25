@@ -1,6 +1,4 @@
 use super::*;
-use crate::share::Share;
-use core_input::clipboard::Copied;
 use core_input::Button;
 use core_media::mode::{nearest, Extra, Mode};
 use core_media::stream::Event;
@@ -870,6 +868,8 @@ async fn the_pc_of_the_phone_test() {
 #[tokio::test(flavor = "multi_thread")]
 #[ignore]
 async fn the_viewer_of_the_phone_test() {
+    use crate::share::Share;
+    use core_input::clipboard::Copied;
     let dir = TempDir::new().unwrap();
     let node = Node::open(dir.path(), "test-viewer", DeviceKind::Computer).unwrap();
     node.start_host().await.unwrap();
