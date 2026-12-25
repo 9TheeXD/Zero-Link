@@ -234,8 +234,10 @@ class Recorder(private val source: Source, private val onFailure: (String) -> Un
         painter?.aimAt(null)
         input?.release()
         input = null
-        codec?.release()
+        val old = codec
+        // First, or what the thread of `outputs` still asks of the released one counts as a failure.
         codec = null
+        old?.release()
         pending.clear()
     }
 
