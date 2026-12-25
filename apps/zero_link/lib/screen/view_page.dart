@@ -54,6 +54,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   );
   late final _controllers = Controllers(_screen)..onMissing = _explainDriver;
   final _focus = FocusNode();
+  final _area = GlobalKey<TouchAreaState>();
 
   /// On the picture, for a real keyboard, and on the button that leaves it.
   final _keys = FocusNode(), _back = FocusNode();
@@ -210,14 +211,30 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     );
   }
 
+  /// How many times as large each one makes the picture, 0 for the whole screen.
+  static final _zoomKeys = {
+    PhysicalKeyboardKey.equal: zoomStep,
+    PhysicalKeyboardKey.numpadAdd: zoomStep,
+    PhysicalKeyboardKey.minus: 1 / zoomStep,
+    PhysicalKeyboardKey.numpadSubtract: 1 / zoomStep,
+    PhysicalKeyboardKey.digit0: 0.0,
+  };
+
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
-    if (!_screen.canControl) return KeyEventResult.ignored;
     final keys = HardwareKeyboard.instance;
-    if (event is KeyDownEvent &&
-        event.physicalKey == PhysicalKeyboardKey.keyQ &&
+    final ours =
+        event is! KeyUpEvent &&
         keys.isControlPressed &&
         keys.isAltPressed &&
-        keys.isShiftPressed) {
+        keys.isShiftPressed;
+    if (_zoomKeys[event.physicalKey] case final factor? when ours) {
+      _area.currentState?.zoomBy(factor);
+      return KeyEventResult.handled;
+    }
+    if (!_screen.canControl) return KeyEventResult.ignored;
+    if (ours &&
+        event is KeyDownEvent &&
+        event.physicalKey == PhysicalKeyboardKey.keyQ) {
       _leaveKeys();
       return KeyEventResult.handled;
     }
@@ -297,8 +314,9 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           skipTraversal: !_screen.canControl,
           onKeyEvent: _onKey,
           child: TouchArea(
+            key: _area,
             screen: _screen,
-            direct: _direct,
+            direct: _direct && !_capturing,
             every: _every,
             label: l10n.screenOf(widget.peer.name),
             onMouseDown: _keys.requestFocus,
@@ -556,6 +574,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           icon: const Icon(Icons.more_vert),
           onSelected: (run) => run(),
           itemBuilder: (_) => [
+            _ZoomRow(_area.currentState!),
             CheckedPopupMenuItem(
               value: () => setState(() => _stats = !_stats),
               checked: _stats,
@@ -573,21 +592,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
                 checked: _controllers.shown,
                 child: Text(l10n.showController),
               ),
-            if (_screen.canControl && !_toAndroid)
-              PopupMenuItem(
-                value: () => showDialog<void>(
-                  context: context,
-                  builder: (_) => Theme(
-                    data: darkTheme,
-                    child: InputOptions(
-                      widget.state.input,
-                      pointer: true,
-                      controller: !_onPc && _screen.takesControllers,
-                    ),
-                  ),
-                ),
-                child: Text(l10n.inputOptions),
-              ),
+            PopupMenuItem(value: _inputOptions, child: Text(l10n.inputOptions)),
             PopupMenuItem(
               value: () => _explain(
                 _onPc ? l10n.mouseAndKeys : l10n.gestures,
@@ -610,6 +615,18 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       ),
     );
   }
+
+  void _inputOptions() => showDialog<void>(
+    context: context,
+    builder: (_) => Theme(
+      data: darkTheme,
+      child: InputOptions(
+        widget.state.input,
+        pointer: _screen.canControl && !_toAndroid,
+        controller: !_onPc && _screen.takesControllers,
+      ),
+    ),
+  );
 
   List<Widget> _bluetooth(L10n l10n, ColorScheme colors) {
     final name = widget.peer.name;
@@ -694,7 +711,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
 
   String _gestures(L10n l10n) => [
     if (!_screen.canControl)
-      l10n.screenGesturesView
+      _onPc ? l10n.screenGesturesViewMouse : l10n.screenGesturesView
     else if (_every)
       l10n.screenGesturesEvery
     else if (_onPc)
@@ -743,7 +760,50 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   );
 }
 
-/// A line over the picture.
+/// Stays open, to zoom in several steps while looking at the picture.
+class _ZoomRow extends PopupMenuEntry<VoidCallback> {
+  const _ZoomRow(this.area);
+
+  final TouchAreaState area;
+
+  @override
+  double get height => kMinInteractiveDimension;
+
+  @override
+  bool represents(VoidCallback? value) => false;
+
+  @override
+  State<_ZoomRow> createState() => _ZoomRowState();
+}
+
+class _ZoomRowState extends State<_ZoomRow> {
+  Widget _button(String label, IconData icon, double factor) => IconButton(
+    onPressed: () {
+      // The view can have ended behind the menu.
+      if (widget.area.mounted) setState(() => widget.area.zoomBy(factor));
+    },
+    tooltip: label,
+    icon: Icon(icon),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _button(l10n.zoomOut, Icons.zoom_out, 1 / zoomStep),
+        Semantics(
+          liveRegion: true,
+          child: Text('${(widget.area.zoom * 100).round()}%'),
+        ),
+        _button(l10n.zoomIn, Icons.zoom_in, zoomStep),
+        _button(l10n.wholeScreen, Icons.fit_screen, 0),
+      ],
+    );
+  }
+}
+
 /// Nothing done here reaches a protected screen before the person here agreed to use this one: the
 /// picture could be a false one, made to get a click on a question behind it.
 class _Protected extends StatelessWidget {
@@ -800,6 +860,7 @@ class _Protected extends StatelessWidget {
   }
 }
 
+/// A line over the picture.
 class _Note extends StatelessWidget {
   const _Note(this.text);
 

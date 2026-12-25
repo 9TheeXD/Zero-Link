@@ -2407,7 +2407,7 @@ abstract class L10n {
   /// No description provided for @screenGesturesMouse.
   ///
   /// In en, this message translates to:
-  /// **'The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen'**
+  /// **'The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nPinch on a touchpad, or Ctrl+Alt+Shift with the wheel, +, - or 0: zoom the picture, only here\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen'**
   String get screenGesturesMouse;
 
   /// No description provided for @keysGoThere.
@@ -5034,7 +5034,7 @@ abstract class L10n {
   /// No description provided for @screenGesturesEvery.
   ///
   /// In en, this message translates to:
-  /// **'Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, turn this off first'**
+  /// **'Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, open More in the toolbar. Then drag the scrollbars to move it'**
   String get screenGesturesEvery;
 
   /// No description provided for @screenGesturesPen.
@@ -5064,8 +5064,56 @@ abstract class L10n {
   /// No description provided for @inputOptions.
   ///
   /// In en, this message translates to:
-  /// **'Pointer and controller'**
+  /// **'Pointer, zoom and controller'**
   String get inputOptions;
+
+  /// No description provided for @zoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get zoomIn;
+
+  /// No description provided for @zoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get zoomOut;
+
+  /// No description provided for @wholeScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole screen'**
+  String get wholeScreen;
+
+  /// No description provided for @follow.
+  ///
+  /// In en, this message translates to:
+  /// **'When zoomed in, the picture moves with the pointer'**
+  String get follow;
+
+  /// No description provided for @followEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'When the pointer gets to the edge of the picture'**
+  String get followEdge;
+
+  /// No description provided for @followCentre.
+  ///
+  /// In en, this message translates to:
+  /// **'Always, so that the pointer stays in the middle'**
+  String get followCentre;
+
+  /// No description provided for @followOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Never. Move it yourself, also with the scrollbars'**
+  String get followOff;
+
+  /// No description provided for @screenGesturesViewMouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl+wheel, or pinch on a touchpad: zoom the picture, only here\nWheel, or slide with two fingers on a touchpad: move the zoomed picture'**
+  String get screenGesturesViewMouse;
 
   /// No description provided for @pointerSpeed.
   ///

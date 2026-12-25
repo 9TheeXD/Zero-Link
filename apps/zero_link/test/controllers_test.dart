@@ -275,7 +275,7 @@ void main() {
     await tester.ensureVisible(find.byTooltip('เพิ่มเติม'));
     await tester.tap(find.byTooltip('เพิ่มเติม'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ตัวชี้และจอยเกม'));
+    await tester.tap(find.text('ตัวชี้ ซูม และจอยเกม'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('เมาส์'));
     await tester.tap(find.text('เมาส์'));

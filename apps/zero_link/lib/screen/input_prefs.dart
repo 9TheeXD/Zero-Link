@@ -15,7 +15,10 @@ enum InputPref {
 
   /// The index of a [Gyro].
   gyro(0, 2, 0),
-  gyroSpeed(25, 300, 100);
+  gyroSpeed(25, 300, 100),
+
+  /// The index of a [Follow].
+  follow(0, 2, 0);
 
   const InputPref(this.min, this.max, this.usual);
 
@@ -25,6 +28,10 @@ enum InputPref {
 /// What turning this device does while a controller is in use.
 enum Gyro { off, stick, mouse }
 
+/// When a zoomed picture goes along with the pointer: as it gets to the edge of what is seen, always
+/// so that it stays in the middle, or never.
+enum Follow { edge, centre, off }
+
 class InputPrefs extends ChangeNotifier {
   InputPrefs(this._write);
 
@@ -33,6 +40,7 @@ class InputPrefs extends ChangeNotifier {
 
   int operator [](InputPref pref) => _set[pref] ?? pref.usual;
   Gyro get gyro => Gyro.values[this[InputPref.gyro]];
+  Follow get follow => Follow.values[this[InputPref.follow]];
 
   void load(Map<String, dynamic> saved) {
     for (final pref in InputPref.values) {
