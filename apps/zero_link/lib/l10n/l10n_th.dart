@@ -3091,6 +3091,46 @@ class L10nTh extends L10n {
   String get padLeft => 'ซ้าย';
 
   @override
+  String get padLayout => 'แบบจอย';
+
+  @override
+  String get padRetro => 'ย้อนยุค';
+
+  @override
+  String get padEdit => 'จัดปุ่มจอย';
+
+  @override
+  String get padEditHow =>
+      'ลากปุ่มเพื่อย้าย หรือแตะปุ่มเพื่อปรับขนาด แนวนอนกับแนวตั้งจัดแยกกัน';
+
+  @override
+  String get padHide => 'ซ่อนปุ่มนี้';
+
+  @override
+  String get padAdd => 'เพิ่มปุ่ม';
+
+  @override
+  String get padCopy => 'ทำสำเนาเป็นแบบใหม่';
+
+  @override
+  String get padMovePanel => 'ย้ายแผงนี้ขึ้นหรือลง';
+
+  @override
+  String get padFold => 'ย่อแผงนี้';
+
+  @override
+  String get padUnfold => 'ขยายแผงนี้';
+
+  @override
+  String get controllerOpacity => 'ความชัดของจอยบนหน้าจอ';
+
+  @override
+  String get padCross => 'ปุ่มทิศทาง';
+
+  @override
+  String get padButtons => 'ปุ่มสี่ปุ่มทางขวา';
+
+  @override
   String get padRight => 'ขวา';
 
   @override

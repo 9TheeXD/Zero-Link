@@ -21,6 +21,7 @@ import 'controllers.dart';
 import 'input_options.dart';
 import 'input_prefs.dart';
 import 'on_screen_pad.dart';
+import 'pad_editor.dart';
 import 'remote_screen.dart';
 import 'touch_area.dart';
 import 'typing.dart';
@@ -52,6 +53,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     onHide: _screen.onHide,
     onShow: _screen.onShow,
   );
+  bool _arranging = false;
   late final _controllers = Controllers(_screen)..onMissing = _explainDriver;
   final _focus = FocusNode();
   final _area = GlobalKey<TouchAreaState>();
@@ -332,9 +334,14 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           listenable: _controllers,
           builder: (context, _) => Stack(
             children: [
-              if (_controllers.shown && _screen.canControl)
+              if (_arranging)
+                PadEditor(
+                  widget.state.input,
+                  onDone: () => setState(() => _arranging = false),
+                )
+              else if (_controllers.shown && _screen.canControl)
                 Padding(
-                  padding: const EdgeInsets.all(6),
+                  padding: OnScreenPad.margin,
                   child: OnScreenPad(_controllers, widget.state.input),
                 ),
               if (_controllers.noGyro)
@@ -592,6 +599,8 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
                 checked: _controllers.shown,
                 child: Text(l10n.showController),
               ),
+            if (_controllers.shown)
+              PopupMenuItem(value: _arrange, child: Text(l10n.padEdit)),
             PopupMenuItem(value: _inputOptions, child: Text(l10n.inputOptions)),
             PopupMenuItem(
               value: () => _explain(
@@ -624,9 +633,15 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
         widget.state.input,
         pointer: _screen.canControl && !_toAndroid,
         controller: !_onPc && _screen.takesControllers,
+        onArrange: _arrange,
       ),
     ),
   );
+
+  void _arrange() => setState(() {
+    _typing = false;
+    _arranging = true;
+  });
 
   List<Widget> _bluetooth(L10n l10n, ColorScheme colors) {
     final name = widget.peer.name;

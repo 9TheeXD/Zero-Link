@@ -5223,6 +5223,84 @@ abstract class L10n {
   /// **'Left'**
   String get padLeft;
 
+  /// No description provided for @padLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Controller layout'**
+  String get padLayout;
+
+  /// No description provided for @padRetro.
+  ///
+  /// In en, this message translates to:
+  /// **'Retro'**
+  String get padRetro;
+
+  /// No description provided for @padEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange the controller'**
+  String get padEdit;
+
+  /// No description provided for @padEditHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a button to move it, or tap it to change its size. Sideways and upright are arranged separately.'**
+  String get padEditHow;
+
+  /// No description provided for @padHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide this one'**
+  String get padHide;
+
+  /// No description provided for @padAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a button'**
+  String get padAdd;
+
+  /// No description provided for @padCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy as a new layout'**
+  String get padCopy;
+
+  /// No description provided for @padMovePanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Move this panel up or down'**
+  String get padMovePanel;
+
+  /// No description provided for @padFold.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only the first line of this panel'**
+  String get padFold;
+
+  /// No description provided for @padUnfold.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all of this panel'**
+  String get padUnfold;
+
+  /// No description provided for @controllerOpacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility of the on-screen controller'**
+  String get controllerOpacity;
+
+  /// No description provided for @padCross.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction buttons'**
+  String get padCross;
+
+  /// No description provided for @padButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Four buttons on the right'**
+  String get padButtons;
+
   /// No description provided for @padRight.
   ///
   /// In en, this message translates to:

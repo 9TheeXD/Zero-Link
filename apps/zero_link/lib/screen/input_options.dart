@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../widgets.dart';
 import 'input_prefs.dart';
+import 'pad_editor.dart';
 
 /// How fast the pointer goes here, how a zoomed picture follows it, and how the controllers of this
 /// device work.
@@ -12,12 +13,16 @@ class InputOptions extends StatelessWidget {
     super.key,
     required this.pointer,
     required this.controller,
+    required this.onArrange,
   });
 
   final InputPrefs prefs;
 
   /// Which of these parts there is something to choose for.
   final bool pointer, controller;
+
+  /// Opens what arranges the controller of this screen.
+  final VoidCallback onArrange;
 
   Widget _slider(String label, InputPref pref) => SettingSlider(
     label: label,
@@ -89,7 +94,19 @@ class InputOptions extends StatelessWidget {
                 ),
                 if (controller) ...[
                   const SizedBox(height: 20),
-                  _slider(l10n.controllerSize, InputPref.controllerSize),
+                  PadChoice(prefs),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        onArrange();
+                      },
+                      icon: const Icon(Icons.open_with),
+                      label: Text(l10n.padEdit),
+                    ),
+                  ),
+                  PadLook(prefs),
                   const SizedBox(height: 8),
                   Text(l10n.gyro, style: text.bodyMedium),
                   const SizedBox(height: 8),

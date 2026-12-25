@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zero_link/screen/controllers.dart';
 import 'package:zero_link/screen/input_prefs.dart';
 import 'package:zero_link/screen/on_screen_pad.dart';
+import 'package:zero_link/screen/pad_editor.dart';
+import 'package:zero_link/screen/pad_layout.dart';
 import 'package:zero_link/src/rust/api/link.dart';
 import 'package:zero_link/src/rust/api/screen.dart';
 
@@ -232,7 +234,7 @@ void main() {
       await tester.ensureVisible(item);
       await tester.tap(item);
       await tester.pumpAndSettle();
-      final room = tester.getRect(find.byType(OnScreenPad));
+      final room = tester.getRect(find.byType(OnScreenPad)).inflate(0.01);
       final parts = [
         for (final label in [
           'LT',
@@ -265,6 +267,196 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('its owner arranges it, and it stays so', (tester) async {
+    final state = await openScreen(tester);
+    await choose(tester, 'Game controller on this screen');
+    await settle(tester);
+    final before = tester.getCenter(_part('LB'));
+    // What is held as the arranging starts is let go over there.
+    final held = await tester.startGesture(before);
+    expect(_last.pad!.buttons, PadButton.leftBumper);
+    Future<void> arrange() async {
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Arrange the controller'));
+      await tester.pumpAndSettle();
+    }
+
+    await arrange();
+    await held.up();
+    expect(_last.pad!.buttons, 0);
+    rust.inputs.clear();
+
+    Future<void> pick(String now, String wanted) async {
+      await tester.tap(find.text(now));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(wanted).last);
+      await tester.pumpAndSettle();
+    }
+
+    await pick('Xbox', 'PlayStation');
+    expect(_part('Triangle'), findsNothing, reason: 'it is one part here');
+    await tester.dragFrom(
+      tester.getCenter(_part('L1')),
+      const Offset(20, -160),
+    );
+    await tester.pumpAndSettle();
+    final moved = tester.getCenter(_part('L1').first);
+    expect(moved.dy, lessThan(before.dy - 100));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(_part('L1').first).dx, closeTo(moved.dx + 8, 0.1));
+    await tester.tapAt(tester.getCenter(_part('Right stick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hide this one'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add a button'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Triangle'));
+    await tester.pumpAndSettle();
+    expect(rust.inputs, isEmpty, reason: 'nothing of it goes there');
+    // Esc ends it, and what was done stays.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(PadEditor), findsNothing);
+    expect(_part('Right stick'), findsNothing);
+    final triangles = [
+      for (final e in _part('Triangle').evaluate())
+        tester.getCenter(find.byElementPredicate((other) => other == e)),
+    ];
+    expect(triangles, hasLength(2));
+    final pressed = await tester.startGesture(triangles.last);
+    expect(_last.pad!.buttons, PadButton.y);
+    await pressed.up();
+
+    // Cancel brings back what was there.
+    final kept = state.input.pads.save();
+    await arrange();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    await pick('PlayStation', 'Retro');
+    expect(state.input.pads.save(), isNot(kept));
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(state.input.pads.save(), kept);
+
+    // A copy has a name of its own.
+    await arrange();
+    Future<void> more(String item) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PadEditor),
+          matching: find.byTooltip('More'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(item));
+      await tester.pumpAndSettle();
+    }
+
+    await more('Copy as a new layout');
+    expect(find.text('PlayStation (copy)'), findsOneWidget);
+    await more('Rename');
+    await tester.enterText(find.byType(TextField), 'Racing');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    await leave(tester);
+    await tester.pumpWidget(const SizedBox());
+    rust.reset();
+    final again = await pumpApp(tester, phone);
+    expect(again.input.pads.chosen.name, 'Racing');
+    expect(again.input.pads.chosen.tall, contains(PadPart.rightStick));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final size in const [Size(360, 640), Size(640, 360)]) {
+    testWidgets('it can be arranged on a small phone of $size in large Thai', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final state = await openScreen(tester, size: size);
+      state.setLanguage('th');
+      await settle(tester);
+      Future<void> press(Finder what) async {
+        await tester.ensureVisible(what);
+        await tester.pumpAndSettle();
+        await tester.tap(what);
+        await tester.pumpAndSettle();
+      }
+
+      await press(find.byTooltip('เพิ่มเติม'));
+      await press(find.text('ตัวชี้ ซูม และจอยเกม'));
+      await press(find.text('จัดปุ่มจอย'));
+      expect(find.byType(PadEditor), findsOneWidget);
+      // Folded, it leaves room for what is behind it.
+      await press(find.byTooltip('ย่อแผงนี้'));
+      await tester.tapAt(tester.getCenter(_part('Start')));
+      await tester.pumpAndSettle();
+      await press(find.byTooltip('ขยายแผงนี้'));
+      await press(find.text('ซ่อนปุ่มนี้'));
+      expect(state.input.pads.chosen.spots(size.width > size.height), {
+        PadPart.start: null,
+      });
+      await press(find.text('เสร็จ'));
+      expect(find.byType(PadEditor), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  test('every layout fits, and nothing is under something else', () {
+    for (final style in PadStyle.values) {
+      for (final room in const [
+        Size(348, 580),
+        Size(580, 348),
+        Size(1200, 800),
+      ]) {
+        for (final size in [0.6, 1.0, 1.5]) {
+          final places = PadLayout(style).arrange(room, size, isWide: true);
+          for (final MapEntry(:key, :value) in places.entries) {
+            final all = (Offset.zero & room).inflate(0.01);
+            expect(all.expandToInclude(value), all, reason: '$style $key');
+            for (final other in places.entries) {
+              expect(
+                other.key != key && other.value.deflate(1).overlaps(value),
+                isFalse,
+                reason: '$style $room $size: $key and ${other.key}',
+              );
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test(
+    'a moved part stays on every screen, and a broken file does no harm',
+    () {
+      final pads = PadLayouts()
+        ..read(
+          '[{"style":"nintendo","chosen":true,"wide":{"a":[1,1,2.5],"b":[9,-9,99],'
+          '"x":"?","rightStick":null,"none":[0,0,1]}},{"style":"?"},7]',
+        );
+      final layout = pads.chosen;
+      expect((layout.style, pads.all.length), (PadStyle.nintendo, 4));
+      for (final room in const [Size(100, 60), Size(3000, 2000)]) {
+        final places = layout.arrange(room, 1, isWide: true);
+        expect(places, isNot(contains(PadPart.rightStick)));
+        expect(places, isNot(contains(PadPart.x)));
+        for (final part in [PadPart.a, PadPart.b]) {
+          final all = (Offset.zero & room).inflate(0.01);
+          expect(all.expandToInclude(places[part]!), all);
+        }
+      }
+      expect((PadLayouts()..read(pads.save())).save(), pads.save());
+      for (final broken in ['', '{', '{}', 'null', '[[]]']) {
+        expect((PadLayouts()..read(broken)).chosen.style, PadStyle.xbox);
+      }
+    },
+  );
 
   testWidgets('its options fit in large Thai, and stay', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;

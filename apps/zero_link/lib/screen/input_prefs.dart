@@ -2,6 +2,8 @@ import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
 
+import 'pad_layout.dart';
+
 /// How this device's fingers, mouse and controllers work on a viewed screen, mostly in percent.
 enum InputPref {
   /// Of the pointer, for a hand that moves slowly.
@@ -12,6 +14,9 @@ enum InputPref {
 
   /// Of the controller on this screen.
   controllerSize(60, 150, 100),
+
+  /// How much of it can be seen over the picture.
+  controllerOpacity(20, 100, 100),
 
   /// The index of a [Gyro].
   gyro(0, 2, 0),
@@ -38,6 +43,15 @@ class InputPrefs extends ChangeNotifier {
   final void Function(String key, String value) _write;
   final _set = <InputPref, int>{};
 
+  /// The controllers for this screen.
+  PadLayouts pads = PadLayouts();
+
+  /// [pads] were changed. Not saved while a finger still moves something.
+  void padsChanged({bool save = true}) {
+    if (save) _write('pads', pads.save());
+    notifyListeners();
+  }
+
   int operator [](InputPref pref) => _set[pref] ?? pref.usual;
   Gyro get gyro => Gyro.values[this[InputPref.gyro]];
   Follow get follow => Follow.values[this[InputPref.follow]];
@@ -47,6 +61,7 @@ class InputPrefs extends ChangeNotifier {
       final value = int.tryParse('${saved['input-${pref.name}']}');
       if (value != null) _set[pref] = value.clamp(pref.min, pref.max);
     }
+    if (saved['pads'] case final String layouts) pads.read(layouts);
   }
 
   /// Not saved while a slider still moves.

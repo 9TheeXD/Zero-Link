@@ -3137,6 +3137,46 @@ class L10nEn extends L10n {
   String get padLeft => 'Left';
 
   @override
+  String get padLayout => 'Controller layout';
+
+  @override
+  String get padRetro => 'Retro';
+
+  @override
+  String get padEdit => 'Arrange the controller';
+
+  @override
+  String get padEditHow =>
+      'Drag a button to move it, or tap it to change its size. Sideways and upright are arranged separately.';
+
+  @override
+  String get padHide => 'Hide this one';
+
+  @override
+  String get padAdd => 'Add a button';
+
+  @override
+  String get padCopy => 'Copy as a new layout';
+
+  @override
+  String get padMovePanel => 'Move this panel up or down';
+
+  @override
+  String get padFold => 'Show only the first line of this panel';
+
+  @override
+  String get padUnfold => 'Show all of this panel';
+
+  @override
+  String get controllerOpacity => 'Visibility of the on-screen controller';
+
+  @override
+  String get padCross => 'Direction buttons';
+
+  @override
+  String get padButtons => 'Four buttons on the right';
+
+  @override
   String get padRight => 'Right';
 
   @override
