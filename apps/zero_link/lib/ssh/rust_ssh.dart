@@ -336,7 +336,12 @@ mixin _RustLink on SshLink {
     ),
     rust.State_AskTrust(:final address, :final fingerprint, :final known) =>
       SshAskTrust(_address(address), fingerprint, known: known),
-    rust.State_AskLogin(:final title, :final instructions, :final questions) =>
+    rust.State_AskLogin(
+      :final title,
+      :final instructions,
+      :final questions,
+      :final wrong,
+    ) =>
       SshAskLogin(
         [
           for (final (text, visible) in questions)
@@ -344,6 +349,7 @@ mixin _RustLink on SshLink {
         ],
         title: title,
         instructions: instructions,
+        wrong: wrong,
       ),
     rust.State_Connected(:final address, :final kept, :final answers) =>
       SshConnected(

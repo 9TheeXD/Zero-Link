@@ -141,11 +141,13 @@ pub enum State {
         fingerprint: String,
         known: Option<String>,
     },
-    /// Waits for [`Sessions::answer`], unless there are no questions.
+    /// Waits for [`Sessions::answer`], unless there are no questions. `wrong` if the server has just
+    /// refused the answers of before, or the saved password.
     AskLogin {
         title: String,
         instructions: String,
         questions: Vec<(String, bool)>,
+        wrong: bool,
     },
     /// `answers` is `false` while nothing comes back from the server, but there is still hope.
     Connected {
@@ -790,6 +792,7 @@ impl Session {
                     let Prompt {
                         title,
                         instructions,
+                        wrong,
                         ..
                     } = prompt;
                     let questions = open.clone();
@@ -797,6 +800,7 @@ impl Session {
                         title,
                         instructions,
                         questions,
+                        wrong,
                     };
                     forget(&control).await;
                     let _ = events.send(Event::State(ask)).await;

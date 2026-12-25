@@ -1101,6 +1101,10 @@ class L10nEn extends L10n {
   String get sshAsks => 'The server asks';
 
   @override
+  String get sshWrong =>
+      'The server did not accept that password or answer. Try again.';
+
+  @override
   String get sshNoAddress =>
       'No address was found for this name. Check the spelling and your network.';
 

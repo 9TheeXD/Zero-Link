@@ -372,6 +372,16 @@ void main() {
       expect(session.said.last, 'trust true');
     });
 
+    testWidgets('it says that a password was wrong', (tester) async {
+      const wrong =
+          'The server did not accept that password or answer. Try again.';
+      final session = await ask(tester, login);
+      expect(find.text(wrong), findsNothing);
+      session.state = SshAskLogin(login.questions, wrong: true);
+      await tester.pumpAndSettle();
+      expect(find.text(wrong), findsOneWidget);
+    });
+
     for (final (name, state, said) in [
       ('a key', trust, 'trust false'),
       ('a login', login, 'answer null'),

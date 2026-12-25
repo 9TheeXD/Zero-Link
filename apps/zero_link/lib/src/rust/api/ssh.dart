@@ -725,6 +725,7 @@ sealed class State with _$State {
     required String title,
     required String instructions,
     required List<(String, bool)> questions,
+    required bool wrong,
   }) = State_AskLogin;
   const factory State.connected({
     required Address address,

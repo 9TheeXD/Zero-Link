@@ -224,11 +224,19 @@ class SshAskTrust extends SshState {
 
 /// Waits for [SshLink.answer]. The words are the server's, not ours.
 class SshAskLogin extends SshState {
-  const SshAskLogin(this.questions, {this.title = '', this.instructions = ''});
+  const SshAskLogin(
+    this.questions, {
+    this.title = '',
+    this.instructions = '',
+    this.wrong = false,
+  });
 
   final String title;
   final String instructions;
   final List<SshQuestion> questions;
+
+  /// The server has just refused the answers of before, or the saved password.
+  final bool wrong;
 }
 
 class SshConnected extends SshState {

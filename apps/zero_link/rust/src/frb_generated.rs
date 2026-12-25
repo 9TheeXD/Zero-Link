@@ -4129,10 +4129,12 @@ const _: fn() = || {
             title,
             instructions,
             questions,
+            wrong,
         } => {
             let _: String = title;
             let _: String = instructions;
             let _: Vec<(String, bool)> = questions;
+            let _: bool = wrong;
         }
         crate::api::ssh::State::Connected {
             address,
@@ -6079,10 +6081,12 @@ impl SseDecode for crate::api::ssh::State {
                 let mut var_title = <String>::sse_decode(deserializer);
                 let mut var_instructions = <String>::sse_decode(deserializer);
                 let mut var_questions = <Vec<(String, bool)>>::sse_decode(deserializer);
+                let mut var_wrong = <bool>::sse_decode(deserializer);
                 return crate::api::ssh::State::AskLogin {
                     title: var_title,
                     instructions: var_instructions,
                     questions: var_questions,
+                    wrong: var_wrong,
                 };
             }
             3 => {
@@ -8112,11 +8116,13 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::ssh::State> {
                 title,
                 instructions,
                 questions,
+                wrong,
             } => [
                 2.into_dart(),
                 title.into_into_dart().into_dart(),
                 instructions.into_into_dart().into_dart(),
                 questions.into_into_dart().into_dart(),
+                wrong.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::ssh::State::Connected {
@@ -10202,11 +10208,13 @@ impl SseEncode for crate::api::ssh::State {
                 title,
                 instructions,
                 questions,
+                wrong,
             } => {
                 <i32>::sse_encode(2, serializer);
                 <String>::sse_encode(title, serializer);
                 <String>::sse_encode(instructions, serializer);
                 <Vec<(String, bool)>>::sse_encode(questions, serializer);
+                <bool>::sse_encode(wrong, serializer);
             }
             crate::api::ssh::State::Connected {
                 address,

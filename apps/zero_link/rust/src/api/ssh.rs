@@ -325,6 +325,7 @@ pub enum _State {
         title: String,
         instructions: String,
         questions: Vec<(String, bool)>,
+        wrong: bool,
     },
     Connected {
         address: Address,

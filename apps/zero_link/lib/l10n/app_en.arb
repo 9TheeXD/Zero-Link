@@ -566,6 +566,7 @@
     }
   },
   "sshAsks": "The server asks",
+  "sshWrong": "The server did not accept that password or answer. Try again.",
   "sshNoAddress": "No address was found for this name. Check the spelling and your network.",
   "sshNoAnswer": "The server does not answer. It may be off, or a firewall may be in the way.",
   "sshNotListening": "That machine answers, but nothing listens for SSH at this port.",

@@ -1930,6 +1930,12 @@ abstract class L10n {
   /// **'The server asks'**
   String get sshAsks;
 
+  /// No description provided for @sshWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept that password or answer. Try again.'**
+  String get sshWrong;
+
   /// No description provided for @sshNoAddress.
   ///
   /// In en, this message translates to:

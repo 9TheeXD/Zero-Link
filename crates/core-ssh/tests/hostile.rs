@@ -17,6 +17,7 @@ use tokio::time::timeout;
 struct Hostile {
     channel: Option<Channel<Msg>>,
     asked: bool,
+    annoyed: bool,
     tries: Arc<Mutex<u32>>,
 }
 
@@ -51,8 +52,13 @@ impl russh::server::Handler for Hostile {
         }
         match answers == [b"right", b"12345"] {
             true => Ok(Answer::Accept),
+            // Has had enough at the second time.
+            false if answers == [b"right", b"99999"] && self.annoyed => {
+                Err(russh::Error::Disconnect)
+            }
             false => {
                 self.asked = false;
+                self.annoyed = true;
                 Ok(Answer::Reject {
                     proceed_with_methods: Some(MethodSet::server_supported()),
                     partial_success: false,
@@ -269,6 +275,8 @@ async fn passwords_and_questions() {
         sentence(login("me", vec![ask(Some(["right", "0"]))], None).await),
         LOGIN_REFUSED
     );
+    let hung_up = login("me", vec![ask(Some(["right", "99999"]))], None);
+    assert_eq!(sentence(hung_up.await), LOGIN_REFUSED);
     assert_eq!(
         sentence(login("me", vec![ask(None)], None).await),
         LOGIN_REFUSED
@@ -322,23 +330,24 @@ async fn a_session_tries_a_wrong_password_once() {
     ));
     sessions.trust(id, true);
     // The saved password answers what it can, and the user the rest.
-    let asked = |questions: &[(&str, bool)]| State::AskLogin {
+    let asked = |questions: &[(&str, bool)], wrong| State::AskLogin {
         title: "Login".into(),
         instructions: "Two of them".into(),
         questions: questions
             .iter()
             .map(|(text, shown)| (text.to_string(), *shown))
             .collect(),
+        wrong,
     };
     let answer = |answers: &[&str]| {
         let answers = answers.iter().map(|a| a.to_string().into()).collect();
         sessions.answer(id, Some(answers));
     };
-    assert_eq!(state(&mut events).await, asked(&[("Code: ", true)]));
+    assert_eq!(state(&mut events).await, asked(&[("Code: ", true)], false));
     answer(&["12345"]);
     assert_eq!(
         state(&mut events).await,
-        asked(&[("Password: ", false), ("Code: ", true)])
+        asked(&[("Password: ", false), ("Code: ", true)], true)
     );
     answer(&["right", "12345"]);
     assert!(matches!(
@@ -352,7 +361,7 @@ async fn a_session_tries_a_wrong_password_once() {
 
     // A login given up is the end, until the user wants another try.
     let (id, mut events) = sessions.open(target, None);
-    assert_eq!(state(&mut events).await, asked(&[("Code: ", true)]));
+    assert_eq!(state(&mut events).await, asked(&[("Code: ", true)], false));
     sessions.answer(id, None);
     let State::Ended {
         code: None,
@@ -370,7 +379,7 @@ async fn a_session_tries_a_wrong_password_once() {
     sessions.retry(id);
     assert_eq!(
         state(&mut events).await,
-        asked(&[("Password: ", false), ("Code: ", true)])
+        asked(&[("Password: ", false), ("Code: ", true)], false)
     );
 }
 

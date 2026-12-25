@@ -1826,12 +1826,12 @@ return ended(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( Address address,  List<String> through)?  connecting,TResult Function( Address address,  String fingerprint,  String? known)?  askTrust,TResult Function( String title,  String instructions,  List<(String, bool,)> questions)?  askLogin,TResult Function( Address address,  Kept kept,  bool answers)?  connected,TResult Function( int attempt,  BigInt? next)?  reconnecting,TResult Function( int? code,  String? error)?  ended,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( Address address,  List<String> through)?  connecting,TResult Function( Address address,  String fingerprint,  String? known)?  askTrust,TResult Function( String title,  String instructions,  List<(String, bool,)> questions,  bool wrong)?  askLogin,TResult Function( Address address,  Kept kept,  bool answers)?  connected,TResult Function( int attempt,  BigInt? next)?  reconnecting,TResult Function( int? code,  String? error)?  ended,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case State_Connecting() when connecting != null:
 return connecting(_that.address,_that.through);case State_AskTrust() when askTrust != null:
 return askTrust(_that.address,_that.fingerprint,_that.known);case State_AskLogin() when askLogin != null:
-return askLogin(_that.title,_that.instructions,_that.questions);case State_Connected() when connected != null:
+return askLogin(_that.title,_that.instructions,_that.questions,_that.wrong);case State_Connected() when connected != null:
 return connected(_that.address,_that.kept,_that.answers);case State_Reconnecting() when reconnecting != null:
 return reconnecting(_that.attempt,_that.next);case State_Ended() when ended != null:
 return ended(_that.code,_that.error);case _:
@@ -1852,12 +1852,12 @@ return ended(_that.code,_that.error);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( Address address,  List<String> through)  connecting,required TResult Function( Address address,  String fingerprint,  String? known)  askTrust,required TResult Function( String title,  String instructions,  List<(String, bool,)> questions)  askLogin,required TResult Function( Address address,  Kept kept,  bool answers)  connected,required TResult Function( int attempt,  BigInt? next)  reconnecting,required TResult Function( int? code,  String? error)  ended,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( Address address,  List<String> through)  connecting,required TResult Function( Address address,  String fingerprint,  String? known)  askTrust,required TResult Function( String title,  String instructions,  List<(String, bool,)> questions,  bool wrong)  askLogin,required TResult Function( Address address,  Kept kept,  bool answers)  connected,required TResult Function( int attempt,  BigInt? next)  reconnecting,required TResult Function( int? code,  String? error)  ended,}) {final _that = this;
 switch (_that) {
 case State_Connecting():
 return connecting(_that.address,_that.through);case State_AskTrust():
 return askTrust(_that.address,_that.fingerprint,_that.known);case State_AskLogin():
-return askLogin(_that.title,_that.instructions,_that.questions);case State_Connected():
+return askLogin(_that.title,_that.instructions,_that.questions,_that.wrong);case State_Connected():
 return connected(_that.address,_that.kept,_that.answers);case State_Reconnecting():
 return reconnecting(_that.attempt,_that.next);case State_Ended():
 return ended(_that.code,_that.error);}
@@ -1874,12 +1874,12 @@ return ended(_that.code,_that.error);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( Address address,  List<String> through)?  connecting,TResult? Function( Address address,  String fingerprint,  String? known)?  askTrust,TResult? Function( String title,  String instructions,  List<(String, bool,)> questions)?  askLogin,TResult? Function( Address address,  Kept kept,  bool answers)?  connected,TResult? Function( int attempt,  BigInt? next)?  reconnecting,TResult? Function( int? code,  String? error)?  ended,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( Address address,  List<String> through)?  connecting,TResult? Function( Address address,  String fingerprint,  String? known)?  askTrust,TResult? Function( String title,  String instructions,  List<(String, bool,)> questions,  bool wrong)?  askLogin,TResult? Function( Address address,  Kept kept,  bool answers)?  connected,TResult? Function( int attempt,  BigInt? next)?  reconnecting,TResult? Function( int? code,  String? error)?  ended,}) {final _that = this;
 switch (_that) {
 case State_Connecting() when connecting != null:
 return connecting(_that.address,_that.through);case State_AskTrust() when askTrust != null:
 return askTrust(_that.address,_that.fingerprint,_that.known);case State_AskLogin() when askLogin != null:
-return askLogin(_that.title,_that.instructions,_that.questions);case State_Connected() when connected != null:
+return askLogin(_that.title,_that.instructions,_that.questions,_that.wrong);case State_Connected() when connected != null:
 return connected(_that.address,_that.kept,_that.answers);case State_Reconnecting() when reconnecting != null:
 return reconnecting(_that.attempt,_that.next);case State_Ended() when ended != null:
 return ended(_that.code,_that.error);case _:
@@ -2042,7 +2042,7 @@ as String?,
 
 
 class State_AskLogin extends State {
-  const State_AskLogin({required this.title, required this.instructions, required  List<(String, bool,)> questions}): _questions = questions,super._();
+  const State_AskLogin({required this.title, required this.instructions, required  List<(String, bool,)> questions, required this.wrong}): _questions = questions,super._();
   
 
  final  String title;
@@ -2054,6 +2054,7 @@ class State_AskLogin extends State {
   return EqualUnmodifiableListView(_questions);
 }
 
+ final  bool wrong;
 
 /// Create a copy of State
 /// with the given fields replaced by the non-null parameter values.
@@ -2065,18 +2066,18 @@ $State_AskLoginCopyWith<State_AskLogin> get copyWith => _$State_AskLoginCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is State_AskLogin&&(identical(other.title, title) || other.title == title)&&(identical(other.instructions, instructions) || other.instructions == instructions)&&const DeepCollectionEquality().equals(other.questions, _questions));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is State_AskLogin&&(identical(other.title, title) || other.title == title)&&(identical(other.instructions, instructions) || other.instructions == instructions)&&const DeepCollectionEquality().equals(other.questions, _questions)&&(identical(other.wrong, wrong) || other.wrong == wrong));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,title,instructions,const DeepCollectionEquality().hash(_questions));
+    return Object.hash(runtimeType,title,instructions,const DeepCollectionEquality().hash(_questions),wrong);
 }
 
 @override
 String toString() {
-    return 'State.askLogin(title: $title, instructions: $instructions, questions: $questions)';
+    return 'State.askLogin(title: $title, instructions: $instructions, questions: $questions, wrong: $wrong)';
 }
 
 
@@ -2087,7 +2088,7 @@ abstract mixin class $State_AskLoginCopyWith<$Res> implements $StateCopyWith<$Re
   factory $State_AskLoginCopyWith(State_AskLogin value, $Res Function(State_AskLogin) _then) = _$State_AskLoginCopyWithImpl;
 @useResult
 $Res call({
- String title, String instructions, List<(String, bool,)> questions
+ String title, String instructions, List<(String, bool,)> questions, bool wrong
 });
 
 
@@ -2104,12 +2105,13 @@ class _$State_AskLoginCopyWithImpl<$Res>
 
 /// Create a copy of State
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? title = null,Object? instructions = null,Object? questions = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? title = null,Object? instructions = null,Object? questions = null,Object? wrong = null,}) {
   return _then(State_AskLogin(
 title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,instructions: null == instructions ? _self.instructions : instructions // ignore: cast_nullable_to_non_nullable
 as String,questions: null == questions ? _self._questions : questions // ignore: cast_nullable_to_non_nullable
-as List<(String, bool,)>,
+as List<(String, bool,)>,wrong: null == wrong ? _self.wrong : wrong // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

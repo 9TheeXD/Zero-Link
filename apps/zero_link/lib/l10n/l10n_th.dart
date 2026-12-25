@@ -1091,6 +1091,9 @@ class L10nTh extends L10n {
   String get sshAsks => 'เซิร์ฟเวอร์ถามว่า';
 
   @override
+  String get sshWrong => 'เซิร์ฟเวอร์ไม่รับรหัสผ่านหรือคำตอบนั้น ลองอีกครั้ง';
+
+  @override
   String get sshNoAddress => 'ไม่พบที่อยู่ของชื่อนี้ ตรวจตัวสะกดและเครือข่าย';
 
   @override

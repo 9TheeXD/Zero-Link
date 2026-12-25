@@ -5250,6 +5250,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           title: dco_decode_String(raw[1]),
           instructions: dco_decode_String(raw[2]),
           questions: dco_decode_list_record_string_bool(raw[3]),
+          wrong: dco_decode_bool(raw[4]),
         );
       case 3:
         return State_Connected(
@@ -7457,10 +7458,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_title = sse_decode_String(deserializer);
         var var_instructions = sse_decode_String(deserializer);
         var var_questions = sse_decode_list_record_string_bool(deserializer);
+        var var_wrong = sse_decode_bool(deserializer);
         return State_AskLogin(
           title: var_title,
           instructions: var_instructions,
           questions: var_questions,
+          wrong: var_wrong,
         );
       case 3:
         var var_address = sse_decode_box_autoadd_address(deserializer);
@@ -9631,11 +9634,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         title: final title,
         instructions: final instructions,
         questions: final questions,
+        wrong: final wrong,
       ):
         sse_encode_i_32(2, serializer);
         sse_encode_String(title, serializer);
         sse_encode_String(instructions, serializer);
         sse_encode_list_record_string_bool(questions, serializer);
+        sse_encode_bool(wrong, serializer);
       case State_Connected(
         address: final address,
         kept: final kept,

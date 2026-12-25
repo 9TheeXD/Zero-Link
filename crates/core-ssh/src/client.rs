@@ -5,7 +5,7 @@ use crate::keys::{self, host_name, known_host, trust_host};
 use crate::messages::*;
 use crate::relay::relay;
 use crate::{ACK, SHELL, SHELLS, Zeroizing};
-use anyhow::{Error, Result, anyhow, ensure};
+use anyhow::{Error, Result, anyhow, bail, ensure};
 use russh::client::{
     self, AuthResult, ChannelOpenHandle, Handle, KeyboardInteractiveAuthResponse as Interactive,
     Msg,
@@ -49,6 +49,8 @@ pub struct Prompt {
     pub instructions: String,
     /// Each question, and whether the answer may be shown while it is typed.
     pub questions: Vec<(String, bool)>,
+    /// The server has just refused the answers of before.
+    pub wrong: bool,
 }
 
 pub struct ExecOutput {
@@ -619,14 +621,28 @@ async fn login(ssh: &mut Handle<Events>, user: &str, auth: Vec<Auth>) -> Result<
     let mut result = ssh.authenticate_none(user).await;
     let mut auth: VecDeque<_> = auth.into();
     let mut asked = 0;
+    let mut wrong = false;
     loop {
-        let left = match result.map_err(refused)? {
+        let left = match result {
+            // The user gave up.
+            Err(russh::Error::NoAuthMethod) => bail!(LOGIN_REFUSED),
+            // Many servers hang up after wrong answers.
+            Err(e) if wrong => return Err(detailed(LOGIN_REFUSED, e)),
+            Err(e) => return Err(closed(e)),
+            Ok(result) => result,
+        };
+        let left = match left {
             AuthResult::Success => return Ok(()),
             AuthResult::Failure {
-                remaining_methods, ..
-            } => remaining_methods,
+                remaining_methods,
+                partial_success,
+            } => {
+                // Right, but the server wants more than that.
+                wrong = asked > 0 && !partial_success;
+                remaining_methods
+            }
         };
-        ensure!(!ssh.is_closed(), CLOSED);
+        ensure!(!ssh.is_closed(), if wrong { LOGIN_REFUSED } else { CLOSED });
         let fits = |auth: &Auth| match auth {
             Auth::Password(_) => left.contains(&MethodKind::Password),
             Auth::Key { .. } => left.contains(&MethodKind::PublicKey),
@@ -649,11 +665,12 @@ async fn login(ssh: &mut Handle<Events>, user: &str, auth: Vec<Auth>) -> Result<
             Some(Auth::Interactive(mut ask)) => {
                 asked += 1;
                 let result = if left.contains(&MethodKind::KeyboardInteractive) {
-                    interactive(ssh, user, &mut ask).await
+                    interactive(ssh, user, &mut ask, wrong).await
                 } else {
                     let questions = vec![("Password: ".into(), false)];
                     let prompt = Prompt {
                         questions,
+                        wrong,
                         ..Default::default()
                     };
                     let answer = ask(prompt)
@@ -670,13 +687,6 @@ async fn login(ssh: &mut Handle<Events>, user: &str, auth: Vec<Auth>) -> Result<
                 return Err(detailed(LOGIN_REFUSED, methods.join(", ")));
             }
         };
-    }
-}
-
-fn refused(error: russh::Error) -> Error {
-    match error {
-        russh::Error::NoAuthMethod => anyhow!(LOGIN_REFUSED),
-        e => closed(e),
     }
 }
 
@@ -698,6 +708,7 @@ async fn interactive(
     ssh: &mut Handle<Events>,
     user: &str,
     ask: &mut (dyn FnMut(Prompt) -> Answers + Send),
+    mut wrong: bool,
 ) -> Result<AuthResult, russh::Error> {
     let start = ssh.authenticate_keyboard_interactive_start(user, None);
     let mut step = start.await?;
@@ -724,12 +735,14 @@ async fn interactive(
         let answers = if questions.is_empty() && instructions.is_empty() {
             Some(vec![])
         } else {
-            ask(Prompt {
+            let prompt = Prompt {
                 title,
                 instructions,
+                wrong,
                 questions,
-            })
-            .await
+            };
+            wrong &= prompt.questions.is_empty();
+            ask(prompt).await
         };
         let answers = answers.ok_or(russh::Error::NoAuthMethod)?;
         let answers = answers.iter().map(|a| a.to_string()).collect();

@@ -388,6 +388,18 @@ class _LoginFormState extends State<_LoginForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (ask.wrong) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              l10n.sshWrong,
+              style: text.bodyLarge?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         Text(l10n.sshAsks, style: text.titleMedium),
         for (final words in [ask.title, ask.instructions])
           if (words.isNotEmpty) ...[
