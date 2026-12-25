@@ -1393,7 +1393,7 @@ class L10nTh extends L10n {
 
   @override
   String get screenGesturesMouse =>
-      'เมื่อตัวชี้อยู่บนภาพ เมาส์และล้อเลื่อนจะทำงานที่เครื่องนั้น\nคลิกที่ภาพแล้วคีย์บอร์ดจะพิมพ์ที่เครื่องนั้น\nCtrl+Alt+Shift+Q: เอาคีย์บอร์ดกลับมา และออกจากเต็มหน้าจอ';
+      'เมื่อตัวชี้อยู่บนภาพ เมาส์และล้อเลื่อนจะทำงานที่เครื่องนั้น\nคลิกที่ภาพแล้วคีย์บอร์ดจะพิมพ์ที่เครื่องนั้น\nบีบกางนิ้วบนทัชแพด หรือกด Ctrl+Alt+Shift พร้อมล้อเลื่อน, +, - หรือ 0: ซูมภาพ เฉพาะที่เครื่องนี้\nCtrl+Alt+Shift+Q: เอาคีย์บอร์ดกลับมา และออกจากเต็มหน้าจอ';
 
   @override
   String keysGoThere(String name) {
@@ -2980,7 +2980,7 @@ class L10nTh extends L10n {
 
   @override
   String get screenGesturesEvery =>
-      'ทุกนิ้วที่แตะที่นี่จะแตะที่เครื่องนั้นเหมือนกัน พร้อมกันได้สิบนิ้ว\nถ้าจะซูมภาพที่นี่ ให้ปิดโหมดนี้ก่อน';
+      'ทุกนิ้วที่แตะที่นี่จะแตะที่เครื่องนั้นเหมือนกัน พร้อมกันได้สิบนิ้ว\nถ้าจะซูมภาพที่นี่ ให้เปิด \"เพิ่มเติม\" ในแถบเครื่องมือ แล้วลากแถบเลื่อนเพื่อเลื่อนภาพ';
 
   @override
   String get screenGesturesPen =>
@@ -2999,7 +2999,32 @@ class L10nTh extends L10n {
       'เดสก์ท็อปของเครื่องนี้ไม่ให้แอปจับเมาส์ ถ้าเป็น Linux ต้องใช้เดสก์ท็อปแบบ Wayland';
 
   @override
-  String get inputOptions => 'ตัวชี้และจอยเกม';
+  String get inputOptions => 'ตัวชี้ ซูม และจอยเกม';
+
+  @override
+  String get zoomIn => 'ซูมเข้า';
+
+  @override
+  String get zoomOut => 'ซูมออก';
+
+  @override
+  String get wholeScreen => 'ดูทั้งจอ';
+
+  @override
+  String get follow => 'ตอนซูมอยู่ ให้ภาพเลื่อนตามตัวชี้';
+
+  @override
+  String get followEdge => 'เมื่อตัวชี้ไปถึงขอบภาพ';
+
+  @override
+  String get followCentre => 'ตลอดเวลา ให้ตัวชี้อยู่ตรงกลาง';
+
+  @override
+  String get followOff => 'ไม่ตาม เลื่อนเองหรือใช้แถบเลื่อน';
+
+  @override
+  String get screenGesturesViewMouse =>
+      'Ctrl+ล้อเลื่อน หรือบีบกางนิ้วบนทัชแพด: ซูมภาพ เฉพาะที่เครื่องนี้\nล้อเลื่อน หรือเลื่อนสองนิ้วบนทัชแพด: เลื่อนภาพที่ซูมอยู่';
 
   @override
   String get pointerSpeed => 'ความเร็วตัวชี้';

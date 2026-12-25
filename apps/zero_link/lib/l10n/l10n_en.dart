@@ -1405,7 +1405,7 @@ class L10nEn extends L10n {
 
   @override
   String get screenGesturesMouse =>
-      'The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen';
+      'The mouse and its wheel work there while the pointer is on the picture\nThe keyboard goes there after a click on the picture\nPinch on a touchpad, or Ctrl+Alt+Shift with the wheel, +, - or 0: zoom the picture, only here\nCtrl+Alt+Shift+Q: get the keyboard back, also from full screen';
 
   @override
   String keysGoThere(String name) {
@@ -3026,7 +3026,7 @@ class L10nEn extends L10n {
 
   @override
   String get screenGesturesEvery =>
-      'Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, turn this off first';
+      'Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, open More in the toolbar. Then drag the scrollbars to move it';
 
   @override
   String get screenGesturesPen =>
@@ -3045,7 +3045,32 @@ class L10nEn extends L10n {
       'The desktop of this device does not let apps capture the mouse. On Linux it has to be a Wayland desktop.';
 
   @override
-  String get inputOptions => 'Pointer and controller';
+  String get inputOptions => 'Pointer, zoom and controller';
+
+  @override
+  String get zoomIn => 'Zoom in';
+
+  @override
+  String get zoomOut => 'Zoom out';
+
+  @override
+  String get wholeScreen => 'Whole screen';
+
+  @override
+  String get follow => 'When zoomed in, the picture moves with the pointer';
+
+  @override
+  String get followEdge => 'When the pointer gets to the edge of the picture';
+
+  @override
+  String get followCentre => 'Always, so that the pointer stays in the middle';
+
+  @override
+  String get followOff => 'Never. Move it yourself, also with the scrollbars';
+
+  @override
+  String get screenGesturesViewMouse =>
+      'Ctrl+wheel, or pinch on a touchpad: zoom the picture, only here\nWheel, or slide with two fingers on a touchpad: move the zoomed picture';
 
   @override
   String get pointerSpeed => 'Pointer speed';

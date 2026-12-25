@@ -722,9 +722,14 @@ class RemoteScreen extends ChangeNotifier {
     _key(Keys.alt, false);
   }
 
-  /// A key of a real keyboard, which tells itself when it is let go. Down again is a repeat.
+  /// A key of a real keyboard, which tells itself when it is let go. Down again is a repeat, and one
+  /// that never went down there, as in a shortcut of this app, is not let go there.
   void pressKey(int usage, bool down) {
-    down ? _heldKeys.add(usage) : _heldKeys.remove(usage);
+    if (down) {
+      _heldKeys.add(usage);
+    } else if (!_heldKeys.remove(usage)) {
+      return;
+    }
     _key(usage, down);
   }
 
