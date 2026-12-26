@@ -56,21 +56,20 @@
 <h2 id="on-windows">On Windows<a class="anchor" href="#on-windows" aria-label="Link to this part">#</a></h2>
 <ol>
 <li>On the PC, open <strong>Settings</strong> in Zero Link and find <b>Extra display</b>.</li>
-<li>Press <strong>+</strong>. The first time, Windows asks for permission and whether to trust the driver.</li>
+<li>Press <b>Add a display</b>. The first time, Windows asks for permission and whether to trust the driver.</li>
 <li>On the other device, open the screen of the PC and pick the new display under <b>Choose a display</b>.</li>
 </ol>
-<p>There can be up to 16, and each can be seen by another device. <strong>−</strong> removes the last one. Move them to their place in the display settings of Windows.</p>
+<p>There can be up to 16, and each can be seen by another device. Move them to their place in the display settings of Windows.</p>
 <p>The driver is the <a href="https://github.com/VirtualDrivers/Virtual-Display-Driver">Virtual Display Driver</a>, which is open source. It comes with the app and is removed with it.</p>
 <h2 id="on-linux">On Linux<a class="anchor" href="#on-linux" aria-label="Link to this part">#</a></h2>
-<p>Nothing has to be installed. The device that views adds the display.</p>
-<ol>
-<li>Open the screen of the PC.</li>
-<li>Under <b>Choose a display</b>, choose <b>Use this device as an extra display</b>.</li>
-</ol>
+<p>Nothing has to be installed. On the PC, open <strong>Settings</strong> in Zero Link, find <b>Extra display</b> and press <b>Add a display</b>. Then pick it on the other device under <b>Choose a display</b>.</p>
 <p>This works on KDE Plasma 6, GNOME, Sway and Hyprland. On Sway and Hyprland, the owner of the PC has to agree to share it first. KDE before Plasma 6.8 allows it only to the Arch package of Zero Link.</p>
-<p>The display goes away when you stop viewing.</p>
-<h2 id="from-the-device-that-views">From the device that views<a class="anchor" href="#from-the-device-that-views" aria-label="Link to this part">#</a></h2>
-<p><b>Use this device as an extra display</b> works for Windows too, once the PC has been set up. The display then gets the size of this device, and goes when you stop viewing.</p>
+<p>While Zero Link is closed on Linux, its extra displays are gone. They come back when it opens.</p>
+<h2 id="they-stay">They stay<a class="anchor" href="#they-stay" aria-label="Link to this part">#</a></h2>
+<p>An extra display is like a monitor that stays plugged in. It keeps its size and its place when the link is lost, when another device looks at it, and when the app or the PC starts again. Only the PC adds and removes them, in Settings.</p>
+<h2 id="size-and-shape">Size and shape<a class="anchor" href="#size-and-shape" aria-label="Link to this part">#</a></h2>
+<p>With <b>Control this device</b> allowed, open <b>Picture, sound and display</b> on the device that views. <b>Display size</b> has 4:3 and 3:2 for tablets too, and <b>Fit it to this device</b> takes what fits this device best. The display keeps it.</p>
+<p>If only 16:9 is there on Windows, the driver was set up by something else. Press <b>Add the sizes of tablets</b> in the settings of the PC.</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
 <p>Over a <a href="../../docs/cable/">USB cable</a>, an extra display feels closest to a real one.</p>
@@ -78,7 +77,7 @@
 <p class="edit"><a href="https://github.com/9TheeXD/Zero-Link/edit/main/guide/en/extra-displays.md">Improve this page on GitHub</a></p>
 <nav class="turn" aria-label="Next"><a rel="prev" href="../../docs/controllers/"><span>Previous</span>Game controllers</a><a rel="next" href="../../docs/android/"><span>Next</span>See and control an Android device</a></nav>
 </main>
-<aside><nav aria-label="On this page"><h2>On this page</h2><ul><li class="h2"><a href="#on-windows">On Windows</a></li><li class="h2"><a href="#on-linux">On Linux</a></li><li class="h2"><a href="#from-the-device-that-views">From the device that views</a></li></ul></nav></aside>
+<aside><nav aria-label="On this page"><h2>On this page</h2><ul><li class="h2"><a href="#on-windows">On Windows</a></li><li class="h2"><a href="#on-linux">On Linux</a></li><li class="h2"><a href="#they-stay">They stay</a></li><li class="h2"><a href="#size-and-shape">Size and shape</a></li></ul></nav></aside>
 </div>
 <dialog aria-label="Search the docs">
 <form method="dialog"><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><button>Close</button></form>

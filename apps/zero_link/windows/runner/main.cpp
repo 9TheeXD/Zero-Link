@@ -32,8 +32,7 @@ bool ShowRunning() {
 }
 
 // With administrator rights: `--extra-display install` puts the driver of the
-// extra displays on this PC, or gives it more of them when all are in use; the
-// names of those that viewers have lent follow, which Rust reads itself.
+// extra displays on this PC, or gives it more of them when all are in use.
 // `--extra-display remove` takes it away.
 int ExtraDisplay(bool install) {
   HMODULE library = ::LoadLibraryW(L"rust_lib_zero_link.dll");

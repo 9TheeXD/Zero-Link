@@ -15,7 +15,7 @@ One device at a time can see a display. On Windows and Linux, several devices ca
 
 ## Choose a display
 
-If the other device has several displays, [[chooseDisplay]] in the toolbar lists them. [An extra one](extra-displays) can be added there too.
+If the other device has several displays, [[chooseDisplay]] in the toolbar lists them. [Extra ones](extra-displays) are added on that PC.
 
 ## Picture and sound
 
@@ -37,7 +37,7 @@ The speaker button in the toolbar turns the sound off and on.
 
 ## Change the display over there
 
-With [[controlTitle]] allowed, the same page also changes the size and the refresh rate of the display itself, or fits it to this device with [[fitDisplay]]. When you stop viewing, it goes back to how it was. On Linux this works for extra displays only.
+With [[controlTitle]] allowed, the same page also changes the size and the refresh rate of the display itself, or fits it to this device with [[fitDisplay]]. When you stop viewing, it goes back to how it was. An [extra display](extra-displays) keeps its size. On Linux this works for extra displays only.
 
 ## Zoom
 
@@ -48,6 +48,10 @@ Under [[inputOptions]] you choose how the zoomed picture moves:
 - [[followEdge]]. This is how it is at first.
 - [[followCentre]].
 - [[followOff]].
+
+## The toolbar
+
+Under [[more]] you choose the side of the toolbar: left, top, right or bottom. The arrow at its end hides it. A small arrow stays at that edge. Tap it to bring the toolbar back.
 
 ## Full screen and speed
 

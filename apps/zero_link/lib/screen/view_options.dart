@@ -116,7 +116,12 @@ class ViewOptions extends StatelessWidget {
                           : (i) => screen.resize(rates[i]),
                     ),
                     const SizedBox(height: 8),
-                    Text(l10n.displayComesBack, style: text.bodySmall),
+                    Text(
+                      screen.isExtra
+                          ? l10n.displayStays
+                          : l10n.displayComesBack,
+                      style: text.bodySmall,
+                    ),
                   ],
                   if (screen.arrangeError case final error?) ...[
                     const SizedBox(height: 12),

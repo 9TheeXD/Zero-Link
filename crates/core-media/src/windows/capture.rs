@@ -334,6 +334,7 @@ impl Loop<'_> {
         let mut settle = 0;
         let mut last_sent = Duration::ZERO;
         let mut last_time = 0;
+        let mut size = None;
         while !self.control.stop.load(Relaxed) {
             keyframe |= self.control.keyframe.swap(false, Relaxed);
             let bitrate = self.control.bitrate.swap(0, Relaxed);
@@ -425,6 +426,9 @@ impl Loop<'_> {
                     white: duplication.white,
                     peak: duplication.peak,
                 };
+                if size.replace(layout.size) != Some(layout.size) {
+                    output(Ok(Output::Resized));
+                }
                 if pipeline.as_ref().is_none_or(|p| p.layout != layout) {
                     // The old encoder first, since some GPUs run only a few at once.
                     *pipeline = None;

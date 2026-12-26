@@ -2287,7 +2287,7 @@ abstract class L10n {
   /// No description provided for @screenBusyHow.
   ///
   /// In en, this message translates to:
-  /// **'One device at a time can see a display. Close it on that device, or add an extra display in Settings there if it is a Windows PC. Then try again.'**
+  /// **'One device at a time can see a display. Close it on that device, or add an extra display in Settings there if it is a PC. Then try again.'**
   String get screenBusyHow;
 
   /// No description provided for @screenUnsupported.
@@ -2377,7 +2377,7 @@ abstract class L10n {
   /// No description provided for @useTouch.
   ///
   /// In en, this message translates to:
-  /// **'Tap things directly'**
+  /// **'Use as a touchscreen'**
   String get useTouch;
 
   /// No description provided for @useTouchpad.
@@ -5061,12 +5061,6 @@ abstract class L10n {
   /// **'This picture can\'t be shown.'**
   String get previewBroken;
 
-  /// No description provided for @everyFinger.
-  ///
-  /// In en, this message translates to:
-  /// **'Send every finger'**
-  String get everyFinger;
-
   /// No description provided for @screenGesturesEvery.
   ///
   /// In en, this message translates to:
@@ -5373,6 +5367,48 @@ abstract class L10n {
   /// **'Picture, sound and display'**
   String get viewOptions;
 
+  /// No description provided for @hideToolbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the toolbar'**
+  String get hideToolbar;
+
+  /// No description provided for @showToolbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the toolbar'**
+  String get showToolbar;
+
+  /// No description provided for @toolbarAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Toolbar where there is room'**
+  String get toolbarAutomatic;
+
+  /// No description provided for @toolbarLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Toolbar on the left'**
+  String get toolbarLeft;
+
+  /// No description provided for @toolbarTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Toolbar at the top'**
+  String get toolbarTop;
+
+  /// No description provided for @toolbarRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Toolbar on the right'**
+  String get toolbarRight;
+
+  /// No description provided for @toolbarBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Toolbar at the bottom'**
+  String get toolbarBottom;
+
   /// No description provided for @receiveTitle.
   ///
   /// In en, this message translates to:
@@ -5475,6 +5511,12 @@ abstract class L10n {
   /// **'It goes back to how it was when you stop viewing.'**
   String get displayComesBack;
 
+  /// No description provided for @displayStays.
+  ///
+  /// In en, this message translates to:
+  /// **'This is an extra display. It keeps this size until somebody changes it.'**
+  String get displayStays;
+
   /// No description provided for @extraDisplay.
   ///
   /// In en, this message translates to:
@@ -5505,59 +5547,41 @@ abstract class L10n {
   /// **'There are no more displays to add. Allow it if Windows asks. There can be 16 at most.'**
   String get extraNoMore;
 
-  /// No description provided for @extraCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{None on} =1{1 display on} other{{count} displays on}}'**
-  String extraCount(int count);
-
   /// No description provided for @addOneDisplay.
   ///
   /// In en, this message translates to:
   /// **'Add a display'**
   String get addOneDisplay;
 
-  /// No description provided for @removeOneDisplay.
+  /// No description provided for @removeThisDisplay.
   ///
   /// In en, this message translates to:
-  /// **'Remove the last one'**
-  String get removeOneDisplay;
+  /// **'Remove this display'**
+  String get removeThisDisplay;
 
   /// No description provided for @extraPlace.
   ///
   /// In en, this message translates to:
-  /// **'Move them where you like in the display settings of Windows.'**
+  /// **'They stay until you remove them, with their size and place, whoever looks at them. Move them in the display settings of this PC.'**
   String get extraPlace;
 
-  /// No description provided for @extrasAllUsed.
+  /// No description provided for @extraUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'All extra displays of {name} are in use. For more, open Settings in Zero Link on {name} and press + at “{setting}”.'**
-  String extrasAllUsed(String name, String setting);
+  /// **'This desktop cannot add displays. KDE Plasma 6, GNOME, Sway and Hyprland can.'**
+  String get extraUnsupported;
 
-  /// No description provided for @addExtraDisplay.
+  /// No description provided for @extraLacksSizes.
   ///
   /// In en, this message translates to:
-  /// **'Use this device as an extra display'**
-  String get addExtraDisplay;
+  /// **'The driver on this PC only has the shapes of monitors, such as 16:9.'**
+  String get extraLacksSizes;
 
-  /// No description provided for @removeExtraDisplay.
+  /// No description provided for @extraAddSizes.
   ///
   /// In en, this message translates to:
-  /// **'Turn off this extra display'**
-  String get removeExtraDisplay;
-
-  /// No description provided for @extraNotInstalled.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} has to be set up for this once. On {name}, open Settings in Zero Link and press + at “{setting}”.'**
-  String extraNotInstalled(String name, String setting);
-
-  /// No description provided for @extraFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} did not change the extra display'**
-  String extraFailed(String name);
+  /// **'Add the sizes of tablets'**
+  String get extraAddSizes;
 
   /// No description provided for @displayNotChanged.
   ///

@@ -206,7 +206,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Show speed'), findsOneWidget);
       expect(find.text('Game controller on this screen'), findsNothing);
-      expect(find.text('Send every finger'), findsNothing);
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
       await _real(tester, 'KEYCODE_BUTTON_A', 1);

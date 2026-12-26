@@ -163,53 +163,91 @@ void main() {
     await pumpApp(tester, desktop, extraDisplay: driver);
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    Future<void> press(String tooltip) async {
-      await tester.ensureVisible(find.byTooltip(tooltip));
-      await tester.tap(find.byTooltip(tooltip));
+    Future<void> press(Finder what) async {
+      await tester.ensureVisible(what);
+      await tester.tap(what);
       await tester.pumpAndSettle();
     }
 
+    final add = find.text('Add a display');
+    final remove = find.byTooltip('Remove this display');
     expect(find.textContaining('SignPath'), findsOneWidget);
-    await press('Remove the last one');
-    expect(find.text('None on'), findsOneWidget);
-    await press('Add a display');
+    expect(remove, findsNothing);
+    await press(add);
     expect(find.textContaining('was not installed'), findsOneWidget);
 
     driver.brings = 2;
-    await press('Add a display');
-    expect(find.text('1 display on'), findsOneWidget);
+    await press(add);
+    expect(find.text('2048 × 1536'), findsOneWidget);
     expect(find.textContaining('SignPath'), findsNothing);
-    await press('Add a display');
-    expect((rust.ownExtrasOn, driver.asked), (2, 2));
-    // The driver is asked for more only when all are on. It brings them back under other names, so
-    // it has to know which are not the owner's.
-    rust.lentExtras = [r'\\.\DISPLAY3'];
-    await press('Add a display');
-    expect(driver.lent, [r'\\.\DISPLAY3']);
-    expect(find.text('3 displays on'), findsOneWidget);
+    await press(add);
+    // The driver is asked for more only when all are on.
+    expect(rust.ownExtrasOn, [1, 2]);
+    expect(driver.asked, 2);
+    await press(add);
+    expect(rust.ownExtrasOn, [1, 2, 3]);
     expect(driver.asked, 3);
-    await press('Remove the last one');
-    expect(find.text('2 displays on'), findsOneWidget);
+    // Whichever its owner wants, not only the last one.
+    await press(remove.at(1));
+    expect(rust.ownExtrasOn, [1, 3]);
+    expect(find.text('DISPLAY3'), findsOneWidget);
 
     driver.brings = 0;
-    await press('Add a display');
-    await press('Add a display');
-    await press('Add a display');
-    expect(find.text('4 displays on'), findsOneWidget);
+    await press(add);
+    await press(add);
+    await press(add);
+    expect(rust.ownExtrasOn, [1, 3, 4, 5]);
     expect(find.textContaining('no more displays'), findsOneWidget);
+    expect(find.text('Add the sizes of tablets'), findsNothing);
   });
+
+  testWidgets('a driver of somebody else gets the sizes of tablets', (
+    tester,
+  ) async {
+    final driver = FakeDriver();
+    rust
+      ..ownExtras = 1
+      ..lacksSizes = true;
+    await pumpApp(tester, desktop, extraDisplay: driver);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    final sizes = find.text('Add the sizes of tablets');
+    await tester.ensureVisible(sizes);
+    rust.lacksSizes = false;
+    await tester.tap(sizes);
+    await tester.pumpAndSettle();
+    expect(driver.asked, 1);
+    expect(sizes, findsNothing);
+  });
+
+  testWidgets('Linux needs no driver, but a desktop that can', (tester) async {
+    rust.ownExtras = 16;
+    await pumpApp(tester, desktop);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add a display'));
+    await tester.tap(find.text('Add a display'));
+    await tester.pumpAndSettle();
+    expect(rust.ownExtrasOn, [1]);
+    await tester.pumpWidget(const SizedBox());
+
+    rust.extrasUnsupported = true;
+    await pumpApp(tester, desktop);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('cannot add displays'), findsOneWidget);
+    expect(find.text('Add a display'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 }
 
 class FakeDriver extends ExtraDisplayDriver {
   /// How many displays it adds. None is as when its owner does not agree.
   int brings = 0;
   int asked = 0;
-  List<String> lent = [];
 
   @override
-  Future<void> install({List<String> lent = const []}) async {
+  Future<void> install() async {
     asked++;
-    this.lent = lent;
     rust.ownExtras += brings;
   }
 }

@@ -715,7 +715,7 @@ fn full_hd_decodes_on_the_gpu_and_on_the_cpu() -> Result<()> {
 #[ignore = "changes the displays of this PC"]
 fn extra_displays_come_are_controlled_and_go() -> Result<()> {
     use super::{desktop, driver};
-    use crate::mode::{Extra, Mode};
+    use crate::mode::{Extra, Mode, Placed};
     use core_input::{Button, Injector, Input};
     use windows::Win32::Foundation::POINT;
     use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
@@ -725,16 +725,22 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
     println!("{before:?}");
     assert_eq!(desktop::extra(), Extra::NotInstalled);
     let on_and_off = || (desktop::extra().on().len(), desktop::extra().off().len());
-    driver::install(&folder, &[])?;
+    driver::install(&folder)?;
     assert_eq!(on_and_off(), (0, 4), "{:?}", desktop::extra());
     assert_eq!(displays()?, before);
 
     let mode = |width, height, hz| Mode { width, height, hz };
-    let add = |wanted| {
+    let add = |mode, at| {
         let name = desktop::extra().off()[0].clone();
-        desktop::add_extra(&name, wanted).map(|()| name)
+        let wanted = Placed {
+            name: String::new(),
+            mode,
+            at,
+        };
+        desktop::place(&[(&name, &wanted)]).map(|()| name)
     };
-    let name = add(mode(1500, 700, 60))?;
+    assert!(!driver::lacks_sizes());
+    let name = add(mode(1500, 700, 60), None)?;
     println!("{name}: {:?}", desktop::modes(&name));
     assert_eq!(desktop::extra().on(), std::slice::from_ref(&name));
     assert_eq!(desktop::current(&name), Some(mode(1560, 720, 60)));
@@ -746,11 +752,16 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
     );
 
     // Held upright, then as it was.
-    assert!(desktop::change(&name, mode(720, 1600, 120))?);
+    assert!(desktop::change(&name, mode(720, 1600, 120), false)?);
     assert_eq!(desktop::current(&name), Some(mode(720, 1600, 120)));
-    assert!(!desktop::change(&name, mode(720, 1600, 120))?);
+    assert!(!desktop::change(&name, mode(720, 1600, 120), false)?);
     desktop::restore(&name)?;
     assert_eq!(desktop::current(&name), Some(mode(1560, 720, 60)));
+    // What is to last is what it goes back to.
+    assert!(desktop::change(&name, mode(2048, 1536, 60), true)?);
+    desktop::restore(&name)?;
+    assert_eq!(desktop::current(&name), Some(mode(2048, 1536, 60)));
+    assert!(desktop::change(&name, mode(1560, 720, 60), true)?);
 
     // Its place is right of the others.
     let left = before.iter().map(|d| d.width as i32).max().unwrap_or(0);
@@ -798,7 +809,7 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
         Ok(_capture) => {
             // Also when it changes meanwhile.
             for size in [(1560, 720), (720, 1600)] {
-                desktop::change(&name, mode(size.0, size.1, 60))?;
+                desktop::change(&name, mode(size.0, size.1, 60), false)?;
                 let end = Instant::now() + Duration::from_secs(15);
                 loop {
                     let left = end.saturating_duration_since(Instant::now());
@@ -813,23 +824,36 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
         }
     }
 
-    // As many as there are, then more. Those that are on keep their size, but for one that is lent.
+    // As many as there are, then more. Those that are on keep their size and their place.
     desktop::remove_extras(&[name])?;
     let sizes = [(1920, 1080), (720, 1600), (1280, 800), (2048, 1536)];
     for (width, height) in sizes {
-        add(mode(width, height, 60))?;
+        add(mode(width, height, 60), None)?;
     }
-    println!("{:?}", displays()?);
     assert_eq!(on_and_off(), (4, 0));
-    driver::install(&folder, &desktop::extra().on()[1..2])?;
+    // The last one goes to the left of the first display of the PC.
+    let last = desktop::placed().remove(3);
+    let moved = Placed {
+        at: Some((-2048, 0)),
+        ..last.clone()
+    };
+    desktop::place(&[(&last.name, &moved)])?;
+    let how = || {
+        let placed = desktop::placed().into_iter();
+        placed.map(|p| (p.mode, p.at)).collect::<Vec<_>>()
+    };
+    let was = how();
+    println!("{was:?}");
+    assert_eq!(was[3], (mode(2048, 1536, 60), Some((-2048, 0))));
+    driver::install(&folder)?;
     println!("{:?}", displays()?);
-    assert_eq!(on_and_off(), (3, 4));
-    let sizes = [sizes[0], sizes[2], sizes[3]];
-    let shown = desktop::extra();
-    let shown = shown.on().iter().filter_map(|on| desktop::current(on));
-    assert!(shown.map(|m| (m.width, m.height)).eq(sizes));
-    add(mode(1920, 1080, 60))?;
     assert_eq!(on_and_off(), (4, 3));
+    assert_eq!(how(), was);
+    let one = desktop::placed().remove(3);
+    desktop::remove_extras(std::slice::from_ref(&one.name))?;
+    let back = add(one.mode, one.at)?;
+    println!("{back}: {:?}", how());
+    assert!(how().contains(&(one.mode, one.at)));
     let some = desktop::extra().on()[1..3].to_vec();
     desktop::remove_extras(&some)?;
     assert_eq!(on_and_off(), (2, 5));

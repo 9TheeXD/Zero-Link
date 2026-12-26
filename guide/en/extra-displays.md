@@ -5,27 +5,30 @@ Use a tablet, a phone or another PC as one more monitor, with a display of its o
 ## On Windows
 
 1. On the PC, open **Settings** in Zero Link and find [[extraDisplay]].
-2. Press **+**. The first time, Windows asks for permission and whether to trust the driver.
+2. Press [[addOneDisplay]]. The first time, Windows asks for permission and whether to trust the driver.
 3. On the other device, open the screen of the PC and pick the new display under [[chooseDisplay]].
 
-There can be up to 16, and each can be seen by another device. **−** removes the last one. Move them to their place in the display settings of Windows.
+There can be up to 16, and each can be seen by another device. Move them to their place in the display settings of Windows.
 
 The driver is the [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver), which is open source. It comes with the app and is removed with it.
 
 ## On Linux
 
-Nothing has to be installed. The device that views adds the display.
-
-1. Open the screen of the PC.
-2. Under [[chooseDisplay]], choose [[addExtraDisplay]].
+Nothing has to be installed. On the PC, open **Settings** in Zero Link, find [[extraDisplay]] and press [[addOneDisplay]]. Then pick it on the other device under [[chooseDisplay]].
 
 This works on KDE Plasma 6, GNOME, Sway and Hyprland. On Sway and Hyprland, the owner of the PC has to agree to share it first. KDE before Plasma 6.8 allows it only to the Arch package of Zero Link.
 
-The display goes away when you stop viewing.
+While Zero Link is closed on Linux, its extra displays are gone. They come back when it opens.
 
-## From the device that views
+## They stay
 
-[[addExtraDisplay]] works for Windows too, once the PC has been set up. The display then gets the size of this device, and goes when you stop viewing.
+An extra display is like a monitor that stays plugged in. It keeps its size and its place when the link is lost, when another device looks at it, and when the app or the PC starts again. Only the PC adds and removes them, in Settings.
+
+## Size and shape
+
+With [[controlTitle]] allowed, open [[viewOptions]] on the device that views. [[displaySize]] has 4:3 and 3:2 for tablets too, and [[fitDisplay]] takes what fits this device best. The display keeps it.
+
+If only 16:9 is there on Windows, the driver was set up by something else. Press [[extraAddSizes]] in the settings of the PC.
 
 !!! tip
     Over a [USB cable](cable), an extra display feels closest to a real one.

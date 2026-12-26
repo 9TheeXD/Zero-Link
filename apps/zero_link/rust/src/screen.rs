@@ -10,7 +10,7 @@ use core_media::stream::{
 };
 use core_media::{DecoderEvents, Display, Frame, Output, Settings};
 use core_net::quinn::{RecvStream, SendStream, WriteError};
-use core_net::{read_message, write_message, DisplayAnswer, DisplayAsk, ExtraDisplay};
+use core_net::{read_message, write_message, DisplayAnswer, DisplayAsk};
 use core_net::{Grants, Link, Node};
 use displays::{Arranger, Changed, Restoring};
 use std::collections::HashMap;
@@ -43,6 +43,9 @@ const NO_PAD: u8 = 255;
 /// The first byte of a two-way stream with a `DisplayAsk`. SSH, files and text have those before.
 pub const DISPLAYS: u8 = 5;
 const MAX_ASK: usize = 4 << 10;
+/// The file with the extra displays of this device.
+#[cfg(any(windows, target_os = "linux"))]
+const EXTRAS: &str = "extra-displays.json";
 const MAX_ANSWER: usize = 64 << 10;
 /// The kind of the packets with sound, whose `Packer` has the number of the `LISTEN` stream.
 const SOUND: u8 = 1;
@@ -155,7 +158,7 @@ impl Machine {
                     heard,
                 )?))
             }),
-            arranger: Some(Box::new(displays::Windows::new(data_dir))),
+            arranger: Some(Box::new(displays::System(data_dir.join(EXTRAS)))),
             guard: Some(Box::new(guard)),
         })
     }
@@ -184,7 +187,7 @@ impl Machine {
             sound: Box::new(|heard| {
                 Ok(Box::new(core_media::linux::sound::Listener::start(heard)?))
             }),
-            arranger: Some(Box::new(displays::Linux)),
+            arranger: Some(Box::new(displays::System(data_dir.join(EXTRAS)))),
             guard: None,
         })
     }
@@ -240,8 +243,6 @@ struct Sharing {
     inputs: mpsc::Sender<RecvStream>,
     listens: mpsc::Sender<RecvStream>,
     sealed: mpsc::Sender<RecvStream>,
-    /// The display that the viewer sees.
-    shown: Shown,
     /// Whether it got a picture.
     seen: Arc<AtomicBool>,
     /// The owner of this device ends it.
@@ -353,6 +354,7 @@ impl Screen {
     ) -> (Arc<Self>, Arc<Self>) {
         let camera = Self::of(node.clone(), Role::Camera, camera);
         let screen = Self::of(node.clone(), Role::Screen, machine);
+        screen.keep_extras();
         let both = (screen.clone(), camera.clone());
         node.on_stream(move |peer, kind, stream| {
             match CAMERA_KINDS.iter().find(|(_, camera)| *camera == kind) {
@@ -445,7 +447,7 @@ impl Screen {
         let (shown, seen) = (Shown::default(), Arc::<AtomicBool>::default());
         let over = Arc::<AtomicBool>::default();
         let restoring = Restoring(self.clone(), over.clone());
-        let served = (shown.clone(), seen.clone());
+        let served = (shown, seen.clone());
         let stop = Arc::<Notify>::default();
         let serving =
             self.clone()
@@ -456,7 +458,6 @@ impl Screen {
             inputs,
             listens,
             sealed,
-            shown,
             seen,
             stop,
             over,

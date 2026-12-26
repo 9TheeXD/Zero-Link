@@ -321,7 +321,7 @@ fn a_real_screen_can_be_shared_and_asks_once() {
 #[test]
 #[ignore = "changes the displays of this PC"]
 fn extra_displays_come_change_and_go() {
-    use crate::mode::{Extra, Mode};
+    use crate::mode::{Extra, Mode, Placed};
     let names = || -> Vec<String> {
         let outputs = core_input::outputs().unwrap();
         outputs.into_iter().map(|output| output.name).collect()
@@ -338,8 +338,13 @@ fn extra_displays_come_change_and_go() {
         let outputs = core_input::outputs().unwrap();
         outputs.iter().find(|o| o.name == display).unwrap().pixels
     };
-    let first = extra::add(mode(1561, 720)).unwrap();
-    let second = extra::add(mode(1280, 800)).unwrap();
+    let new = |mode| Placed {
+        name: String::new(),
+        mode,
+        at: None,
+    };
+    let first = extra::add(&new(mode(1561, 720))).unwrap();
+    let second = extra::add(&new(mode(1280, 800))).unwrap();
     println!("{first} and {second}, {:?}", core_input::outputs());
     assert_eq!(on(), [&first[..], &second]);
     assert_eq!(pixels(&first), (1560, 720));
@@ -385,10 +390,54 @@ fn extra_displays_come_change_and_go() {
     assert!(extra::change(&before[0], mode(1200, 900)).is_err());
 
     drop(capture);
-    extra::remove(std::slice::from_ref(&second));
+    extra::remove(&second);
     std::thread::sleep(Duration::from_secs(1));
     assert_eq!(on(), [&first[..]]);
     // The rest goes when this process ends, which who runs this test has to look at.
+}
+
+#[test]
+#[ignore = "changes the displays of this PC"]
+fn extra_displays_come_back_to_their_place() {
+    use crate::mode::{Mode, Placed};
+    let mode = |width, height| Mode {
+        width,
+        height,
+        hz: 60,
+    };
+    // Above and to the left of the first display, which some desktops let begin at 0.
+    let wanted = [
+        ("zero-link-1", mode(1280, 800), (-1280, 0)),
+        ("zero-link-2", mode(1024, 768), (0, -768)),
+    ];
+    let places = || -> Vec<_> {
+        std::thread::sleep(Duration::from_secs(1));
+        let mut placed: Vec<_> = extra::placed().iter().map(|p| (p.mode, p.at)).collect();
+        placed.sort_by_key(|(_, at)| *at);
+        placed
+    };
+    let both = wanted.map(|(_, mode, at)| (mode, Some(at)));
+    let mut names = Vec::new();
+    for (name, mode, at) in wanted {
+        let placed = Placed {
+            name: name.into(),
+            mode,
+            at: Some(at),
+        };
+        names.push(extra::add(&placed).unwrap());
+    }
+    assert_eq!(places(), both);
+    extra::change(&names[0], mode(1280, 1024)).unwrap();
+    assert_eq!(places(), [(mode(1280, 1024), Some((-1280, 0))), both[1]]);
+    let before = extra::placed();
+    for name in &names {
+        extra::remove(name);
+    }
+    assert_eq!(places(), []);
+    for placed in &before {
+        extra::add(placed).unwrap();
+    }
+    assert_eq!(places(), [(mode(1280, 1024), Some((-1280, 0))), both[1]]);
 }
 
 /// The machine that runs the tests has them all, as they use them.

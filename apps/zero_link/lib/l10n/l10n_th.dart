@@ -1309,7 +1309,7 @@ class L10nTh extends L10n {
 
   @override
   String get screenBusyHow =>
-      'หนึ่งจอดูได้ครั้งละหนึ่งเครื่อง ปิดหน้าจอบนเครื่องนั้นก่อน หรือถ้าเป็นคอม Windows ให้เพิ่มจอเสริมในหน้าตั้งค่าของคอมนั้น แล้วลองอีกครั้ง';
+      'หนึ่งจอดูได้ครั้งละหนึ่งเครื่อง ปิดหน้าจอบนเครื่องนั้นก่อน หรือถ้าเป็นคอม ให้เพิ่มจอเสริมในหน้าตั้งค่าของคอมนั้น แล้วลองอีกครั้ง';
 
   @override
   String screenUnsupported(String name) {
@@ -1378,7 +1378,7 @@ class L10nTh extends L10n {
   String get keyboard => 'คีย์บอร์ด';
 
   @override
-  String get useTouch => 'แตะสิ่งที่ต้องการโดยตรง';
+  String get useTouch => 'ใช้เป็นจอสัมผัส';
 
   @override
   String get useTouchpad => 'ใช้เป็นทัชแพด';
@@ -2999,9 +2999,6 @@ class L10nTh extends L10n {
   String get previewBroken => 'แสดงรูปนี้ไม่ได้';
 
   @override
-  String get everyFinger => 'ส่งทุกนิ้วไปที่เครื่องนั้น';
-
-  @override
   String get screenGesturesEvery =>
       'ทุกนิ้วที่แตะที่นี่จะแตะที่เครื่องนั้นเหมือนกัน พร้อมกันได้สิบนิ้ว\nถ้าจะซูมภาพที่นี่ ให้เปิด \"เพิ่มเติม\" ในแถบเครื่องมือ แล้วลากแถบเลื่อนเพื่อเลื่อนภาพ';
 
@@ -3171,6 +3168,27 @@ class L10nTh extends L10n {
   String get viewOptions => 'ภาพ เสียง และขนาดจอ';
 
   @override
+  String get hideToolbar => 'ซ่อนแถบเครื่องมือ';
+
+  @override
+  String get showToolbar => 'แสดงแถบเครื่องมือ';
+
+  @override
+  String get toolbarAutomatic => 'วางแถบเครื่องมือตรงที่ว่าง';
+
+  @override
+  String get toolbarLeft => 'แถบเครื่องมือด้านซ้าย';
+
+  @override
+  String get toolbarTop => 'แถบเครื่องมือด้านบน';
+
+  @override
+  String get toolbarRight => 'แถบเครื่องมือด้านขวา';
+
+  @override
+  String get toolbarBottom => 'แถบเครื่องมือด้านล่าง';
+
+  @override
   String get receiveTitle => 'ภาพและเสียงที่รับ';
 
   @override
@@ -3229,6 +3247,10 @@ class L10nTh extends L10n {
   String get displayComesBack => 'เลิกดูแล้วจะกลับเป็นเหมือนเดิม';
 
   @override
+  String get displayStays =>
+      'จอนี้เป็นจอเสริม ขนาดจะคงอยู่แบบนี้จนกว่าจะมีคนเปลี่ยน';
+
+  @override
   String get extraDisplay => 'จอเสริม';
 
   @override
@@ -3248,45 +3270,25 @@ class L10nTh extends L10n {
       'ไม่มีจอให้เพิ่มแล้ว ถ้า Windows ถามให้กดอนุญาต มีได้สูงสุด 16 จอ';
 
   @override
-  String extraCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'เปิดอยู่ $count จอ',
-      zero: 'ยังไม่ได้เปิด',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get addOneDisplay => 'เพิ่มจอ';
 
   @override
-  String get removeOneDisplay => 'ปิดจอล่าสุด';
+  String get removeThisDisplay => 'ลบจอนี้';
 
   @override
-  String get extraPlace => 'ย้ายตำแหน่งจอได้ในการตั้งค่าจอภาพของ Windows';
+  String get extraPlace =>
+      'จอจะอยู่จนกว่าจะลบที่นี่ ขนาดและตำแหน่งคงเดิม ไม่ว่าเครื่องไหนจะเปิดดู ย้ายตำแหน่งได้ในการตั้งค่าจอของคอมเครื่องนี้';
 
   @override
-  String extrasAllUsed(String name, String setting) {
-    return 'จอเสริมของ $name ถูกใช้หมดแล้ว ถ้าต้องการเพิ่ม เปิด Zero Link บน $name ไปที่ตั้งค่า แล้วกด + ที่ “$setting”';
-  }
+  String get extraUnsupported =>
+      'เดสก์ท็อปนี้เพิ่มจอไม่ได้ ใช้ได้บน KDE Plasma 6, GNOME, Sway และ Hyprland';
 
   @override
-  String get addExtraDisplay => 'ใช้เครื่องนี้เป็นจอเสริม';
+  String get extraLacksSizes =>
+      'ไดรเวอร์ในคอมเครื่องนี้มีแต่สัดส่วนของจอคอม เช่น 16:9';
 
   @override
-  String get removeExtraDisplay => 'ปิดจอเสริมนี้';
-
-  @override
-  String extraNotInstalled(String name, String setting) {
-    return 'ต้องตั้งค่าที่ $name ก่อนหนึ่งครั้ง เปิด Zero Link บน $name ไปที่ตั้งค่า แล้วกด + ที่ “$setting”';
-  }
-
-  @override
-  String extraFailed(String name) {
-    return '$name เปลี่ยนจอเสริมไม่สำเร็จ';
-  }
+  String get extraAddSizes => 'เพิ่มขนาดของแท็บเล็ต';
 
   @override
   String displayNotChanged(String error) {

@@ -485,7 +485,7 @@ where
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     let mut capture: Option<(C, Arc<Mutex<Pacer>>)> = None;
     let (_, mut frames) = mpsc::unbounded_channel::<Result<Outgoing>>();
-    let (others, mut other_displays) = mpsc::unbounded_channel::<Vec<Display>>();
+    let (others, mut other_displays) = mpsc::unbounded_channel();
     loop {
         tokio::select! {
             result = &mut pointing => return result,
@@ -518,8 +518,14 @@ where
                 }
                 (Some(_), None) => bail!("nothing is being shared yet"),
             },
-            Some(displays) = other_displays.recv() => {
-                write_message(replies, &Reply::Displays(displays)).await?;
+            Some(others) = other_displays.recv() => {
+                let now = match others {
+                    Some(others) => others,
+                    None => displays().unwrap_or_default(),
+                };
+                if !now.is_empty() {
+                    write_message(replies, &Reply::Displays(now)).await?;
+                }
             }
             Some(frame) = frames.recv() => {
                 let frame = frame?;
@@ -551,7 +557,7 @@ where
 fn sink_to(
     pacer: Arc<Mutex<Pacer>>,
     pointer: Arc<Pointer>,
-    others: mpsc::UnboundedSender<Vec<Display>>,
+    others: mpsc::UnboundedSender<Option<Vec<Display>>>,
 ) -> (Sink, mpsc::UnboundedReceiver<Result<Outgoing>>) {
     let (sender, receiver) = mpsc::unbounded_channel();
     let sink = move |output| {
@@ -568,7 +574,11 @@ fn sink_to(
                 Ok(())
             }
             Ok(Output::Displays(displays)) => {
-                let _ = others.send(displays);
+                let _ = others.send(Some(displays));
+                Ok(())
+            }
+            Ok(Output::Resized) => {
+                let _ = others.send(None);
                 Ok(())
             }
             Err(error) => sender.send(Err(error)),

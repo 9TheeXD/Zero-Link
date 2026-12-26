@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'android.dart';
@@ -10,7 +11,7 @@ import 'l10n/l10n.dart';
 import 'outside.dart';
 import 'shortcuts_page.dart';
 import 'src/rust/api/screen.dart'
-    show ExtraDisplay, OwnExtras, ownExtraDisplays;
+    show ExtraDisplay, OwnExtra, OwnExtras, ownExtraDisplays;
 import 'ssh/keys_page.dart';
 import 'ssh/known_hosts.dart';
 import 'ssh/look_page.dart';
@@ -94,12 +95,13 @@ class SettingsPage extends StatelessWidget {
                     title: l10n.inTray,
                     child: Text(l10n.inTrayHow, style: text.bodySmall),
                   ),
-                if (state.extraDisplay case final driver?)
+                if (state.extraDisplay != null ||
+                    defaultTargetPlatform == TargetPlatform.linux)
                   _Setting(
                     title: l10n.extraDisplay,
-                    child: _ExtraDisplay(driver),
+                    child: _ExtraDisplay(state.extraDisplay),
                   ),
-                // Also only on Windows.
+                // Only on Windows.
                 if (state.extraDisplay != null)
                   _Setting(title: l10n.guardTitle, child: GuardSetting(state)),
                 if (ssh case final ssh?) ...[
@@ -208,7 +210,8 @@ class SettingsPage extends StatelessWidget {
 class _ExtraDisplay extends StatefulWidget {
   const _ExtraDisplay(this.driver);
 
-  final ExtraDisplayDriver driver;
+  /// Only Windows needs one.
+  final ExtraDisplayDriver? driver;
 
   @override
   State<_ExtraDisplay> createState() => _ExtraDisplayState();
@@ -223,7 +226,7 @@ class _ExtraDisplayState extends State<_ExtraDisplay> {
   @override
   void initState() {
     super.initState();
-    _run(ownExtraDisplays);
+    _run(() => ownExtraDisplays(add: false));
   }
 
   Future<void> _run(Future<OwnExtras> Function() change) async {
@@ -237,31 +240,29 @@ class _ExtraDisplayState extends State<_ExtraDisplay> {
     if (mounted) setState(() => _busy = false);
   }
 
-  void _change(bool add) {
-    final l10n = L10n.of(context);
-    setState(() {
-      _run(() async {
-        // A viewer may have taken one since.
-        var now = await ownExtraDisplays();
-        if (add && !now.more) {
-          // Also for more than the driver has now.
-          await widget.driver.install(lent: now.lent);
-          now = await ownExtraDisplays();
-          if (!now.more) {
-            _error = now.extra == ExtraDisplay.notInstalled
-                ? l10n.extraNotAdded
-                : l10n.extraNoMore;
-            return now;
-          }
-        }
-        try {
-          return await ownExtraDisplays(add: add);
-        } catch (e) {
-          _error = l10n.displayNotChanged(errorText(e));
-          return ownExtraDisplays();
-        }
-      });
-    });
+  Future<OwnExtras> _add(L10n l10n) async {
+    var now = await ownExtraDisplays(add: false);
+    if (!now.more) {
+      // Also for more than the driver has now.
+      await widget.driver?.install();
+      now = await ownExtraDisplays(add: false);
+      if (!now.more) {
+        _error = now.extra == ExtraDisplay.notInstalled
+            ? l10n.extraNotAdded
+            : l10n.extraNoMore;
+        return now;
+      }
+    }
+    return _try(l10n, add: true);
+  }
+
+  Future<OwnExtras> _try(L10n l10n, {bool add = false, String? remove}) async {
+    try {
+      return await ownExtraDisplays(add: add, remove: remove);
+    } catch (e) {
+      _error = l10n.displayNotChanged(errorText(e));
+      return ownExtraDisplays(add: false);
+    }
   }
 
   @override
@@ -269,36 +270,58 @@ class _ExtraDisplayState extends State<_ExtraDisplay> {
     final l10n = L10n.of(context);
     final text = Theme.of(context).textTheme;
     final now = _now;
-    final count = now?.count ?? 0;
+    void change(Future<OwnExtras> Function() change) {
+      _run(change);
+      setState(() {});
+    }
+
+    if (now?.extra == ExtraDisplay.unsupported) {
+      return Text(l10n.extraUnsupported, style: text.bodySmall);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(l10n.extraDisplayHow, style: text.bodySmall),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Text(now == null ? '' : l10n.extraCount(count)),
-              ),
+        for (final display in now?.displays ?? const <OwnExtra>[])
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.monitor),
+            title: Text('${display.width} × ${display.height}'),
+            subtitle: Text(display.name.replaceFirst(r'\\.\', '')),
+            trailing: IconButton(
+              onPressed: _busy
+                  ? null
+                  : () => change(() => _try(l10n, remove: display.name)),
+              tooltip: l10n.removeThisDisplay,
+              icon: const Icon(Icons.delete_outline),
             ),
-            IconButton(
-              onPressed: _busy || count == 0 ? null : () => _change(false),
-              tooltip: l10n.removeOneDisplay,
-              icon: const Icon(Icons.remove),
-            ),
-            IconButton(
-              onPressed: _busy || now == null ? null : () => _change(true),
-              tooltip: l10n.addOneDisplay,
-              icon: const Icon(Icons.add),
-            ),
-          ],
+          ),
+        FilledButton.tonalIcon(
+          onPressed: _busy || now == null
+              ? null
+              : () => change(() => _add(l10n)),
+          icon: const Icon(Icons.add),
+          label: Text(l10n.addOneDisplay),
         ),
+        const SizedBox(height: 8),
         if (now?.extra == ExtraDisplay.notInstalled)
           Text(l10n.extraDisplayFirst, style: text.bodySmall)
-        else if (count > 0)
+        else if (now?.displays.isNotEmpty ?? false)
           Text(l10n.extraPlace, style: text.bodySmall),
+        if (now?.lacksSizes ?? false) ...[
+          const SizedBox(height: 8),
+          Text(l10n.extraLacksSizes, style: text.bodySmall),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => change(() async {
+                    await widget.driver?.install();
+                    return ownExtraDisplays(add: false);
+                  }),
+            child: Text(l10n.extraAddSizes),
+          ),
+        ],
         if (_error case final error?) ...[
           const SizedBox(height: 8),
           Semantics(

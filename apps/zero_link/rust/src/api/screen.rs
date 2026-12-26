@@ -310,50 +310,49 @@ pub enum ExtraDisplay {
     Present,
 }
 
+pub struct OwnExtra {
+    /// What the system calls it.
+    pub name: String,
+    pub width: u32,
+    pub height: u32,
+}
+
 pub struct OwnExtras {
     pub extra: ExtraDisplay,
-    /// How many are on.
-    pub count: u32,
+    /// Those that are on.
+    pub displays: Vec<OwnExtra>,
     /// Whether the driver has another one to add.
     pub more: bool,
-    /// The names of those that are only there for a viewer.
-    pub lent: Vec<String>,
+    /// Whether the driver there knows only the shapes of monitors, and installing it again helps.
+    pub lacks_sizes: bool,
 }
 
 pub struct DisplayState {
-    /// The one asked about, or the extra one that was added.
+    /// The one asked about.
     pub display: String,
     /// What it can show, the largest first. Empty when its size cannot be changed.
     pub sizes: Vec<DisplaySize>,
     pub current: Option<DisplaySize>,
-    pub extra: ExtraDisplay,
-    /// The extra ones that are on. Empty from devices before 0.2.1, which have one at most.
+    /// The extra ones that are on, which stay as they are made. Empty from devices before 0.2.1.
     pub extras: Vec<String>,
-    /// Whether another one can be added.
-    pub more: bool,
     /// Why it was not done, in English. Empty when it was.
     pub error: String,
 }
 
-/// Changes a display of the viewed device until the view ends, or only tells about it. Takes the
-/// nearest size that the display has. `extra` adds an extra display or takes `display` away; look at
-/// another one before that. Fails when the device does not allow control or is too old for this.
+/// Changes a display of the viewed device, or only tells about it. An extra one stays so, any other one
+/// until the view ends. Takes the nearest size that the display has. Fails when the device does not
+/// allow control or is too old for this.
 pub async fn arrange_display(
     texture_id: i64,
     display: String,
     size: Option<DisplaySize>,
-    extra: Option<bool>,
 ) -> Result<DisplayState> {
     let mode = size.map(|s| core_net::DisplayMode {
         width: s.width,
         height: s.height,
         hz: s.hz,
     });
-    let ask = core_net::DisplayAsk {
-        display,
-        mode,
-        extra,
-    };
+    let ask = core_net::DisplayAsk { display, mode };
     let answer = screen()?.ask(texture_id, ask).await?;
     let size = |m: core_net::DisplayMode| DisplaySize {
         width: m.width,
@@ -361,14 +360,7 @@ pub async fn arrange_display(
         hz: m.hz,
     };
     Ok(DisplayState {
-        extra: match answer.extra() {
-            core_net::ExtraDisplay::Unsupported => ExtraDisplay::Unsupported,
-            core_net::ExtraDisplay::NotInstalled => ExtraDisplay::NotInstalled,
-            core_net::ExtraDisplay::Off => ExtraDisplay::Absent,
-            core_net::ExtraDisplay::On => ExtraDisplay::Present,
-        },
         extras: answer.extras,
-        more: answer.more,
         display: answer.display,
         sizes: answer.modes.into_iter().map(size).collect(),
         current: answer.current.map(size),
@@ -376,11 +368,19 @@ pub async fn arrange_display(
     })
 }
 
-/// The extra displays of this device. True adds one, which stays until its owner takes it away.
-/// False takes the last one away. None only asks.
-pub async fn own_extra_displays(add: Option<bool>) -> Result<OwnExtras> {
+/// The extra displays of this device, which stay until its owner takes them away. First adds one, or
+/// removes the one with this name.
+pub async fn own_extra_displays(add: bool, remove: Option<String>) -> Result<OwnExtras> {
     let screen = screen()?.clone();
-    let (extra, lent) = tokio::task::spawn_blocking(move || screen.own_extras(add)).await??;
+    let changing = move || {
+        let (extra, displays) = screen.own_extras(add, remove.as_deref())?;
+        #[cfg(windows)]
+        let lacks_sizes = core_media::windows::driver::lacks_sizes();
+        #[cfg(not(windows))]
+        let lacks_sizes = false;
+        anyhow::Ok((extra, displays, lacks_sizes))
+    };
+    let (extra, displays, lacks_sizes) = tokio::task::spawn_blocking(changing).await??;
     Ok(OwnExtras {
         extra: match &extra {
             Extra::Unsupported => ExtraDisplay::Unsupported,
@@ -388,9 +388,16 @@ pub async fn own_extra_displays(add: Option<bool>) -> Result<OwnExtras> {
             Extra::Installed { on, .. } if on.is_empty() => ExtraDisplay::Absent,
             Extra::Installed { .. } => ExtraDisplay::Present,
         },
-        count: extra.on().len() as u32,
+        displays: displays
+            .into_iter()
+            .map(|display| OwnExtra {
+                name: display.name,
+                width: display.mode.width,
+                height: display.mode.height,
+            })
+            .collect(),
         more: !extra.off().is_empty(),
-        lent,
+        lacks_sizes,
     })
 }
 

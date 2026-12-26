@@ -59,7 +59,7 @@ fn main() -> anyhow::Result<()> {
                     size = (frame.width, frame.height);
                 }
                 Output::Cursor(_) => cursors += 1,
-                Output::Displays(_) => {}
+                Output::Displays(_) | Output::Resized => {}
             }
         }
         if !asked && start.elapsed() > Duration::from_secs(seconds) / 2 {

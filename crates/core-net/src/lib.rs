@@ -22,8 +22,8 @@ mod wake;
 mod tests;
 
 pub use core_proto::{
-    self as proto, DeviceKind, DeviceOs, DisplayAnswer, DisplayAsk, DisplayMode, ExtraDisplay,
-    FileAnswer, FileOffer, FileVerdict, Grants, Notice, NoticeAsk, NoticeChange, OfferedFile,
+    self as proto, DeviceKind, DeviceOs, DisplayAnswer, DisplayAsk, DisplayMode, FileAnswer,
+    FileOffer, FileVerdict, Grants, Notice, NoticeAsk, NoticeChange, OfferedFile,
 };
 pub use frame::{read_message, write_message};
 pub use lan::Way;

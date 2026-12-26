@@ -1322,7 +1322,7 @@ class L10nEn extends L10n {
 
   @override
   String get screenBusyHow =>
-      'One device at a time can see a display. Close it on that device, or add an extra display in Settings there if it is a Windows PC. Then try again.';
+      'One device at a time can see a display. Close it on that device, or add an extra display in Settings there if it is a PC. Then try again.';
 
   @override
   String screenUnsupported(String name) {
@@ -1391,7 +1391,7 @@ class L10nEn extends L10n {
   String get keyboard => 'Keyboard';
 
   @override
-  String get useTouch => 'Tap things directly';
+  String get useTouch => 'Use as a touchscreen';
 
   @override
   String get useTouchpad => 'Use as a touchpad';
@@ -3046,9 +3046,6 @@ class L10nEn extends L10n {
   String get previewBroken => 'This picture can\'t be shown.';
 
   @override
-  String get everyFinger => 'Send every finger';
-
-  @override
   String get screenGesturesEvery =>
       'Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, open More in the toolbar. Then drag the scrollbars to move it';
 
@@ -3218,6 +3215,27 @@ class L10nEn extends L10n {
   String get viewOptions => 'Picture, sound and display';
 
   @override
+  String get hideToolbar => 'Hide the toolbar';
+
+  @override
+  String get showToolbar => 'Show the toolbar';
+
+  @override
+  String get toolbarAutomatic => 'Toolbar where there is room';
+
+  @override
+  String get toolbarLeft => 'Toolbar on the left';
+
+  @override
+  String get toolbarTop => 'Toolbar at the top';
+
+  @override
+  String get toolbarRight => 'Toolbar on the right';
+
+  @override
+  String get toolbarBottom => 'Toolbar at the bottom';
+
+  @override
   String get receiveTitle => 'What arrives here';
 
   @override
@@ -3277,6 +3295,10 @@ class L10nEn extends L10n {
       'It goes back to how it was when you stop viewing.';
 
   @override
+  String get displayStays =>
+      'This is an extra display. It keeps this size until somebody changes it.';
+
+  @override
   String get extraDisplay => 'Extra display';
 
   @override
@@ -3296,47 +3318,25 @@ class L10nEn extends L10n {
       'There are no more displays to add. Allow it if Windows asks. There can be 16 at most.';
 
   @override
-  String extraCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count displays on',
-      one: '1 display on',
-      zero: 'None on',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get addOneDisplay => 'Add a display';
 
   @override
-  String get removeOneDisplay => 'Remove the last one';
+  String get removeThisDisplay => 'Remove this display';
 
   @override
   String get extraPlace =>
-      'Move them where you like in the display settings of Windows.';
+      'They stay until you remove them, with their size and place, whoever looks at them. Move them in the display settings of this PC.';
 
   @override
-  String extrasAllUsed(String name, String setting) {
-    return 'All extra displays of $name are in use. For more, open Settings in Zero Link on $name and press + at “$setting”.';
-  }
+  String get extraUnsupported =>
+      'This desktop cannot add displays. KDE Plasma 6, GNOME, Sway and Hyprland can.';
 
   @override
-  String get addExtraDisplay => 'Use this device as an extra display';
+  String get extraLacksSizes =>
+      'The driver on this PC only has the shapes of monitors, such as 16:9.';
 
   @override
-  String get removeExtraDisplay => 'Turn off this extra display';
-
-  @override
-  String extraNotInstalled(String name, String setting) {
-    return '$name has to be set up for this once. On $name, open Settings in Zero Link and press + at “$setting”.';
-  }
-
-  @override
-  String extraFailed(String name) {
-    return '$name did not change the extra display';
-  }
+  String get extraAddSizes => 'Add the sizes of tablets';
 
   @override
   String displayNotChanged(String error) {

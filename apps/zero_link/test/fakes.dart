@@ -178,8 +178,10 @@ class FakeRust extends RustLibApi {
     failStart = failConnect = failSave = locked = false;
     pairError = failSend = null;
     arrange = null;
-    ownExtras = ownExtrasOn = 0;
-    lentExtras = [];
+    ownExtras = 0;
+    ownExtrasOn = [];
+    lacksSizes = false;
+    extrasUnsupported = false;
     linux.clear();
     codes = 0;
     port = 51734;
@@ -510,23 +512,20 @@ class FakeRust extends RustLibApi {
       calls.add('setSound $wanted');
 
   /// What the other device says about its displays. Null for one that knows nothing of it.
-  DisplayState Function(String display, DisplaySize? size, bool? extra)?
-  arrange;
+  DisplayState Function(String display, DisplaySize? size)? arrange;
 
   @override
   Future<DisplayState> crateApiScreenArrangeDisplay({
     required int textureId,
     required String display,
     DisplaySize? size,
-    bool? extra,
   }) async {
     final arrange = this.arrange;
     if (arrange == null) throw AnyhowException('stream closed');
-    if (size != null || extra != null) {
-      final to = size == null ? '' : ' ${size.width}x${size.height}@${size.hz}';
-      calls.add('arrange $display$to${extra == null ? '' : ' extra $extra'}');
+    if (size != null) {
+      calls.add('arrange $display ${size.width}x${size.height}@${size.hz}');
     }
-    return arrange(display, size, extra);
+    return arrange(display, size);
   }
 
   /// What a Linux desktop has.
@@ -542,22 +541,32 @@ class FakeRust extends RustLibApi {
   Future<bool> crateApiChecksLinuxHas({required LinuxNeed need}) async =>
       linux.contains(need);
 
-  /// How many extra displays this device has, and how many are on. None without the driver.
-  int ownExtras = 0, ownExtrasOn = 0;
-  List<String> lentExtras = [];
+  /// How many extra displays this device can have, and which are on. None without the driver.
+  int ownExtras = 0;
+  List<int> ownExtrasOn = [];
+  bool lacksSizes = false, extrasUnsupported = false;
 
   @override
-  Future<OwnExtras> crateApiScreenOwnExtraDisplays({bool? add}) async {
-    if (add != null) ownExtrasOn += add ? 1 : -1;
+  Future<OwnExtras> crateApiScreenOwnExtraDisplays({
+    required bool add,
+    String? remove,
+  }) async {
+    if (add) ownExtrasOn.add((ownExtrasOn.lastOrNull ?? 0) + 1);
+    ownExtrasOn.removeWhere((n) => remove == '\\\\.\\DISPLAY$n');
     return OwnExtras(
-      extra: ownExtras == 0
+      extra: extrasUnsupported
+          ? ExtraDisplay.unsupported
+          : ownExtras == 0
           ? ExtraDisplay.notInstalled
-          : ownExtrasOn == 0
+          : ownExtrasOn.isEmpty
           ? ExtraDisplay.absent
           : ExtraDisplay.present,
-      count: ownExtrasOn,
-      more: ownExtras > ownExtrasOn,
-      lent: lentExtras,
+      displays: [
+        for (final n in ownExtrasOn)
+          OwnExtra(name: '\\\\.\\DISPLAY$n', width: 2048, height: 1536),
+      ],
+      more: ownExtras > ownExtrasOn.length,
+      lacksSizes: lacksSizes,
     );
   }
 

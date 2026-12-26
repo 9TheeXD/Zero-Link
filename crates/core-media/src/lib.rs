@@ -118,6 +118,9 @@ pub enum Output {
     Cursor(Cursor),
     /// The owner chose these to share instead of the one asked for. Nothing comes after it.
     Displays(Vec<Display>),
+    /// The display has another size now, which the places of the cursor are in. The frames can be as
+    /// large as before.
+    Resized,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

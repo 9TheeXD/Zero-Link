@@ -188,9 +188,11 @@ On Windows and Linux, closing the window leaves the app in the tray, next to the
 <details>
 <summary><b>Extra displays</b></summary>
 
-On Windows they use the [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) (MIT). Add and remove them in the settings of the app, one at a time and up to 16. One device at a time can view each of them.
+On Windows they use the [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) (MIT). Linux needs no driver, on KDE Plasma 6, GNOME, Sway and Hyprland.
 
-Linux needs no driver. The device that views adds the display itself, on KDE Plasma 6, GNOME, Sway and Hyprland, and it goes away when the view ends. On Sway and Hyprland the owner of the PC has to agree to share it first. KDE before Plasma 6.8 allows it only to the Arch package.
+Add and remove them in the settings of the app on the PC, up to 16 on Windows and 8 on Linux. They are like monitors that stay plugged in: size and place stay when the link is lost, another device views them, or the app starts again. One device at a time can view each of them. The device that views may choose the size, also 4:3 and 3:2 for tablets.
+
+On Sway and Hyprland the owner of the PC has to agree to share it first. KDE before Plasma 6.8 allows it only to the Arch package.
 
 </details>
 
@@ -204,7 +206,7 @@ Spread or pinch two fingers on the screen or touchpad. The real screen over ther
 <details>
 <summary><b>Pens, several fingers and game controllers</b></summary>
 
-On a Windows or Linux screen that you may control, a pen sends its pressure, its tilt and its eraser. The "More" button lets you send every finger (to Android 8 or newer too), open a controller on the screen, set the speed of the pointer, and turn the device in place of a stick.
+On a Windows or Linux screen that you may control, a pen sends its pressure, its tilt and its eraser. As a touchscreen, every finger touches there as it does here (on Android too). As a touchpad, fingers move the pointer. The "More" button lets you open a controller on the screen, set the speed of the pointer, and turn the device in place of a stick.
 
 The controller on the screen comes in the styles of Xbox, PlayStation, Nintendo and older consoles. Tap "Arrange the controller" to move, resize, hide or add buttons. Games always see an Xbox controller, so the places of the buttons match while the signs in a game are those of Xbox.
 

@@ -18,13 +18,19 @@ Map<int, (int, int)> get _down => {
 
 ViewPen? get _pen => (rust.inputs.last as ViewInput_Pen).pen;
 
+Future<void> _touchscreen(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Use as a touchscreen'));
+  await tester.pump();
+}
+
 void main() {
   useFakes();
 
   for (final os in [DeviceOs.windows, DeviceOs.android]) {
     testWidgets('every finger goes to $os as it is', (tester) async {
       await openScreen(tester, os: os);
-      await choose(tester, 'Send every finger');
+      // A phone has no pointer, and so no other way.
+      if (os != DeviceOs.android) await _touchscreen(tester);
       final area = tester.getRect(find.byType(TouchArea));
       final a = await tester.startGesture(area.center);
       expect(_down.keys, [0]);
@@ -47,7 +53,14 @@ void main() {
       await beside.up();
       expect(rust.inputs, isEmpty);
 
-      await choose(tester, 'Send every finger');
+      if (os == DeviceOs.android) {
+        await b.cancel();
+        await c.cancel();
+        await leave(tester);
+        return;
+      }
+      await tester.tap(find.byTooltip('Use as a touchpad'));
+      await tester.pump();
       expect(_down, isEmpty, reason: 'nothing stays held');
       rust.inputs.clear();
       await b.up();
@@ -59,7 +72,7 @@ void main() {
 
   testWidgets('a protected screen gets what a mouse does', (tester) async {
     await openScreen(tester);
-    await choose(tester, 'Send every finger');
+    await _touchscreen(tester);
     final at = tester.getCenter(find.byType(TouchArea));
     final finger = await tester.startGesture(at);
     expect(_down.keys, [0]);

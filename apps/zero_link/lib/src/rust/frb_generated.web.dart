@@ -124,9 +124,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Address dco_decode_box_autoadd_address(dynamic raw);
 
   @protected
-  bool dco_decode_box_autoadd_bool(dynamic raw);
-
-  @protected
   CameraLens dco_decode_box_autoadd_camera_lens(dynamic raw);
 
   @protected
@@ -370,6 +367,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<LeftOutLine> dco_decode_list_left_out_line(dynamic raw);
 
   @protected
+  List<OwnExtra> dco_decode_list_own_extra(dynamic raw);
+
+  @protected
   List<PeerInfo> dco_decode_list_peer_info(dynamic raw);
 
   @protected
@@ -431,9 +431,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
-
-  @protected
-  bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
 
   @protected
   CameraLens? dco_decode_opt_box_autoadd_camera_lens(dynamic raw);
@@ -500,6 +497,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OutsideState dco_decode_outside_state(dynamic raw);
+
+  @protected
+  OwnExtra dco_decode_own_extra(dynamic raw);
 
   @protected
   OwnExtras dco_decode_own_extras(dynamic raw);
@@ -731,9 +731,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Address sse_decode_box_autoadd_address(SseDeserializer deserializer);
-
-  @protected
-  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
   CameraLens sse_decode_box_autoadd_camera_lens(SseDeserializer deserializer);
@@ -991,6 +988,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<LeftOutLine> sse_decode_list_left_out_line(SseDeserializer deserializer);
 
   @protected
+  List<OwnExtra> sse_decode_list_own_extra(SseDeserializer deserializer);
+
+  @protected
   List<PeerInfo> sse_decode_list_peer_info(SseDeserializer deserializer);
 
   @protected
@@ -1060,9 +1060,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
-
-  @protected
-  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
   CameraLens? sse_decode_opt_box_autoadd_camera_lens(
@@ -1141,6 +1138,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OutsideState sse_decode_outside_state(SseDeserializer deserializer);
+
+  @protected
+  OwnExtra sse_decode_own_extra(SseDeserializer deserializer);
 
   @protected
   OwnExtras sse_decode_own_extras(SseDeserializer deserializer);
@@ -1400,9 +1400,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_address(Address self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_camera_lens(
@@ -1708,6 +1705,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_own_extra(List<OwnExtra> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_peer_info(List<PeerInfo> self, SseSerializer serializer);
 
   @protected
@@ -1799,9 +1799,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_camera_lens(
@@ -1907,6 +1904,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_outside_state(OutsideState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_own_extra(OwnExtra self, SseSerializer serializer);
 
   @protected
   void sse_encode_own_extras(OwnExtras self, SseSerializer serializer);

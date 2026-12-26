@@ -451,7 +451,6 @@ fn wire__crate__api__screen__arrange_display_impl(
             let api_texture_id = <i64>::sse_decode(&mut deserializer);
             let api_display = <String>::sse_decode(&mut deserializer);
             let api_size = <Option<crate::api::screen::DisplaySize>>::sse_decode(&mut deserializer);
-            let api_extra = <Option<bool>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
@@ -460,7 +459,6 @@ fn wire__crate__api__screen__arrange_display_impl(
                             api_texture_id,
                             api_display,
                             api_size,
-                            api_extra,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -1972,12 +1970,14 @@ fn wire__crate__api__screen__own_extra_displays_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_add = <Option<bool>>::sse_decode(&mut deserializer);
+            let api_add = <bool>::sse_decode(&mut deserializer);
+            let api_remove = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || async move {
-                        let output_ok = crate::api::screen::own_extra_displays(api_add).await?;
+                        let output_ok =
+                            crate::api::screen::own_extra_displays(api_add, api_remove).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -4518,17 +4518,13 @@ impl SseDecode for crate::api::screen::DisplayState {
         let mut var_display = <String>::sse_decode(deserializer);
         let mut var_sizes = <Vec<crate::api::screen::DisplaySize>>::sse_decode(deserializer);
         let mut var_current = <Option<crate::api::screen::DisplaySize>>::sse_decode(deserializer);
-        let mut var_extra = <crate::api::screen::ExtraDisplay>::sse_decode(deserializer);
         let mut var_extras = <Vec<String>>::sse_decode(deserializer);
-        let mut var_more = <bool>::sse_decode(deserializer);
         let mut var_error = <String>::sse_decode(deserializer);
         return crate::api::screen::DisplayState {
             display: var_display,
             sizes: var_sizes,
             current: var_current,
-            extra: var_extra,
             extras: var_extras,
-            more: var_more,
             error: var_error,
         };
     }
@@ -5072,6 +5068,18 @@ impl SseDecode for Vec<crate::api::ssh::LeftOutLine> {
     }
 }
 
+impl SseDecode for Vec<crate::api::screen::OwnExtra> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::screen::OwnExtra>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::link::PeerInfo> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5331,17 +5339,6 @@ impl SseDecode for Option<String> {
     }
 }
 
-impl SseDecode for Option<bool> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        if (<bool>::sse_decode(deserializer)) {
-            return Some(<bool>::sse_decode(deserializer));
-        } else {
-            return None;
-        }
-    }
-}
-
 impl SseDecode for Option<crate::api::camera::CameraLens> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5589,18 +5586,32 @@ impl SseDecode for crate::api::link::OutsideState {
     }
 }
 
+impl SseDecode for crate::api::screen::OwnExtra {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_width = <u32>::sse_decode(deserializer);
+        let mut var_height = <u32>::sse_decode(deserializer);
+        return crate::api::screen::OwnExtra {
+            name: var_name,
+            width: var_width,
+            height: var_height,
+        };
+    }
+}
+
 impl SseDecode for crate::api::screen::OwnExtras {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_extra = <crate::api::screen::ExtraDisplay>::sse_decode(deserializer);
-        let mut var_count = <u32>::sse_decode(deserializer);
+        let mut var_displays = <Vec<crate::api::screen::OwnExtra>>::sse_decode(deserializer);
         let mut var_more = <bool>::sse_decode(deserializer);
-        let mut var_lent = <Vec<String>>::sse_decode(deserializer);
+        let mut var_lacksSizes = <bool>::sse_decode(deserializer);
         return crate::api::screen::OwnExtras {
             extra: var_extra,
-            count: var_count,
+            displays: var_displays,
             more: var_more,
-            lent: var_lent,
+            lacks_sizes: var_lacksSizes,
         };
     }
 }
@@ -6964,9 +6975,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::screen::DisplayState {
             self.display.into_into_dart().into_dart(),
             self.sizes.into_into_dart().into_dart(),
             self.current.into_into_dart().into_dart(),
-            self.extra.into_into_dart().into_dart(),
             self.extras.into_into_dart().into_dart(),
-            self.more.into_into_dart().into_dart(),
             self.error.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -7597,13 +7606,32 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::link::OutsideState>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::screen::OwnExtra {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::screen::OwnExtra {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::screen::OwnExtra>
+    for crate::api::screen::OwnExtra
+{
+    fn into_into_dart(self) -> crate::api::screen::OwnExtra {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::screen::OwnExtras {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.extra.into_into_dart().into_dart(),
-            self.count.into_into_dart().into_dart(),
+            self.displays.into_into_dart().into_dart(),
             self.more.into_into_dart().into_dart(),
-            self.lent.into_into_dart().into_dart(),
+            self.lacks_sizes.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -8890,9 +8918,7 @@ impl SseEncode for crate::api::screen::DisplayState {
         <String>::sse_encode(self.display, serializer);
         <Vec<crate::api::screen::DisplaySize>>::sse_encode(self.sizes, serializer);
         <Option<crate::api::screen::DisplaySize>>::sse_encode(self.current, serializer);
-        <crate::api::screen::ExtraDisplay>::sse_encode(self.extra, serializer);
         <Vec<String>>::sse_encode(self.extras, serializer);
-        <bool>::sse_encode(self.more, serializer);
         <String>::sse_encode(self.error, serializer);
     }
 }
@@ -9374,6 +9400,16 @@ impl SseEncode for Vec<crate::api::ssh::LeftOutLine> {
     }
 }
 
+impl SseEncode for Vec<crate::api::screen::OwnExtra> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::screen::OwnExtra>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::link::PeerInfo> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9585,16 +9621,6 @@ impl SseEncode for Option<String> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <String>::sse_encode(value, serializer);
-        }
-    }
-}
-
-impl SseEncode for Option<bool> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <bool>::sse_encode(value, serializer);
         }
     }
 }
@@ -9829,13 +9855,22 @@ impl SseEncode for crate::api::link::OutsideState {
     }
 }
 
+impl SseEncode for crate::api::screen::OwnExtra {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <u32>::sse_encode(self.width, serializer);
+        <u32>::sse_encode(self.height, serializer);
+    }
+}
+
 impl SseEncode for crate::api::screen::OwnExtras {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <crate::api::screen::ExtraDisplay>::sse_encode(self.extra, serializer);
-        <u32>::sse_encode(self.count, serializer);
+        <Vec<crate::api::screen::OwnExtra>>::sse_encode(self.displays, serializer);
         <bool>::sse_encode(self.more, serializer);
-        <Vec<String>>::sse_encode(self.lent, serializer);
+        <bool>::sse_encode(self.lacks_sizes, serializer);
     }
 }
 

@@ -1,9 +1,20 @@
+use serde::{Deserialize, Serialize};
+
 /// What a display can show.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mode {
     pub width: u32,
     pub height: u32,
     pub hz: u32,
+}
+
+/// An extra display that is on, and how.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Placed {
+    pub name: String,
+    pub mode: Mode,
+    /// Its upper left corner on the desktop. None for beside all others.
+    pub at: Option<(i32, i32)>,
 }
 
 /// Displays more than are plugged in, which a driver makes.

@@ -76,8 +76,8 @@ class RemoteScreen extends ChangeNotifier {
   ui.Size? size;
   ViewEvent_Stats? stats;
 
-  /// What the shown display can be, and which extra ones there are. Null while this device may not
-  /// change that.
+  /// What the shown display can be, and which ones are extra. Null while this device may not change
+  /// that.
   DisplayState? arranged;
 
   /// While something there changes.
@@ -90,12 +90,6 @@ class RemoteScreen extends ChangeNotifier {
   final _chosen = <String, DisplaySize?>{};
   DisplaySize? _device;
   Timer? _fitting;
-
-  /// The extra display that this view is. It goes when the link does, and comes back with it.
-  String? _extra;
-
-  /// A display to show as soon as it is listed.
-  String? _next;
 
   /// The system there just kept input from Zero Link.
   bool inputBlocked = false;
@@ -196,10 +190,8 @@ class RemoteScreen extends ChangeNotifier {
       case ViewEvent_Displays(:final displays):
         if (displays.isEmpty) return _finish(ViewEnd.failed, 'No display');
         this.displays = displays;
-        final wanted = displays.any((d) => d.id == _next) ? _next : display?.id;
-        if (wanted == _next) _next = null;
         final next = displays.firstWhere(
-          (d) => d.id == wanted,
+          (d) => d.id == display?.id,
           orElse: () => displays.firstWhere(
             (d) => d.primary,
             orElse: () => displays.first,
@@ -312,73 +304,20 @@ class RemoteScreen extends ChangeNotifier {
     });
   }
 
-  /// Whether another extra display can be asked for. Devices before 0.2.1 have one at most.
-  bool get canAdd => switch (arranged) {
-    null || DisplayState(extra: ExtraDisplay.unsupported) => false,
-    DisplayState(extra: ExtraDisplay.present, :final extras) =>
-      extras.isNotEmpty,
-    _ => true,
-  };
+  /// Whether the shown display is an extra one, which stays as it is made here.
+  bool get isExtra => arranged?.extras.contains(display?.id) ?? false;
 
-  /// The extra display that can be taken away: the shown one. Devices before 0.2.1 do not say which
-  /// one that is.
-  String? get removable => switch (arranged) {
-    DisplayState(extra: ExtraDisplay.present, :final extras)
-        when extras.isEmpty || extras.contains(display?.id) =>
-      display?.id,
-    _ => null,
-  };
-
-  /// Takes the shown extra display away, and looks at another one.
-  Future<void> removeExtra() async {
-    final id = removable;
-    if (id == null) return;
-    _next = null;
-    _extra = null;
-    // The main one, if nobody else is looking at it.
-    final others = arranged!.extras.isEmpty
-        ? displays
-        : displays.where((d) => d.id != id);
-    if (others.isEmpty) return;
-    final other = others.firstWhere(
-      (d) => d.primary,
-      orElse: () => others.first,
-    );
-    if (other.id != id) show(other);
-    await _arrange(remove: id);
-    // That was about the one that is gone.
-    final error = arrangeError;
+  /// What was chosen here for a display is gone with the view before. An extra one still has it, or
+  /// what its owner made of it since.
+  Future<void> _arrangeAgain() async {
+    final id = display?.id;
     await _arrange();
-    arrangeError ??= error;
-    if (phase == ViewPhase.showing) listDisplays(textureId: texture!.id);
+    if (_closed || arranged == null || display?.id != id) return;
+    final size = _sizeFor(id);
+    if (size != null && (fits || !isExtra)) await _arrange(size: size);
   }
 
-  /// With another display there, this device becomes its screen.
-  Future<void> addExtra() async {
-    await _arrange(size: _device, add: true);
-    final id = arranged?.display;
-    if (arrangeError != null || id == null || _closed) return;
-    _chosen.putIfAbsent(id, () => null);
-    _extra = id;
-    _next = id;
-    if (phase == ViewPhase.showing) listDisplays(textureId: texture!.id);
-  }
-
-  /// Nothing of it outlasts a view there, and only the shown display is asked about.
-  void _arrangeAgain() {
-    final id = _extra;
-    if (id == null || displays.any((d) => d.id == id)) {
-      _arrange(size: _sizeFor(display?.id));
-    } else {
-      addExtra();
-    }
-  }
-
-  Future<void> _arrange({
-    DisplaySize? size,
-    bool add = false,
-    String? remove,
-  }) async {
+  Future<void> _arrange({DisplaySize? size}) async {
     final texture = this.texture;
     if (!canControl || overBluetooth || texture == null) {
       arranged = null;
@@ -392,9 +331,8 @@ class RemoteScreen extends ChangeNotifier {
     try {
       answer = await arrangeDisplay(
         textureId: texture.id,
-        display: remove ?? asked,
+        display: asked,
         size: size,
-        extra: add ? true : (remove == null ? null : false),
       );
     } catch (e) {
       // One from before this could be asked says nothing, and then nothing is offered.
@@ -405,7 +343,7 @@ class RemoteScreen extends ChangeNotifier {
     if (answer != null) {
       arrangeError = answer.error.isEmpty ? null : answer.error;
       // Another one may be shown by now.
-      if (add || remove == null && display?.id == asked) arranged = answer;
+      if (display?.id == asked) arranged = answer;
       if (size != null && phase == ViewPhase.showing) {
         listDisplays(textureId: texture.id);
       }

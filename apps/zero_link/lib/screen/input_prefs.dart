@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'pad_layout.dart';
 
-/// How this device's fingers, mouse and controllers work on a viewed screen, mostly in percent.
+/// How this device's fingers, mouse, controllers and toolbar work on a viewed screen, mostly in percent.
 enum InputPref {
   /// Of the pointer, for a hand that moves slowly.
   speed(25, 300, 100),
@@ -23,7 +23,11 @@ enum InputPref {
   gyroSpeed(25, 300, 100),
 
   /// The index of a [Follow].
-  follow(0, 2, 0);
+  follow(0, 2, 0),
+
+  /// The index of a [BarSide].
+  bar(0, 4, 0),
+  barHidden(0, 1, 0);
 
   const InputPref(this.min, this.max, this.usual);
 
@@ -36,6 +40,9 @@ enum Gyro { off, stick, mouse }
 /// When a zoomed picture goes along with the pointer: as it gets to the edge of what is seen, always
 /// so that it stays in the middle, or never.
 enum Follow { edge, centre, off }
+
+/// Where the toolbar is. By itself it goes where the picture leaves room.
+enum BarSide { automatic, left, top, right, bottom }
 
 class InputPrefs extends ChangeNotifier {
   InputPrefs(this._write);
@@ -55,6 +62,8 @@ class InputPrefs extends ChangeNotifier {
   int operator [](InputPref pref) => _set[pref] ?? pref.usual;
   Gyro get gyro => Gyro.values[this[InputPref.gyro]];
   Follow get follow => Follow.values[this[InputPref.follow]];
+  BarSide get bar => BarSide.values[this[InputPref.bar]];
+  bool get barHidden => this[InputPref.barHidden] == 1;
 
   void load(Map<String, dynamic> saved) {
     for (final pref in InputPref.values) {

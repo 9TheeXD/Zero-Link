@@ -1,31 +1,40 @@
-//! Lets a viewer that may control this device change its displays, for as long as it views.
+//! Changes the displays of this device: the size of one for a viewer that may control it, and the extra
+//! ones for the owner of this device, who alone adds them and takes them away.
 use super::*;
-use core_media::mode::{Extra, Mode};
+use core_media::mode::{Extra, Mode, Placed};
 use core_net::DisplayMode;
 use std::collections::HashMap;
+use std::path::PathBuf;
 
 /// What the OS can do to displays. All of it blocks.
 pub(crate) trait Arranger: Send + Sync {
     /// The largest first.
     fn modes(&self, display: &str) -> Vec<Mode>;
     fn current(&self, display: &str) -> Option<Mode>;
-    /// To the nearest mode it has. False when nothing changed.
-    fn change(&self, display: &str, wanted: Mode) -> Result<bool>;
+    /// To the nearest mode it has. Unless it is `lasting`, until `restore`. False when nothing changed.
+    fn change(&self, display: &str, wanted: Mode, lasting: bool) -> Result<bool>;
     fn restore(&self, display: &str) -> Result<()>;
     fn extra(&self) -> Extra;
-    /// Turns on one that is off. Returns its id, which some systems choose only then.
-    fn add_extra(&self, display: &str, wanted: Mode) -> Result<String>;
-    fn remove_extras(&self, displays: &[String]) -> Result<()>;
-    /// The extra displays that are only there for a viewer. If this app is ended meanwhile, the next
-    /// start takes them away.
-    fn lend_extras(&self, lent: &[String]);
+    /// The extra ones that are on.
+    fn placed(&self) -> Vec<Placed>;
+    /// Turns on `display`, one that is off, as `wanted`. Some systems name it only then.
+    fn add_extra(&self, display: &str, wanted: &Placed) -> Result<()>;
+    fn remove_extra(&self, display: &str) -> Result<()>;
+    /// Where the extra displays are remembered.
+    fn memory(&self) -> &Path;
 }
 
-/// What views changed, by display, with the `over` of the view.
+/// How often this device looks whether its owner moved an extra display.
+pub(super) const LOOK: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 5 });
+/// How often it tries to bring them back. Right after a start the system may not have all of its own.
+const TRIES: u32 = 12;
+
 #[derive(Default)]
 pub(super) struct Changed {
+    /// The displays that a view changed until it ends, with its `over`.
     modes: HashMap<String, Arc<AtomicBool>>,
-    extras: HashMap<String, Arc<AtomicBool>>,
+    /// The extra displays, as their owner left them.
+    kept: Vec<Placed>,
 }
 
 /// Puts everything back that a view changed when it is dropped, however the view ends.
@@ -44,14 +53,6 @@ impl Drop for Restoring {
             for (display, _) in changed.modes.extract_if(|_, over| over.load(Relaxed)) {
                 let _ = arranger.restore(&display);
             }
-            let over = changed.extras.iter().filter(|(_, over)| over.load(Relaxed));
-            let extras: Vec<_> = over.map(|(display, _)| display.clone()).collect();
-            if !extras.is_empty() && arranger.remove_extras(&extras).is_ok() {
-                changed
-                    .extras
-                    .retain(|display, _| !extras.contains(display));
-                changed.lend(arranger);
-            }
         });
     }
 }
@@ -59,6 +60,35 @@ impl Drop for Restoring {
 impl Screen {
     fn arranger(&self) -> Option<&dyn Arranger> {
         self.machine.as_ref()?.arranger.as_deref()
+    }
+
+    /// Brings the extra displays back as they were, then remembers what their owner does to them.
+    pub(super) fn keep_extras(self: &Arc<Self>) {
+        let Some(arranger) = self.arranger() else {
+            return;
+        };
+        let kept = std::fs::read(arranger.memory()).unwrap_or_default();
+        lock(&self.changed).kept = serde_json::from_slice(&kept).unwrap_or_default();
+        let screen = Arc::downgrade(self);
+        std::thread::spawn(move || {
+            let mut tries = TRIES;
+            while let Some(screen) = screen.upgrade() {
+                let Some(arranger) = screen.arranger() else {
+                    return;
+                };
+                let mut changed = lock(&screen.changed);
+                if tries == 0 {
+                    changed.look(arranger);
+                } else if changed.bring_back(arranger) {
+                    tries = 0;
+                } else {
+                    tries -= 1;
+                }
+                drop(changed);
+                drop(screen);
+                std::thread::sleep(LOOK);
+            }
+        });
     }
 
     /// For streams of the kind `DISPLAYS`. Dropping one refuses it.
@@ -71,56 +101,36 @@ impl Screen {
         let ask: DisplayAsk =
             timeout(Duration::from_secs(5), read_message(&mut recv, MAX_ASK)).await??;
         // Not before there is a picture, as with input.
-        let (shown, over) = match lock(&self.sharing).get(&peer) {
-            Some(sharing) if sharing.seen.load(Relaxed) => {
-                (sharing.shown.clone(), sharing.over.clone())
-            }
+        let over = match lock(&self.sharing).get(&peer) {
+            Some(sharing) if sharing.seen.load(Relaxed) => sharing.over.clone(),
             _ => return Ok(()),
         };
         if !may_control(&self.node.grants(&peer)) {
             return Ok(());
         }
-        let answering = move || self.arrange(&shown, &over, &ask);
+        let answering = move || self.arrange(&over, ask);
         let answer = tokio::task::spawn_blocking(answering).await?;
         write_message(&mut send, &answer).await?;
         send.finish()?;
         Ok(())
     }
 
-    fn arrange(&self, shown: &Shown, over: &Arc<AtomicBool>, ask: &DisplayAsk) -> DisplayAnswer {
+    fn arrange(&self, over: &Arc<AtomicBool>, ask: DisplayAsk) -> DisplayAnswer {
         let Some(arranger) = self.arranger() else {
             return DisplayAnswer::default();
         };
-        if ask.extra == Some(false) {
-            // The viewer looks at another one first, which arrives on another stream.
-            let extra = arranger.extra();
-            let since = Instant::now();
-            while extra.on().contains(&lock(shown)) && since.elapsed() < Duration::from_secs(3) {
-                std::thread::sleep(Duration::from_millis(20));
-            }
-        }
         let mut changed = lock(&self.changed);
-        let mut display = ask.display.clone();
         let done = if over.load(Relaxed) {
             Err(anyhow::anyhow!("the view ended"))
         } else {
-            changed.make(arranger, ask, over, &mut display)
+            changed.make(arranger, &ask, over)
         };
-        let extra = arranger.extra();
         DisplayAnswer {
-            modes: arranger.modes(&display).into_iter().map(told).collect(),
-            current: arranger.current(&display).map(told),
-            extra: match &extra {
-                Extra::Unsupported => ExtraDisplay::Unsupported,
-                Extra::NotInstalled => ExtraDisplay::NotInstalled,
-                Extra::Installed { on, .. } if on.is_empty() => ExtraDisplay::Off,
-                Extra::Installed { .. } => ExtraDisplay::On,
-            }
-            .into(),
-            extras: extra.on().into(),
-            more: !extra.off().is_empty(),
+            modes: arranger.modes(&ask.display).into_iter().map(told).collect(),
+            current: arranger.current(&ask.display).map(told),
+            extras: arranger.extra().on().into(),
             error: done.err().map(|e| format!("{e:#}")).unwrap_or_default(),
-            display,
+            display: ask.display,
         }
     }
 
@@ -138,30 +148,34 @@ impl Screen {
         timeout(Duration::from_secs(20), asking).await?
     }
 
-    /// The extra displays of this device, for its owner, who can add one or take the last one away.
-    /// Then those of them that are lent to a viewer.
-    pub fn own_extras(&self, add: Option<bool>) -> Result<(Extra, Vec<String>)> {
+    /// For the owner of this device: adds an extra display, or takes the one with this name away. Then
+    /// what there is.
+    pub fn own_extras(&self, add: bool, remove: Option<&str>) -> Result<(Extra, Vec<Placed>)> {
         let Some(arranger) = self.arranger() else {
             return Ok((Extra::Unsupported, Vec::new()));
         };
         // Not while a viewer changes them.
         let mut changed = lock(&self.changed);
-        match add {
-            Some(true) => drop(changed.add(arranger, USUAL, None)?),
-            Some(false) => {
-                let extra = arranger.extra();
-                // Rather one that no viewer has.
-                let own = extra
-                    .on()
-                    .iter()
-                    .rfind(|on| !changed.extras.contains_key(*on));
-                if let Some(display) = own.or(extra.on().last()) {
-                    changed.remove(arranger, display)?;
-                }
-            }
-            None => {}
+        if add {
+            let new = Placed {
+                name: String::new(),
+                mode: USUAL,
+                at: None,
+            };
+            add_extra(arranger, &new)?;
         }
-        Ok((arranger.extra(), changed.extras.keys().cloned().collect()))
+        if let Some(display) = remove {
+            let viewer = lock(&self.captured).get(display).cloned();
+            if let Some(viewer) = viewer {
+                self.stop_viewer(&viewer);
+            }
+            arranger.remove_extra(display)?;
+        }
+        let placed = arranger.placed();
+        if add || remove.is_some() {
+            changed.keep(arranger, placed.clone())?;
+        }
+        Ok((arranger.extra(), placed))
     }
 }
 
@@ -171,91 +185,86 @@ const USUAL: Mode = Mode {
     hz: 60,
 };
 
-impl Changed {
-    /// Tells what is only there for a viewer.
-    fn lend(&self, arranger: &dyn Arranger) {
-        let lent: Vec<_> = self.extras.keys().cloned().collect();
-        arranger.lend_extras(&lent);
-    }
-
-    /// The id of the new one. Without a view it is for the owner, and stays.
-    fn add(
-        &mut self,
-        arranger: &dyn Arranger,
-        mode: Mode,
-        view: Option<&Arc<AtomicBool>>,
-    ) -> Result<String> {
-        let extra = arranger.extra();
-        let mut result = Err(anyhow::anyhow!("there is no extra display left to add"));
-        // A driver can have outputs without a display.
-        for display in extra.off() {
-            if let Some(over) = view {
-                // First, in case this app ends before it is done.
-                self.extras.insert(display.clone(), over.clone());
-                self.lend(arranger);
-            }
-            result = arranger.add_extra(display, mode);
-            let there = result.as_ref().ok();
-            if there == Some(display) {
-                break;
-            }
-            self.extras.remove(display);
-            if let (Some(there), Some(over)) = (there, view) {
-                self.extras.insert(there.clone(), over.clone());
-            }
-            self.lend(arranger);
-            if there.is_some() {
-                break;
-            }
+fn add_extra(arranger: &dyn Arranger, wanted: &Placed) -> Result<()> {
+    let extra = arranger.extra();
+    let (own, others): (Vec<_>, Vec<_>) = extra.off().iter().partition(|off| **off == wanted.name);
+    let mut result = Err(anyhow::anyhow!("there is no extra display left to add"));
+    // A driver can have outputs without a display.
+    for display in own.into_iter().chain(others) {
+        result = arranger.add_extra(display, wanted);
+        if result.is_ok() {
+            break;
         }
-        result
     }
+    result
+}
 
-    fn remove(&mut self, arranger: &dyn Arranger, display: &str) -> Result<()> {
-        arranger.remove_extras(&[display.into()])?;
-        self.extras.remove(display);
-        self.lend(arranger);
+impl Changed {
+    fn keep(&mut self, arranger: &dyn Arranger, placed: Vec<Placed>) -> Result<()> {
+        if self.kept != placed {
+            std::fs::write(arranger.memory(), serde_json::to_vec(&placed)?)?;
+            self.kept = placed;
+        }
         Ok(())
     }
 
-    /// `display` becomes the extra one that is added.
+    /// False when some are still missing.
+    fn bring_back(&self, arranger: &dyn Arranger) -> bool {
+        if self.kept.is_empty() {
+            return true;
+        }
+        let there = arranger.placed();
+        // Windows turns them on again by itself, and may name them anew.
+        let missing = self.kept.len().saturating_sub(there.len());
+        let gone = self
+            .kept
+            .iter()
+            .filter(|kept| !there.iter().any(|t| t.at == kept.at));
+        // All of them are tried.
+        let failed = gone
+            .take(missing)
+            .filter(|kept| add_extra(arranger, kept).is_err());
+        failed.count() == 0
+    }
+
+    /// Remembers where the extra displays are now. One that is missing went without its owner taking it
+    /// away here: its driver starts again, or the desktop ends.
+    fn look(&mut self, arranger: &dyn Arranger) {
+        if self.kept.is_empty() {
+            return;
+        }
+        let there = arranger.placed();
+        let mut now = self.kept.clone();
+        if there.len() == now.len() {
+            now = there;
+        } else {
+            for kept in &mut now {
+                if let Some(there) = there.iter().find(|t| t.name == kept.name) {
+                    kept.clone_from(there);
+                }
+            }
+        }
+        let _ = self.keep(arranger, now);
+    }
+
     fn make(
         &mut self,
         arranger: &dyn Arranger,
         ask: &DisplayAsk,
         view: &Arc<AtomicBool>,
-        display: &mut String,
     ) -> Result<()> {
-        let mode = ask.mode.map(|m| Mode {
-            width: m.width,
-            height: m.height,
-            hz: m.hz,
-        });
-        match ask.extra {
-            Some(true) => {
-                *display = self.add(arranger, mode.unwrap_or(USUAL), Some(view))?;
-                return Ok(());
-            }
-            Some(false) => {
-                let extra = arranger.extra();
-                let mine = |on: &&String| {
-                    let by = self.extras.get(*on);
-                    by.is_some_and(|by| Arc::ptr_eq(by, view))
-                };
-                // Devices before 0.2.1 do not say which.
-                let named = extra.on().iter().find(|on| *on == display);
-                let which = named.or_else(|| extra.on().iter().rfind(mine));
-                if let Some(which) = which.or(extra.on().last()) {
-                    self.remove(arranger, which)?;
-                }
-                return Ok(());
-            }
-            None => {}
-        }
-        if let Some(mode) = mode {
-            if arranger.change(display, mode)? {
-                self.modes.insert(display.clone(), view.clone());
-            }
+        let Some(mode) = ask.mode else {
+            return Ok(());
+        };
+        let mode = Mode {
+            width: mode.width,
+            height: mode.height,
+            hz: mode.hz,
+        };
+        // An extra one is there for viewers, so it stays as they make it.
+        let lasting = arranger.extra().on().contains(&ask.display);
+        if arranger.change(&ask.display, mode, lasting)? && !lasting {
+            self.modes.insert(ask.display.clone(), view.clone());
         }
         Ok(())
     }
@@ -269,8 +278,7 @@ fn told(mode: Mode) -> DisplayMode {
     }
 }
 
-/// For `main.cpp`, which was started with administrator rights for it. The names of lent displays may
-/// follow on the command line. 0 when it is done.
+/// For `main.cpp`, which was started with administrator rights for it. 0 when it is done.
 #[cfg(windows)]
 #[no_mangle]
 pub extern "C" fn zl_extra_display(install: bool) -> i32 {
@@ -278,11 +286,7 @@ pub extern "C" fn zl_extra_display(install: bool) -> i32 {
     let done = std::env::current_exe().context("no path").and_then(|exe| {
         let folder = exe.with_file_name("extra-display");
         match install {
-            true => {
-                let lent = std::env::args_os().skip(3);
-                let lent: Vec<_> = lent.filter_map(|name| name.into_string().ok()).collect();
-                driver::install(&folder, &lent)
-            }
+            true => driver::install(&folder),
             false => driver::uninstall(&folder),
         }
     });
@@ -292,83 +296,57 @@ pub extern "C" fn zl_extra_display(install: bool) -> i32 {
     done.is_err().into()
 }
 
-#[cfg(windows)]
-pub(super) struct Windows {
-    /// Exists while extra displays are lent, and names them.
-    lent: std::path::PathBuf,
-}
+/// With the file that remembers the extra displays.
+#[cfg(any(windows, target_os = "linux"))]
+pub(super) struct System(pub PathBuf);
 
 #[cfg(windows)]
-impl Windows {
-    pub fn new(data_dir: &Path) -> Self {
-        let lent = data_dir.join("extra-display-lent");
-        if lent.exists() {
-            let lent = lent.clone();
-            std::thread::spawn(move || {
-                use core_media::windows::desktop::{extra, remove_extras};
-                let names = std::fs::read_to_string(&lent).unwrap_or_default();
-                let mut names: Vec<_> = names.lines().map(String::from).collect();
-                // 0.2 had one, and did not name it.
-                if names.is_empty() {
-                    names = extra().on().into();
-                }
-                if remove_extras(&names).is_ok() {
-                    let _ = std::fs::remove_file(lent);
-                }
-            });
-        }
-        Self { lent }
-    }
-}
+use core_media::windows::desktop;
 
 #[cfg(windows)]
-impl Arranger for Windows {
+impl Arranger for System {
     fn modes(&self, display: &str) -> Vec<Mode> {
-        core_media::windows::desktop::modes(display)
+        desktop::modes(display)
     }
 
     fn current(&self, display: &str) -> Option<Mode> {
-        core_media::windows::desktop::current(display)
+        desktop::current(display)
     }
 
-    fn change(&self, display: &str, wanted: Mode) -> Result<bool> {
-        core_media::windows::desktop::change(display, wanted)
+    fn change(&self, display: &str, wanted: Mode, lasting: bool) -> Result<bool> {
+        desktop::change(display, wanted, lasting)
     }
 
     fn restore(&self, display: &str) -> Result<()> {
-        core_media::windows::desktop::restore(display)
+        desktop::restore(display)
     }
 
     fn extra(&self) -> Extra {
-        core_media::windows::desktop::extra()
+        desktop::extra()
     }
 
-    fn add_extra(&self, display: &str, wanted: Mode) -> Result<String> {
-        core_media::windows::desktop::add_extra(display, wanted)?;
-        Ok(display.into())
+    fn placed(&self) -> Vec<Placed> {
+        desktop::placed()
     }
 
-    fn remove_extras(&self, displays: &[String]) -> Result<()> {
-        core_media::windows::desktop::remove_extras(displays)
+    fn add_extra(&self, display: &str, wanted: &Placed) -> Result<()> {
+        desktop::place(&[(&display.into(), wanted)])
     }
 
-    fn lend_extras(&self, lent: &[String]) {
-        let _ = if lent.is_empty() {
-            std::fs::remove_file(&self.lent)
-        } else {
-            std::fs::write(&self.lent, lent.join("\n"))
-        };
+    fn remove_extra(&self, display: &str) -> Result<()> {
+        desktop::remove_extras(&[display.into()])
+    }
+
+    fn memory(&self) -> &Path {
+        &self.0
     }
 }
-
-#[cfg(target_os = "linux")]
-pub(super) struct Linux;
 
 #[cfg(target_os = "linux")]
 use core_media::linux::extra;
 
 #[cfg(target_os = "linux")]
-impl Arranger for Linux {
+impl Arranger for System {
     fn modes(&self, display: &str) -> Vec<Mode> {
         extra::modes(display)
     }
@@ -377,11 +355,11 @@ impl Arranger for Linux {
         extra::current(display)
     }
 
-    fn change(&self, display: &str, wanted: Mode) -> Result<bool> {
+    /// Only extra displays change, and those stay so.
+    fn change(&self, display: &str, wanted: Mode, _: bool) -> Result<bool> {
         extra::change(display, wanted)
     }
 
-    /// Only extra displays change, and those go.
     fn restore(&self, _: &str) -> Result<()> {
         Ok(())
     }
@@ -390,15 +368,20 @@ impl Arranger for Linux {
         extra::extra()
     }
 
-    fn add_extra(&self, _: &str, wanted: Mode) -> Result<String> {
-        extra::add(wanted)
+    fn placed(&self) -> Vec<Placed> {
+        extra::placed()
     }
 
-    fn remove_extras(&self, displays: &[String]) -> Result<()> {
-        extra::remove(displays);
+    fn add_extra(&self, _: &str, wanted: &Placed) -> Result<()> {
+        extra::add(wanted).map(drop)
+    }
+
+    fn remove_extra(&self, display: &str) -> Result<()> {
+        extra::remove(display);
         Ok(())
     }
 
-    /// They go with this app by themselves.
-    fn lend_extras(&self, _: &[String]) {}
+    fn memory(&self) -> &Path {
+        &self.0
+    }
 }

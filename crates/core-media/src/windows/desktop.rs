@@ -1,8 +1,9 @@
 //! The size and rate of displays, and the extra ones that a driver makes.
 use super::text;
-use crate::mode::{Extra, Mode, nearest};
+use crate::mode::{Extra, Mode, Placed, nearest};
 use anyhow::{Context, Result, ensure};
 use std::time::{Duration, Instant};
+use windows::Win32::Foundation::POINTL;
 use windows::Win32::Graphics::Gdi::*;
 use windows::core::{HSTRING, PCWSTR};
 
@@ -28,16 +29,21 @@ pub fn current(display: &str) -> Option<Mode> {
         .filter(|mode| mode.width > 0)
 }
 
-/// Changes to the mode nearest to `wanted`, until `restore` or the end of this process. False when
-/// it is there already.
-pub fn change(display: &str, wanted: Mode) -> Result<bool> {
+/// Changes to the mode nearest to `wanted`. Unless it is `lasting`, until `restore` or the end of this
+/// process. False when it is there already.
+pub fn change(display: &str, wanted: Mode, lasting: bool) -> Result<bool> {
     let mode = nearest(&modes(display), wanted).context("this display has no modes")?;
     if current(display) == Some(mode) {
         return Ok(false);
     }
     let settings = devmode(mode);
     let name = HSTRING::from(display);
-    done(unsafe { ChangeDisplaySettingsExW(&name, Some(&settings), None, CDS_FULLSCREEN, None) })?;
+    let flags = if lasting {
+        CDS_UPDATEREGISTRY
+    } else {
+        CDS_FULLSCREEN
+    };
+    done(unsafe { ChangeDisplaySettingsExW(&name, Some(&settings), None, flags, None) })?;
     Ok(true)
 }
 
@@ -60,8 +66,25 @@ pub fn extra() -> Extra {
     }
 }
 
-/// Turns on one that is off, right of all others.
-pub fn add_extra(name: &str, wanted: Mode) -> Result<()> {
+/// The extra ones that are on.
+pub fn placed() -> Vec<Placed> {
+    let on = extra().on().to_vec();
+    on.into_iter()
+        .filter_map(|name| {
+            let now = settings(&name, ENUM_CURRENT_SETTINGS)?;
+            let at = unsafe { now.Anonymous1.Anonymous2.dmPosition };
+            Some(Placed {
+                name,
+                mode: shown(&now),
+                at: Some((at.x, at.y)),
+            })
+        })
+        .collect()
+}
+
+/// Turns on what is off and moves what is on, all at once, or Windows would make room for one where
+/// the next one goes. The names inside of `Placed` do not matter.
+pub fn place(displays: &[(&String, &Placed)]) -> Result<()> {
     let right = adapters()
         .iter()
         .filter(|a| a.on)
@@ -69,23 +92,21 @@ pub fn add_extra(name: &str, wanted: Mode) -> Result<()> {
         .map(|m| unsafe { m.Anonymous1.Anonymous2.dmPosition }.x + m.dmPelsWidth as i32)
         .max()
         .unwrap_or(0);
-    let mode = nearest(&modes(name), wanted).unwrap_or(Mode {
-        width: 1920,
-        height: 1080,
-        hz: 60,
+    let placed = displays.iter().map(|(name, wanted)| {
+        let mode = nearest(&modes(name), wanted.mode).unwrap_or(Mode {
+            width: 1920,
+            height: 1080,
+            hz: 60,
+        });
+        let mut settings = devmode(mode);
+        settings.dmFields |= DM_POSITION;
+        let (x, y) = wanted.at.unwrap_or((right, 0));
+        settings.Anonymous1.Anonymous2.dmPosition = POINTL { x, y };
+        (name.as_str(), settings)
     });
-    let mut settings = devmode(mode);
-    settings.dmFields |= DM_POSITION;
-    settings.Anonymous1.Anonymous2.dmPosition.x = right;
-    keep(&[name], &settings)?;
-    wait_for(|extra| extra.on().iter().any(|on| on == name))
+    keep(&placed.collect::<Vec<_>>())?;
+    wait_for(|extra| displays.iter().all(|(name, _)| extra.on().contains(name)))
         .context("Windows did not turn the extra display on")
-}
-
-/// As `change`, but it stays.
-pub(super) fn set(display: &str, wanted: Mode) -> Result<()> {
-    let mode = nearest(&modes(display), wanted).context("this display has no modes")?;
-    keep(&[display], &devmode(mode))
 }
 
 /// Turns off those of `names` that are on.
@@ -109,7 +130,8 @@ pub fn remove_extras(names: &[String]) -> Result<()> {
         hz: 0,
     });
     settings.dmFields = DM_POSITION | DM_PELSWIDTH | DM_PELSHEIGHT;
-    keep(&names, &settings)?;
+    let gone: Vec<_> = names.iter().map(|name| (*name, settings)).collect();
+    keep(&gone)?;
     wait_for(|extra| !extra.on().iter().any(|on| names.contains(&on.as_str())))
         .context("Windows did not turn the extra display off")
 }
@@ -187,9 +209,9 @@ fn devmode(mode: Mode) -> DEVMODEW {
 }
 
 /// Also after a restart. Only this way can a display join or leave the desktop.
-fn keep(displays: &[&str], settings: &DEVMODEW) -> Result<()> {
+fn keep(displays: &[(&str, DEVMODEW)]) -> Result<()> {
     let flags = CDS_UPDATEREGISTRY | CDS_NORESET;
-    for display in displays {
+    for (display, settings) in displays {
         let name = HSTRING::from(*display);
         done(unsafe { ChangeDisplaySettingsExW(&name, Some(settings), None, flags, None) })?;
     }

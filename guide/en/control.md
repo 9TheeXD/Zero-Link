@@ -16,9 +16,8 @@ A button in the toolbar changes between two ways.
 
 [[useTouch]]:
 
-- Tap: click there. With two fingers: right click.
-- Hold, then slide: drag.
-- Slide with two fingers: scroll.
+- Every finger touches there as it does here, up to ten at once. Pinch, swipe and hold do what they do on a touchscreen.
+- To zoom the picture here, use the buttons under [[more]].
 
 [[useTouchpad]]:
 
@@ -27,15 +26,15 @@ A button in the toolbar changes between two ways.
 - Hold, then slide: drag.
 - Slide with two fingers: scroll.
 
+This works with Windows, Linux and Android. An Android device has no pointer, so it is always a touchscreen. If it runs Android 7, only one finger counts.
+
 Speed and acceleration of the pointer are under [[inputOptions]].
 
 ## Type on a phone
 
 [[keyboard]] in the toolbar opens the keyboard, with a row for <kbd>Ctrl</kbd>, <kbd>Alt</kbd>, <kbd>Win</kbd>, the arrows and more. Tap <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Shift</kbd> once to hold it for the next key, and twice to hold it until you tap it again. Tap <kbd>Win</kbd> twice to open the Start menu.
 
-## Every finger, and pens
-
-[[everyFinger]], under [[more]], sends up to ten fingers as they are, for apps and games that need them. The other device can be Windows, Linux, or Android 8 or newer.
+## Pens
 
 A pen draws on Windows and Linux with its pressure, its tilt and its eraser. Nothing has to be turned on.
 

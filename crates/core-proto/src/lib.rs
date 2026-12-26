@@ -145,24 +145,22 @@ pub enum FileVerdict {
 }
 
 /// The only message of a stream that asks for the displays of the shared screen to change. The
-/// answer is a `DisplayAnswer`. Everything goes back to how it was when the view ends.
+/// answer is a `DisplayAnswer`. An extra display stays as it is made, any other one goes back to how
+/// it was when the view ends. Up to 0.3.1 a viewer could also add extra ones and take them away, with
+/// field 3 here and 4 and 7 of the answer. Without those an older one does not offer it.
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct DisplayAsk {
-    /// As in the list of displays. Not needed to add an extra one.
+    /// As in the list of displays.
     #[prost(string, tag = "1")]
     pub display: String,
     /// The nearest one that the display has is taken. Without it nothing changes.
     #[prost(message, optional, tag = "2")]
     pub mode: Option<DisplayMode>,
-    /// Adds a display more than are plugged in, or takes away `display`, or the last one added when
-    /// that is not an extra one.
-    #[prost(bool, optional, tag = "3")]
-    pub extra: Option<bool>,
 }
 
 #[derive(Clone, PartialEq, prost::Message)]
 pub struct DisplayAnswer {
-    /// The one asked about, or the extra one that was added.
+    /// The one asked about.
     #[prost(string, tag = "1")]
     pub display: String,
     /// What it can show, the largest first.
@@ -170,17 +168,12 @@ pub struct DisplayAnswer {
     pub modes: Vec<DisplayMode>,
     #[prost(message, optional, tag = "3")]
     pub current: Option<DisplayMode>,
-    #[prost(enumeration = "ExtraDisplay", tag = "4")]
-    pub extra: i32,
     /// Why it was not done, in English. Empty when it was.
     #[prost(string, tag = "5")]
     pub error: String,
-    /// The extra ones that are on. Devices before 0.2.1 have one at most and do not say which.
+    /// The extra ones that are on. Devices before 0.2.1 do not say which.
     #[prost(string, repeated, tag = "6")]
     pub extras: Vec<String>,
-    /// Whether another one can be added.
-    #[prost(bool, tag = "7")]
-    pub more: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, prost::Message)]
@@ -191,17 +184,6 @@ pub struct DisplayMode {
     pub height: u32,
     #[prost(uint32, tag = "3")]
     pub hz: u32,
-}
-
-/// `Unsupported` stays first: prost takes the first for values it does not know.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, prost::Enumeration)]
-#[repr(i32)]
-pub enum ExtraDisplay {
-    Unsupported = 0,
-    /// Its owner has to install the driver there first.
-    NotInstalled = 1,
-    Off = 2,
-    On = 3,
 }
 
 /// The only message of a stream about media. Without `act` the answer is a `MediaState` about every

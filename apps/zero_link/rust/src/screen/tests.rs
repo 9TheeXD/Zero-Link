@@ -1,9 +1,9 @@
 use super::*;
 use core_input::Button;
-use core_media::mode::{nearest, Extra, Mode};
+use core_media::mode::{nearest, Extra, Mode, Placed};
 use core_media::stream::Event;
 use core_media::Output;
-use core_net::{DeviceKind, DisplayMode};
+use core_net::DeviceKind;
 use std::sync::atomic::{AtomicBool, AtomicU32};
 use tempfile::TempDir;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
@@ -42,11 +42,10 @@ struct Fake {
     loudness: Mutex<f32>,
     /// None is what the owner chose.
     mode: Mutex<Option<Mode>>,
-    /// Which extra displays are on.
-    extras: Mutex<Vec<String>>,
-    lent: Mutex<Vec<String>>,
-    /// As on Linux, where a new display gets its name from the desktop.
-    names_itself: AtomicBool,
+    /// The extra displays that are on.
+    extras: Mutex<Vec<Placed>>,
+    /// As after a start of Windows, which can take a while to have them.
+    no_extras_yet: AtomicBool,
     /// The fingerprint of this device, once it has a helper.
     guard: Mutex<Option<String>>,
     helpers: AtomicU32,
@@ -63,20 +62,30 @@ const fn mode(width: u32, height: u32) -> Mode {
 }
 const OWN: Mode = mode(1920, 1080);
 
-struct Displays(Arc<Fake>);
+struct Displays(Arc<Fake>, std::path::PathBuf);
 
 impl Arranger for Displays {
     fn modes(&self, _: &str) -> Vec<Mode> {
         vec![OWN, mode(1600, 1200)]
     }
 
-    fn current(&self, _: &str) -> Option<Mode> {
-        Some(lock(&self.0.mode).unwrap_or(OWN))
+    fn current(&self, display: &str) -> Option<Mode> {
+        let extras = lock(&self.0.extras);
+        match extras.iter().find(|e| e.name == display) {
+            Some(extra) => Some(extra.mode),
+            None => Some(lock(&self.0.mode).unwrap_or(OWN)),
+        }
     }
 
-    fn change(&self, display: &str, wanted: Mode) -> Result<bool> {
+    fn change(&self, display: &str, wanted: Mode, lasting: bool) -> Result<bool> {
         let nearest = nearest(&self.modes(display), wanted);
-        Ok(std::mem::replace(&mut *lock(&self.0.mode), nearest) != nearest)
+        let mut extras = lock(&self.0.extras);
+        let extra = extras.iter_mut().find(|e| e.name == display);
+        assert_eq!(extra.is_some(), lasting);
+        Ok(match (extra, nearest) {
+            (Some(extra), Some(mode)) => std::mem::replace(&mut extra.mode, mode) != mode,
+            _ => std::mem::replace(&mut *lock(&self.0.mode), nearest) != nearest,
+        })
     }
 
     fn restore(&self, _: &str) -> Result<()> {
@@ -85,31 +94,34 @@ impl Arranger for Displays {
     }
 
     fn extra(&self) -> Extra {
+        let on = self.0.extra_names();
         let all = ["broken", "extra1", "extra2"].map(String::from);
-        let (on, off) = all
-            .into_iter()
-            .partition(|e| lock(&self.0.extras).contains(e));
+        let off = all.into_iter().filter(|e| !on.contains(e)).collect();
         Extra::Installed { on, off }
     }
 
-    fn add_extra(&self, display: &str, _: Mode) -> Result<String> {
-        anyhow::ensure!(display != "broken", "this output has no display");
-        let name = match self.0.names_itself.load(Relaxed) {
-            true => format!("own {display}"),
-            false => display.into(),
-        };
-        lock(&self.0.extras).push(name.clone());
-        Ok(name)
+    fn placed(&self) -> Vec<Placed> {
+        lock(&self.0.extras).clone()
     }
 
-    fn remove_extras(&self, displays: &[String]) -> Result<()> {
-        lock(&self.0.extras).retain(|e| !displays.contains(e));
+    fn add_extra(&self, display: &str, wanted: &Placed) -> Result<()> {
+        anyhow::ensure!(display != "broken", "this output has no display");
+        anyhow::ensure!(!self.0.no_extras_yet.load(Relaxed), "not yet");
+        lock(&self.0.extras).push(Placed {
+            name: display.into(),
+            at: wanted.at.or(Some((1920, 0))),
+            ..wanted.clone()
+        });
         Ok(())
     }
 
-    fn lend_extras(&self, lent: &[String]) {
-        *lock(&self.0.lent) = lent.into();
-        lock(&self.0.lent).sort();
+    fn remove_extra(&self, display: &str) -> Result<()> {
+        lock(&self.0.extras).retain(|e| e.name != display);
+        Ok(())
+    }
+
+    fn memory(&self) -> &Path {
+        &self.1
     }
 }
 
@@ -129,11 +141,20 @@ impl Drop for Counted {
 }
 
 impl Fake {
+    fn extra_names(&self) -> Vec<String> {
+        lock(&self.extras).iter().map(|e| e.name.clone()).collect()
+    }
+
     fn machine(self: &Arc<Self>) -> Machine {
+        // Without that folder nothing is remembered.
+        self.remembering(Path::new("/nonexistent/extras"))
+    }
+
+    fn remembering(self: &Arc<Self>, memory: &Path) -> Machine {
         let (captured, injected, listed) = (self.clone(), self.clone(), self.clone());
         Machine {
             displays: Box::new(move || {
-                let extras = lock(&listed.extras).clone();
+                let extras = listed.extra_names();
                 let all = std::iter::once("one".into()).chain(extras);
                 Ok(all
                     .map(|id| Display {
@@ -194,7 +215,7 @@ impl Fake {
                 let fake = self.clone();
                 Box::new(move |heard| fake.play(heard))
             },
-            arranger: Some(Box::new(Displays(self.clone()))),
+            arranger: Some(Box::new(Displays(self.clone(), memory.into()))),
             guard: Some(Box::new(self.clone())),
         }
     }
@@ -736,7 +757,7 @@ async fn one_device_views_a_display_at_a_time() {
 #[tokio::test(flavor = "multi_thread")]
 async fn one_device_views_at_a_time_where_displays_stay_as_they_are() {
     let pc = Device::with("PC", |fake| {
-        lock(&fake.extras).push("extra1".into());
+        lock(&fake.extras).push(placed("extra1", OWN, 1920));
         Some(Machine {
             arranger: None,
             ..fake.machine()
@@ -755,23 +776,85 @@ async fn one_device_views_at_a_time_where_displays_stay_as_they_are() {
     assert_eq!(tablet.view(1, &pc).end().await, End::Busy);
 }
 
+fn placed(name: &str, mode: Mode, x: i32) -> Placed {
+    Placed {
+        name: name.into(),
+        mode,
+        at: Some((x, 0)),
+    }
+}
+
+/// Like a monitor that stays plugged in: over views, lost links and starts of this app.
 #[tokio::test(flavor = "multi_thread")]
-async fn an_extra_display_that_names_itself_goes_with_its_view() {
-    let (pc, phone) = pc_and_phone().await;
-    pc.fake.names_itself.store(true, Relaxed);
+async fn extra_displays_stay_as_their_owner_left_them() {
+    let dir = TempDir::new().unwrap();
+    let memory = dir.path().join("extras");
+    let start = async || Device::with("PC", |fake| Some(fake.remembering(&memory))).await;
+    let kept = || -> Vec<Placed> {
+        let kept = std::fs::read(&memory).unwrap_or_default();
+        serde_json::from_slice(&kept).unwrap_or_default()
+    };
+    let (pc, phone) = (start().await, Device::new("Phone", false).await);
+    phone.pair_with(&pc).await;
     pc.allow(&phone, true, true).await;
-    let _view = phone.watch(1, &pc).await;
+    pc.screen.own_extras(true, None).unwrap();
+    pc.screen.own_extras(true, None).unwrap();
+    assert_eq!(kept().len(), 2);
+
+    // Its viewer makes one the shape of a tablet, and its owner moves it.
+    let mut view = phone.watch(1, &pc).await;
+    phone.screen.show(1, "extra2".into(), SETTINGS);
+    view.more_frames().await;
     let ask = DisplayAsk {
-        display: "one".into(),
-        mode: None,
-        extra: Some(true),
+        display: "extra2".into(),
+        mode: Some(core_net::DisplayMode {
+            width: 2048,
+            height: 1536,
+            hz: 60,
+        }),
     };
     let answer = phone.screen.ask(1, ask).await.unwrap();
-    assert_eq!(answer.display, "own extra1");
-    assert_eq!(*lock(&pc.fake.lent), ["own extra1"]);
-    phone.screen.close(1);
-    eventually(|| lock(&pc.fake.extras).is_empty()).await;
-    assert!(lock(&pc.fake.lent).is_empty());
+    assert_eq!(answer.current.unwrap().width, 1600);
+    assert_eq!(answer.extras, ["extra1", "extra2"]);
+    lock(&pc.fake.extras)[1].at = Some((-1600, 0));
+    phone.screen.node.disconnect(&pc.fingerprint);
+    assert_eq!(view.end().await, End::LinkLost);
+    let both = [
+        placed("extra1", OWN, 1920),
+        placed("extra2", mode(1600, 1200), -1600),
+    ];
+    eventually(|| kept() == both).await;
+    assert_eq!(*lock(&pc.fake.extras), both);
+
+    // As when Windows took one away, or its driver starts again: that is not its owner.
+    lock(&pc.fake.extras).pop();
+    sleep(2 * displays::LOOK).await;
+    assert_eq!(kept(), both);
+    drop(pc);
+
+    // After a start the system has none, one under another name, or takes a while.
+    let pc = start().await;
+    eventually(|| *lock(&pc.fake.extras) == both).await;
+    drop(pc);
+    let pc = Device::with("PC", |fake| {
+        *lock(&fake.extras) = vec![placed("extra1", mode(1600, 1200), -1600)];
+        fake.no_extras_yet.store(true, Relaxed);
+        Some(fake.remembering(&memory))
+    })
+    .await;
+    sleep(Duration::from_millis(200)).await;
+    assert_eq!(pc.fake.extra_names(), ["extra1"]);
+    pc.fake.no_extras_yet.store(false, Relaxed);
+    let now = [
+        placed("extra1", mode(1600, 1200), -1600),
+        placed("extra2", OWN, 1920),
+    ];
+    eventually(|| *lock(&pc.fake.extras) == now && kept() == now).await;
+
+    for name in ["extra1", "extra2"] {
+        pc.screen.own_extras(false, Some(name)).unwrap();
+    }
+    assert!(kept().is_empty());
 }
 
 /// Seven bars, with noise in the lower right corner.
@@ -1070,80 +1153,62 @@ async fn picture_shows(wanted: [u8; 3], act: impl AsyncFn()) {
 #[tokio::test(flavor = "multi_thread")]
 async fn displays_change_for_a_view_with_control_and_come_back() {
     let (pc, phone) = pc_and_phone().await;
-    let ask = |mode: Option<(u32, u32)>, extra| {
+    let ask = |mode: Option<(u32, u32)>| {
         let ask = DisplayAsk {
             display: "one".into(),
-            mode: mode.map(|(width, height)| DisplayMode {
+            mode: mode.map(|(width, height)| core_net::DisplayMode {
                 width,
                 height,
                 hz: 60,
             }),
-            extra,
         };
         phone.screen.ask(1, ask)
     };
-    let fake = &pc.fake;
-    let extras = || (lock(&fake.extras).len(), lock(&fake.lent).len());
-    let tablet = Some((2048, 1536));
+    let tablet = Some((1400, 1050));
+    let fake = pc.fake.clone();
 
     pc.allow(&phone, true, false).await;
-    assert!(ask(None, None).await.is_err(), "without a view");
+    assert!(ask(None).await.is_err(), "without a view");
     let _view = phone.watch(1, &pc).await;
-    assert!(ask(tablet, Some(true)).await.is_err(), "without control");
-    assert_eq!((*lock(&fake.mode), extras()), (None, (0, 0)));
+    assert!(ask(tablet).await.is_err(), "without control");
+    assert_eq!(*lock(&fake.mode), None);
 
     pc.allow(&phone, true, true).await;
-    let answer = ask(None, None).await.unwrap();
+    let answer = ask(None).await.unwrap();
     assert_eq!((answer.display.as_str(), answer.modes.len()), ("one", 2));
     assert_eq!(answer.current.unwrap().width, 1920);
-    assert_eq!(answer.extra(), ExtraDisplay::Off);
-    let answer = ask(tablet, None).await.unwrap();
+    let answer = ask(tablet).await.unwrap();
     assert_eq!(answer.current.unwrap().width, 1600);
     assert_eq!(answer.error, "");
-    let answer = ask(None, Some(true)).await.unwrap();
-    assert_eq!((answer.display.as_str(), answer.more), ("extra1", true));
-    assert_eq!(answer.extra(), ExtraDisplay::On);
-    assert_eq!((answer.extras, extras()), (vec!["extra1".into()], (1, 1)));
     phone.screen.close(1);
-    eventually(|| lock(&fake.mode).is_none() && extras() == (0, 0)).await;
-
-    // What the owner added stays.
-    pc.screen.own_extras(Some(true)).unwrap();
-    let _view = phone.watch(1, &pc).await;
-    let answer = ask(None, Some(true)).await.unwrap();
-    assert_eq!((answer.display.as_str(), answer.more), ("extra2", true));
-    let answer = ask(None, Some(true)).await.unwrap();
-    assert!(answer.error.contains("no display"), "{}", answer.error);
-    assert_eq!(extras(), (2, 1));
-    // So that this one goes when the driver starts again for more.
-    assert_eq!(pc.screen.own_extras(None).unwrap().1, ["extra2"]);
-    // Without a name it is the viewer's own.
-    ask(None, Some(false)).await.unwrap();
-    assert_eq!(*lock(&fake.extras), ["extra1"]);
-    ask(None, Some(true)).await.unwrap();
-    phone.screen.node.disconnect(&pc.fingerprint);
-    eventually(|| extras() == (1, 0)).await;
-    assert_eq!(*lock(&fake.extras), ["extra1"]);
-    let (left, lent) = pc.screen.own_extras(Some(false)).unwrap();
-    assert!(left.on().is_empty() && lent.is_empty());
+    eventually(|| lock(&fake.mode).is_none()).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn several_devices_are_extra_displays_at_once() {
-    let (pc, phone) = pc_and_phone().await;
+    let dir = TempDir::new().unwrap();
+    let memory = dir.path().join("extras");
+    let pc = Device::with("PC", |fake| Some(fake.remembering(&memory))).await;
+    let phone = Device::new("Phone", false).await;
+    phone.pair_with(&pc).await;
     let tablet = Device::new("Tablet", false).await;
     tablet.pair_with(&pc).await;
+    for _ in 0..2 {
+        pc.screen.own_extras(true, None).unwrap();
+    }
+    assert!(pc.screen.own_extras(true, None).is_err(), "there are two");
     let mut views = Vec::new();
     for (viewer, id) in [(&phone, "extra1"), (&tablet, "extra2")] {
         pc.allow(viewer, true, true).await;
-        let mut view = viewer.watch(1, &pc).await;
-        let ask = DisplayAsk {
-            display: "one".into(),
-            mode: None,
-            extra: Some(true),
-        };
-        assert_eq!(viewer.screen.ask(1, ask).await.unwrap().display, id);
+        let view = viewer.watch(1, &pc).await;
         viewer.screen.show(1, id.into(), SETTINGS);
+        view.more_frames().await;
+        views.push(view);
+    }
+    for (view, (viewer, id)) in views
+        .iter_mut()
+        .zip([(&phone, "extra1"), (&tablet, "extra2")])
+    {
         viewer.screen.list_displays(1);
         let displays = loop {
             if let Event::Displays(displays) = view.next().await {
@@ -1153,7 +1218,6 @@ async fn several_devices_are_extra_displays_at_once() {
         // Not the one that the other device is.
         let displays: Vec<_> = displays.iter().map(|d| d.id.as_str()).collect();
         assert_eq!(displays, ["one", id]);
-        views.push(view);
     }
     assert_eq!(pc.fake.captures.load(Relaxed), 2);
     for view in &views {
@@ -1166,8 +1230,6 @@ async fn several_devices_are_extra_displays_at_once() {
     eventually(|| pc.fake.applied() == [A, A]).await;
 
     phone.screen.close(1);
-    eventually(|| *lock(&pc.fake.extras) == ["extra2"]).await;
-    assert_eq!(*lock(&pc.fake.lent), ["extra2"]);
     views[1].more_frames().await;
     assert_eq!(*pc.screen.viewers.borrow(), both[1..]);
     // Nobody takes it from the tablet.
@@ -1182,13 +1244,18 @@ async fn several_devices_are_extra_displays_at_once() {
     assert_eq!(views[1].end().await, End::Stopped);
     eventually(|| *pc.screen.viewers.borrow() == both[..1]).await;
     view.more_frames().await;
-    pc.screen.own_extras(Some(true)).unwrap();
-    let _again = tablet.watch(2, &pc).await;
+    let mut again = tablet.watch(2, &pc).await;
     assert_eq!(*pc.screen.viewers.borrow(), both);
     // One that is not viewing cannot be stopped.
     pc.screen.stop_viewer("nobody");
     pc.screen.stop_viewer(&phone.fingerprint);
     assert_eq!(view.end().await, End::Stopped);
+    // A display that its owner takes away ends the view of it.
+    tablet.screen.show(2, "extra2".into(), SETTINGS);
+    again.more_frames().await;
+    pc.screen.own_extras(false, Some("extra2")).unwrap();
+    assert_eq!(again.end().await, End::Stopped);
+    assert_eq!(pc.fake.extra_names(), ["extra1"]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -93,7 +93,8 @@ List<DeviceCheck> deviceChecks(
       title: l10n.extraDisplay,
       what: l10n.checkExtraWhat,
       look: () async =>
-          (await ownExtraDisplays()).extra != ExtraDisplay.notInstalled,
+          (await ownExtraDisplays(add: false)).extra !=
+          ExtraDisplay.notInstalled,
       fix: (l10n.checkInstall, driver.install),
     ),
     DeviceCheck(

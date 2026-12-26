@@ -160,18 +160,15 @@ class TouchArea extends StatefulWidget {
     super.key,
     required this.screen,
     required this.direct,
-    required this.every,
     required this.label,
     this.onMouseDown,
   });
 
   final RemoteScreen screen;
 
-  /// Fingers point at things themselves. Otherwise the area is a touchpad.
+  /// Fingers point at things themselves: the other device gets every one as it is, if it can. Otherwise
+  /// the area is a touchpad.
   final bool direct;
-
-  /// The other device gets every finger as it is.
-  final bool every;
   final String label;
   final VoidCallback? onMouseDown;
 
@@ -230,8 +227,17 @@ class TouchAreaState extends State<TouchArea>
   RemoteScreen get _screen => widget.screen;
   InputPrefs get _prefs => _screen.state.input;
 
-  /// These modes have no other way to all of the picture, or none that is easy to find.
-  bool get _barsStay => _prefs.follow == Follow.off || widget.every;
+  bool get _every => widget.direct && _screen.takesFingers;
+
+  /// Whether a finger was here last, not a mouse, which moves the picture at the border.
+  bool _byFinger = !const {
+    TargetPlatform.windows,
+    TargetPlatform.linux,
+  }.contains(defaultTargetPlatform);
+
+  /// There is no other way to all of the picture then, or none that is easy to find.
+  bool get _barsStay =>
+      _prefs.follow == Follow.off || _every && _byFinger && zoom > 1;
 
   /// Whether moves go to the other device's pointer in steps, wherever that is.
   bool get _bySteps => !widget.direct && _screen.canControl;
@@ -332,7 +338,7 @@ class TouchAreaState extends State<TouchArea>
   @override
   void didUpdateWidget(TouchArea oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.every != widget.every) _dropFingers();
+    if (oldWidget.direct != widget.direct) _dropFingers();
     // A captured mouse is nowhere here.
     if (oldWidget.direct && !widget.direct) _mouse.value = null;
   }
@@ -361,8 +367,7 @@ class TouchAreaState extends State<TouchArea>
         !cursor.visible ||
         _view.zoom == 1 ||
         _mouse.value != null ||
-        _pen != null ||
-        widget.every) {
+        _pen != null) {
       return;
     }
     if (_screen.canControl
@@ -390,6 +395,7 @@ class TouchAreaState extends State<TouchArea>
   void _mouseAt(PointerEvent event) {
     if (event.kind != PointerDeviceKind.mouse || _held != null) return;
     final at = _mouse.value = _place(event);
+    _isFinger(false);
     if (_view.zoom > 1) {
       if (_prefs.follow == Follow.centre) {
         _keepCentred();
@@ -408,6 +414,12 @@ class TouchAreaState extends State<TouchArea>
     _screen.changeButtons(_buttons, event.buttons);
     _buttons = event.buttons;
     if (!_view.shows(at)) _mouseGone();
+  }
+
+  void _isFinger(bool finger) {
+    if (_byFinger == finger) return;
+    _byFinger = finger;
+    if (_every && _view.zoom > 1) _moved();
   }
 
   /// While a button is held it stays, wherever it goes.
@@ -470,8 +482,9 @@ class TouchAreaState extends State<TouchArea>
       return;
     }
     _mouse.value = null;
+    _isFinger(true);
     // A protected screen takes only what a mouse and a keyboard do.
-    if (widget.every && _screen.takesFingers && _screen.protected == 0) {
+    if (_every && _screen.protected == 0) {
       if (_numbers.length == 10 || !_view.rect.contains(event.localPosition)) {
         return;
       }

@@ -492,7 +492,12 @@ Section
     Delete "$INSTDIR\*.dll"
   ${EndIf}
   SetOutPath "$INSTDIR"
-  File /r /x zero_link_camera.dll "${BUNDLE}\*"
+  File /r /x zero_link_camera.dll /x vdd_settings.xml "${BUNDLE}\*"
+  ; An update must not take away displays that the owner added.
+  SetOutPath "$INSTDIR\extra-display"
+  SetOverwrite off
+  File "${BUNDLE}\extra-display\vdd_settings.xml"
+  SetOverwrite on
   !insertmacro RemoveCamera
   ; A service of Windows loads it, so never from a folder that anybody may write to, as $INSTDIR can be.
   SetOutPath "${CAMERA}"

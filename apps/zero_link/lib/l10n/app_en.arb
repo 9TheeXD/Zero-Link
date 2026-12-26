@@ -705,7 +705,7 @@
       }
     }
   },
-  "screenBusyHow": "One device at a time can see a display. Close it on that device, or add an extra display in Settings there if it is a Windows PC. Then try again.",
+  "screenBusyHow": "One device at a time can see a display. Close it on that device, or add an extra display in Settings there if it is a PC. Then try again.",
   "screenUnsupported": "{name} cannot show its screen to other devices yet.",
   "@screenUnsupported": {
     "placeholders": {
@@ -813,7 +813,7 @@
     }
   },
   "keyboard": "Keyboard",
-  "useTouch": "Tap things directly",
+  "useTouch": "Use as a touchscreen",
   "useTouchpad": "Use as a touchpad",
   "fullScreen": "Full screen",
   "leaveFullScreen": "Leave full screen",
@@ -1881,7 +1881,6 @@
     }
   },
   "previewBroken": "This picture can't be shown.",
-  "everyFinger": "Send every finger",
   "screenGesturesEvery": "Every finger touches there as it does here, up to ten at once\nTo zoom the picture here, open More in the toolbar. Then drag the scrollbars to move it",
   "screenGesturesPen": "A pen draws there with its pressure, tilt and eraser",
   "captureMouse": "Capture the mouse, for games",
@@ -1954,6 +1953,13 @@
   "controllerCheck": "Game controllers",
   "controllerDriverWhat": "Lets controllers of linked devices work in the games on this PC",
   "viewOptions": "Picture, sound and display",
+  "hideToolbar": "Hide the toolbar",
+  "showToolbar": "Show the toolbar",
+  "toolbarAutomatic": "Toolbar where there is room",
+  "toolbarLeft": "Toolbar on the left",
+  "toolbarTop": "Toolbar at the top",
+  "toolbarRight": "Toolbar on the right",
+  "toolbarBottom": "Toolbar at the bottom",
   "receiveTitle": "What arrives here",
   "receiveHow": "More looks better and needs a faster link. If the picture fails on this device, choose a smaller one.",
   "pictureSize": "Picture size",
@@ -1992,54 +1998,18 @@
   "displaySize": "Display size",
   "displayRate": "Refresh rate",
   "displayComesBack": "It goes back to how it was when you stop viewing.",
+  "displayStays": "This is an extra display. It keeps this size until somebody changes it.",
   "extraDisplay": "Extra display",
   "extraDisplayHow": "Adds displays to this PC that linked devices can show, like more monitors. Add one for each device.",
   "extraDisplayFirst": "The first time, Windows asks for permission and whether to trust the driver from SignPath Foundation.",
   "extraNotAdded": "The driver was not installed. Allow it in both Windows questions.",
   "extraNoMore": "There are no more displays to add. Allow it if Windows asks. There can be 16 at most.",
-  "extraCount": "{count, plural, =0{None on} =1{1 display on} other{{count} displays on}}",
-  "@extraCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "addOneDisplay": "Add a display",
-  "removeOneDisplay": "Remove the last one",
-  "extraPlace": "Move them where you like in the display settings of Windows.",
-  "extrasAllUsed": "All extra displays of {name} are in use. For more, open Settings in Zero Link on {name} and press + at “{setting}”.",
-  "@extrasAllUsed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "setting": {
-        "type": "String"
-      }
-    }
-  },
-  "addExtraDisplay": "Use this device as an extra display",
-  "removeExtraDisplay": "Turn off this extra display",
-  "extraNotInstalled": "{name} has to be set up for this once. On {name}, open Settings in Zero Link and press + at “{setting}”.",
-  "@extraNotInstalled": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "setting": {
-        "type": "String"
-      }
-    }
-  },
-  "extraFailed": "{name} did not change the extra display",
-  "@extraFailed": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
+  "removeThisDisplay": "Remove this display",
+  "extraPlace": "They stay until you remove them, with their size and place, whoever looks at them. Move them in the display settings of this PC.",
+  "extraUnsupported": "This desktop cannot add displays. KDE Plasma 6, GNOME, Sway and Hyprland can.",
+  "extraLacksSizes": "The driver on this PC only has the shapes of monitors, such as 16:9.",
+  "extraAddSizes": "Add the sizes of tablets",
   "displayNotChanged": "The display was not changed: {error}",
   "@displayNotChanged": {
     "placeholders": {

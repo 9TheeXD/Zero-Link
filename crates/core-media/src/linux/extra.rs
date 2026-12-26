@@ -1,13 +1,14 @@
-//! Displays more than are plugged in, which the desktop makes without a driver. They are there for
-//! viewers and go with this app, however it ends.
+//! Displays more than are plugged in, which the desktop makes without a driver. They go with this app,
+//! however it ends.
 //!
 //! KDE and GNOME give the pictures of one to who makes it, so nobody is asked and it is there as
 //! long as those are taken. In sway and Hyprland it is a display like any other, whose owner has to
 //! agree to show it.
 use super::Source;
-use crate::mode::{Extra, Mode};
+use crate::mode::{Extra, Mode, Placed};
 use anyhow::{Context, Result, anyhow, bail, ensure};
-use ashpd::zbus::{Connection, OwnedObjectPath, Proxy, Variant};
+
+use ashpd::zbus::{Connection, OwnedObjectPath, OwnedVariant, Proxy, Variant};
 use futures_util::StreamExt;
 use kde::zkde_screencast_stream_unstable_v1::{Event, ZkdeScreencastStreamUnstableV1 as KdeStream};
 use kde::zkde_screencast_unstable_v1::ZkdeScreencastUnstableV1 as KdeScreencast;
@@ -21,22 +22,30 @@ use wayland_client::globals::{GlobalListContents, registry_queue_init};
 use wayland_client::protocol::wl_registry::WlRegistry;
 use wayland_client::{Dispatch, QueueHandle, delegate_noop};
 
-/// Viewers ask for them, so there is an end.
+/// How the names begin that this app chooses.
+const NAME: &str = "zero-link-";
+/// More than anybody can look at.
 const MOST: usize = 8;
 /// What a viewer can choose. It gets any other size too, when it asks for that of its own screen.
-const SIZES: [(u32, u32); 8] = [
+const SIZES: [(u32, u32); 12] = [
     (3840, 2160),
     (2560, 1600),
     (2560, 1440),
+    (2360, 1640),
+    (2048, 1536),
+    (2160, 1440),
     (1920, 1200),
     (1920, 1080),
     (1600, 1200),
+    (1600, 1112),
     (1600, 900),
     (1280, 720),
 ];
 
 struct Made {
     mode: Mode,
+    /// Where its owner has it, from `home`.
+    at: Option<(i32, i32)>,
     /// Its pictures, where the desktop gives them without asking.
     pictures: Option<watch::Sender<Arc<Source>>>,
     /// Takes it away when dropped.
@@ -143,17 +152,94 @@ fn sane(mode: Mode) -> Mode {
     }
 }
 
+/// Those that are on. The desktop knows them by the same names again where it lets this app choose.
+pub fn placed() -> Vec<Placed> {
+    let mut made = there();
+    if made.is_empty() {
+        return Vec::new();
+    }
+    look(&mut made);
+    let placed = made.iter().map(|(name, made)| Placed {
+        name: name.clone(),
+        mode: made.mode,
+        at: made.at,
+    });
+    placed.collect()
+}
+
+/// Remembers where they are now.
+fn look(made: &mut BTreeMap<String, Made>) {
+    let outputs = core_input::outputs().unwrap_or_default();
+    let (x, y) = home(&outputs, made);
+    for output in outputs {
+        if let Some(made) = made.get_mut(&output.name) {
+            made.at = Some((output.x - x, output.y - y));
+        }
+    }
+}
+
+/// Where the first display is that this app did not make. KDE and GNOME begin at 0 with whatever is the
+/// furthest to the left, so an extra display there moves all others.
+fn home(outputs: &[core_input::Output], made: &BTreeMap<String, Made>) -> (i32, i32) {
+    let own = outputs.iter().find(|o| !made.contains_key(&o.name));
+    own.map_or((0, 0), |own| (own.x, own.y))
+}
+
+/// Puts all of them where their owner had them, on a desktop that has its own idea of that. It refuses
+/// while one is missing that others are beside.
+fn settle(desktop: Desktop, made: &BTreeMap<String, Made>) -> Result<()> {
+    let outputs = core_input::outputs()?;
+    let home = home(&outputs, made);
+    let place = |output: &core_input::Output| {
+        let at = made.get(&output.name).and_then(|made| made.at);
+        at.map_or((output.x, output.y), |(x, y)| (home.0 + x, home.1 + y))
+    };
+    let left = outputs.iter().map(|o| place(o).0).min().unwrap_or(0);
+    let top = outputs.iter().map(|o| place(o).1).min().unwrap_or(0);
+    let places: HashMap<_, _> = outputs
+        .iter()
+        .map(|o| (o.name.clone(), (place(o).0 - left, place(o).1 - top)))
+        .collect();
+    if outputs.iter().all(|o| places[&o.name] == (o.x, o.y)) {
+        return Ok(());
+    }
+    if desktop == Desktop::Gnome {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()?;
+        let placing = gnome_place(&places);
+        runtime
+            .block_on(async { tokio::time::timeout(Duration::from_secs(5), placing).await })??;
+    } else {
+        let words: Vec<_> = places
+            .iter()
+            .map(|(name, (x, y))| format!("output.{name}.position.{x},{y}"))
+            .collect();
+        let words: Vec<_> = words.iter().map(String::as_str).collect();
+        run("kscreen-doctor", &words)?;
+    }
+    Ok(())
+}
+
 /// Returns its id.
-pub fn add(wanted: Mode) -> Result<String> {
+pub fn add(wanted: &Placed) -> Result<String> {
     let mut made = made();
     ensure!(made.len() < MOST, "there are {MOST} already");
     let desktop = desktop().context("this desktop makes no displays")?;
-    let mode = sane(wanted);
+    let mode = sane(wanted.mode);
     let before = names()?;
-    let name = (1..)
-        .map(|i| format!("zero-link-{i}"))
+    // The name it had, by which KDE knows its place.
+    let own = wanted
+        .name
+        .find(NAME)
+        .map(|at| wanted.name[at..].to_owned());
+    let name = own
+        .into_iter()
+        .chain((1..).map(|i| format!("{NAME}{i}")))
         .find(|name| !before.iter().any(|b| b.ends_with(name)))
         .context("no name")?;
+    let from = home(&core_input::outputs()?, &made);
+    let at = wanted.at.map(|(x, y)| (from.0 + x, from.1 + y));
     let (id, new) = match desktop {
         Desktop::Sway => {
             run("swaymsg", &["create_output"])?;
@@ -161,12 +247,13 @@ pub fn add(wanted: Mode) -> Result<String> {
             let keep = Keep::Command {
                 _undo: Undo::new("swaymsg", &["output", &id, "unplug"])?,
             };
-            resize(desktop, &id, mode)?;
+            resize(desktop, &id, mode, at)?;
             let pictures = None;
             (
                 id,
                 Made {
                     mode,
+                    at: None,
                     pictures,
                     keep,
                 },
@@ -178,12 +265,13 @@ pub fn add(wanted: Mode) -> Result<String> {
                 _undo: Undo::new("hyprctl", &["output", "remove", &name])?,
             };
             let id = new_name(&before)?;
-            resize(desktop, &id, mode)?;
+            resize(desktop, &id, mode, at)?;
             let pictures = None;
             (
                 id,
                 Made {
                     mode,
+                    at: None,
                     pictures,
                     keep,
                 },
@@ -200,13 +288,23 @@ pub fn add(wanted: Mode) -> Result<String> {
             (id, new)
         }
     };
-    made.insert(id.clone(), new);
+    made.insert(
+        id.clone(),
+        Made {
+            at: wanted.at,
+            ..new
+        },
+    );
+    if matches!(desktop, Desktop::Kde | Desktop::Gnome) {
+        let _ = settle(desktop, &made);
+    }
     Ok(id)
 }
 
 /// False when it has this size already.
 pub fn change(display: &str, wanted: Mode) -> Result<bool> {
     let mut made = made();
+    look(&mut made);
     let Some(this) = made.get_mut(display) else {
         bail!("only extra displays change their size here");
     };
@@ -224,7 +322,12 @@ pub fn change(display: &str, wanted: Mode) -> Result<bool> {
         return Ok(false);
     }
     match &mut this.keep {
-        Keep::Command { .. } => resize(desktop().context("the desktop is gone")?, display, mode)?,
+        Keep::Command { .. } => {
+            let outputs = core_input::outputs()?;
+            let output = outputs.iter().find(|output| output.name == display);
+            let at = output.map(|output| (output.x, output.y));
+            resize(desktop().context("the desktop is gone")?, display, mode, at)?;
+        }
         // It cannot change, so another one takes its name and place.
         Keep::Kde { name, connection } => {
             connection.take();
@@ -251,14 +354,18 @@ pub fn change(display: &str, wanted: Mode) -> Result<bool> {
         }
     }
     this.mode = mode;
+    let desktop = match this.keep {
+        Keep::Command { .. } => return Ok(true),
+        Keep::Kde { .. } => Desktop::Kde,
+        Keep::Gnome { .. } => Desktop::Gnome,
+    };
+    wait(|| names().is_ok_and(|names| names.iter().any(|name| name == display)));
+    let _ = settle(desktop, &made);
     Ok(true)
 }
 
-pub fn remove(displays: &[String]) {
-    let mut made = made();
-    for display in displays {
-        made.remove(display);
-    }
+pub fn remove(display: &str) {
+    made().remove(display);
 }
 
 /// Changes when the display gets another size. None when the owner has to agree first.
@@ -327,7 +434,7 @@ fn run(program: &str, arguments: &[&str]) -> Result<()> {
     Ok(())
 }
 
-fn resize(desktop: Desktop, display: &str, mode: Mode) -> Result<()> {
+fn resize(desktop: Desktop, display: &str, mode: Mode, at: Option<(i32, i32)>) -> Result<()> {
     let size = format!("{}x{}@{}", mode.width, mode.height, mode.hz);
     if desktop == Desktop::Sway {
         let size = format!("{size}Hz");
@@ -335,12 +442,28 @@ fn resize(desktop: Desktop, display: &str, mode: Mode) -> Result<()> {
             "swaymsg",
             &["--", "output", display, "mode", "--custom", &size],
         )?;
+        if let Some(at) = at {
+            // Sway moves those without a place of their own out of the way, so they get theirs.
+            let others = core_input::outputs()?.into_iter();
+            let others = others.map(|o| (o.name, (o.x, o.y)));
+            for (name, (x, y)) in others
+                .filter(|(name, _)| name != display)
+                .chain([(display.to_owned(), at)])
+            {
+                let place = [x.to_string(), y.to_string()];
+                run(
+                    "swaymsg",
+                    &["--", "output", &name, "pos", &place[0], &place[1]],
+                )?;
+            }
+        }
     } else {
-        let line = format!("{display},{size},auto,1");
+        let place = at.map_or("auto".into(), |(x, y)| format!("{x}x{y}"));
+        let line = format!("{display},{size},{place},1");
         if run("hyprctl", &["keyword", "monitor", &line]).is_err() {
             // What a configuration in Lua takes, since Hyprland 0.55.
             let code = format!(
-                "hl.monitor({{ output = \"{display}\", mode = \"{size}\", position = \"auto\", scale = 1 }})"
+                "hl.monitor({{ output = \"{display}\", mode = \"{size}\", position = \"{place}\", scale = 1 }})"
             );
             run("hyprctl", &["eval", &code])?;
         }
@@ -424,6 +547,7 @@ impl Made {
         let source = Source::of_node(node, None)?;
         Ok(Self {
             mode: Mode { hz: 60, ..mode },
+            at: None,
             pictures: Some(watch::Sender::new(Arc::new(source))),
             keep: Keep::Kde {
                 name,
@@ -444,6 +568,7 @@ impl Made {
         let source = Source::of_node(node, Some(mode))?;
         Ok(Self {
             mode,
+            at: None,
             pictures: Some(watch::Sender::new(Arc::new(source))),
             keep: Keep::Gnome {
                 node,
@@ -503,6 +628,50 @@ async fn gnome_stream() -> Result<(Connection, u32)> {
     let node = added.next().await.context("GNOME gives no pictures")?;
     let node = node.body().deserialize()?;
     Ok((connection, node))
+}
+
+/// The connector, maker, product and serial number of a monitor.
+type Monitor = (String, String, String, String);
+type More = HashMap<String, OwnedVariant>;
+type State = (
+    u32,
+    Vec<(
+        Monitor,
+        Vec<(String, i32, i32, f64, f64, Vec<f64>, More)>,
+        More,
+    )>,
+    Vec<(i32, i32, f64, u32, bool, Vec<Monitor>, More)>,
+    More,
+);
+
+/// Until the displays change again, so that nothing of it is saved and nobody is asked.
+async fn gnome_place(places: &HashMap<String, (i32, i32)>) -> Result<()> {
+    const NAME: &str = "org.gnome.Mutter.DisplayConfig";
+    const FOR_NOW: u32 = 1;
+    let connection = Connection::session().await?;
+    let proxy = Proxy::new(&connection, NAME, "/org/gnome/Mutter/DisplayConfig", NAME).await?;
+    let (serial, monitors, logical, _): State = proxy.call("GetCurrentState", &()).await?;
+    let none = HashMap::<&str, Variant>::new;
+    let mode = |connector: &str| {
+        let (_, modes, _) = monitors.iter().find(|m| m.0.0 == connector)?;
+        let now = modes.iter().find(|m| m.6.contains_key("is-current"))?;
+        Some(now.0.as_str())
+    };
+    let mut wanted = Vec::new();
+    for (x, y, scale, turned, primary, shown, _) in &logical {
+        let at = shown.iter().find_map(|m| places.get(&m.0));
+        let (x, y) = at.copied().unwrap_or((*x, *y));
+        let shown: Option<Vec<_>> = shown
+            .iter()
+            .map(|m| Some((m.0.as_str(), mode(&m.0)?, none())))
+            .collect();
+        let shown = shown.context("a monitor without a mode")?;
+        wanted.push((x, y, *scale, *turned, *primary, shown));
+    }
+    let _: () = proxy
+        .call("ApplyMonitorsConfig", &(serial, FOR_NOW, wanted, none()))
+        .await?;
+    Ok(())
 }
 
 impl Dispatch<KdeStream, ()> for Kde {

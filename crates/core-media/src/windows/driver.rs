@@ -1,7 +1,7 @@
 //! Puts the driver of the extra displays on this PC, and takes it away. Both need administrator
 //! rights.
 use super::desktop::{self, DRIVER};
-use crate::mode::{Extra, Mode};
+use crate::mode::{Extra, Placed};
 use anyhow::{Context, Result, ensure};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -16,15 +16,42 @@ const SETTINGS: PCWSTR = w!(r"SOFTWARE\MikeTheTech\VirtualDisplayDriver");
 const MORE: usize = 3;
 /// With more than it can have, Windows would take them all away.
 const MOST: usize = 16;
+/// The same for sizes, each of which counts once for every rate.
+const MOST_MODES: usize = 100;
+/// The sizes that tablets need. Settings that others made for this driver often have only those of
+/// monitors.
+const TABLETS: [(u32, u32); 8] = [
+    (2048, 1536),
+    (1600, 1200),
+    (2360, 1640),
+    (1600, 1112),
+    (2160, 1440),
+    (1920, 1280),
+    (1536, 2048),
+    (1640, 2360),
+];
+
+/// Whether `install` would bring the sizes of tablets.
+pub fn lacks_sizes() -> bool {
+    let extra = desktop::extra();
+    let mut modes = extra
+        .on()
+        .iter()
+        .chain(extra.off())
+        .map(|name| desktop::modes(name));
+    // A driver can have outputs without a display.
+    let modes = modes.find(|modes| !modes.is_empty());
+    modes.is_some_and(|modes| !modes.iter().any(|m| (m.width, m.height) == TABLETS[0]))
+}
 
 /// `folder` has the driver and its settings, and has to stay. Windows asks the owner whether they
 /// trust who made the driver. All displays are off afterwards. With the driver there already, also
-/// one from elsewhere, it only makes sure that there is a display to turn on. That can give all of them
-/// other names, so those that are `lent` to a viewer do not come back.
-pub fn install(folder: &Path, lent: &[String]) -> Result<()> {
+/// one from elsewhere, it only makes sure that there is a display to turn on and that it has the sizes of
+/// tablets. That can give all of them other names, but they come back as they were.
+pub fn install(folder: &Path) -> Result<()> {
     match desktop::extra() {
         Extra::NotInstalled => {}
-        extra if extra.off().is_empty() => return grow(extra.on(), lent),
+        extra if extra.off().is_empty() || lacks_sizes() => return grow(extra.on()),
         _ => return Ok(()),
     }
     let inf = HSTRING::from(folder.join("MttVDD.inf").as_path());
@@ -71,17 +98,17 @@ pub fn install(folder: &Path, lent: &[String]) -> Result<()> {
     settle(&[])
 }
 
-/// Starts the driver again with more displays, of which as many as before are on, without the `lent`.
-fn grow(on: &[String], lent: &[String]) -> Result<()> {
-    let own = on.iter().filter(|on| !lent.contains(on));
-    let before: Vec<_> = own.filter_map(|on| desktop::current(on)).collect();
+/// Starts the driver again with more displays or sizes, and with those on that were.
+fn grow(on: &[String]) -> Result<()> {
+    let before = desktop::placed();
     // The default of the driver.
     let place = place().unwrap_or_else(|| r"C:\VirtualDisplayDriver".into());
     let file = place.join("vdd_settings.xml");
     let text = std::fs::read_to_string(&file)
         .with_context(|| format!("cannot read {}", file.display()))?;
     let (text, count) = more(&text, on.len()).context("Windows takes no more displays")?;
-    std::fs::write(&file, text).with_context(|| format!("cannot write {}", file.display()))?;
+    std::fs::write(&file, with_tablets(&text))
+        .with_context(|| format!("cannot write {}", file.display()))?;
     // Windows does not stop a driver whose displays are in use. Fails when there are no others.
     let _ = desktop::remove_extras(on);
     let mut restart = false;
@@ -132,8 +159,36 @@ fn more(settings: &str, on: usize) -> Option<(String, usize)> {
     (count > on).then(|| (format!("{before}<count>{count}</count>{after}"), count))
 }
 
+/// Adds the sizes of tablets that the settings do not have, as far as Windows takes them.
+fn with_tablets(settings: &str) -> String {
+    let number = |text: &str, tag: &str| -> Option<u32> {
+        let (_, rest) = text.split_once(&format!("<{tag}>"))?;
+        rest.split_once('<')?.0.trim().parse().ok()
+    };
+    let there: Vec<_> = settings
+        .split("<resolution>")
+        .skip(1)
+        .map(|size| (number(size, "width"), number(size, "height")))
+        .collect();
+    // Each has a rate of its own and those for all.
+    let rates = 1 + settings.matches("<g_refresh_rate>").count();
+    let room = (MOST_MODES / rates).saturating_sub(there.len());
+    let new: String = TABLETS
+        .iter()
+        .filter(|(width, height)| !there.contains(&(Some(*width), Some(*height))))
+        .take(room)
+        .map(|(width, height)| {
+            format!(
+                "<resolution><width>{width}</width><height>{height}</height>\
+                 <refresh_rate>60</refresh_rate></resolution>\n"
+            )
+        })
+        .collect();
+    settings.replacen("</resolutions>", &format!("{new}</resolutions>"), 1)
+}
+
 /// Windows turns new displays on by itself, one after the other. Leaves on what `wanted` has.
-fn settle(wanted: &[Mode]) -> Result<()> {
+fn settle(wanted: &[Placed]) -> Result<()> {
     let mut since = Instant::now();
     while since.elapsed() < Duration::from_secs(3) {
         let extra = desktop::extra();
@@ -144,14 +199,12 @@ fn settle(wanted: &[Mode]) -> Result<()> {
         std::thread::sleep(Duration::from_millis(50));
     }
     let extra = desktop::extra();
-    for (name, mode) in extra.on().iter().zip(wanted) {
-        desktop::set(name, *mode)?;
+    let names = extra.on().iter().chain(extra.off());
+    let places: Vec<_> = names.zip(wanted).collect();
+    if places.is_empty() {
+        return Ok(());
     }
-    let missing = wanted.iter().skip(extra.on().len());
-    for (name, mode) in extra.off().iter().zip(missing) {
-        desktop::add_extra(name, *mode)?;
-    }
-    Ok(())
+    desktop::place(&places)
 }
 
 /// The folder of the settings, unless it is the default one.
@@ -242,7 +295,7 @@ fn blank() -> SP_DEVINFO_DATA {
 
 #[cfg(test)]
 mod tests {
-    use super::more;
+    use super::{more, with_tablets};
 
     #[test]
     fn settings_get_room_for_more_displays() {
@@ -255,5 +308,26 @@ mod tests {
         assert_eq!(more(&text(15), 15), Some((text(16), 16)));
         assert_eq!(more(&text(16), 16), None);
         assert_eq!(more("<a/>", 1), None);
+    }
+
+    #[test]
+    fn settings_get_the_sizes_of_tablets() {
+        let ours = include_str!("../../../../packaging/windows/extra-display/vdd_settings.xml");
+        assert_eq!(with_tablets(ours), ours);
+        let size =
+            |w, h| format!("<resolution><width>{w}</width><height>{h}</height></resolution>");
+        let text = |rates, sizes| {
+            let rates = "<g_refresh_rate>90</g_refresh_rate>".repeat(rates);
+            format!("{rates}<resolutions>{sizes}</resolutions>")
+        };
+        let monitors = size(1920, 1080) + &size(2048, 1536);
+        let full = with_tablets(&text(4, monitors.clone()));
+        assert_eq!(full.matches("<resolution>").count(), 9);
+        assert!(full.contains("<width>1536</width><height>2048</height>"));
+        assert_eq!(with_tablets(&full), full);
+        // Windows would take none of them if it were too many.
+        let tight = with_tablets(&text(24, monitors));
+        assert_eq!(tight.matches("<resolution>").count(), 4);
+        assert_eq!(with_tablets("<a/>"), "<a/>");
     }
 }

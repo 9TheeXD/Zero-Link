@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zero_link/app_state.dart';
+import 'package:zero_link/screen/input_prefs.dart';
 import 'package:zero_link/screen/touch_area.dart';
 import 'package:zero_link/src/rust/api/hid.dart';
 import 'package:zero_link/src/rust/api/link.dart';
@@ -366,8 +367,9 @@ void main() {
   testWidgets('direct touch hits what is under it, also zoomed in', (
     tester,
   ) async {
-    await openScreen(tester);
-    await tester.tap(find.byTooltip('Tap things directly'));
+    // An older device, which cannot have every finger as it is.
+    (await openScreen(tester)).peers.single.minor = 2;
+    await tester.tap(find.byTooltip('Use as a touchscreen'));
     await tester.pump();
     final area = tester.getRect(find.byType(TouchArea));
     ViewInput_MoveTo tapped() {
@@ -737,115 +739,116 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('a phone becomes an extra display that fits it', (tester) async {
+  testWidgets('an extra display stays as it is on the other device', (
+    tester,
+  ) async {
     const extra = ViewDisplay(
       id: 'extra',
       name: 'VDD',
-      width: 720,
-      height: 1560,
+      width: 2048,
+      height: 1536,
       primary: false,
     );
-    var on = false;
-    // As in 0.2, which has one and does not say which.
-    var old = false;
-    rust.arrange = (display, size, wanted) {
-      on = wanted ?? on;
-      return DisplayState(
-        display: wanted == true ? 'extra' : display,
-        extras: [if (on && !old) 'extra'],
-        more: !on && !old,
-        sizes: const [
-          DisplaySize(width: 1920, height: 1080, hz: 144),
-          DisplaySize(width: 1920, height: 1080, hz: 60),
-          DisplaySize(width: 1280, height: 720, hz: 60),
-        ],
-        current: const DisplaySize(width: 1920, height: 1080, hz: 60),
-        extra: on ? ExtraDisplay.present : ExtraDisplay.absent,
-        error: '',
-      );
-    };
-    await openScreen(tester);
-    expect(rust.calls.where((c) => c.startsWith('arrange')), isEmpty);
-    Future<void> tapIn(String tooltip, String item) async {
-      await tester.tap(find.byTooltip(tooltip));
-      await settle(tester);
-      await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.text(item));
+    rust.arrange = (display, size) => DisplayState(
+      display: display,
+      extras: const ['extra'],
+      sizes: const [
+        DisplaySize(width: 2360, height: 1640, hz: 60),
+        DisplaySize(width: 2048, height: 1536, hz: 60),
+      ],
+      current: size ?? const DisplaySize(width: 2048, height: 1536, hz: 60),
+      error: '',
+    );
+    Iterable<String> asked() =>
+        rust.calls.where((c) => c.startsWith('arrange'));
+    Future<void> tap(Finder what) async {
+      await tester.ensureVisible(what);
+      await tester.tap(what);
       await settle(tester);
       await tester.pump(const Duration(seconds: 1));
     }
 
-    await tapIn('Choose a display', 'Use this device as an extra display');
-    final size = '${phone.width.round()}x${phone.height.round()}@60';
-    expect(rust.calls, contains('arrange one $size extra true'));
-    rust.view.add(const ViewEvent.displays(displays: [one, extra]));
-    await settle(tester);
-    expect(rust.calls, contains('showDisplay extra 1920 60 15'));
+    await openScreen(tester, displays: const [one, extra]);
+    await tap(find.byTooltip('Choose a display'));
+    expect(find.byType(CheckedPopupMenuItem<VoidCallback>), findsNWidgets(2));
+    await tap(find.text('VDD\n2048 × 1536'));
+    await tap(find.byTooltip('Picture, sound and display'));
+    expect(find.textContaining('It keeps this size'), findsOneWidget);
+    await tap(find.text('2048 × 1536').last);
+    await tap(find.text('2360 × 1640').last);
+    await tap(find.text('Close'));
+    expect(asked(), ['arrange extra 2360x1640@60']);
 
-    // Turned, it asks once for the new shape.
+    // The other device has kept it, or its owner has chosen another one since.
     rust.calls.clear();
-    tester.view.physicalSize = phone.flipped;
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    final turned = '${phone.height.round()}x${phone.width.round()}@60';
-    expect(rust.calls.where((c) => c.startsWith('arrange')), [
-      'arrange extra $turned',
-    ]);
-
-    // Nothing is left of it after a lost link, so it is asked for again.
-    rust.calls.clear();
-    on = false;
     await end(tester, ViewEnd.linkLost);
     await tester.pump(const Duration(seconds: 1));
-    await showPicture(tester);
-    expect(rust.calls, contains('arrange one $turned extra true'));
-    rust.view.add(const ViewEvent.displays(displays: [one, extra]));
-    await settle(tester);
+    await showPicture(tester, displays: const [one, extra]);
+    await tester.pump(const Duration(seconds: 1));
+    expect(asked(), isEmpty);
+    await leave(tester);
+  });
 
-    // All are in use, and only the one that is shown can be taken away.
-    await tapIn('Choose a display', 'Use this device as an extra display');
-    expect(find.textContaining('are in use'), findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    await tapIn('Choose a display', 'DELL\n1920 × 1080');
-    await tester.tap(find.byTooltip('Choose a display'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Turn off this extra display'), findsNothing);
-    await tester.tap(find.text('VDD\n720 × 1560'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
+  testWidgets('the toolbar goes to any side, hides and comes back', (
+    tester,
+  ) async {
+    const tablet = Size(1180, 820);
+    var state = await openScreen(tester, size: tablet);
+    Offset bar() => tester.getCenter(find.byTooltip('More'));
+    expect(bar().dx, greaterThan(1100), reason: 'where there is room');
+    final area = tester.state(find.byType(TouchArea));
+    for (final (side, there) in [
+      ('on the left', (Offset at) => at.dx < 80),
+      ('at the top', (Offset at) => at.dy < 80),
+      ('at the bottom', (Offset at) => at.dy > 740),
+      ('on the right', (Offset at) => at.dx > 1100),
+    ]) {
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Toolbar $side'));
+      await tester.tapAt(const Offset(590, 5));
+      await tester.pumpAndSettle();
+      expect(there(bar()), isTrue, reason: side);
 
-    for (old in [false, true]) {
-      rust.calls.clear();
-      await tapIn('Choose a display', 'Turn off this extra display');
+      final before = tester.getSize(find.byType(TouchArea));
+      await tester.tap(find.byTooltip('Hide the toolbar'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('More'), findsNothing);
+      final after = tester.getSize(find.byType(TouchArea));
       expect(
-        rust.calls.where((c) => !c.startsWith('list')),
-        containsAllInOrder([
-          'showDisplay one 1920 60 15',
-          'arrange extra extra false',
-        ]),
+        after.width * after.height,
+        greaterThan(before.width * before.height),
       );
-      rust.view.add(const ViewEvent.displays(displays: [one]));
-      await settle(tester);
-      if (old) break;
-      await tapIn('Choose a display', 'Use this device as an extra display');
-      rust.view.add(const ViewEvent.displays(displays: [one, extra]));
-      await settle(tester);
+      final handle = find.byTooltip('Show the toolbar');
+      expect(there(tester.getCenter(handle)), isTrue, reason: side);
+      rust.inputs.clear();
+      await tester.tap(handle);
+      await tester.pumpAndSettle();
+      expect(rust.inputs, isEmpty, reason: 'it is not a tap over there');
+      expect(there(bar()), isTrue, reason: side);
     }
-    await tester.tap(find.byTooltip('Choose a display'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Turn off this extra display'), findsNothing);
-    await tester.tapAt(Offset.zero);
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
+    expect(tester.state(find.byType(TouchArea)), same(area));
+
+    // It has the only way out once there is no picture.
+    await tester.tap(find.byTooltip('Hide the toolbar'));
+    await tester.pumpAndSettle();
+    await end(tester, ViewEnd.notInFront);
+    expect(find.byTooltip('More'), findsNothing);
+    await leave(tester);
+    await tester.pumpWidget(const SizedBox());
+
+    // The next time it is as it was left.
+    rust.reset();
+    state = await openScreen(tester, size: tablet);
+    expect(state.input.bar, BarSide.right);
+    expect(find.byTooltip('Show the toolbar'), findsOneWidget);
+    await tester.tap(find.byTooltip('Show the toolbar'));
+    await tester.pumpAndSettle();
     await leave(tester);
   });
 
   testWidgets('a display gets another size and rate', (tester) async {
-    rust.arrange = (display, size, extra) => DisplayState(
+    rust.arrange = (display, size) => DisplayState(
       display: display,
       sizes: const [
         DisplaySize(width: 1920, height: 1080, hz: 144),
@@ -853,9 +856,7 @@ void main() {
         DisplaySize(width: 1280, height: 720, hz: 60),
       ],
       current: size ?? const DisplaySize(width: 1920, height: 1080, hz: 60),
-      extra: ExtraDisplay.notInstalled,
       extras: const [],
-      more: false,
       error: size?.width == 1280 ? 'Windows said no' : '',
     );
     await openScreen(tester);
@@ -876,15 +877,6 @@ void main() {
     await choose('1920 × 1080', '1280 × 720');
     expect(rust.calls, contains('arrange one 1280x720@144'));
     expect(find.textContaining('Windows said no'), findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.byTooltip('Choose a display'));
-    await settle(tester);
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Use this device as an extra display'));
-    await settle(tester);
-    expect(find.textContaining('desk has to be set up'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await settle(tester);
     await tester.pump(const Duration(seconds: 1));

@@ -11,8 +11,7 @@ import '../app_state.dart';
 import '../l10n/l10n.dart';
 import '../src/rust/api/hid.dart' show HidEvent_Connected, hidSupported;
 import '../src/rust/api/link.dart' show DeviceOs;
-import '../src/rust/api/screen.dart'
-    show DisplaySize, ExtraDisplay, ViewEnd, ViewEvent_Stats;
+import '../src/rust/api/screen.dart' show DisplaySize, ViewEnd, ViewEvent_Stats;
 import '../theme.dart';
 import '../widgets.dart';
 import 'iphone.dart';
@@ -53,6 +52,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     onHide: _screen.onHide,
     onShow: _screen.onShow,
   );
+  late final _prefs = widget.state.input;
   bool _arranging = false;
   late final _controllers = Controllers(_screen)..onMissing = _explainDriver;
   final _focus = FocusNode();
@@ -71,8 +71,6 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   /// A phone draws no pointer, so there a touchpad would be blind.
   late bool _direct = _onPc || _toAndroid || _toIphone;
 
-  /// The other device gets every finger as it is.
-  bool _every = false;
   bool _typing = false, _stats = false;
   bool _keyboardUp = false;
   bool _fullScreen = false;
@@ -260,36 +258,64 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   void _leaveKeys() {
     if (_fullScreen) _setFullScreen(false);
     setState(() => _systemKeys = _capture = false);
-    _back.requestFocus();
+    if (_prefs.barHidden) _hideBar(false);
+    // It may only be there in the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _back.requestFocus();
+    });
   }
+
+  void _hideBar(bool hide) => _prefs.set(InputPref.barHidden, hide ? 1 : 0);
 
   @override
   Widget build(BuildContext context) => Theme(
     data: darkThemeOf(context),
     child: ListenableBuilder(
-      listenable: _screen,
+      listenable: Listenable.merge([_screen, _prefs]),
       builder: (context, _) => Scaffold(
         body: SafeArea(
           child: _captured(
             LayoutBuilder(
               builder: (context, constraints) {
-                // Beside the picture on a phone held sideways, where height is scarce.
-                final beside =
-                    constraints.maxWidth > constraints.maxHeight * 1.2;
+                final side = switch (_prefs.bar) {
+                  // Beside the picture on a phone held sideways, where height is scarce.
+                  BarSide.automatic =>
+                    constraints.maxWidth > constraints.maxHeight * 1.2
+                        ? BarSide.right
+                        : BarSide.bottom,
+                  final chosen => chosen,
+                };
+                final beside = side == BarSide.left || side == BarSide.right;
+                final first = side == BarSide.left || side == BarSide.top;
+                // Without a picture it has the only way back.
+                final hidden =
+                    _prefs.barHidden && _screen.phase == ViewPhase.showing;
+                final bar = _toolbar(context, side);
                 return Flex(
                   direction: beside ? Axis.horizontal : Axis.vertical,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (first && !hidden) bar,
                     Expanded(
+                      key: const ValueKey('picture'),
                       child: Column(
                         children: [
-                          Expanded(child: _picture(context)),
+                          Expanded(
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                _picture(context),
+                                if (hidden)
+                                  _ShowBar(side, () => _hideBar(false)),
+                              ],
+                            ),
+                          ),
                           if (_typing && _screen.canControl)
                             ScreenKeys(_screen),
                         ],
                       ),
                     ),
-                    _toolbar(context, beside),
+                    if (!first && !hidden) bar,
                   ],
                 );
               },
@@ -319,7 +345,6 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
             key: _area,
             screen: _screen,
             direct: _direct && !_capturing,
-            every: _every,
             label: l10n.screenOf(widget.peer.name),
             onMouseDown: _keys.requestFocus,
           ),
@@ -432,11 +457,11 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     return '${hevc ? 'HEVC' : 'H.264'} · $line';
   }
 
-  Widget _toolbar(BuildContext context, bool beside) {
+  Widget _toolbar(BuildContext context, BarSide side) {
+    final beside = side == BarSide.left || side == BarSide.right;
     final l10n = L10n.of(context);
     final colors = Theme.of(context).colorScheme;
     final showing = _screen.phase == ViewPhase.showing;
-    final extra = _screen.arranged?.extra ?? ExtraDisplay.unsupported;
 
     /// One of the three buttons that Android has.
     Widget android(String label, Widget icon, VoidCallback press) => IconButton(
@@ -506,10 +531,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
         ),
         if (!_toAndroid && !_toIphone)
           IconButton(
-            onPressed: () => setState(() {
-              _direct = !_direct;
-              _every = false;
-            }),
+            onPressed: () => setState(() => _direct = !_direct),
             tooltip: _direct ? l10n.useTouchpad : l10n.useTouch,
             color: colors.onSurface,
             icon: Icon(_direct ? Icons.touch_app : Icons.mouse),
@@ -531,8 +553,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           color: colors.onSurface,
           icon: Icon(_screen.state.sound ? Icons.volume_up : Icons.volume_off),
         ),
-      if (showing &&
-          (_screen.displays.length > 1 || extra != ExtraDisplay.unsupported))
+      if (showing && _screen.displays.length > 1)
         PopupMenuButton<VoidCallback>(
           tooltip: l10n.chooseDisplay,
           iconSize: 22,
@@ -546,21 +567,6 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
                 child: Text(
                   '${display.name}\n${display.width} × ${display.height}',
                 ),
-              ),
-            if (extra != ExtraDisplay.unsupported &&
-                _screen.displays.isNotEmpty)
-              const PopupMenuDivider(),
-            if (_screen.canAdd)
-              PopupMenuItem(
-                enabled: !_screen.arranging,
-                value: _addExtra,
-                child: Text(l10n.addExtraDisplay),
-              ),
-            if (_screen.removable != null)
-              PopupMenuItem(
-                enabled: !_screen.arranging,
-                value: () => _changed(_screen.removeExtra()),
-                child: Text(l10n.removeExtraDisplay),
               ),
           ],
         ),
@@ -582,17 +588,12 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           onSelected: (run) => run(),
           itemBuilder: (_) => [
             _ZoomRow(_area.currentState!),
+            _BarRow(_prefs),
             CheckedPopupMenuItem(
               value: () => setState(() => _stats = !_stats),
               checked: _stats,
               child: Text(l10n.showSpeed),
             ),
-            if (_screen.takesFingers)
-              CheckedPopupMenuItem(
-                value: () => setState(() => _every = !_every),
-                checked: _every,
-                child: Text(l10n.everyFinger),
-              ),
             if (_screen.takesControllers && !_onPc)
               CheckedPopupMenuItem(
                 value: () => _controllers.show(!_controllers.shown),
@@ -610,6 +611,13 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
               child: Text(_onPc ? l10n.mouseAndKeys : l10n.gestures),
             ),
           ],
+        ),
+      if (showing)
+        IconButton(
+          onPressed: () => _hideBar(true),
+          tooltip: l10n.hideToolbar,
+          color: colors.onSurface,
+          icon: Icon(_towards(side)),
         ),
     ];
     return Material(
@@ -681,34 +689,6 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     ];
   }
 
-  Future<void> _addExtra() async {
-    final l10n = L10n.of(context);
-    final name = widget.peer.name;
-    final now = _screen.arranged;
-    if (now?.extra == ExtraDisplay.notInstalled) {
-      return _explain(
-        l10n.addExtraDisplay,
-        l10n.extraNotInstalled(name, l10n.extraDisplay),
-      );
-    }
-    // Only its owner can agree to more.
-    if (now != null && now.extras.isNotEmpty && !now.more) {
-      return _explain(
-        l10n.addExtraDisplay,
-        l10n.extrasAllUsed(name, l10n.extraDisplay),
-      );
-    }
-    await _changed(_screen.addExtra());
-  }
-
-  Future<void> _changed(Future<void> change) async {
-    final l10n = L10n.of(context);
-    await change;
-    if (_screen.arrangeError case final error? when mounted) {
-      _explain(l10n.extraFailed(widget.peer.name), error);
-    }
-  }
-
   void _explainDriver() {
     final l10n = L10n.of(context);
     final name = widget.peer.name;
@@ -727,10 +707,10 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   String _gestures(L10n l10n) => [
     if (!_screen.canControl)
       _onPc ? l10n.screenGesturesViewMouse : l10n.screenGesturesView
-    else if (_every)
-      l10n.screenGesturesEvery
     else if (_onPc)
       l10n.screenGesturesMouse
+    else if (_direct && _screen.takesFingers)
+      l10n.screenGesturesEvery
     else if (_toAndroid)
       l10n.screenGesturesAndroid
     else if (_toIphone && _direct)
@@ -773,6 +753,95 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       ),
     ),
   );
+}
+
+IconData _towards(BarSide side) => switch (side) {
+  BarSide.left => Icons.keyboard_double_arrow_left,
+  BarSide.top => Icons.keyboard_double_arrow_up,
+  BarSide.bottom => Icons.keyboard_double_arrow_down,
+  _ => Icons.keyboard_double_arrow_right,
+};
+
+/// Where the toolbar was, and brings it back.
+class _ShowBar extends StatelessWidget {
+  const _ShowBar(this.side, this.onShow);
+
+  final BarSide side;
+  final VoidCallback onShow;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final (at, size) = switch (side) {
+      BarSide.left => (Alignment.centerLeft, const Size(32, 64)),
+      BarSide.top => (Alignment.topCenter, const Size(64, 32)),
+      BarSide.bottom => (Alignment.bottomCenter, const Size(64, 32)),
+      _ => (Alignment.centerRight, const Size(32, 64)),
+    };
+    return Align(
+      alignment: at,
+      child: IconButton(
+        onPressed: onShow,
+        tooltip: L10n.of(context).showToolbar,
+        style: IconButton.styleFrom(
+          backgroundColor: colors.surface.withValues(alpha: 0.5),
+          foregroundColor: colors.onSurface,
+          fixedSize: size,
+          minimumSize: size,
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(10)),
+          ),
+        ),
+        icon: RotatedBox(quarterTurns: 2, child: Icon(_towards(side))),
+      ),
+    );
+  }
+}
+
+/// Stays open, to see where the toolbar goes.
+class _BarRow extends PopupMenuEntry<VoidCallback> {
+  const _BarRow(this.prefs);
+
+  final InputPrefs prefs;
+
+  @override
+  double get height => kMinInteractiveDimension;
+
+  @override
+  bool represents(VoidCallback? value) => false;
+
+  @override
+  State<_BarRow> createState() => _BarRowState();
+}
+
+class _BarRowState extends State<_BarRow> {
+  @override
+  Widget build(BuildContext context) {
+    final l10n = L10n.of(context);
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (final (side, label, icon) in [
+          (BarSide.automatic, l10n.toolbarAutomatic, Icons.screen_rotation),
+          (BarSide.left, l10n.toolbarLeft, Icons.border_left),
+          (BarSide.top, l10n.toolbarTop, Icons.border_top),
+          (BarSide.right, l10n.toolbarRight, Icons.border_right),
+          (BarSide.bottom, l10n.toolbarBottom, Icons.border_bottom),
+        ])
+          IconButton(
+            onPressed: () =>
+                setState(() => widget.prefs.set(InputPref.bar, side.index)),
+            tooltip: label,
+            isSelected: widget.prefs.bar == side,
+            color: widget.prefs.bar == side ? colors.primary : colors.onSurface,
+            icon: Icon(icon),
+          ),
+      ],
+    );
+  }
 }
 
 /// Stays open, to zoom in several steps while looking at the picture.
