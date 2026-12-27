@@ -2374,17 +2374,35 @@ abstract class L10n {
   /// **'Keyboard'**
   String get keyboard;
 
-  /// No description provided for @useTouch.
+  /// No description provided for @modeMouse.
   ///
   /// In en, this message translates to:
-  /// **'Use as a touchscreen'**
-  String get useTouch;
+  /// **'Mouse'**
+  String get modeMouse;
 
-  /// No description provided for @useTouchpad.
+  /// No description provided for @modeTouch.
   ///
   /// In en, this message translates to:
-  /// **'Use as a touchpad'**
-  String get useTouchpad;
+  /// **'Touch'**
+  String get modeTouch;
+
+  /// No description provided for @modeController.
+  ///
+  /// In en, this message translates to:
+  /// **'Controller'**
+  String get modeController;
+
+  /// No description provided for @modeLook.
+  ///
+  /// In en, this message translates to:
+  /// **'View only'**
+  String get modeLook;
+
+  /// No description provided for @modeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} mode'**
+  String modeNow(String mode);
 
   /// No description provided for @fullScreen.
   ///
@@ -5162,12 +5180,6 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'To the right: how fast your hand moves. Up: how fast the pointer goes. For touchpad mode and a captured mouse.'**
   String get pointerCurve;
-
-  /// No description provided for @showController.
-  ///
-  /// In en, this message translates to:
-  /// **'Game controller on this screen'**
-  String get showController;
 
   /// No description provided for @controllerSize.
   ///

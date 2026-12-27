@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -121,14 +122,87 @@ Future<void> choose(WidgetTester tester, String item) async {
   await tester.pumpAndSettle();
 }
 
+Finder modeItem(String mode) => find.ancestor(
+  of: find.text(mode),
+  matching: find.byWidgetPredicate((item) => item is CheckedPopupMenuItem),
+);
+
+/// What fingers do on the picture, from the toolbar.
+Future<void> setMode(WidgetTester tester, String mode) async {
+  final button = find.byTooltip(
+    RegExp(r'^(Mouse|Touch|Controller|View only) mode$'),
+  );
+  await tester.ensureVisible(button);
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+  await tester.tap(modeItem(mode));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   useFakes();
+
+  testWidgets('who only looks touches nothing there, but still types', (
+    tester,
+  ) async {
+    final said = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('zero_link/screen'),
+      (call) async {
+        if (call.method == 'say') said.add(call.arguments);
+        return null;
+      },
+    );
+    await openScreen(tester);
+    await setMode(tester, 'View only');
+    expect(said, ['View only mode']);
+    rust.inputs.clear();
+    final area = tester.getCenter(find.byType(TouchArea));
+    await tester.tapAt(area);
+    await tester.dragFrom(area, const Offset(40, 40));
+    final a = await tester.startGesture(area);
+    final b = await tester.startGesture(area + const Offset(30, 0));
+    await b.moveBy(const Offset(60, 0));
+    await b.up();
+    await a.up();
+    final pen = await tester.startGesture(area, kind: PointerDeviceKind.stylus);
+    await pen.moveBy(const Offset(20, 0));
+    await pen.up();
+    final mouse = await tester.startGesture(
+      area,
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.moveBy(const Offset(20, 0));
+    await mouse.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(rust.inputs, isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(rust.inputs, [key(0x28, true), key(0x28, false)]);
+    await leave(tester);
+  });
+
+  testWidgets('iOS has no toasts, so the picture says the mode', (
+    tester,
+  ) async {
+    await openScreen(tester);
+    await setMode(tester, 'Touch');
+    expect(find.text('Touch mode'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Touch mode'), findsNothing);
+    await leave(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('an Android phone is touched, and has its own buttons', (
     tester,
   ) async {
     await openScreen(tester, os: DeviceOs.android);
-    expect(find.byTooltip('Use as a touchpad'), findsNothing);
+    await tester.tap(find.byTooltip('Touch mode'));
+    await tester.pumpAndSettle();
+    expect(find.text('View only'), findsOneWidget);
+    expect(find.text('Mouse'), findsNothing);
+    expect(find.text('Controller'), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Back on desk'));
     await tester.tap(find.byTooltip('Home on desk'));
     await tester.tap(find.byTooltip('Recent apps on desk'));
@@ -369,8 +443,7 @@ void main() {
   ) async {
     // An older device, which cannot have every finger as it is.
     (await openScreen(tester)).peers.single.minor = 2;
-    await tester.tap(find.byTooltip('Use as a touchscreen'));
-    await tester.pump();
+    await setMode(tester, 'Touch');
     final area = tester.getRect(find.byType(TouchArea));
     ViewInput_MoveTo tapped() {
       expect(rust.inputs, [isA<ViewInput_MoveTo>(), left(true), left(false)]);

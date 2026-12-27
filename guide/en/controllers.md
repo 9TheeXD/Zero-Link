@@ -15,7 +15,7 @@ Connect it to the device you view with, by cable or Bluetooth. While the screen 
 
 ## A controller on the screen
 
-On a phone or tablet, open [[more]] in the toolbar and turn on [[showController]].
+On a phone or tablet, tap the button in the toolbar that chooses what fingers do, and choose [[modeController]]. Then only the buttons of the controller do something. To move the pointer again, choose [[modeMouse]].
 
 ![The controller on the screen of a phone](pad)
 

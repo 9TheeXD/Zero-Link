@@ -1391,10 +1391,21 @@ class L10nEn extends L10n {
   String get keyboard => 'Keyboard';
 
   @override
-  String get useTouch => 'Use as a touchscreen';
+  String get modeMouse => 'Mouse';
 
   @override
-  String get useTouchpad => 'Use as a touchpad';
+  String get modeTouch => 'Touch';
+
+  @override
+  String get modeController => 'Controller';
+
+  @override
+  String get modeLook => 'View only';
+
+  @override
+  String modeNow(String mode) {
+    return '$mode mode';
+  }
 
   @override
   String get fullScreen => 'Full screen';
@@ -3102,9 +3113,6 @@ class L10nEn extends L10n {
   @override
   String get pointerCurve =>
       'To the right: how fast your hand moves. Up: how fast the pointer goes. For touchpad mode and a captured mouse.';
-
-  @override
-  String get showController => 'Game controller on this screen';
 
   @override
   String get controllerSize => 'Size of the on-screen controller';

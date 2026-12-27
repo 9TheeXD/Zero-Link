@@ -378,8 +378,7 @@ void main() {
 
   testWidgets('it does not run away from a finger that points', (tester) async {
     await openScreen(tester);
-    await tester.tap(find.byTooltip('Use as a touchscreen'));
-    await tester.pump();
+    await setMode(tester, 'Touch');
     await _zoomTo(tester, 4);
     final before = _picture(tester);
     await _cursorAt(tester, 1900, 1000);
@@ -462,8 +461,7 @@ void main() {
     tester,
   ) async {
     await openScreen(tester);
-    await tester.tap(find.byTooltip('Use as a touchscreen'));
-    await tester.pump();
+    await setMode(tester, 'Touch');
     await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
     for (var i = 0; i < 4; i++) {

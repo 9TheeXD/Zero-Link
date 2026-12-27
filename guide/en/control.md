@@ -12,21 +12,25 @@ What you do here happens there. The other device has to allow "Control this devi
 
 ## By touch
 
-A button in the toolbar changes between two ways.
+A button in the toolbar chooses what your fingers do.
 
-[[useTouch]]:
+[[modeTouch]]:
 
 - Every finger touches there as it does here, up to ten at once. Pinch, swipe and hold do what they do on a touchscreen.
 - To zoom the picture here, use the buttons under [[more]].
 
-[[useTouchpad]]:
+[[modeMouse]]:
 
 - Slide: move the pointer.
 - Tap: click. With two fingers: right click.
 - Hold, then slide: drag.
 - Slide with two fingers: scroll.
 
-This works with Windows, Linux and Android. An Android device has no pointer, so it is always a touchscreen. If it runs Android 7, only one finger counts.
+[[modeController]]: a [game controller](controllers) on the screen. Only its buttons do something, and the pointer stays where it is.
+
+[[modeLook]]: fingers only zoom and move the picture here. The keyboard still works.
+
+This works with Windows, Linux and Android. An Android device has no pointer and takes no controller, so it has only [[modeTouch]] and [[modeLook]]. If it runs Android 7, only one finger counts.
 
 Speed and acceleration of the pointer are under [[inputOptions]].
 

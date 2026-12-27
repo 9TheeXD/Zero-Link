@@ -72,7 +72,7 @@ void main() {
 
   testWidgets('two thumbs on the controller of this screen', (tester) async {
     await openScreen(tester);
-    await choose(tester, 'Game controller on this screen');
+    await setMode(tester, 'Controller');
     await settle(tester);
     expect(_last.id, 0);
     expect(_last.pad!.buttons, 0);
@@ -104,12 +104,15 @@ void main() {
     await pushed.up();
     expect(_last.pad!.buttons, 0);
 
-    // Between the halves the picture is still a touchpad.
+    // Between the halves a thumb moves and clicks nothing.
     rust.inputs.clear();
-    await tester.tapAt(tester.getCenter(find.byType(OnScreenPad)));
-    expect(rust.inputs, [left(true), left(false)]);
+    final between = tester.getCenter(find.byType(OnScreenPad));
+    await tester.tapAt(between);
+    await tester.dragFrom(between, const Offset(0, 40));
+    await tester.pump(const Duration(seconds: 1));
+    expect(rust.inputs, isEmpty);
 
-    await choose(tester, 'Game controller on this screen');
+    await setMode(tester, 'Mouse');
     await settle(tester);
     expect(_last.pad, isNull);
     await leave(tester);
@@ -125,7 +128,7 @@ void main() {
     expect(_last.pad!.leftX, 32767);
 
     // The one on this screen is another one.
-    await choose(tester, 'Game controller on this screen');
+    await setMode(tester, 'Controller');
     await settle(tester);
     expect(_last.id, 1);
 
@@ -171,7 +174,7 @@ void main() {
 
   testWidgets('a PC without the driver says what it needs', (tester) async {
     await openScreen(tester);
-    await choose(tester, 'Game controller on this screen');
+    await setMode(tester, 'Controller');
     await settle(tester);
     rust.view.add(const ViewEvent.noController());
     await settle(tester);
@@ -180,10 +183,11 @@ void main() {
     // It would open here, but belongs on the PC.
     expect(find.text('Open official page'), findsNothing);
     expect(_last.pad, isNull);
+    expect(find.byTooltip('Mouse mode'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await settle(tester);
     // Asked again, it may have it.
-    await choose(tester, 'Game controller on this screen');
+    await setMode(tester, 'Controller');
     await settle(tester);
     expect(_last.pad, isNotNull);
     await leave(tester);
@@ -202,12 +206,16 @@ void main() {
       state.peers.single.minor = minor;
       rust.view.add(const ViewEvent.resized(width: 1920, height: 1080));
       await settle(tester);
-      await tester.tap(find.byTooltip('More'));
-      await tester.pumpAndSettle();
-      expect(find.text('Show speed'), findsOneWidget);
-      expect(find.text('Game controller on this screen'), findsNothing);
-      await tester.tapAt(Offset.zero);
-      await tester.pumpAndSettle();
+      final modes = find.byTooltip('Mouse mode');
+      expect(modes, minor == 2 ? findsOneWidget : findsNothing);
+      if (minor == 2) {
+        await tester.tap(modes);
+        await tester.pumpAndSettle();
+        expect(find.text('View only'), findsOneWidget);
+        expect(find.text('Controller'), findsNothing);
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+      }
       await _real(tester, 'KEYCODE_BUTTON_A', 1);
       expect(rust.inputs.whereType<ViewInput_Pad>(), isEmpty);
       await leave(tester);
@@ -223,15 +231,12 @@ void main() {
       state.setLanguage('th');
       state.input.set(InputPref.controllerSize, 150);
       await settle(tester);
-      await tester.ensureVisible(find.byTooltip('เพิ่มเติม'));
-      await tester.tap(find.byTooltip('เพิ่มเติม'));
+      final modes = find.byTooltip('โหมดเมาส์');
+      await tester.ensureVisible(modes);
+      await tester.tap(modes);
       await tester.pumpAndSettle();
-      final item = find.widgetWithText(
-        CheckedPopupMenuItem<VoidCallback>,
-        'จอยเกมบนหน้าจอนี้',
-      );
-      await tester.ensureVisible(item);
-      await tester.tap(item);
+      await tester.ensureVisible(modeItem('จอย'));
+      await tester.tap(modeItem('จอย'));
       await tester.pumpAndSettle();
       final room = tester.getRect(find.byType(OnScreenPad)).inflate(0.01);
       final parts = [
@@ -269,7 +274,7 @@ void main() {
 
   testWidgets('its owner arranges it, and it stays so', (tester) async {
     final state = await openScreen(tester);
-    await choose(tester, 'Game controller on this screen');
+    await setMode(tester, 'Controller');
     await settle(tester);
     final before = tester.getCenter(_part('LB'));
     // What is held as the arranging starts is let go over there.

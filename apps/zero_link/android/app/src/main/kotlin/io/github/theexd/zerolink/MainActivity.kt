@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -31,6 +32,8 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
 
     /** A controller is one only while a view is open. Elsewhere it walks through the app as always. */
     private var viewing = false
+    /** The last thing said, which the next one takes the place of. */
+    private var toast: Toast? = null
     private var onKey: (KeyEvent) -> Boolean = { false }
     private var onMotion: (MotionEvent) -> Boolean = { false }
 
@@ -68,6 +71,11 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
         handleChecks(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zero_link/screen")
             .setMethodCallHandler { call, result ->
+                if (call.method == "say") {
+                    toast?.cancel()
+                    toast = Toast.makeText(this, call.arguments as String, Toast.LENGTH_SHORT).apply { show() }
+                    return@setMethodCallHandler result.success(null)
+                }
                 viewing = call.arguments == true
                 if (viewing) {
                     window.addFlags(FLAG_KEEP_SCREEN_ON)

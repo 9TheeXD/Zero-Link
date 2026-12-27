@@ -44,6 +44,9 @@ class ViewPage extends StatefulWidget {
   State<ViewPage> createState() => _ViewPageState();
 }
 
+/// What fingers do on the picture. The keyboard and real controllers work in all of them.
+enum _Mode { mouse, touch, controller, look }
+
 class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   static const _window = MethodChannel('zero_link/screen');
 
@@ -54,7 +57,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   );
   late final _prefs = widget.state.input;
   bool _arranging = false;
-  late final _controllers = Controllers(_screen)..onMissing = _explainDriver;
+  late final _controllers = Controllers(_screen)..onMissing = _onMissing;
   final _focus = FocusNode();
   final _area = GlobalKey<TouchAreaState>();
 
@@ -69,7 +72,11 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   late final _toIphone = widget.peer.os == DeviceOs.ios;
 
   /// A phone draws no pointer, so there a touchpad would be blind.
-  late bool _direct = _onPc || _toAndroid || _toIphone;
+  late var _mode = _onPc || _toAndroid || _toIphone ? _Mode.touch : _Mode.mouse;
+
+  /// Said for a moment on the picture, where the system has nothing for that.
+  String? _said;
+  Timer? _saying;
 
   bool _typing = false, _stats = false;
   bool _keyboardUp = false;
@@ -119,6 +126,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     _window.invokeMethod<void>('keepOn', false).ignore();
     _lifecycle.dispose();
     _hint?.cancel();
+    _saying?.cancel();
     if (_fullScreen) PcWindow.fullScreen(false).ignore();
     if (_grabbing) PcWindow.releaseKeys().ignore();
     if (_capturing) PcWindow.releaseMouse().ignore();
@@ -341,12 +349,17 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           focusNode: _keys,
           skipTraversal: !_screen.canControl,
           onKeyEvent: _onKey,
-          child: TouchArea(
-            key: _area,
-            screen: _screen,
-            direct: _direct && !_capturing,
-            label: l10n.screenOf(widget.peer.name),
-            onMouseDown: _keys.requestFocus,
+          // A thumb beside the buttons of the controller does nothing.
+          child: IgnorePointer(
+            ignoring: _mode == _Mode.controller && _screen.canControl,
+            child: TouchArea(
+              key: _area,
+              screen: _screen,
+              direct: _mode != _Mode.mouse && !_capturing,
+              controls: _mode == _Mode.mouse || _mode == _Mode.touch,
+              label: l10n.screenOf(widget.peer.name),
+              onMouseDown: _keys.requestFocus,
+            ),
           ),
         ),
         if (_typing && _screen.canControl)
@@ -385,6 +398,16 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
               child: Padding(
                 padding: const EdgeInsets.all(8),
                 child: _Note(_statsLine(l10n)),
+              ),
+            ),
+          ),
+        if (_said case final said?)
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: IgnorePointer(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Semantics(liveRegion: true, child: _Note(said)),
               ),
             ),
           ),
@@ -529,12 +552,31 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
           color: _typing ? colors.primary : colors.onSurface,
           icon: Icon(_typing ? Icons.keyboard_hide : Icons.keyboard),
         ),
-        if (!_toAndroid && !_toIphone)
-          IconButton(
-            onPressed: () => setState(() => _direct = !_direct),
-            tooltip: _direct ? l10n.useTouchpad : l10n.useTouch,
-            color: colors.onSurface,
-            icon: Icon(_direct ? Icons.touch_app : Icons.mouse),
+        if (!_toIphone)
+          PopupMenuButton<_Mode>(
+            tooltip: l10n.modeNow(_modeName(l10n, _mode)),
+            iconSize: 22,
+            icon: Icon(_modeIcon(_mode)),
+            onSelected: _setMode,
+            itemBuilder: (_) => [
+              for (final mode in _Mode.values)
+                if (switch (mode) {
+                  _Mode.mouse => !_toAndroid,
+                  _Mode.controller => _screen.takesControllers,
+                  _ => true,
+                })
+                  CheckedPopupMenuItem(
+                    value: mode,
+                    checked: mode == _mode,
+                    child: Row(
+                      spacing: 12,
+                      children: [
+                        Icon(_modeIcon(mode), size: 22),
+                        Flexible(child: Text(_modeName(l10n, mode))),
+                      ],
+                    ),
+                  ),
+            ],
           ),
       ] else if (showing && !(_toIphone && widget.peer.allowed.control))
         IconButton(
@@ -594,12 +636,6 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
               checked: _stats,
               child: Text(l10n.showSpeed),
             ),
-            if (_screen.takesControllers && !_onPc)
-              CheckedPopupMenuItem(
-                value: () => _controllers.show(!_controllers.shown),
-                checked: _controllers.shown,
-                child: Text(l10n.showController),
-              ),
             if (_controllers.shown)
               PopupMenuItem(value: _arrange, child: Text(l10n.padEdit)),
             PopupMenuItem(value: _inputOptions, child: Text(l10n.inputOptions)),
@@ -666,7 +702,9 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
         IconButton(
           onPressed: () {
             _screen.useAsFinger(!finger);
-            setState(() => _direct = _onPc || !finger);
+            setState(
+              () => _mode = _onPc || !finger ? _Mode.touch : _Mode.mouse,
+            );
           },
           tooltip: finger ? l10n.iphoneAsMouse : l10n.iphoneAsFinger,
           color: colors.onSurface,
@@ -689,6 +727,50 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
     ];
   }
 
+  static IconData _modeIcon(_Mode mode) => switch (mode) {
+    _Mode.mouse => Icons.mouse,
+    _Mode.touch => Icons.touch_app,
+    _Mode.controller => Icons.sports_esports,
+    _Mode.look => Icons.visibility,
+  };
+
+  static String _modeName(L10n l10n, _Mode mode) => switch (mode) {
+    _Mode.mouse => l10n.modeMouse,
+    _Mode.touch => l10n.modeTouch,
+    _Mode.controller => l10n.modeController,
+    _Mode.look => l10n.modeLook,
+  };
+
+  void _setMode(_Mode mode) {
+    _controllers
+      ..mayPoint = mode != _Mode.look
+      ..show(mode == _Mode.controller);
+    // Four real ones leave no room for another.
+    if (mode == _Mode.controller && !_controllers.shown) return;
+    setState(() => _mode = mode);
+    final l10n = L10n.of(context);
+    _say(l10n.modeNow(_modeName(l10n, mode)));
+  }
+
+  /// As Android says such things. iOS has nothing like it.
+  void _say(String text) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      _window.invokeMethod<void>('say', text).ignore();
+      return;
+    }
+    _saying?.cancel();
+    _saying = Timer(
+      const Duration(seconds: 2),
+      () => setState(() => _said = null),
+    );
+    setState(() => _said = text);
+  }
+
+  void _onMissing() {
+    if (_mode == _Mode.controller) setState(() => _mode = _Mode.mouse);
+    _explainDriver();
+  }
+
   void _explainDriver() {
     final l10n = L10n.of(context);
     final name = widget.peer.name;
@@ -705,25 +787,26 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
   }
 
   String _gestures(L10n l10n) => [
-    if (!_screen.canControl)
+    if (!_screen.canControl || _mode == _Mode.look)
       _onPc ? l10n.screenGesturesViewMouse : l10n.screenGesturesView
     else if (_onPc)
       l10n.screenGesturesMouse
-    else if (_direct && _screen.takesFingers)
+    else if (_mode == _Mode.touch && _screen.takesFingers)
       l10n.screenGesturesEvery
     else if (_toAndroid)
       l10n.screenGesturesAndroid
-    else if (_toIphone && _direct)
+    else if (_toIphone && _mode == _Mode.touch)
       l10n.iphoneGestures
-    else if (_direct)
+    else if (_mode == _Mode.touch)
       l10n.screenGesturesTouch
-    else
+    else if (_mode == _Mode.mouse)
       l10n.screenGesturesTouchpad,
     if (_screen.canControl && _toIphone)
       l10n.iphoneKeys
     else if (_screen.canControl && !_onPc && !_toAndroid)
       l10n.screenGesturesKeys,
-    if (_screen.takesPens) l10n.screenGesturesPen,
+    if (_screen.takesPens && (_mode == _Mode.mouse || _mode == _Mode.touch))
+      l10n.screenGesturesPen,
     if (_screen.takesControllers)
       _onPc ? l10n.controllerHow : l10n.controllerHowPhone,
   ].join('\n');

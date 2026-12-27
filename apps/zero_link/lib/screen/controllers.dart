@@ -161,6 +161,9 @@ class Controllers extends ChangeNotifier {
   bool missing = false;
   VoidCallback? onMissing;
 
+  /// Whether turning this device may move the pointer, where its owner chose that.
+  bool mayPoint = true;
+
   /// Turning this device is wanted, but it cannot tell.
   bool noGyro = false;
   Offset _turn = Offset.zero;
@@ -322,7 +325,7 @@ class Controllers extends ChangeNotifier {
     by *= _prefs[InputPref.gyroSpeed] / 100;
     if (_prefs.gyro == Gyro.mouse) {
       // A quarter turn goes over a large display.
-      if (by != Offset.zero) _screen.moveBy(by * seconds * 1500);
+      if (by != Offset.zero && mayPoint) _screen.moveBy(by * seconds * 1500);
       by = Offset.zero;
     }
     // A third of a turn in a second is all that the stick has.

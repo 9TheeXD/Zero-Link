@@ -199,14 +199,14 @@ On Sway and Hyprland the owner of the PC has to agree to share it first. KDE bef
 <details>
 <summary><b>Zoom into the screen you see</b></summary>
 
-Spread or pinch two fingers on the screen or touchpad. The real screen over there does not change. With a mouse, zoom from the "More" button, or hold Ctrl+Alt+Shift and turn the wheel. Under "Pointer, zoom and controller" you choose whether the picture moves when the pointer reaches the edge, keeps the pointer in the middle, or stays where it is.
+Spread or pinch two fingers on the screen or touchpad, except in "Touch" mode, which has buttons for it under "More". The real screen over there does not change. With a mouse, zoom from the "More" button, or hold Ctrl+Alt+Shift and turn the wheel. Under "Pointer, zoom and controller" you choose whether the picture moves when the pointer reaches the edge, keeps the pointer in the middle, or stays where it is.
 
 </details>
 
 <details>
 <summary><b>Pens, several fingers and game controllers</b></summary>
 
-On a Windows or Linux screen that you may control, a pen sends its pressure, its tilt and its eraser. As a touchscreen, every finger touches there as it does here (on Android too). As a touchpad, fingers move the pointer. The "More" button lets you open a controller on the screen, set the speed of the pointer, and turn the device in place of a stick.
+On a Windows or Linux screen that you may control, a pen sends its pressure, its tilt and its eraser. One button chooses what fingers do. "Touch" sends every finger as it is (to Android too), "Mouse" moves the pointer, "Controller" opens one on the screen, and "View only" sends no touch at all. Typing works in all of them. Under "More" you set the speed of the pointer and turn the device in place of a stick.
 
 The controller on the screen comes in the styles of Xbox, PlayStation, Nintendo and older consoles. Tap "Arrange the controller" to move, resize, hide or add buttons. Games always see an Xbox controller, so the places of the buttons match while the signs in a game are those of Xbox.
 

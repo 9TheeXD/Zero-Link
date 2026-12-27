@@ -1378,10 +1378,21 @@ class L10nTh extends L10n {
   String get keyboard => 'คีย์บอร์ด';
 
   @override
-  String get useTouch => 'ใช้เป็นจอสัมผัส';
+  String get modeMouse => 'เมาส์';
 
   @override
-  String get useTouchpad => 'ใช้เป็นทัชแพด';
+  String get modeTouch => 'นิ้ว';
+
+  @override
+  String get modeController => 'จอย';
+
+  @override
+  String get modeLook => 'ดูอย่างเดียว';
+
+  @override
+  String modeNow(String mode) {
+    return 'โหมด$mode';
+  }
 
   @override
   String get fullScreen => 'เต็มหน้าจอ';
@@ -3055,9 +3066,6 @@ class L10nTh extends L10n {
   @override
   String get pointerCurve =>
       'แนวนอนคือความเร็วมือ แนวตั้งคือความเร็วตัวชี้ ใช้กับโหมดทัชแพดและตอนจับเมาส์';
-
-  @override
-  String get showController => 'จอยเกมบนหน้าจอนี้';
 
   @override
   String get controllerSize => 'ขนาดจอยบนหน้าจอ';

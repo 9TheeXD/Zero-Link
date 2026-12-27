@@ -18,10 +18,7 @@ Map<int, (int, int)> get _down => {
 
 ViewPen? get _pen => (rust.inputs.last as ViewInput_Pen).pen;
 
-Future<void> _touchscreen(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Use as a touchscreen'));
-  await tester.pump();
-}
+Future<void> _touchscreen(WidgetTester tester) => setMode(tester, 'Touch');
 
 void main() {
   useFakes();
@@ -59,8 +56,7 @@ void main() {
         await leave(tester);
         return;
       }
-      await tester.tap(find.byTooltip('Use as a touchpad'));
-      await tester.pump();
+      await setMode(tester, 'Mouse');
       expect(_down, isEmpty, reason: 'nothing stays held');
       rust.inputs.clear();
       await b.up();

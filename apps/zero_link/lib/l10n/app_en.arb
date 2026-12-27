@@ -813,8 +813,18 @@
     }
   },
   "keyboard": "Keyboard",
-  "useTouch": "Use as a touchscreen",
-  "useTouchpad": "Use as a touchpad",
+  "modeMouse": "Mouse",
+  "modeTouch": "Touch",
+  "modeController": "Controller",
+  "modeLook": "View only",
+  "modeNow": "{mode} mode",
+  "@modeNow": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
   "fullScreen": "Full screen",
   "leaveFullScreen": "Leave full screen",
   "sendSystemKeys": "Send Alt+Tab and the Windows key too",
@@ -1905,7 +1915,6 @@
   "pointerSpeed": "Pointer speed",
   "pointerAcceleration": "Faster when you move fast",
   "pointerCurve": "To the right: how fast your hand moves. Up: how fast the pointer goes. For touchpad mode and a captured mouse.",
-  "showController": "Game controller on this screen",
   "controllerSize": "Size of the on-screen controller",
   "controllerHow": "A game controller connected to this device also works there",
   "controllerHowPhone": "A game controller connected to this device also works there, and so does the one on this screen\nTap a stick, then hold it: press the stick in",

@@ -160,6 +160,7 @@ class TouchArea extends StatefulWidget {
     super.key,
     required this.screen,
     required this.direct,
+    required this.controls,
     required this.label,
     this.onMouseDown,
   });
@@ -169,6 +170,10 @@ class TouchArea extends StatefulWidget {
   /// Fingers point at things themselves: the other device gets every one as it is, if it can. Otherwise
   /// the area is a touchpad.
   final bool direct;
+
+  /// Whether fingers, pens and the mouse go to the other device, where it allows that. Otherwise they
+  /// only zoom and move the picture.
+  final bool controls;
   final String label;
   final VoidCallback? onMouseDown;
 
@@ -227,7 +232,12 @@ class TouchAreaState extends State<TouchArea>
   RemoteScreen get _screen => widget.screen;
   InputPrefs get _prefs => _screen.state.input;
 
-  bool get _every => widget.direct && _screen.takesFingers;
+  bool get _controls => widget.controls && _screen.canControl;
+  bool get _every => widget.direct && _controls && _screen.takesFingers;
+
+  void _moveTo(Offset pixel) {
+    if (_controls) _screen.moveTo(pixel);
+  }
 
   /// Whether a finger was here last, not a mouse, which moves the picture at the border.
   bool _byFinger = !const {
@@ -240,7 +250,7 @@ class TouchAreaState extends State<TouchArea>
       _prefs.follow == Follow.off || _every && _byFinger && zoom > 1;
 
   /// Whether moves go to the other device's pointer in steps, wherever that is.
-  bool get _bySteps => !widget.direct && _screen.canControl;
+  bool get _bySteps => !widget.direct && _controls;
 
   double get zoom => _view.zoom;
 
@@ -264,7 +274,7 @@ class TouchAreaState extends State<TouchArea>
     _moved();
     // At the end of the picture something else can be under the mouse now.
     if (mouse != null && (_view.toDisplay(mouse) - before!).distance > 1) {
-      _screen.moveTo(_view.toDisplay(mouse));
+      _moveTo(_view.toDisplay(mouse));
     }
   }
 
@@ -296,7 +306,7 @@ class TouchAreaState extends State<TouchArea>
     }
     if (_view.rect.topLeft == before) return _pushing.stop();
     _moved();
-    _screen.moveTo(_view.toDisplay(at!));
+    _moveTo(_view.toDisplay(at!));
   }
 
   /// Whether [event] takes hold of a scrollbar. One that comes and goes never takes what is meant
@@ -304,8 +314,7 @@ class TouchAreaState extends State<TouchArea>
   bool _grabs(PointerDownEvent event) {
     if (_held != null) return true;
     final mouse = event.kind == PointerDeviceKind.mouse;
-    if (!_barsStay &&
-        (_screen.canControl || !mouse || !(_bars?.isActive ?? false))) {
+    if (!_barsStay && (_controls || !mouse || !(_bars?.isActive ?? false))) {
       return false;
     }
     final at = _place(event);
@@ -338,7 +347,11 @@ class TouchAreaState extends State<TouchArea>
   @override
   void didUpdateWidget(TouchArea oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.direct != widget.direct) _dropFingers();
+    if (oldWidget.direct != widget.direct ||
+        oldWidget.controls != widget.controls) {
+      _dropFingers();
+      _setButtons(0);
+    }
     // A captured mouse is nowhere here.
     if (oldWidget.direct && !widget.direct) _mouse.value = null;
   }
@@ -370,7 +383,7 @@ class TouchAreaState extends State<TouchArea>
         _pen != null) {
       return;
     }
-    if (_screen.canControl
+    if (_controls
         ? widget.direct || _touch == _Touch.zooming
         : _fingers.isNotEmpty) {
       return;
@@ -378,8 +391,7 @@ class TouchAreaState extends State<TouchArea>
     final moved = switch (_prefs.follow) {
       // Somebody who only looks can have moved on from there.
       Follow.edge
-          when _screen.canControl ||
-              seen != null && _view.shows(_view.toArea(seen)) =>
+          when _controls || seen != null && _view.shows(_view.toArea(seen)) =>
         _view.reveal(cursor.position),
       Follow.centre => _view.centre(cursor.position),
       _ => false,
@@ -400,7 +412,7 @@ class TouchAreaState extends State<TouchArea>
       if (_prefs.follow == Follow.centre) {
         _keepCentred();
         _moved();
-      } else if (!_screen.canControl) {
+      } else if (!_controls) {
         _moved();
       }
       if (_prefs.follow == Follow.edge &&
@@ -410,10 +422,16 @@ class TouchAreaState extends State<TouchArea>
         _pushing.start();
       }
     }
-    _screen.moveTo(_view.toDisplay(at));
-    _screen.changeButtons(_buttons, event.buttons);
-    _buttons = event.buttons;
+    _moveTo(_view.toDisplay(at));
+    _setButtons(event.buttons);
     if (!_view.shows(at)) _mouseGone();
+  }
+
+  void _setButtons(int buttons) {
+    if (widget.controls || buttons == 0) {
+      _screen.changeButtons(_buttons, buttons);
+      _buttons = buttons;
+    }
   }
 
   void _isFinger(bool finger) {
@@ -429,7 +447,7 @@ class TouchAreaState extends State<TouchArea>
 
   /// Whether [event] is about a pen, which goes there as one.
   bool _penAt(PointerEvent event) {
-    if (!_screen.takesPens || _screen.protected != 0) {
+    if (!_controls || !_screen.takesPens || _screen.protected != 0) {
       if (_pen != null) _screen.pen(null);
       _pen?.cancel();
       _pen = null;
@@ -513,10 +531,10 @@ class TouchAreaState extends State<TouchArea>
   }
 
   void _longPress() {
-    if (!_screen.canControl) return;
+    if (!_controls) return;
     _touch = _Touch.dragging;
     HapticFeedback.mediumImpact();
-    if (widget.direct) _screen.moveTo(_view.toDisplay(_start));
+    if (widget.direct) _moveTo(_view.toDisplay(_start));
     _screen.startDrag();
   }
 
@@ -536,13 +554,13 @@ class TouchAreaState extends State<TouchArea>
       case _Touch.waiting when (at - _start).distance > _slop:
         _holding?.cancel();
         _touch = _Touch.moving;
-      case _Touch.moving when widget.direct || !_screen.canControl:
+      case _Touch.moving when widget.direct || !_controls:
         _view.move(at - before);
         _moved();
       case _Touch.moving:
         moveBy();
       case _Touch.dragging when widget.direct:
-        _screen.moveTo(_view.toDisplay(at));
+        _moveTo(_view.toDisplay(at));
       case _Touch.dragging:
         moveBy();
       case _Touch.two when (_distance - _spread).abs() > _pinch:
@@ -552,7 +570,7 @@ class TouchAreaState extends State<TouchArea>
       case _Touch.two
           when (_middle - _start).distance >
               max(_slop, (_distance - _spread).abs()):
-        _touch = _screen.canControl ? _Touch.scrolling : _Touch.zooming;
+        _touch = _controls ? _Touch.scrolling : _Touch.zooming;
         _focal = _middle;
       case _Touch.zooming when _fingers.length == 2:
         _view.move(_middle - _focal);
@@ -598,16 +616,16 @@ class TouchAreaState extends State<TouchArea>
       final at = again ? last.at : _start;
       _lastTap = (at: at, time: time);
       if (!_view.rect.contains(at)) return;
-      _screen.moveTo(_view.toDisplay(at));
+      _moveTo(_view.toDisplay(at));
     }
-    _screen.click(button);
+    if (_controls) _screen.click(button);
   }
 
   void _wheel(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
     final notches = event.scrollDelta / wheelNotch(context);
     final keys = HardwareKeyboard.instance;
-    final controls = _screen.canControl;
+    final controls = _controls;
     // Ctrl and the wheel alone zoom in the programs there.
     if (keys.isControlPressed &&
         (!controls || keys.isAltPressed && keys.isShiftPressed)) {
@@ -621,7 +639,7 @@ class TouchAreaState extends State<TouchArea>
   }
 
   void _scroll(Offset notches, Offset pixels) {
-    if (_screen.canControl) return _screen.scroll(notches);
+    if (_controls) return _screen.scroll(notches);
     _view.move(-pixels);
     _moved();
   }
@@ -686,7 +704,7 @@ class TouchAreaState extends State<TouchArea>
                   Positioned.fromRect(
                     rect: _view.rect,
                     child: MouseRegion(
-                      cursor: _hasShape && _screen.canControl
+                      cursor: _hasShape && _controls
                           ? SystemMouseCursors.none
                           : MouseCursor.defer,
                       onExit: (_) => _mouseGone(),
@@ -712,7 +730,7 @@ class TouchAreaState extends State<TouchArea>
                     child: CustomPaint(
                       painter: _CursorPainter(
                         _screen.cursor,
-                        _screen.canControl ? _mouse : null,
+                        _controls ? _mouse : null,
                         _view,
                       ),
                     ),
