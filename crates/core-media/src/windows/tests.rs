@@ -894,6 +894,8 @@ unsafe extern "system" {
 #[test]
 #[ignore = "measures the driver"]
 fn five_displays() -> Result<()> {
+    use super::{desktop, driver};
+    use crate::mode::{Mode, Placed};
     use windows::Win32::UI::WindowsAndMessaging::SetCursorPos;
     let folder = std::path::PathBuf::from(std::env::var("ZL_DRIVER")?);
     let used = || {
@@ -940,7 +942,7 @@ fn five_displays() -> Result<()> {
     println!("MEASURED fit 5: {:?} {:?}", since.elapsed(), desktop::extra());
     let off = desktop::extra().off().to_vec();
     let wanted: Vec<_> = (0..off.len() as i32)
-        .map(|n| Placed { name: String::new(), mode: mode(1920, 1080, 60), at: Some((1024 + n * 1920, 0)) })
+        .map(|n| Placed { name: String::new(), mode: Mode { width: 1920, height: 1080, hz: 60 }, at: Some((1024 + n * 1920, 0)) })
         .collect();
     desktop::place(&off.iter().zip(&wanted).collect::<Vec<_>>())?;
     println!("{:?}", desktop::placed());
