@@ -5580,7 +5580,7 @@ abstract class L10n {
   /// No description provided for @extraSpare.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{1 more display is made but not used. Windows turns it on again at every start, which slows this PC.} other{{count} more displays are made but not used. Windows turns them on again at every start, which slows this PC.}}'**
+  /// **'{count, plural, one{1 more display is made but not used, which can slow this PC.} other{{count} more displays are made but not used, which can slow this PC.}}'**
   String extraSpare(int count);
 
   /// No description provided for @extraRemoveSpare.

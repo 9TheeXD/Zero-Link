@@ -3341,8 +3341,8 @@ class L10nEn extends L10n {
       count,
       locale: localeName,
       other:
-          '$count more displays are made but not used. Windows turns them on again at every start, which slows this PC.',
-      one: '1 more display is made but not used. Windows turns it on again at every start, which slows this PC.',
+          '$count more displays are made but not used, which can slow this PC.',
+      one: '1 more display is made but not used, which can slow this PC.',
     );
     return '$_temp0';
   }

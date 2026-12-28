@@ -22,11 +22,11 @@ Nothing has to be installed. On the PC, open **Settings** in Zero Link, find [[e
 
 This works on KDE Plasma 6, GNOME, Sway and Hyprland. On Sway and Hyprland, the owner of the PC has to agree to share it first. KDE before Plasma 6.8 allows it only to the Arch package of Zero Link.
 
-While Zero Link is closed on Linux, its extra displays are gone. They come back when it opens.
-
 ## They stay
 
 An extra display is like a monitor that stays plugged in. It keeps its size and its place when the link is lost, when another device looks at it, and when the app or the PC starts again. Only the PC adds and removes them, in Settings.
+
+While Zero Link is closed, its extra displays are off and cost nothing. They come back when it opens. On Windows that needs Zero Link in **Program Files**, where setup puts it. Elsewhere Windows turns them on before the app.
 
 ## Size and shape
 

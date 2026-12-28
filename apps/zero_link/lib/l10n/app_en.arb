@@ -2016,7 +2016,7 @@
   "addOneDisplay": "Add a display",
   "removeThisDisplay": "Remove this display",
   "extraPlace": "They stay until you remove them, with their size and place, whoever looks at them. Move them in the display settings of this PC.",
-  "extraSpare": "{count, plural, one{1 more display is made but not used. Windows turns it on again at every start, which slows this PC.} other{{count} more displays are made but not used. Windows turns them on again at every start, which slows this PC.}}",
+  "extraSpare": "{count, plural, one{1 more display is made but not used, which can slow this PC.} other{{count} more displays are made but not used, which can slow this PC.}}",
   "@extraSpare": {
     "placeholders": {
       "count": {

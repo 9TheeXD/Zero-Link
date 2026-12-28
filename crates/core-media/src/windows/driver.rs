@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use windows::Win32::Devices::DeviceAndDriverInstallation::*;
 use windows::Win32::Foundation::ERROR_SUCCESS;
 use windows::Win32::System::Registry::*;
-use windows::core::{GUID, HSTRING, PCWSTR, w};
+use windows::core::{GUID, HSTRING, PCWSTR, Param, w};
 
 /// Where the driver looks for the folder of its settings.
 const SETTINGS: PCWSTR = w!(r"SOFTWARE\MikeTheTech\VirtualDisplayDriver");
@@ -71,9 +71,9 @@ pub fn fit(folder: &Path, spare: usize) -> Result<()> {
     std::fs::write(&file, text).with_context(|| format!("cannot write {}", file.display()))?;
     if new {
         install(folder)?;
-    } else if count > 0 && ours(folder) {
+    } else if count > 0 && ours(folder) && version() != version_in(folder) {
         // Goes on with the old one when its owner says no to the new one.
-        let new = update(folder, Default::default());
+        let new = update(folder);
         println!("MEASURED update {new:?}");
         changed |= new.is_ok();
     }
@@ -134,7 +134,7 @@ fn install(folder: &Path) -> Result<()> {
         )?;
         SetupDiSetDeviceRegistryPropertyW(devices.0, &mut device, SPDRP_HARDWAREID, Some(&id))?;
         SetupDiCallClassInstaller(DIF_REGISTERDEVICE, devices.0, Some(&device))?;
-        if let Err(error) = update(folder, INSTALLFLAG_FORCE) {
+        if let Err(error) = update(folder) {
             let _ = SetupDiCallClassInstaller(DIF_REMOVE, devices.0, Some(&device));
             return Err(error).context("Windows did not take the driver");
         }
@@ -142,14 +142,34 @@ fn install(folder: &Path) -> Result<()> {
     settle(&[], &[])
 }
 
-/// Gives the device the driver from `folder`. Unless it is forced, fails when that is not newer.
-fn update(
-    folder: &Path,
-    how: UPDATEDRIVERFORPLUGANDPLAYDEVICES_FLAGS,
-) -> windows::core::Result<()> {
+/// Gives the device the driver from `folder`.
+fn update(folder: &Path) -> windows::core::Result<()> {
     let inf = HSTRING::from(folder.join("MttVDD.inf").as_path());
     let id = HSTRING::from(format!("Root\\{DRIVER}"));
-    unsafe { UpdateDriverForPlugAndPlayDevicesW(None, &id, &inf, how, None) }
+    unsafe { UpdateDriverForPlugAndPlayDevicesW(None, &id, &inf, INSTALLFLAG_FORCE, None) }
+}
+
+/// The version of the driver that the device has.
+fn version() -> Option<String> {
+    let mut found = None;
+    each_device(|devices, device| {
+        let key = property(devices, device, SPDRP_DRIVER)?;
+        let key = format!(r"SYSTEM\CurrentControlSet\Control\Class\{key}");
+        found = registry(&HSTRING::from(key), w!("DriverVersion"));
+        Ok(())
+    })
+    .ok()?;
+    found
+}
+
+/// The version of the driver in `folder`.
+fn version_in(folder: &Path) -> Option<String> {
+    let inf = std::fs::read(folder.join("MttVDD.inf")).ok()?;
+    // It can be in UTF-16.
+    let text: Vec<_> = inf.into_iter().filter(|byte| *byte != 0).collect();
+    let text = String::from_utf8_lossy(&text);
+    let line = text.lines().find(|line| line.starts_with("DriverVer"))?;
+    Some(line.split_once(',')?.1.trim().into())
 }
 
 /// Starts, stops or restarts the driver. True when Windows does it only at its next start.
@@ -300,20 +320,24 @@ fn settle(wanted: &[Placed], others: &[Placed]) -> Result<()> {
 
 /// The folder of the settings, unless it is the default one.
 fn place() -> Option<PathBuf> {
-    let mut place = [0u16; 1024];
-    let mut size = size_of_val(&place) as u32;
+    registry(SETTINGS, w!("VDDPATH")).map(PathBuf::from)
+}
+
+fn registry(key: impl Param<PCWSTR>, name: PCWSTR) -> Option<String> {
+    let mut value = [0u16; 1024];
+    let mut size = size_of_val(&value) as u32;
     let found = unsafe {
         RegGetValueW(
             HKEY_LOCAL_MACHINE,
-            SETTINGS,
-            w!("VDDPATH"),
+            key,
+            name,
             RRF_RT_REG_SZ,
             None,
-            Some(place.as_mut_ptr().cast()),
+            Some(value.as_mut_ptr().cast()),
             Some(&mut size),
         )
     };
-    (found == ERROR_SUCCESS).then(|| super::text(&place).into())
+    (found == ERROR_SUCCESS).then(|| super::text(&value))
 }
 
 /// Only what `install` brought from this `folder`.
@@ -344,28 +368,25 @@ fn each_device(
         if unsafe { SetupDiEnumDeviceInfo(devices.0, i, &mut device) }.is_err() {
             break;
         }
-        let mut id = [0; 512];
-        let read = unsafe {
-            SetupDiGetDeviceRegistryPropertyW(
-                devices.0,
-                &device,
-                SPDRP_HARDWAREID,
-                None,
-                Some(&mut id),
-                None,
-            )
-        };
-        let id: Vec<_> = id
-            .as_chunks()
-            .0
-            .iter()
-            .map(|b| u16::from_le_bytes(*b))
-            .collect();
-        if read.is_ok() && super::text(&id).eq_ignore_ascii_case(&format!("Root\\{DRIVER}")) {
+        let id = property(devices.0, &device, SPDRP_HARDWAREID);
+        if id.is_ok_and(|id| id.eq_ignore_ascii_case(&format!("Root\\{DRIVER}"))) {
             run(devices.0, &device)?;
         }
     }
     Ok(())
+}
+
+/// The first text of it.
+fn property(
+    devices: HDEVINFO,
+    device: &SP_DEVINFO_DATA,
+    what: SETUP_DI_REGISTRY_PROPERTY,
+) -> windows::core::Result<String> {
+    let mut text = [0; 512];
+    let into = Some(&mut text[..]);
+    unsafe { SetupDiGetDeviceRegistryPropertyW(devices, device, what, None, into, None) }?;
+    let text = text.as_chunks().0.iter().map(|b| u16::from_le_bytes(*b));
+    Ok(super::text(&text.collect::<Vec<_>>()))
 }
 
 struct Devices(HDEVINFO);

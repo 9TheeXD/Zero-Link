@@ -3289,7 +3289,7 @@ class L10nTh extends L10n {
 
   @override
   String extraSpare(int count) {
-    return 'มีจออีก $count จอที่สร้างไว้แต่ไม่ได้ใช้ Windows จะเปิดเองทุกครั้งที่เปิดเครื่อง ทำให้คอมช้า';
+    return 'มีจออีก $count จอที่สร้างไว้แต่ไม่ได้ใช้ ซึ่งอาจทำให้คอมช้า';
   }
 
   @override
