@@ -55,7 +55,7 @@ pub fn restore(display: &str) -> Result<()> {
 
 pub fn extra() -> Extra {
     let ours: Vec<_> = adapters().into_iter().filter(|a| a.extra).collect();
-    if ours.is_empty() {
+    if ours.is_empty() && !super::driver::installed() {
         return Extra::NotInstalled;
     }
     let (on, off): (Vec<_>, Vec<_>) = ours.into_iter().partition(|a| a.on);
@@ -64,6 +64,15 @@ pub fn extra() -> Extra {
         on: names(on),
         off: names(off),
     }
+}
+
+/// What people read for each extra display, by its id. The driver gives all of them one name, and
+/// Windows counts its own names on each time that the driver starts.
+pub fn labels() -> Vec<(String, String)> {
+    let ours = adapters().into_iter().filter(|a| a.extra);
+    ours.zip(1..)
+        .map(|(ours, n)| (ours.name, format!("Zero Link {n}")))
+        .collect()
 }
 
 /// The extra ones that are on.

@@ -12,8 +12,6 @@ use windows::core::{GUID, HSTRING, PCWSTR, w};
 
 /// Where the driver looks for the folder of its settings.
 const SETTINGS: PCWSTR = w!(r"SOFTWARE\MikeTheTech\VirtualDisplayDriver");
-/// How many it gets more when all are on.
-const MORE: usize = 3;
 /// With more than it can have, Windows would take them all away.
 const MOST: usize = 16;
 /// The same for sizes, each of which counts once for every rate.
@@ -31,7 +29,7 @@ const TABLETS: [(u32, u32); 8] = [
     (1640, 2360),
 ];
 
-/// Whether `install` would bring the sizes of tablets.
+/// Whether `fit` would bring the sizes of tablets.
 pub fn lacks_sizes() -> bool {
     let extra = desktop::extra();
     let mut modes = extra
@@ -44,16 +42,59 @@ pub fn lacks_sizes() -> bool {
     modes.is_some_and(|modes| !modes.iter().any(|m| (m.width, m.height) == TABLETS[0]))
 }
 
-/// `folder` has the driver and its settings, and has to stay. Windows asks the owner whether they
-/// trust who made the driver. All displays are off afterwards. With the driver there already, also
-/// one from elsewhere, it only makes sure that there is a display to turn on and that it has the sizes of
-/// tablets. That can give all of them other names, but they come back as they were.
-pub fn install(folder: &Path) -> Result<()> {
-    match desktop::extra() {
-        Extra::NotInstalled => {}
-        extra if extra.off().is_empty() || lacks_sizes() => return grow(extra.on()),
-        _ => return Ok(()),
+/// Makes the driver have the displays that are on and `spare` ones, which are off then, all with the
+/// sizes of tablets. It gives Windows each display that it has at every start, whether anybody wants it
+/// or not, so it must not have more. Without any it is disabled, as it cannot have none.
+///
+/// Installs it from `folder` when there is none, also not from elsewhere. That folder has its settings
+/// too, and has to stay. Windows asks the owner whether they trust who made it. All displays can get
+/// other names, but they come back as they were.
+pub fn fit(folder: &Path, spare: usize) -> Result<()> {
+    let before = desktop::placed();
+    let extra = desktop::extra();
+    let count = extra.on().len() + spare;
+    ensure!(count <= MOST, "Windows takes no more displays");
+    let new = extra == Extra::NotInstalled;
+    let place = if new { None } else { place() };
+    let place = match place {
+        Some(place) => place,
+        None if new => folder.into(),
+        // The default of the driver.
+        None => r"C:\VirtualDisplayDriver".into(),
+    };
+    let file = place.join("vdd_settings.xml");
+    let text = std::fs::read_to_string(&file)
+        .with_context(|| format!("cannot read {}", file.display()))?;
+    let text = counted(&text, count.max(1)).context("the settings have no count")?;
+    let sizes = !new && lacks_sizes();
+    std::fs::write(&file, with_tablets(&text))
+        .with_context(|| format!("cannot write {}", file.display()))?;
+    if new {
+        install(folder)?;
     }
+    let had = desktop::extra();
+    if had.on().len() + had.off().len() == count && !sizes {
+        return settle(&before);
+    }
+    // Windows does not stop a driver whose displays are in use. Fails when there are no others.
+    let _ = desktop::remove_extras(had.on());
+    let restart = turn(match count {
+        0 => DICS_DISABLE,
+        _ if had.on().is_empty() && had.off().is_empty() => DICS_ENABLE,
+        _ => DICS_PROPCHANGE,
+    })?;
+    let there = |extra: &Extra| extra.on().len() + extra.off().len() == count;
+    let fits = (0..5).any(|_| desktop::wait_for(there).is_some());
+    let now = desktop::extra();
+    settle(&before)?;
+    ensure!(
+        fits,
+        "{count} displays wanted, there are {now:?}, Windows has to start again: {restart}"
+    );
+    Ok(())
+}
+
+fn install(folder: &Path) -> Result<()> {
     let inf = HSTRING::from(folder.join("MttVDD.inf").as_path());
     let place = HSTRING::from(folder);
     let size = (place.len() as u32 + 1) * 2;
@@ -98,19 +139,8 @@ pub fn install(folder: &Path) -> Result<()> {
     settle(&[])
 }
 
-/// Starts the driver again with more displays or sizes, and with those on that were.
-fn grow(on: &[String]) -> Result<()> {
-    let before = desktop::placed();
-    // The default of the driver.
-    let place = place().unwrap_or_else(|| r"C:\VirtualDisplayDriver".into());
-    let file = place.join("vdd_settings.xml");
-    let text = std::fs::read_to_string(&file)
-        .with_context(|| format!("cannot read {}", file.display()))?;
-    let (text, count) = more(&text, on.len()).context("Windows takes no more displays")?;
-    std::fs::write(&file, with_tablets(&text))
-        .with_context(|| format!("cannot write {}", file.display()))?;
-    // Windows does not stop a driver whose displays are in use. Fails when there are no others.
-    let _ = desktop::remove_extras(on);
+/// Starts, stops or restarts the driver. True when Windows does it only at its next start.
+fn turn(state: SETUP_DI_STATE_CHANGE) -> Result<bool> {
     let mut restart = false;
     each_device(|devices, device| {
         let change = SP_PROPCHANGE_PARAMS {
@@ -118,7 +148,7 @@ fn grow(on: &[String]) -> Result<()> {
                 cbSize: size_of::<SP_CLASSINSTALL_HEADER>() as u32,
                 InstallFunction: DIF_PROPERTYCHANGE,
             },
-            StateChange: DICS_PROPCHANGE,
+            StateChange: state,
             Scope: DICS_FLAG_GLOBAL,
             HwProfile: 0,
         };
@@ -136,27 +166,24 @@ fn grow(on: &[String]) -> Result<()> {
         }
         Ok(())
     })?;
-    let there = |extra: &Extra| extra.on().len() + extra.off().len() >= count;
-    let grown = (0..5).any(|_| desktop::wait_for(there).is_some());
-    let now = desktop::extra();
-    settle(&before)?;
-    ensure!(
-        grown,
-        "{count} displays wanted, there are {now:?}, Windows has to start again: {restart}"
-    );
-    Ok(())
+    Ok(restart)
 }
 
-/// The settings with a display to spare when `on` are in use, and how many they have then.
-fn more(settings: &str, on: usize) -> Option<(String, usize)> {
+/// Whether the driver is there, also while it is disabled and has no displays.
+pub(super) fn installed() -> bool {
+    let mut found = false;
+    let _ = each_device(|_, _| {
+        found = true;
+        Ok(())
+    });
+    found
+}
+
+/// The settings for `count` displays.
+fn counted(settings: &str, count: usize) -> Option<String> {
     let (before, rest) = settings.split_once("<count>")?;
-    let (count, after) = rest.split_once("</count>")?;
-    // It can be more than there are: the driver only looks when it starts.
-    let count = match count.trim().parse().ok()? {
-        count if count > on => count,
-        _ => (on + MORE).min(MOST),
-    };
-    (count > on).then(|| (format!("{before}<count>{count}</count>{after}"), count))
+    let (_, after) = rest.split_once("</count>")?;
+    Some(format!("{before}<count>{count}</count>{after}"))
 }
 
 /// Adds the sizes of tablets that the settings do not have, as far as Windows takes them.
@@ -295,19 +322,15 @@ fn blank() -> SP_DEVINFO_DATA {
 
 #[cfg(test)]
 mod tests {
-    use super::{more, with_tablets};
+    use super::{counted, with_tablets};
 
     #[test]
-    fn settings_get_room_for_more_displays() {
+    fn settings_get_as_many_displays_as_wanted() {
         let ours = include_str!("../../../../packaging/windows/extra-display/vdd_settings.xml");
-        assert_eq!(more(ours, 1), Some((ours.into(), 4)));
-        let grown = ours.replace("<count>4<", "<count>7<");
-        assert_eq!(more(ours, 4), Some((grown, 7)));
-        let text = |count| format!("<a><count>{count}</count></a>");
-        assert_eq!(more(&text(1), 1), Some((text(4), 4)));
-        assert_eq!(more(&text(15), 15), Some((text(16), 16)));
-        assert_eq!(more(&text(16), 16), None);
-        assert_eq!(more("<a/>", 1), None);
+        assert_eq!(counted(ours, 1).as_deref(), Some(ours));
+        let three = ours.replace("<count>1<", "<count>3<");
+        assert_eq!(counted(ours, 3), Some(three));
+        assert_eq!(counted("<a/>", 1), None);
     }
 
     #[test]

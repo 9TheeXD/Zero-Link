@@ -215,17 +215,22 @@ enum MouseButton { left, right, middle, back, forward }
 class OwnExtra {
   /// What the system calls it.
   final String name;
+
+  /// What its owner and viewers read.
+  final String label;
   final int width;
   final int height;
 
   const OwnExtra({
     required this.name,
+    required this.label,
     required this.width,
     required this.height,
   });
 
   @override
-  int get hashCode => name.hashCode ^ width.hashCode ^ height.hashCode;
+  int get hashCode =>
+      name.hashCode ^ label.hashCode ^ width.hashCode ^ height.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -233,6 +238,7 @@ class OwnExtra {
       other is OwnExtra &&
           runtimeType == other.runtimeType &&
           name == other.name &&
+          label == other.label &&
           width == other.width &&
           height == other.height;
 }
@@ -243,8 +249,8 @@ class OwnExtras {
   /// Those that are on.
   final List<OwnExtra> displays;
 
-  /// Whether the driver has another one to add.
-  final bool more;
+  /// How many more there are to turn on. On Windows each start turns them on, wanted or not.
+  final int spare;
 
   /// Whether the driver there knows only the shapes of monitors, and installing it again helps.
   final bool lacksSizes;
@@ -252,13 +258,13 @@ class OwnExtras {
   const OwnExtras({
     required this.extra,
     required this.displays,
-    required this.more,
+    required this.spare,
     required this.lacksSizes,
   });
 
   @override
   int get hashCode =>
-      extra.hashCode ^ displays.hashCode ^ more.hashCode ^ lacksSizes.hashCode;
+      extra.hashCode ^ displays.hashCode ^ spare.hashCode ^ lacksSizes.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -267,7 +273,7 @@ class OwnExtras {
           runtimeType == other.runtimeType &&
           extra == other.extra &&
           displays == other.displays &&
-          more == other.more &&
+          spare == other.spare &&
           lacksSizes == other.lacksSizes;
 }
 

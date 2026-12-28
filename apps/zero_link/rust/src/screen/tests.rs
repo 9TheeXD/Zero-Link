@@ -855,6 +855,29 @@ async fn extra_displays_stay_as_their_owner_left_them() {
         pc.screen.own_extras(false, Some(name)).unwrap();
     }
     assert!(kept().is_empty());
+    drop(pc);
+
+    // Windows turns on by itself what its driver has. Only what the owner wanted stays.
+    let windows = [placed("extra1", OWN, 1920), placed("extra2", OWN, 3840)];
+    let starts = async || {
+        Device::with("PC", |fake| {
+            *lock(&fake.extras) = windows.to_vec();
+            Some(fake.remembering(&memory))
+        })
+        .await
+    };
+    let pc = starts().await;
+    eventually(|| pc.fake.extra_names().is_empty()).await;
+    drop(pc);
+    std::fs::write(&memory, serde_json::to_vec(&windows[1..]).unwrap()).unwrap();
+    let pc = starts().await;
+    eventually(|| *lock(&pc.fake.extras) == windows[1..]).await;
+    drop(pc);
+    // Those of somebody else are none of its business.
+    std::fs::remove_file(&memory).unwrap();
+    let pc = starts().await;
+    sleep(2 * displays::LOOK).await;
+    assert_eq!(*lock(&pc.fake.extras), windows);
 }
 
 /// Seven bars, with noise in the lower right corner.

@@ -32,14 +32,16 @@ bool ShowRunning() {
 }
 
 // With administrator rights: `--extra-display install` puts the driver of the
-// extra displays on this PC, or gives it more of them when all are in use.
+// extra displays on this PC, with one to turn on beside those that are.
+// `--extra-display fit` leaves it only those that are on, and
 // `--extra-display remove` takes it away.
-int ExtraDisplay(bool install) {
+int ExtraDisplay(const std::string& what) {
   HMODULE library = ::LoadLibraryW(L"rust_lib_zero_link.dll");
   if (!library) return EXIT_FAILURE;
-  auto run = reinterpret_cast<int (*)(bool)>(
+  auto run = reinterpret_cast<int (*)(int)>(
       ::GetProcAddress(library, "zl_extra_display"));
-  return run ? run(install) : EXIT_FAILURE;
+  return run ? run(what == "install" ? 1 : what == "fit" ? 0 : -1)
+             : EXIT_FAILURE;
 }
 
 }  // namespace
@@ -56,7 +58,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
       GetCommandLineArguments();
   if (command_line_arguments.size() >= 2 &&
       command_line_arguments[0] == "--extra-display") {
-    return ExtraDisplay(command_line_arguments[1] == "install");
+    return ExtraDisplay(command_line_arguments[1]);
   }
 
   if (ShowRunning()) {

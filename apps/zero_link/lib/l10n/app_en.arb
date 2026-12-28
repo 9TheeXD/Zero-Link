@@ -2010,12 +2010,21 @@
   "displayStays": "This is an extra display. It keeps this size until somebody changes it.",
   "extraDisplay": "Extra display",
   "extraDisplayHow": "Adds displays to this PC that linked devices can show, like more monitors. Add one for each device.",
-  "extraDisplayFirst": "The first time, Windows asks for permission and whether to trust the driver from SignPath Foundation.",
+  "extraDisplayFirst": "Windows asks for permission each time a display is added or removed. The first time it also asks whether to trust the driver from SignPath Foundation.",
   "extraNotAdded": "The driver was not installed. Allow it in both Windows questions.",
   "extraNoMore": "There are no more displays to add. Allow it if Windows asks. There can be 16 at most.",
   "addOneDisplay": "Add a display",
   "removeThisDisplay": "Remove this display",
   "extraPlace": "They stay until you remove them, with their size and place, whoever looks at them. Move them in the display settings of this PC.",
+  "extraSpare": "{count, plural, one{1 more display is made but not used. Windows turns it on again at every start, which slows this PC.} other{{count} more displays are made but not used. Windows turns them on again at every start, which slows this PC.}}",
+  "@extraSpare": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "extraRemoveSpare": "Take them out",
   "extraUnsupported": "This desktop cannot add displays. KDE Plasma 6, GNOME, Sway and Hyprland can.",
   "extraLacksSizes": "The driver on this PC only has the shapes of monitors, such as 16:9.",
   "extraAddSizes": "Add the sizes of tablets",

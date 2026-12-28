@@ -176,28 +176,34 @@ void main() {
     await press(add);
     expect(find.textContaining('was not installed'), findsOneWidget);
 
-    driver.brings = 2;
+    driver.agrees = true;
     await press(add);
     expect(find.text('2048 × 1536'), findsOneWidget);
     expect(find.textContaining('SignPath'), findsNothing);
     await press(add);
-    // The driver is asked for more only when all are on.
-    expect(rust.ownExtrasOn, [1, 2]);
-    expect(driver.asked, 2);
     await press(add);
     expect(rust.ownExtrasOn, [1, 2, 3]);
-    expect(driver.asked, 3);
+    expect(rust.ownExtras, 3, reason: 'none to spare');
     // Whichever its owner wants, not only the last one.
     await press(remove.at(1));
     expect(rust.ownExtrasOn, [1, 3]);
-    expect(find.text('DISPLAY3'), findsOneWidget);
+    expect(rust.ownExtras, 2, reason: 'the driver has it no more');
+    expect(find.text('Zero Link 3'), findsOneWidget);
 
-    driver.brings = 0;
+    driver.agrees = false;
     await press(add);
-    await press(add);
-    await press(add);
-    expect(rust.ownExtrasOn, [1, 3, 4, 5]);
+    expect(rust.ownExtrasOn, [1, 3]);
     expect(find.textContaining('no more displays'), findsOneWidget);
+    // Without its owner's yes it is only off, and the page says so.
+    final spare = find.text('Take them out');
+    expect(spare, findsNothing);
+    await press(remove.first);
+    expect(rust.ownExtrasOn, [3]);
+    expect(rust.ownExtras, 2);
+    driver.agrees = true;
+    await press(spare);
+    expect(rust.ownExtras, 1);
+    expect(spare, findsNothing);
     expect(find.text('Add the sizes of tablets'), findsNothing);
   });
 
@@ -241,13 +247,16 @@ void main() {
 }
 
 class FakeDriver extends ExtraDisplayDriver {
-  /// How many displays it adds. None is as when its owner does not agree.
-  int brings = 0;
+  /// Whether its owner says yes to Windows.
+  bool agrees = false;
   int asked = 0;
 
   @override
-  Future<void> install() async {
+  Future<void> fit({bool add = false}) async {
     asked++;
-    rust.ownExtras += brings;
+    if (!agrees) return;
+    rust
+      ..extraDriver = true
+      ..ownExtras = rust.ownExtrasOn.length + (add ? 1 : 0);
   }
 }

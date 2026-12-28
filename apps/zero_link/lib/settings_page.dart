@@ -242,11 +242,10 @@ class _ExtraDisplayState extends State<_ExtraDisplay> {
 
   Future<OwnExtras> _add(L10n l10n) async {
     var now = await ownExtraDisplays(add: false);
-    if (!now.more) {
-      // Also for more than the driver has now.
-      await widget.driver?.install();
+    if (now.spare == 0) {
+      await widget.driver?.fit(add: true);
       now = await ownExtraDisplays(add: false);
-      if (!now.more) {
+      if (now.spare == 0) {
         _error = now.extra == ExtraDisplay.notInstalled
             ? l10n.extraNotAdded
             : l10n.extraNoMore;
@@ -254,6 +253,17 @@ class _ExtraDisplayState extends State<_ExtraDisplay> {
       }
     }
     return _try(l10n, add: true);
+  }
+
+  Future<OwnExtras> _remove(L10n l10n, String display) async {
+    final now = await _try(l10n, remove: display);
+    // Only off, it would be back when Windows starts again.
+    return _error == null && widget.driver != null ? _fit() : now;
+  }
+
+  Future<OwnExtras> _fit() async {
+    await widget.driver?.fit();
+    return ownExtraDisplays(add: false);
   }
 
   Future<OwnExtras> _try(L10n l10n, {bool add = false, String? remove}) async {
@@ -288,11 +298,11 @@ class _ExtraDisplayState extends State<_ExtraDisplay> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.monitor),
             title: Text('${display.width} × ${display.height}'),
-            subtitle: Text(display.name.replaceFirst(r'\\.\', '')),
+            subtitle: Text(display.label),
             trailing: IconButton(
               onPressed: _busy
                   ? null
-                  : () => change(() => _try(l10n, remove: display.name)),
+                  : () => change(() => _remove(l10n, display.name)),
               tooltip: l10n.removeThisDisplay,
               icon: const Icon(Icons.delete_outline),
             ),
@@ -309,16 +319,19 @@ class _ExtraDisplayState extends State<_ExtraDisplay> {
           Text(l10n.extraDisplayFirst, style: text.bodySmall)
         else if (now?.displays.isNotEmpty ?? false)
           Text(l10n.extraPlace, style: text.bodySmall),
+        if (widget.driver != null && (now?.spare ?? 0) > 0) ...[
+          const SizedBox(height: 8),
+          Text(l10n.extraSpare(now!.spare), style: text.bodySmall),
+          TextButton(
+            onPressed: _busy ? null : () => change(_fit),
+            child: Text(l10n.extraRemoveSpare),
+          ),
+        ],
         if (now?.lacksSizes ?? false) ...[
           const SizedBox(height: 8),
           Text(l10n.extraLacksSizes, style: text.bodySmall),
           TextButton(
-            onPressed: _busy
-                ? null
-                : () => change(() async {
-                    await widget.driver?.install();
-                    return ownExtraDisplays(add: false);
-                  }),
+            onPressed: _busy ? null : () => change(_fit),
             child: Text(l10n.extraAddSizes),
           ),
         ],

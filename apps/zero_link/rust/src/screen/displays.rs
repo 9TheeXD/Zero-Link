@@ -67,11 +67,14 @@ impl Screen {
         let Some(arranger) = self.arranger() else {
             return;
         };
-        let kept = std::fs::read(arranger.memory()).unwrap_or_default();
-        lock(&self.changed).kept = serde_json::from_slice(&kept).unwrap_or_default();
+        let kept = std::fs::read(arranger.memory()).ok();
+        let kept = kept.and_then(|kept| serde_json::from_slice(&kept).ok());
+        // Where this app never had any, all belong to somebody else.
+        let known = kept.is_some();
+        lock(&self.changed).kept = kept.unwrap_or_default();
         let screen = Arc::downgrade(self);
         std::thread::spawn(move || {
-            let mut tries = TRIES;
+            let mut tries = if known { TRIES } else { 0 };
             while let Some(screen) = screen.upgrade() {
                 let Some(arranger) = screen.arranger() else {
                     return;
@@ -208,12 +211,18 @@ impl Changed {
         Ok(())
     }
 
-    /// False when some are still missing.
+    /// Also turns off what Windows turned on by itself. False when it is not all done.
     fn bring_back(&self, arranger: &dyn Arranger) -> bool {
-        if self.kept.is_empty() {
-            return true;
-        }
         let there = arranger.placed();
+        let surplus = there.len().saturating_sub(self.kept.len());
+        let others = there
+            .iter()
+            .filter(|there| !self.kept.iter().any(|kept| kept.at == there.at));
+        for other in others.take(surplus) {
+            if arranger.remove_extra(&other.name).is_err() {
+                return false;
+            }
+        }
         // Windows turns them on again by itself, and may name them anew.
         let missing = self.kept.len().saturating_sub(there.len());
         let gone = self
@@ -278,16 +287,17 @@ fn told(mode: Mode) -> DisplayMode {
     }
 }
 
-/// For `main.cpp`, which was started with administrator rights for it. 0 when it is done.
+/// For `main.cpp`, which was started with administrator rights for it. Leaves `spare` displays to turn on
+/// beside those that are, or takes the driver away when it is negative. 0 when it is done.
 #[cfg(windows)]
 #[no_mangle]
-pub extern "C" fn zl_extra_display(install: bool) -> i32 {
+pub extern "C" fn zl_extra_display(spare: i32) -> i32 {
     use core_media::windows::driver;
     let done = std::env::current_exe().context("no path").and_then(|exe| {
         let folder = exe.with_file_name("extra-display");
-        match install {
-            true => driver::install(&folder),
-            false => driver::uninstall(&folder),
+        match usize::try_from(spare) {
+            Ok(spare) => driver::fit(&folder, spare),
+            Err(_) => driver::uninstall(&folder),
         }
     });
     if let Err(error) = &done {

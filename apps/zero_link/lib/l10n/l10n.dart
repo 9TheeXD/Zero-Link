@@ -5544,7 +5544,7 @@ abstract class L10n {
   /// No description provided for @extraDisplayFirst.
   ///
   /// In en, this message translates to:
-  /// **'The first time, Windows asks for permission and whether to trust the driver from SignPath Foundation.'**
+  /// **'Windows asks for permission each time a display is added or removed. The first time it also asks whether to trust the driver from SignPath Foundation.'**
   String get extraDisplayFirst;
 
   /// No description provided for @extraNotAdded.
@@ -5576,6 +5576,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'They stay until you remove them, with their size and place, whoever looks at them. Move them in the display settings of this PC.'**
   String get extraPlace;
+
+  /// No description provided for @extraSpare.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 more display is made but not used. Windows turns it on again at every start, which slows this PC.} other{{count} more displays are made but not used. Windows turns them on again at every start, which slows this PC.}}'**
+  String extraSpare(int count);
+
+  /// No description provided for @extraRemoveSpare.
+  ///
+  /// In en, this message translates to:
+  /// **'Take them out'**
+  String get extraRemoveSpare;
 
   /// No description provided for @extraUnsupported.
   ///

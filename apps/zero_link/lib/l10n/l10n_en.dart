@@ -3315,7 +3315,7 @@ class L10nEn extends L10n {
 
   @override
   String get extraDisplayFirst =>
-      'The first time, Windows asks for permission and whether to trust the driver from SignPath Foundation.';
+      'Windows asks for permission each time a display is added or removed. The first time it also asks whether to trust the driver from SignPath Foundation.';
 
   @override
   String get extraNotAdded =>
@@ -3334,6 +3334,21 @@ class L10nEn extends L10n {
   @override
   String get extraPlace =>
       'They stay until you remove them, with their size and place, whoever looks at them. Move them in the display settings of this PC.';
+
+  @override
+  String extraSpare(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count more displays are made but not used. Windows turns them on again at every start, which slows this PC.',
+      one: '1 more display is made but not used. Windows turns it on again at every start, which slows this PC.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get extraRemoveSpare => 'Take them out';
 
   @override
   String get extraUnsupported =>

@@ -313,6 +313,8 @@ pub enum ExtraDisplay {
 pub struct OwnExtra {
     /// What the system calls it.
     pub name: String,
+    /// What its owner and viewers read.
+    pub label: String,
     pub width: u32,
     pub height: u32,
 }
@@ -321,8 +323,8 @@ pub struct OwnExtras {
     pub extra: ExtraDisplay,
     /// Those that are on.
     pub displays: Vec<OwnExtra>,
-    /// Whether the driver has another one to add.
-    pub more: bool,
+    /// How many more there are to turn on. On Windows each start turns them on, wanted or not.
+    pub spare: u32,
     /// Whether the driver there knows only the shapes of monitors, and installing it again helps.
     pub lacks_sizes: bool,
 }
@@ -375,12 +377,15 @@ pub async fn own_extra_displays(add: bool, remove: Option<String>) -> Result<Own
     let changing = move || {
         let (extra, displays) = screen.own_extras(add, remove.as_deref())?;
         #[cfg(windows)]
-        let lacks_sizes = core_media::windows::driver::lacks_sizes();
+        let (labels, lacks_sizes) = (
+            core_media::windows::desktop::labels(),
+            core_media::windows::driver::lacks_sizes(),
+        );
         #[cfg(not(windows))]
-        let lacks_sizes = false;
-        anyhow::Ok((extra, displays, lacks_sizes))
+        let (labels, lacks_sizes) = (Vec::<(String, String)>::new(), false);
+        anyhow::Ok((extra, displays, labels, lacks_sizes))
     };
-    let (extra, displays, lacks_sizes) = tokio::task::spawn_blocking(changing).await??;
+    let (extra, displays, labels, lacks_sizes) = tokio::task::spawn_blocking(changing).await??;
     Ok(OwnExtras {
         extra: match &extra {
             Extra::Unsupported => ExtraDisplay::Unsupported,
@@ -391,12 +396,17 @@ pub async fn own_extra_displays(add: bool, remove: Option<String>) -> Result<Own
         displays: displays
             .into_iter()
             .map(|display| OwnExtra {
+                label: labels
+                    .iter()
+                    .find(|(name, _)| *name == display.name)
+                    .map_or(&display.name, |(_, label)| label)
+                    .clone(),
                 name: display.name,
                 width: display.mode.width,
                 height: display.mode.height,
             })
             .collect(),
-        more: !extra.off().is_empty(),
+        spare: extra.off().len() as u32,
         lacks_sizes,
     })
 }

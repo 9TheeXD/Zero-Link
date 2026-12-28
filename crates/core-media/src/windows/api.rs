@@ -16,6 +16,7 @@ use windows::Win32::UI::HiDpi::*;
 /// Every display that shows a part of the desktop.
 pub fn displays() -> Result<Vec<Display>> {
     let names = monitors();
+    let labels = super::desktop::labels();
     // In real pixels, whatever the caller does about scaling.
     let before =
         unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
@@ -25,12 +26,14 @@ pub fn displays() -> Result<Vec<Display>> {
             .map(|desc| {
                 let id = text(&desc.DeviceName);
                 let area = desc.DesktopCoordinates;
+                let label = labels.iter().find(|(ours, _)| *ours == id);
+                let named = names.iter().find(|m| m.device == id && !m.name.is_empty());
                 Display {
                     // A built-in panel often has no name, then this is DISPLAY1.
-                    name: names
-                        .iter()
-                        .find(|m| m.device == id && !m.name.is_empty())
-                        .map_or(id.trim_start_matches(r"\\.\"), |m| &m.name)
+                    name: label
+                        .map(|(_, label)| label)
+                        .or(named.map(|m| &m.name))
+                        .map_or(id.trim_start_matches(r"\\.\"), |name| name)
                         .into(),
                     id,
                     width: (area.right - area.left) as u32,

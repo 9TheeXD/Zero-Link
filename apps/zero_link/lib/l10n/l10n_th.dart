@@ -3267,7 +3267,7 @@ class L10nTh extends L10n {
 
   @override
   String get extraDisplayFirst =>
-      'ครั้งแรก Windows จะขอสิทธิ์ผู้ดูแล และถามว่าเชื่อถือไดรเวอร์จาก SignPath Foundation หรือไม่';
+      'Windows จะขอสิทธิ์ผู้ดูแลทุกครั้งที่เพิ่มหรือลบจอ ครั้งแรกจะถามด้วยว่าเชื่อถือไดรเวอร์จาก SignPath Foundation หรือไม่';
 
   @override
   String get extraNotAdded =>
@@ -3286,6 +3286,14 @@ class L10nTh extends L10n {
   @override
   String get extraPlace =>
       'จอจะอยู่จนกว่าจะลบที่นี่ ขนาดและตำแหน่งคงเดิม ไม่ว่าเครื่องไหนจะเปิดดู ย้ายตำแหน่งได้ในการตั้งค่าจอของคอมเครื่องนี้';
+
+  @override
+  String extraSpare(int count) {
+    return 'มีจออีก $count จอที่สร้างไว้แต่ไม่ได้ใช้ Windows จะเปิดเองทุกครั้งที่เปิดเครื่อง ทำให้คอมช้า';
+  }
+
+  @override
+  String get extraRemoveSpare => 'เอาออก';
 
   @override
   String get extraUnsupported =>

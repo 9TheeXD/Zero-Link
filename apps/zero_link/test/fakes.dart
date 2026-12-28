@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:bonsoir/bonsoir.dart';
 import 'package:flutter/services.dart';
@@ -541,10 +542,10 @@ class FakeRust extends RustLibApi {
   Future<bool> crateApiChecksLinuxHas({required LinuxNeed need}) async =>
       linux.contains(need);
 
-  /// How many extra displays this device can have, and which are on. None without the driver.
+  /// How many extra displays this device can have, and which are on. The driver can be there without any.
   int ownExtras = 0;
   List<int> ownExtrasOn = [];
-  bool lacksSizes = false, extrasUnsupported = false;
+  bool lacksSizes = false, extrasUnsupported = false, extraDriver = false;
 
   @override
   Future<OwnExtras> crateApiScreenOwnExtraDisplays({
@@ -556,16 +557,21 @@ class FakeRust extends RustLibApi {
     return OwnExtras(
       extra: extrasUnsupported
           ? ExtraDisplay.unsupported
-          : ownExtras == 0
+          : ownExtras == 0 && !extraDriver
           ? ExtraDisplay.notInstalled
           : ownExtrasOn.isEmpty
           ? ExtraDisplay.absent
           : ExtraDisplay.present,
       displays: [
         for (final n in ownExtrasOn)
-          OwnExtra(name: '\\\\.\\DISPLAY$n', width: 2048, height: 1536),
+          OwnExtra(
+            name: '\\\\.\\DISPLAY$n',
+            label: 'Zero Link $n',
+            width: 2048,
+            height: 1536,
+          ),
       ],
-      more: ownExtras > ownExtrasOn.length,
+      spare: max(0, ownExtras - ownExtrasOn.length),
       lacksSizes: lacksSizes,
     );
   }

@@ -5,10 +5,14 @@ Use a tablet, a phone or another PC as one more monitor, with a display of its o
 ## On Windows
 
 1. On the PC, open **Settings** in Zero Link and find [[extraDisplay]].
-2. Press [[addOneDisplay]]. The first time, Windows asks for permission and whether to trust the driver.
+2. Press [[addOneDisplay]]. Windows asks for permission, and the first time also whether to trust the driver.
 3. On the other device, open the screen of the PC and pick the new display under [[chooseDisplay]].
 
-There can be up to 16, and each can be seen by another device. Move them to their place in the display settings of Windows.
+There can be up to 16, and each can be seen by another device. Move them to their place in the display settings of Windows. While one is added or removed, all extra displays go dark for a few seconds.
+
+The app and other devices call them Zero Link 1, 2 and so on. The numbers in the display settings of Windows are its own and can differ. Its button **Identify** shows which is which.
+
+Every display that is there costs the PC some work, also when nobody looks at it. If the PC gets slow, remove those that you do not use, or choose a smaller size. If the page says that there are displays that are not used, press [[extraRemoveSpare]].
 
 The driver is the [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver), which is open source. It comes with the app and is removed with it.
 

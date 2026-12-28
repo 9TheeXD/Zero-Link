@@ -4880,12 +4880,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   OwnExtra dco_decode_own_extra(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return OwnExtra(
       name: dco_decode_String(arr[0]),
-      width: dco_decode_u_32(arr[1]),
-      height: dco_decode_u_32(arr[2]),
+      label: dco_decode_String(arr[1]),
+      width: dco_decode_u_32(arr[2]),
+      height: dco_decode_u_32(arr[3]),
     );
   }
 
@@ -4898,7 +4899,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return OwnExtras(
       extra: dco_decode_extra_display(arr[0]),
       displays: dco_decode_list_own_extra(arr[1]),
-      more: dco_decode_bool(arr[2]),
+      spare: dco_decode_u_32(arr[2]),
       lacksSizes: dco_decode_bool(arr[3]),
     );
   }
@@ -7073,9 +7074,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   OwnExtra sse_decode_own_extra(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_name = sse_decode_String(deserializer);
+    var var_label = sse_decode_String(deserializer);
     var var_width = sse_decode_u_32(deserializer);
     var var_height = sse_decode_u_32(deserializer);
-    return OwnExtra(name: var_name, width: var_width, height: var_height);
+    return OwnExtra(
+      name: var_name,
+      label: var_label,
+      width: var_width,
+      height: var_height,
+    );
   }
 
   @protected
@@ -7083,12 +7090,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_extra = sse_decode_extra_display(deserializer);
     var var_displays = sse_decode_list_own_extra(deserializer);
-    var var_more = sse_decode_bool(deserializer);
+    var var_spare = sse_decode_u_32(deserializer);
     var var_lacksSizes = sse_decode_bool(deserializer);
     return OwnExtras(
       extra: var_extra,
       displays: var_displays,
-      more: var_more,
+      spare: var_spare,
       lacksSizes: var_lacksSizes,
     );
   }
@@ -9343,6 +9350,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_own_extra(OwnExtra self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.name, serializer);
+    sse_encode_String(self.label, serializer);
     sse_encode_u_32(self.width, serializer);
     sse_encode_u_32(self.height, serializer);
   }
@@ -9352,7 +9360,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_extra_display(self.extra, serializer);
     sse_encode_list_own_extra(self.displays, serializer);
-    sse_encode_bool(self.more, serializer);
+    sse_encode_u_32(self.spare, serializer);
     sse_encode_bool(self.lacksSizes, serializer);
   }
 

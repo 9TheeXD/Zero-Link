@@ -725,8 +725,8 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
     println!("{before:?}");
     assert_eq!(desktop::extra(), Extra::NotInstalled);
     let on_and_off = || (desktop::extra().on().len(), desktop::extra().off().len());
-    driver::install(&folder)?;
-    assert_eq!(on_and_off(), (0, 4), "{:?}", desktop::extra());
+    driver::fit(&folder, 1)?;
+    assert_eq!(on_and_off(), (0, 1), "{:?}", desktop::extra());
     assert_eq!(displays()?, before);
 
     let mode = |width, height, hz| Mode { width, height, hz };
@@ -824,42 +824,61 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
         }
     }
 
-    // As many as there are, then more. Those that are on keep their size and their place.
+    // One after the other. Those that are on keep their size and their place, and none is to spare.
     desktop::remove_extras(&[name])?;
-    let sizes = [(1920, 1080), (720, 1600), (1280, 800), (2048, 1536)];
-    for (width, height) in sizes {
+    let how = || {
+        let placed = desktop::placed().into_iter();
+        placed.map(|p| (p.mode, p.at)).collect::<Vec<_>>()
+    };
+    let timed = |spare| {
+        let since = Instant::now();
+        let was = how();
+        driver::fit(&folder, spare)?;
+        println!("{:?} for {:?}", since.elapsed(), desktop::extra());
+        assert_eq!(how(), was);
+        anyhow::Ok(())
+    };
+    for (n, (width, height)) in [(1920, 1080), (720, 1600), (2048, 1536)]
+        .into_iter()
+        .enumerate()
+    {
+        timed(1)?;
+        assert_eq!(on_and_off(), (n, 1));
         add(mode(width, height, 60), None)?;
+        assert_eq!(on_and_off(), (n + 1, 0));
     }
-    assert_eq!(on_and_off(), (4, 0));
     // The last one goes to the left of the first display of the PC.
-    let last = desktop::placed().remove(3);
+    let last = desktop::placed().remove(2);
     let moved = Placed {
         at: Some((-2048, 0)),
         ..last.clone()
     };
     desktop::place(&[(&last.name, &moved)])?;
-    let how = || {
-        let placed = desktop::placed().into_iter();
-        placed.map(|p| (p.mode, p.at)).collect::<Vec<_>>()
-    };
     let was = how();
     println!("{was:?}");
-    assert_eq!(was[3], (mode(2048, 1536, 60), Some((-2048, 0))));
-    driver::install(&folder)?;
-    println!("{:?}", displays()?);
-    assert_eq!(on_and_off(), (4, 3));
-    assert_eq!(how(), was);
-    let one = desktop::placed().remove(3);
-    desktop::remove_extras(std::slice::from_ref(&one.name))?;
-    let back = add(one.mode, one.at)?;
-    println!("{back}: {:?}", how());
-    assert!(how().contains(&(one.mode, one.at)));
-    let some = desktop::extra().on()[1..3].to_vec();
-    desktop::remove_extras(&some)?;
-    assert_eq!(on_and_off(), (2, 5));
-    assert_eq!(displays()?.len(), before.len() + 2);
+    assert_eq!(was[2], (mode(2048, 1536, 60), Some((-2048, 0))));
+    let names: Vec<_> = displays()?.into_iter().map(|d| d.name).collect();
+    println!("{names:?}");
+    for n in 1..=3 {
+        assert!(names.contains(&format!("Zero Link {n}")));
+    }
+
+    // Whichever goes, the driver has only the others then.
+    let first = desktop::extra().on()[..1].to_vec();
+    desktop::remove_extras(&first)?;
+    assert_eq!(on_and_off(), (2, 1));
+    timed(0)?;
+    assert_eq!(on_and_off(), (2, 0));
+    assert_eq!(how(), was[1..]);
     desktop::remove_extras(desktop::extra().on())?;
+    timed(0)?;
+    assert_eq!(on_and_off(), (0, 0));
+    assert_ne!(desktop::extra(), Extra::NotInstalled);
     assert_eq!(displays()?, before);
+    // It can have some again.
+    timed(1)?;
+    assert_eq!(on_and_off(), (0, 1));
+    timed(0)?;
     driver::uninstall(&folder)?;
     assert_eq!(desktop::extra(), Extra::NotInstalled);
     Ok(())

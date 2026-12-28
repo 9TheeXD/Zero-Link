@@ -27,7 +27,7 @@ void main() {
 
   testWidgets('a PC says what is missing, and gets it', (tester) async {
     final firewall = FakeFirewall()..userAgrees = false;
-    final driver = FakeDriver()..brings = 4;
+    final driver = FakeDriver()..agrees = true;
     await pumpApp(tester, desktop, firewall: firewall, extraDisplay: driver);
     await _open(tester, 'Settings', 'Check now');
     expect(find.text('Not ready'), findsNWidgets(3));
