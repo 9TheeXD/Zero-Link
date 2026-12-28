@@ -190,7 +190,7 @@ On Windows and Linux, closing the window leaves the app in the tray, next to the
 
 On Windows they use the [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) (MIT). Linux needs no driver, on KDE Plasma 6, GNOME, Sway and Hyprland.
 
-Add and remove them in the settings of the app on the PC, up to 16 on Windows and 8 on Linux. They are like monitors that stay plugged in: size and place stay when the link is lost, another device views them, or the app starts again. One device at a time can view each of them. The device that views may choose the size, also 4:3 and 3:2 for tablets.
+Add and remove them in the settings of the app on the PC, up to 16 on Windows and 8 on Linux. They are like monitors that stay plugged in: size and place stay when the link is lost, another device views them, or the app starts again. While the app is closed they are off. One device at a time can view each of them. The device that views may choose the size, also 4:3 and 3:2 for tablets.
 
 On Sway and Hyprland the owner of the PC has to agree to share it first. KDE before Plasma 6.8 allows it only to the Arch package.
 
