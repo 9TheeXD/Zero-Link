@@ -909,7 +909,12 @@ fn five_displays() -> Result<()> {
             .map(|(n, c)| (n.to_owned(), c.parse::<f64>().unwrap_or(0.0)))
             .collect::<std::collections::BTreeMap<_, _>>()
     };
-    let measure = |what: &str, at: Option<(i32, i32)>| {
+    let measure = |what: &str, at: Option<(i32, i32)>, paint: i32| {
+        use windows::Win32::Graphics::Gdi::*;
+        use windows::Win32::UI::WindowsAndMessaging::*;
+        let wall = (paint > 0).then(|| unsafe {
+            CreateWindowExW(WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, windows::core::w!("STATIC"), None, WS_POPUP | WS_VISIBLE, 0, 0, paint, 1080, None, None, None, None).unwrap()
+        });
         let before = used();
         let since = Instant::now();
         let mut flushes = 0;
@@ -918,6 +923,15 @@ fn five_displays() -> Result<()> {
             if let Some((x, y)) = at {
                 let n = flushes % 400;
                 let _ = unsafe { SetCursorPos(x + n, y + n) };
+            }
+            if let Some(wall) = wall {
+                unsafe {
+                    let dc = GetDC(Some(wall));
+                    let brush = CreateSolidBrush(windows::Win32::Foundation::COLORREF(flushes as u32 * 0x030507 & 0xffffff));
+                    FillRect(dc, &windows::Win32::Foundation::RECT { left: 0, top: 0, right: paint, bottom: 1080 }, brush);
+                    let _ = DeleteObject(brush.into());
+                    ReleaseDC(Some(wall), dc);
+                }
             }
             let one = Instant::now();
             unsafe { DwmFlush() };
@@ -928,6 +942,9 @@ fn five_displays() -> Result<()> {
             flushes += 1;
         }
         let took = since.elapsed().as_secs_f64();
+        if let Some(wall) = wall {
+            let _ = unsafe { DestroyWindow(wall) };
+        }
         let after = used();
         let cpu: Vec<_> = after
             .iter()
@@ -935,8 +952,9 @@ fn five_displays() -> Result<()> {
             .collect();
         println!("MEASURED {what}: {:.0} frames/s, worst {worst:?}, {}", f64::from(flushes) / took, cpu.join(", "));
     };
-    measure("no extra, still", None);
-    measure("no extra, pointer", Some((100, 100)));
+    measure("no extra, still", None, 0);
+    measure("no extra, pointer", Some((100, 100)), 0);
+    measure("no extra, all moves", None, 1024);
     let since = Instant::now();
     driver::fit(&folder, 5)?;
     println!("MEASURED fit 5: {:?} {:?}", since.elapsed(), desktop::extra());
@@ -947,9 +965,11 @@ fn five_displays() -> Result<()> {
     desktop::place(&off.iter().zip(&wanted).collect::<Vec<_>>())?;
     println!("{:?}", desktop::placed());
     std::thread::sleep(Duration::from_secs(5));
-    measure("5 extra, still", None);
-    measure("5 extra, pointer on own", Some((100, 100)));
-    measure("5 extra, pointer on extra", Some((1100, 100)));
+    measure("5 extra, still", None, 0);
+    measure("5 extra, pointer on own", Some((100, 100)), 0);
+    measure("5 extra, pointer on extra", Some((1100, 100)), 0);
+    measure("5 extra, all moves", None, 1024 + 5 * 1920);
+    measure("5 extra, all moves, pointer too", Some((1100, 100)), 1024 + 5 * 1920);
     // As after a start of Windows: turned off before, then the driver starts again.
     desktop::remove_extras(desktop::extra().on())?;
     std::thread::sleep(Duration::from_secs(2));
@@ -957,7 +977,7 @@ fn five_displays() -> Result<()> {
     driver::again()?;
     for _ in 0..8 {
         std::thread::sleep(Duration::from_secs(1));
-        println!("MEASURED after a restart: {} on", desktop::extra().on().len());
+        println!("MEASURED after a restart: {} on {:?}", desktop::extra().on().len(), desktop::placed());
     }
     // Whether it stops while its displays are in use.
     let since = Instant::now();

@@ -23,7 +23,7 @@ jobs:
           mkdir -p work/zip driver
           gh release download ${{ matrix.version }} -R $repo -D work/zip -p '*Driver*Only*'
           ls -l work/zip
-          zip=$(ls work/zip/*.zip | grep -iv arm | head -1)
+          zip=$(ls work/zip/*.zip | grep -iv "arm\|audio" | head -1)
           7z x -bso0 -owork/out "$zip"
           find work/out -type f
           find work/out -iname 'mttvdd.*' -exec cp {} driver/ \;
