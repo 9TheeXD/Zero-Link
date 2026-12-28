@@ -869,7 +869,9 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
     assert_eq!(on_and_off(), (2, 1));
     timed(0)?;
     assert_eq!(on_and_off(), (2, 0));
-    assert_eq!(how(), was[1..]);
+    // Windows leaves no gap where the first one was, so only their sizes are as before.
+    let sizes = |displays: &[(Mode, _)]| displays.iter().map(|d| d.0).collect::<Vec<_>>();
+    assert_eq!(sizes(&how()), sizes(&was[1..]));
     desktop::remove_extras(desktop::extra().on())?;
     timed(0)?;
     assert_eq!(on_and_off(), (0, 0));
