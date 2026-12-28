@@ -354,3 +354,11 @@ mod tests {
         assert_eq!(with_tablets("<a/>"), "<a/>");
     }
 }
+
+pub fn again() -> Result<bool> {
+    turn(DICS_PROPCHANGE)
+}
+
+pub fn stop() -> Result<bool> {
+    turn(DICS_DISABLE)
+}

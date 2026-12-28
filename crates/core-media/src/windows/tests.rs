@@ -885,3 +885,82 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
     assert_eq!(desktop::extra(), Extra::NotInstalled);
     Ok(())
 }
+
+#[link(name = "dwmapi")]
+unsafe extern "system" {
+    fn DwmFlush() -> i32;
+}
+
+#[test]
+#[ignore = "measures the driver"]
+fn five_displays() -> Result<()> {
+    use windows::Win32::UI::WindowsAndMessaging::SetCursorPos;
+    let folder = std::path::PathBuf::from(std::env::var("ZL_DRIVER")?);
+    let used = || {
+        let text = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", "Get-Process dwm,WUDFHost,csrss,System -ErrorAction Ignore | Group-Object Name | ForEach-Object { $_.Name + '=' + ($_.Group | Measure-Object CPU -Sum).Sum }"])
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&text.stdout).into_owned();
+        text.lines()
+            .filter_map(|l| l.trim().split_once('='))
+            .map(|(n, c)| (n.to_owned(), c.parse::<f64>().unwrap_or(0.0)))
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let measure = |what: &str, at: Option<(i32, i32)>| {
+        let before = used();
+        let since = Instant::now();
+        let mut flushes = 0;
+        let mut worst = Duration::ZERO;
+        while since.elapsed() < Duration::from_secs(8) {
+            if let Some((x, y)) = at {
+                let n = flushes % 400;
+                let _ = unsafe { SetCursorPos(x + n, y + n) };
+            }
+            let one = Instant::now();
+            unsafe { DwmFlush() };
+            worst = worst.max(one.elapsed());
+            if one.elapsed() < Duration::from_millis(4) {
+                std::thread::sleep(Duration::from_millis(8));
+            }
+            flushes += 1;
+        }
+        let took = since.elapsed().as_secs_f64();
+        let after = used();
+        let cpu: Vec<_> = after
+            .iter()
+            .map(|(n, c)| format!("{n} {:.0}%", (c - before.get(n).unwrap_or(&0.0)) / took * 100.0))
+            .collect();
+        println!("MEASURED {what}: {:.0} frames/s, worst {worst:?}, {}", f64::from(flushes) / took, cpu.join(", "));
+    };
+    measure("no extra, still", None);
+    measure("no extra, pointer", Some((100, 100)));
+    let since = Instant::now();
+    driver::fit(&folder, 5)?;
+    println!("MEASURED fit 5: {:?} {:?}", since.elapsed(), desktop::extra());
+    let off = desktop::extra().off().to_vec();
+    let wanted: Vec<_> = (0..off.len() as i32)
+        .map(|n| Placed { name: String::new(), mode: mode(1920, 1080, 60), at: Some((1024 + n * 1920, 0)) })
+        .collect();
+    desktop::place(&off.iter().zip(&wanted).collect::<Vec<_>>())?;
+    println!("{:?}", desktop::placed());
+    std::thread::sleep(Duration::from_secs(5));
+    measure("5 extra, still", None);
+    measure("5 extra, pointer on own", Some((100, 100)));
+    measure("5 extra, pointer on extra", Some((1100, 100)));
+    // As after a start of Windows: turned off before, then the driver starts again.
+    desktop::remove_extras(desktop::extra().on())?;
+    std::thread::sleep(Duration::from_secs(2));
+    println!("MEASURED off: {:?}", desktop::extra());
+    driver::again()?;
+    for _ in 0..8 {
+        std::thread::sleep(Duration::from_secs(1));
+        println!("MEASURED after a restart: {} on", desktop::extra().on().len());
+    }
+    // Whether it stops while its displays are in use.
+    let since = Instant::now();
+    println!("MEASURED stop in use, needs a restart: {:?} {:?}", driver::stop(), since.elapsed());
+    std::thread::sleep(Duration::from_secs(1));
+    println!("MEASURED after the stop: {:?}", desktop::extra());
+    driver::uninstall(&folder)
+}
