@@ -1,5 +1,5 @@
 //! Listens for the app and starts a `helper` for it. The connection itself is not read here.
-use super::{APP, PIPE, SERVICE, own_path};
+use super::{APP, PIPE, SERVICES, Service, own_path};
 use anyhow::{Context, Result, ensure};
 use std::path::Path;
 use std::sync::atomic::{AtomicPtr, Ordering::SeqCst};
@@ -20,12 +20,19 @@ use windows::Win32::System::Services::*;
 use windows::Win32::System::Threading::*;
 use windows::core::{BOOL, HSTRING, Owned, PCWSTR, PWSTR, s, w};
 
-/// All that the service keeps: to give a program the rights of the system in the session of a person.
-pub(super) const RIGHTS: [&str; 3] = [
-    "SeTcbPrivilege",
-    "SeAssignPrimaryTokenPrivilege",
-    "SeIncreaseQuotaPrivilege",
-];
+pub(super) const GUARD: Service = Service {
+    name: w!("ZeroLinkGuard"),
+    title: w!("Zero Link: administrator questions and sign-in screen"),
+    about: "Lets the devices that you chose in Zero Link answer questions for administrator rights and use the sign-in screen while they control this PC.",
+    word: "service",
+    // To give a program the rights of the system in the session of a person.
+    rights: &[
+        "SeTcbPrivilege",
+        "SeAssignPrimaryTokenPrivilege",
+        "SeIncreaseQuotaPrivilege",
+    ],
+    listen,
+};
 /// The system may do everything. Whoever is signed in at this PC may read and write, but not make a pipe
 /// of this name. Nobody gets in from the network.
 const WHO: PCWSTR = w!("D:P(D;;GA;;;NU)(A;;GA;;;SY)(A;;0x12019b;;;IU)");
@@ -34,9 +41,12 @@ const MOST: usize = 8;
 
 static STOP: AtomicPtr<std::ffi::c_void> = AtomicPtr::new(std::ptr::null_mut());
 
-/// `zero_link_guard.exe service`, which only Windows starts. Returns when it is stopped.
-pub fn main() -> Result<()> {
-    let mut name = unsafe { SERVICE.as_wide() }.to_vec();
+/// `zero_link_guard.exe` with the word of `service`, which only Windows starts. Returns when it is
+/// stopped.
+pub fn main(word: &str) -> Result<()> {
+    let service = SERVICES.into_iter().find(|service| service.word == word);
+    let service = service.context("no such service")?;
+    let mut name = unsafe { service.name.as_wide() }.to_vec();
     name.push(0);
     let table = [
         SERVICE_TABLE_ENTRYW {
@@ -48,32 +58,38 @@ pub fn main() -> Result<()> {
     Ok(unsafe { StartServiceCtrlDispatcherW(table.as_ptr()) }?)
 }
 
-unsafe extern "system" fn started(_: u32, _: *mut PWSTR) {
+/// The first of its words is the name of the service.
+unsafe extern "system" fn started(_: u32, words: *mut PWSTR) {
+    let name = unsafe { (*words).as_wide() };
+    let is_it = |service: &Service| unsafe { service.name.as_wide() } == name;
+    let Some(service) = SERVICES.into_iter().find(is_it) else {
+        return;
+    };
     let Ok(stop) = (unsafe { CreateEventW(None, true, false, None) }) else {
         return;
     };
     STOP.store(stop.0, SeqCst);
-    let Ok(status) = (unsafe { RegisterServiceCtrlHandlerW(SERVICE, Some(control)) }) else {
+    let Ok(status) = (unsafe { RegisterServiceCtrlHandlerW(service.name, Some(control)) }) else {
         return;
     };
     let tell = |state, code: u32| {
         let status_now = SERVICE_STATUS {
             dwServiceType: SERVICE_WIN32_OWN_PROCESS,
             dwCurrentState: state,
-            dwControlsAccepted: SERVICE_ACCEPT_STOP,
+            dwControlsAccepted: SERVICE_ACCEPT_STOP | SERVICE_ACCEPT_PRESHUTDOWN,
             dwWin32ExitCode: code,
             ..Default::default()
         };
         let _ = unsafe { SetServiceStatus(status, &status_now) };
     };
     tell(SERVICE_RUNNING, 0);
-    let done = listen(stop);
+    let done = (service.listen)(stop);
     let code = u32::from(done.is_err()) * ERROR_PROCESS_ABORTED.0;
     tell(SERVICE_STOPPED, code);
 }
 
 unsafe extern "system" fn control(what: u32) {
-    if what == SERVICE_CONTROL_STOP {
+    if [SERVICE_CONTROL_STOP, SERVICE_CONTROL_PRESHUTDOWN].contains(&what) {
         let _ = unsafe { SetEvent(HANDLE(STOP.load(SeqCst))) };
     }
 }
@@ -91,7 +107,7 @@ fn listen(stop: HANDLE) -> Result<()> {
     let (attention, called) = (event(false)?, event(true)?);
     let mut helpers: Vec<Helper> = Vec::new();
     // Fails when a program was here first to take the name, and then nothing works.
-    let mut pipe = open_pipe(FILE_FLAG_FIRST_PIPE_INSTANCE)?;
+    let mut pipe = open_pipe(PIPE, FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE)?;
     let result = loop {
         let mut state = OVERLAPPED {
             hEvent: *called,
@@ -122,7 +138,7 @@ fn listen(stop: HANDLE) -> Result<()> {
             break Ok(());
         }
         // The next one before anything else, so that the name is never free.
-        let next = match open_pipe(FILE_FLAGS_AND_ATTRIBUTES(0)) {
+        let next = match open_pipe(PIPE, FILE_FLAG_OVERLAPPED) {
             Ok(next) => next,
             Err(e) => break Err(e),
         };
@@ -146,7 +162,7 @@ fn listen(stop: HANDLE) -> Result<()> {
     result
 }
 
-fn open_pipe(first: FILE_FLAGS_AND_ATTRIBUTES) -> Result<Owned<HANDLE>> {
+pub(super) fn open_pipe(name: PCWSTR, flags: FILE_FLAGS_AND_ATTRIBUTES) -> Result<Owned<HANDLE>> {
     unsafe {
         let mut who = PSECURITY_DESCRIPTOR::default();
         ConvertStringSecurityDescriptorToSecurityDescriptorW(WHO, SDDL_REVISION_1, &mut who, None)?;
@@ -157,8 +173,8 @@ fn open_pipe(first: FILE_FLAGS_AND_ATTRIBUTES) -> Result<Owned<HANDLE>> {
             bInheritHandle: BOOL(0),
         };
         let pipe = CreateNamedPipeW(
-            PIPE,
-            PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | first,
+            name,
+            PIPE_ACCESS_DUPLEX | flags,
             PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
             PIPE_UNLIMITED_INSTANCES,
             64 << 10,

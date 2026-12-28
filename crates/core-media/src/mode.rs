@@ -8,13 +8,21 @@ pub struct Mode {
     pub hz: u32,
 }
 
-/// An extra display that is on, and how.
+/// A display that is on, and how.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Placed {
     pub name: String,
     pub mode: Mode,
     /// Its upper left corner on the desktop. None for beside all others.
     pub at: Option<(i32, i32)>,
+}
+
+/// The displays as their owner left them.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Kept {
+    pub extras: Vec<Placed>,
+    /// All others, which move when an extra one between them goes.
+    pub others: Vec<Placed>,
 }
 
 /// Displays more than are plugged in, which a driver makes.

@@ -737,7 +737,7 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
             mode,
             at,
         };
-        desktop::place(&[(&name, &wanted)]).map(|()| name)
+        desktop::place(&[(&name, &wanted)], &[]).map(|()| name)
     };
     assert!(!driver::lacks_sizes());
     let name = add(mode(1500, 700, 60), None)?;
@@ -853,7 +853,7 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
         at: Some((-2048, 0)),
         ..last.clone()
     };
-    desktop::place(&[(&last.name, &moved)])?;
+    desktop::place(&[(&last.name, &moved)], &[])?;
     let was = how();
     println!("{was:?}");
     assert_eq!(was[2], (mode(2048, 1536, 60), Some((-2048, 0))));
@@ -862,6 +862,18 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
     for n in 1..=3 {
         assert!(names.contains(&format!("Zero Link {n}")));
     }
+
+    // Off while the app is, also when they are in use. Then each is where it was.
+    let kept = desktop::placed();
+    driver::run(false)?;
+    assert!(!driver::running());
+    desktop::wait_for(|extra| extra.on().is_empty()).context("still on")?;
+    assert_eq!((on_and_off(), displays()?), ((0, 0), before.clone()));
+    driver::run(true)?;
+    let since = Instant::now();
+    driver::bring_back(&kept, &desktop::others())?;
+    println!("back after {:?}", since.elapsed());
+    assert_eq!(how(), was);
 
     // Whichever goes, the driver has only the others then.
     let first = desktop::extra().on()[..1].to_vec();
@@ -886,103 +898,47 @@ fn extra_displays_come_are_controlled_and_go() -> Result<()> {
     Ok(())
 }
 
-#[link(name = "dwmapi")]
-unsafe extern "system" {
-    fn DwmFlush() -> i32;
-}
-
 #[test]
-#[ignore = "measures the driver"]
-fn five_displays() -> Result<()> {
+#[ignore = "for a moment"]
+fn newer_driver() -> Result<()> {
     use super::{desktop, driver};
-    use crate::mode::{Mode, Placed};
-    use windows::Win32::UI::WindowsAndMessaging::SetCursorPos;
     let folder = std::path::PathBuf::from(std::env::var("ZL_DRIVER")?);
-    let used = || {
+    let version = |when: &str| {
         let text = std::process::Command::new("powershell")
-            .args(["-NoProfile", "-Command", "Get-Process dwm,WUDFHost,csrss,System -ErrorAction Ignore | Group-Object Name | ForEach-Object { $_.Name + '=' + ($_.Group | Measure-Object CPU -Sum).Sum }"])
-            .output()
-            .unwrap();
-        let text = String::from_utf8_lossy(&text.stdout).into_owned();
-        text.lines()
-            .filter_map(|l| l.trim().split_once('='))
-            .map(|(n, c)| (n.to_owned(), c.parse::<f64>().unwrap_or(0.0)))
-            .collect::<std::collections::BTreeMap<_, _>>()
+            .args(["-NoProfile", "-Command", "(Get-CimInstance Win32_PnPSignedDriver | Where-Object HardWareID -eq 'Root\\MttVDD').DriverVersion"])
+            .output().unwrap();
+        println!(
+            "MEASURED {when}: {} {:?}",
+            String::from_utf8_lossy(&text.stdout).trim(),
+            desktop::placed()
+        );
     };
-    let measure = |what: &str, at: Option<(i32, i32)>, paint: i32| {
-        use windows::Win32::Graphics::Gdi::*;
-        use windows::Win32::UI::WindowsAndMessaging::*;
-        let wall = (paint > 0).then(|| unsafe {
-            CreateWindowExW(WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, windows::core::w!("STATIC"), None, WS_POPUP | WS_VISIBLE, 0, 0, paint, 1080, None, None, None, None).unwrap()
-        });
-        let before = used();
-        let since = Instant::now();
-        let mut flushes = 0;
-        let mut worst = Duration::ZERO;
-        while since.elapsed() < Duration::from_secs(8) {
-            if let Some((x, y)) = at {
-                let n = flushes % 400;
-                let _ = unsafe { SetCursorPos(x + n, y + n) };
-            }
-            if let Some(wall) = wall {
-                unsafe {
-                    let dc = GetDC(Some(wall));
-                    let brush = CreateSolidBrush(windows::Win32::Foundation::COLORREF(flushes as u32 * 0x030507 & 0xffffff));
-                    FillRect(dc, &windows::Win32::Foundation::RECT { left: 0, top: 0, right: paint, bottom: 1080 }, brush);
-                    let _ = DeleteObject(brush.into());
-                    ReleaseDC(Some(wall), dc);
-                }
-            }
-            let one = Instant::now();
-            unsafe { DwmFlush() };
-            worst = worst.max(one.elapsed());
-            if one.elapsed() < Duration::from_millis(4) {
-                std::thread::sleep(Duration::from_millis(8));
-            }
-            flushes += 1;
-        }
-        let took = since.elapsed().as_secs_f64();
-        if let Some(wall) = wall {
-            let _ = unsafe { DestroyWindow(wall) };
-        }
-        let after = used();
-        let cpu: Vec<_> = after
-            .iter()
-            .map(|(n, c)| format!("{n} {:.0}%", (c - before.get(n).unwrap_or(&0.0)) / took * 100.0))
-            .collect();
-        println!("MEASURED {what}: {:.0} frames/s, worst {worst:?}, {}", f64::from(flushes) / took, cpu.join(", "));
-    };
-    measure("no extra, still", None, 0);
-    measure("no extra, pointer", Some((100, 100)), 0);
-    measure("no extra, all moves", None, 1024);
-    let since = Instant::now();
-    driver::fit(&folder, 5)?;
-    println!("MEASURED fit 5: {:?} {:?}", since.elapsed(), desktop::extra());
+    driver::fit(&folder, 3)?;
     let off = desktop::extra().off().to_vec();
-    let wanted: Vec<_> = (0..off.len() as i32)
-        .map(|n| Placed { name: String::new(), mode: Mode { width: 1920, height: 1080, hz: 60 }, at: Some((1024 + n * 1920, 0)) })
+    let wanted: Vec<_> = (0..2)
+        .map(|n| crate::mode::Placed {
+            name: String::new(),
+            mode: crate::mode::Mode {
+                width: 1600,
+                height: 900,
+                hz: 60,
+            },
+            at: Some((1024 + n * 1600, 0)),
+        })
         .collect();
-    desktop::place(&off.iter().zip(&wanted).collect::<Vec<_>>())?;
-    println!("{:?}", desktop::placed());
-    std::thread::sleep(Duration::from_secs(5));
-    measure("5 extra, still", None, 0);
-    measure("5 extra, pointer on own", Some((100, 100)), 0);
-    measure("5 extra, pointer on extra", Some((1100, 100)), 0);
-    measure("5 extra, all moves", None, 1024 + 5 * 1920);
-    measure("5 extra, all moves, pointer too", Some((1100, 100)), 1024 + 5 * 1920);
-    // As after a start of Windows: turned off before, then the driver starts again.
-    desktop::remove_extras(desktop::extra().on())?;
-    std::thread::sleep(Duration::from_secs(2));
-    println!("MEASURED off: {:?}", desktop::extra());
-    driver::again()?;
-    for _ in 0..8 {
-        std::thread::sleep(Duration::from_secs(1));
-        println!("MEASURED after a restart: {} on {:?}", desktop::extra().on().len(), desktop::placed());
+    desktop::place(&off.iter().zip(&wanted).collect::<Vec<_>>(), &[])?;
+    version("before");
+    for file in ["MttVDD.inf", "MttVDD.dll", "MttVDD.cat"] {
+        std::fs::copy(
+            std::path::Path::new(&std::env::var("ZL_NEW")?).join(file),
+            folder.join(file),
+        )?;
     }
-    // Whether it stops while its displays are in use.
     let since = Instant::now();
-    println!("MEASURED stop in use, needs a restart: {:?} {:?}", driver::stop(), since.elapsed());
-    std::thread::sleep(Duration::from_secs(1));
-    println!("MEASURED after the stop: {:?}", desktop::extra());
+    driver::fit(&folder, 0)?;
+    println!("MEASURED took {:?} {:?}", since.elapsed(), desktop::extra());
+    version("after");
+    driver::fit(&folder, 1)?;
+    println!("MEASURED again {:?}", desktop::extra());
     driver::uninstall(&folder)
 }

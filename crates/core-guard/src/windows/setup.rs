@@ -1,7 +1,10 @@
 //! Puts the service on this PC for the devices that its owner names, and takes it away. Both need
 //! administrator rights.
-use super::{PROGRAM, SERVICE, own_path, service};
+use super::displays::DISPLAYS;
+use super::service::GUARD;
+use super::{PROGRAM, Service, own_path};
 use anyhow::{Context, Result, bail, ensure};
+use core_media::windows::driver;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{
@@ -189,18 +192,45 @@ fn ask(devices: &[(String, String)]) -> bool {
 pub fn allow(allowed: &Allowed) -> Result<()> {
     let program = own_path()?.with_file_name(PROGRAM);
     std::fs::write(program.with_file_name(LIST), allowed.write())?;
-    install(&program)
+    install(&GUARD, &program)
 }
 
-fn install(program: &Path) -> Result<()> {
+/// Has the driver of the extra displays run only while the app does, or no longer. That needs
+/// administrator rights. Outside of Program Files Windows goes on to start it before the app.
+pub fn keep_displays(wanted: bool) -> Result<()> {
+    if wanted && possible() {
+        install(&DISPLAYS, &own_path()?.with_file_name(PROGRAM))
+    } else {
+        remove_service(&DISPLAYS)
+    }
+}
+
+/// `zero_link_guard.exe update`: for setup, which has put this program there and may have stopped its
+/// service. Displays from before there was one get it too.
+pub fn update() -> Result<()> {
+    let folder = own_path()?.with_file_name("extra-display");
+    let there = open(
+        &manager(SC_MANAGER_CONNECT)?,
+        &DISPLAYS,
+        SERVICE_QUERY_CONFIG,
+    )?
+    .is_some();
+    keep_displays(driver::ours(&folder) && (there || driver::running()))
+}
+
+fn command(service: &Service, program: &Path) -> String {
     // Quoted, or Windows would also try a program that is named like the first word of the path.
-    let command = HSTRING::from(format!("\"{}\" service", program.display()));
+    format!("\"{}\" {}", program.display(), service.word)
+}
+
+fn install(service: &Service, program: &Path) -> Result<()> {
+    let command = HSTRING::from(command(service, program));
     let manager = manager(SC_MANAGER_CONNECT | SC_MANAGER_CREATE_SERVICE)?;
     let own = unsafe {
         CreateServiceW(
             manager.0,
-            SERVICE,
-            w!("Zero Link: administrator questions and sign-in screen"),
+            service.name,
+            service.title,
             SERVICE_ALL_ACCESS,
             SERVICE_WIN32_OWN_PROCESS,
             SERVICE_AUTO_START,
@@ -217,7 +247,7 @@ fn install(program: &Path) -> Result<()> {
         Ok(own) => Handle(own),
         Err(_) => {
             // It is there already, maybe for a copy of the app in another folder.
-            let own = open(&manager, SERVICE_ALL_ACCESS)?.context("no service")?;
+            let own = open(&manager, service, SERVICE_ALL_ACCESS)?.context("no service")?;
             unsafe {
                 ChangeServiceConfigW(
                     own.0,
@@ -237,14 +267,12 @@ fn install(program: &Path) -> Result<()> {
         }
     };
     let text = |text: String| -> Vec<u16> { text.encode_utf16().chain([0]).collect() };
-    let mut about = text(
-        "Lets the devices that you chose in Zero Link answer questions for administrator rights and use the sign-in screen while they control this PC.".into(),
-    );
+    let mut about = text(service.about.into());
     let about = SERVICE_DESCRIPTIONW {
         lpDescription: PWSTR(about.as_mut_ptr()),
     };
-    // Windows takes all others from the service, and so from what it starts.
-    let mut rights = text(service::RIGHTS.map(|right| format!("{right}\0")).concat());
+    let rights = service.rights.iter().map(|right| format!("{right}\0"));
+    let mut rights = text(rights.collect());
     let rights = SERVICE_REQUIRED_PRIVILEGES_INFOW {
         pmszRequiredPrivileges: PWSTR(rights.as_mut_ptr()),
     };
@@ -268,11 +296,19 @@ fn install(program: &Path) -> Result<()> {
 
 /// `zero_link_guard.exe remove`: leaves nothing but the program itself. Fine when there is nothing.
 pub fn remove() -> Result<()> {
+    remove_service(&GUARD)?;
+    match std::fs::remove_file(own_path()?.with_file_name(LIST)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+        _ => Ok(()),
+    }
+}
+
+fn remove_service(service: &Service) -> Result<()> {
     let program = own_path()?.with_file_name(PROGRAM);
     let manager = manager(SC_MANAGER_CONNECT)?;
-    if let Some(own) = open(&manager, SERVICE_ALL_ACCESS)? {
+    if let Some(own) = open(&manager, service, SERVICE_ALL_ACCESS)? {
         // One of another copy of the app stays.
-        if !runs(&own, &program)? {
+        if !runs(service, &own, &program)? {
             return Ok(());
         }
         let mut status = SERVICE_STATUS::default();
@@ -289,19 +325,16 @@ pub fn remove() -> Result<()> {
         }
         unsafe { DeleteService(own.0) }?;
     }
-    match std::fs::remove_file(program.with_file_name(LIST)) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
-        _ => Ok(()),
-    }
+    Ok(())
 }
 
 /// The devices that may, if the service is here for this copy of the app.
 pub fn state() -> Result<Option<Allowed>> {
     let manager = manager(SC_MANAGER_CONNECT)?;
-    let Some(own) = open(&manager, SERVICE_QUERY_CONFIG)? else {
+    let Some(own) = open(&manager, &GUARD, SERVICE_QUERY_CONFIG)? else {
         return Ok(None);
     };
-    match runs(&own, &own_path()?.with_file_name(PROGRAM))? {
+    match runs(&GUARD, &own, &own_path()?.with_file_name(PROGRAM))? {
         true => Allowed::load().map(Some),
         false => Ok(None),
     }
@@ -309,21 +342,20 @@ pub fn state() -> Result<Option<Allowed>> {
 
 /// The process of the service, so that the app talks to no other.
 pub(super) fn process() -> Result<u32> {
-    let own = open(&manager(SC_MANAGER_CONNECT)?, SERVICE_QUERY_STATUS)?;
+    let own = open(&manager(SC_MANAGER_CONNECT)?, &GUARD, SERVICE_QUERY_STATUS)?;
     Ok(status_of(&own.context("no service")?)?.dwProcessId)
 }
 
-fn runs(own: &Handle, program: &Path) -> Result<bool> {
+fn runs(service: &Service, own: &Handle, program: &Path) -> Result<bool> {
     let mut size = 0;
     // Aligned for the pointers in it. Windows allows 8 KiB at most.
     let mut config = [0u64; 1024];
     let config = config.as_mut_ptr().cast::<QUERY_SERVICE_CONFIGW>();
-    let command = unsafe {
+    let own = unsafe {
         QueryServiceConfigW(own.0, Some(config), 8 << 10, &mut size)?;
         (*config).lpBinaryPathName.to_string()?
     };
-    let ours = format!("\"{}\" service", program.display());
-    Ok(command.eq_ignore_ascii_case(&ours))
+    Ok(own.eq_ignore_ascii_case(&command(service, program)))
 }
 
 fn status_of(own: &Handle) -> Result<SERVICE_STATUS_PROCESS> {
@@ -352,8 +384,8 @@ fn manager(access: u32) -> Result<Handle> {
     Ok(Handle(manager.context("no service manager")?))
 }
 
-fn open(manager: &Handle, access: u32) -> Result<Option<Handle>> {
-    match unsafe { OpenServiceW(manager.0, SERVICE, access) } {
+fn open(manager: &Handle, service: &Service, access: u32) -> Result<Option<Handle>> {
+    match unsafe { OpenServiceW(manager.0, service.name, access) } {
         Ok(own) => Ok(Some(Handle(own))),
         Err(e) if e.code() == ERROR_SERVICE_DOES_NOT_EXIST.to_hresult() => Ok(None),
         Err(e) => Err(e).context("the service"),

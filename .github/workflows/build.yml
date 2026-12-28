@@ -352,7 +352,7 @@ jobs:
         shell: pwsh
         run: |
           # In a folder of its own: an update has to find it there.
-          $dir = "$env:SystemDrive\Zero Link Test"
+          $dir = "$env:ProgramFiles\Zero Link Test"
           Start-Process (Get-Item dist\*.exe) "/S /D=$dir" -Wait
           $exe = "$dir\zero_link.exe"
           netsh advfirewall firewall show rule name="Zero Link ($exe)" verbose
@@ -392,6 +392,26 @@ jobs:
           function Get-Extra { Get-CimInstance Win32_PnPEntity | Where-Object HardwareID -contains 'Root\MttVDD' }
           $installing = Start-Process $exe '--extra-display install' -Wait -PassThru
           if ($installing.ExitCode -or -not (Get-Extra)) { throw 'no extra display' }
+          # It is on only while the app is open. 22 is what Windows says of a device that is turned off.
+          function Wait-Extra($code, $why) {
+            $tries = 0
+            while ((Get-Extra).ConfigManagerErrorCode -ne $code) {
+              if (++$tries -gt 30) { throw "$why, the extra display has the code $((Get-Extra).ConfigManagerErrorCode)" }
+              Start-Sleep 1
+            }
+          }
+          Start-Sleep 20
+          Wait-Extra 0 'the app is open'
+          Stop-Process $app; Wait-Extra 22 'the app has ended'
+          $app = Start-Process $exe -PassThru; Wait-Extra 0 'the app is open again'
+          # As at the end of Windows, which starts the service again before the app.
+          Stop-Service ZeroLinkDisplays; Wait-Extra 22 'the service has ended'
+          Stop-Process $app
+          Start-Service ZeroLinkDisplays; Start-Sleep 20; Wait-Extra 22 'there is no app yet'
+          $app = Start-Process $exe -PassThru; Wait-Extra 0 'the app came after the service'
+          $update = Start-Process (Get-Item dist\*.exe) '/UPDATE' -PassThru
+          if (-not $update.WaitForExit(120000) -or $update.ExitCode) { throw 'no update with an extra display' }
+          Wait-Extra 0 'the app was updated'
           $class = 'HKLM:\SOFTWARE\Classes\CLSID\{6f1c5f0a-3c1b-4b0e-9d53-7a9f1e0c4d21}'
           $camera = (Get-ItemProperty "$class\InprocServer32").'(default)'
           if (-not (Test-Path $camera)) { throw 'no camera' }
@@ -399,6 +419,7 @@ jobs:
           Start-Process "$dir\uninstall.exe" /S -Wait
           Start-Sleep 10
           if (Get-Extra) { throw 'uninstall left the extra display behind' }
+          if (Get-Service ZeroLinkDisplays -ErrorAction Ignore) { throw 'uninstall left its service behind' }
           if (Test-Path $exe) { throw 'uninstall left the app behind' }
           if ((Test-Path $class) -or (Test-Path $camera)) { throw 'uninstall left the camera behind' }
           if (Test-Path "$dir\zero_link_guard.exe") { throw 'uninstall left the service behind' }

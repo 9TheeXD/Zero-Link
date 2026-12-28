@@ -77,43 +77,61 @@ pub fn labels() -> Vec<(String, String)> {
 
 /// The extra ones that are on.
 pub fn placed() -> Vec<Placed> {
-    let on = extra().on().to_vec();
-    on.into_iter()
-        .filter_map(|name| {
-            let now = settings(&name, ENUM_CURRENT_SETTINGS)?;
-            let at = unsafe { now.Anonymous1.Anonymous2.dmPosition };
-            Some(Placed {
-                name,
-                mode: shown(&now),
-                at: Some((at.x, at.y)),
-            })
+    are_on(true)
+}
+
+/// All others that are on, which move when an extra one between them goes.
+pub fn others() -> Vec<Placed> {
+    are_on(false)
+}
+
+fn are_on(extra: bool) -> Vec<Placed> {
+    let on = adapters().into_iter().filter(|a| a.on && a.extra == extra);
+    on.filter_map(|Adapter { name, .. }| {
+        let now = settings(&name, ENUM_CURRENT_SETTINGS)?;
+        let at = unsafe { now.Anonymous1.Anonymous2.dmPosition };
+        Some(Placed {
+            name,
+            mode: shown(&now),
+            at: Some((at.x, at.y)),
         })
-        .collect()
+    })
+    .collect()
 }
 
 /// Turns on what is off and moves what is on, all at once, or Windows would make room for one where
-/// the next one goes. The names inside of `Placed` do not matter.
-pub fn place(displays: &[(&String, &Placed)]) -> Result<()> {
-    let right = adapters()
+/// the next one goes. The names inside of `Placed` do not matter. Also puts `others` back, unless
+/// their owner changed them since.
+pub fn place(displays: &[(&String, &Placed)], others: &[Placed]) -> Result<()> {
+    let now = self::others();
+    let right = now
         .iter()
-        .filter(|a| a.on)
-        .filter_map(|a| settings(&a.name, ENUM_CURRENT_SETTINGS))
-        .map(|m| unsafe { m.Anonymous1.Anonymous2.dmPosition }.x + m.dmPelsWidth as i32)
+        .chain(&placed())
+        .filter_map(|p| Some(p.at?.0 + p.mode.width as i32))
         .max()
         .unwrap_or(0);
-    let placed = displays.iter().map(|(name, wanted)| {
-        let mode = nearest(&modes(name), wanted.mode).unwrap_or(Mode {
-            width: 1920,
-            height: 1080,
-            hz: 60,
-        });
-        let mut settings = devmode(mode);
-        settings.dmFields |= DM_POSITION;
-        let (x, y) = wanted.at.unwrap_or((right, 0));
-        settings.Anonymous1.Anonymous2.dmPosition = POINTL { x, y };
-        (name.as_str(), settings)
-    });
-    keep(&placed.collect::<Vec<_>>())?;
+    let mut placed: Vec<_> = displays
+        .iter()
+        .map(|(name, wanted)| {
+            let mode = nearest(&modes(name), wanted.mode).unwrap_or(Mode {
+                width: 1920,
+                height: 1080,
+                hz: 60,
+            });
+            (
+                name.as_str(),
+                devmode_at(mode, wanted.at.unwrap_or((right, 0))),
+            )
+        })
+        .collect();
+    let what = |p: &Placed| (p.name.clone(), p.mode);
+    if now.iter().map(what).eq(others.iter().map(what)) {
+        let moved = others.iter().zip(&now).filter(|(was, now)| was != now);
+        placed.extend(
+            moved.filter_map(|(was, _)| Some((was.name.as_str(), devmode_at(was.mode, was.at?)))),
+        );
+    }
+    keep(&placed)?;
     wait_for(|extra| displays.iter().all(|(name, _)| extra.on().contains(name)))
         .context("Windows did not turn the extra display on")
 }
@@ -215,6 +233,13 @@ fn devmode(mode: Mode) -> DEVMODEW {
         dmFields: DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY,
         ..Default::default()
     }
+}
+
+fn devmode_at(mode: Mode, (x, y): (i32, i32)) -> DEVMODEW {
+    let mut settings = devmode(mode);
+    settings.dmFields |= DM_POSITION;
+    settings.Anonymous1.Anonymous2.dmPosition = POINTL { x, y };
+    settings
 }
 
 /// Also after a restart. Only this way can a display join or leave the desktop.

@@ -1,7 +1,7 @@
 //! Changes the displays of this device: the size of one for a viewer that may control it, and the extra
 //! ones for the owner of this device, who alone adds them and takes them away.
 use super::*;
-use core_media::mode::{Extra, Mode, Placed};
+use core_media::mode::{Extra, Kept, Mode, Placed};
 use core_net::DisplayMode;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -20,6 +20,21 @@ pub(crate) trait Arranger: Send + Sync {
     /// Turns on `display`, one that is off, as `wanted`. Some systems name it only then.
     fn add_extra(&self, display: &str, wanted: &Placed) -> Result<()>;
     fn remove_extra(&self, display: &str) -> Result<()>;
+    /// All other displays that are on, where they move when an extra one goes.
+    fn others(&self) -> Vec<Placed> {
+        Vec::new()
+    }
+    /// Turns on what is missing of `kept` after a start.
+    fn bring_back(&self, kept: &Kept) -> Result<()> {
+        // The system may turn them on again by itself, and name them anew.
+        let there = self.placed();
+        let missing = kept.extras.len().saturating_sub(there.len());
+        let gone = kept.extras.iter();
+        let gone = gone.filter(|kept| !there.iter().any(|t| t.at == kept.at));
+        // All of them are tried.
+        let results: Vec<_> = gone.take(missing).map(|k| add_extra(self, k)).collect();
+        results.into_iter().collect()
+    }
     /// Where the extra displays are remembered.
     fn memory(&self) -> &Path;
 }
@@ -33,8 +48,7 @@ const TRIES: u32 = 12;
 pub(super) struct Changed {
     /// The displays that a view changed until it ends, with its `over`.
     modes: HashMap<String, Arc<AtomicBool>>,
-    /// The extra displays, as their owner left them.
-    kept: Vec<Placed>,
+    kept: Kept,
 }
 
 /// Puts everything back that a view changed when it is dropped, however the view ends.
@@ -68,7 +82,7 @@ impl Screen {
             return;
         };
         let kept = std::fs::read(arranger.memory()).ok();
-        let kept = kept.and_then(|kept| serde_json::from_slice(&kept).ok());
+        let kept = kept.and_then(|kept| read(&kept));
         // Where this app never had any, all belong to somebody else.
         let known = kept.is_some();
         lock(&self.changed).kept = kept.unwrap_or_default();
@@ -82,7 +96,7 @@ impl Screen {
                 let mut changed = lock(&screen.changed);
                 if tries == 0 {
                     changed.look(arranger);
-                } else if changed.bring_back(arranger) {
+                } else if arranger.bring_back(&changed.kept).is_ok() {
                     tries = 0;
                 } else {
                     tries -= 1;
@@ -176,10 +190,25 @@ impl Screen {
         }
         let placed = arranger.placed();
         if add || remove.is_some() {
-            changed.keep(arranger, placed.clone())?;
+            let kept = Kept {
+                extras: placed.clone(),
+                others: arranger.others(),
+            };
+            changed.keep(arranger, kept)?;
         }
         Ok((arranger.extra(), placed))
     }
+}
+
+pub(super) fn read(kept: &[u8]) -> Option<Kept> {
+    // Up to 0.3.2 it was only a list.
+    let list = || {
+        Some(Kept {
+            extras: serde_json::from_slice(kept).ok()?,
+            others: Vec::new(),
+        })
+    };
+    serde_json::from_slice(kept).ok().or_else(list)
 }
 
 const USUAL: Mode = Mode {
@@ -188,7 +217,7 @@ const USUAL: Mode = Mode {
     hz: 60,
 };
 
-fn add_extra(arranger: &dyn Arranger, wanted: &Placed) -> Result<()> {
+fn add_extra(arranger: &(impl Arranger + ?Sized), wanted: &Placed) -> Result<()> {
     let extra = arranger.extra();
     let (own, others): (Vec<_>, Vec<_>) = extra.off().iter().partition(|off| **off == wanted.name);
     let mut result = Err(anyhow::anyhow!("there is no extra display left to add"));
@@ -203,51 +232,29 @@ fn add_extra(arranger: &dyn Arranger, wanted: &Placed) -> Result<()> {
 }
 
 impl Changed {
-    fn keep(&mut self, arranger: &dyn Arranger, placed: Vec<Placed>) -> Result<()> {
-        if self.kept != placed {
-            std::fs::write(arranger.memory(), serde_json::to_vec(&placed)?)?;
-            self.kept = placed;
+    fn keep(&mut self, arranger: &dyn Arranger, kept: Kept) -> Result<()> {
+        if self.kept != kept {
+            std::fs::write(arranger.memory(), serde_json::to_vec(&kept)?)?;
+            self.kept = kept;
         }
         Ok(())
     }
 
-    /// Also turns off what Windows turned on by itself. False when it is not all done.
-    fn bring_back(&self, arranger: &dyn Arranger) -> bool {
-        let there = arranger.placed();
-        let surplus = there.len().saturating_sub(self.kept.len());
-        let others = there
-            .iter()
-            .filter(|there| !self.kept.iter().any(|kept| kept.at == there.at));
-        for other in others.take(surplus) {
-            if arranger.remove_extra(&other.name).is_err() {
-                return false;
-            }
-        }
-        // Windows turns them on again by itself, and may name them anew.
-        let missing = self.kept.len().saturating_sub(there.len());
-        let gone = self
-            .kept
-            .iter()
-            .filter(|kept| !there.iter().any(|t| t.at == kept.at));
-        // All of them are tried.
-        let failed = gone
-            .take(missing)
-            .filter(|kept| add_extra(arranger, kept).is_err());
-        failed.count() == 0
-    }
-
-    /// Remembers where the extra displays are now. One that is missing went without its owner taking it
-    /// away here: its driver starts again, or the desktop ends.
+    /// Remembers where the displays are now. An extra one that is missing went without its owner taking
+    /// it away here: its driver starts again, or the desktop ends. Then the others may have moved too.
     fn look(&mut self, arranger: &dyn Arranger) {
-        if self.kept.is_empty() {
+        if self.kept.extras.is_empty() {
             return;
         }
         let there = arranger.placed();
         let mut now = self.kept.clone();
-        if there.len() == now.len() {
-            now = there;
+        if there.len() == now.extras.len() {
+            now = Kept {
+                extras: there,
+                others: arranger.others(),
+            };
         } else {
-            for kept in &mut now {
+            for kept in &mut now.extras {
                 if let Some(there) = there.iter().find(|t| t.name == kept.name) {
                     kept.clone_from(there);
                 }
@@ -292,12 +299,19 @@ fn told(mode: Mode) -> DisplayMode {
 #[cfg(windows)]
 #[no_mangle]
 pub extern "C" fn zl_extra_display(spare: i32) -> i32 {
+    use core_guard::setup;
     use core_media::windows::driver;
     let done = std::env::current_exe().context("no path").and_then(|exe| {
         let folder = exe.with_file_name("extra-display");
         match usize::try_from(spare) {
-            Ok(spare) => driver::fit(&folder, spare),
-            Err(_) => driver::uninstall(&folder),
+            Ok(spare) => {
+                driver::fit(&folder, spare)?;
+                setup::keep_displays(driver::ours(&folder) && driver::running())
+            }
+            Err(_) => {
+                setup::keep_displays(false)?;
+                driver::uninstall(&folder)
+            }
         }
     });
     if let Err(error) = &done {
@@ -340,11 +354,19 @@ impl Arranger for System {
     }
 
     fn add_extra(&self, display: &str, wanted: &Placed) -> Result<()> {
-        desktop::place(&[(&display.into(), wanted)])
+        desktop::place(&[(&display.into(), wanted)], &[])
     }
 
     fn remove_extra(&self, display: &str) -> Result<()> {
         desktop::remove_extras(&[display.into()])
+    }
+
+    fn others(&self) -> Vec<Placed> {
+        desktop::others()
+    }
+
+    fn bring_back(&self, kept: &Kept) -> Result<()> {
+        core_media::windows::driver::bring_back(&kept.extras, &kept.others)
     }
 
     fn memory(&self) -> &Path {

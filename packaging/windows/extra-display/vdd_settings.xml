@@ -170,6 +170,10 @@
         <PreventSpoof>false</PreventSpoof>
         <EdidCeaOverride>false</EdidCeaOverride>
         <HardwareCursor>true</HardwareCursor>
+        <AlphaCursorSupport>true</AlphaCursorSupport>
+        <CursorMaxX>128</CursorMaxX>
+        <CursorMaxY>128</CursorMaxY>
+        <XorCursorSupportLevel>2</XorCursorSupportLevel>
         <SDR10bit>false</SDR10bit>
         <HDRPlus>false</HDRPlus>
         <logging>false</logging>

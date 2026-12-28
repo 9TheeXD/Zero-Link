@@ -12,10 +12,11 @@ fn main() -> std::process::ExitCode {
     }
     let mut words = std::env::args().skip(1);
     let done = match words.next().as_deref() {
-        Some("service") => service::main(),
+        Some(word @ ("service" | "displays")) => service::main(word),
         Some("helper") => helper::main(words),
         Some("allow") => setup::ask_and_allow(words),
         Some("remove") => setup::remove(),
+        Some("update") => setup::update(),
         _ => Ok(()),
     };
     if done.is_ok() {

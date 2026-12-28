@@ -471,9 +471,11 @@ Section
   ${DisableX64FSRedirection}
   SetRegView 64
   Call .CloseApp
-  ; The service for protected screens, where the owner turned it on. It takes a moment to let go.
+  ; The services for protected screens and for extra displays, where the owner turned those on. They take
+  ; a moment to let go.
   ${If} ${FileExists} "$INSTDIR\zero_link_guard.exe"
     nsExec::Exec '"$SYSDIR\net.exe" stop ZeroLinkGuard'
+    nsExec::Exec '"$SYSDIR\net.exe" stop ZeroLinkDisplays'
     StrCpy $7 0
     ${Do}
       ClearErrors
@@ -508,6 +510,7 @@ Section
   WriteRegStr HKLM "${CAMERA_KEY}\InprocServer32" "ThreadingModel" "Both"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   nsExec::Exec '"$SYSDIR\net.exe" start ZeroLinkGuard' ; fails where it is not turned on
+  ExecWait '"$INSTDIR\zero_link_guard.exe" update' ; the one for extra displays, where there are some
   Delete "$SMPROGRAMS\Zero-Link.lnk" ; its name in the first builds
   CreateShortcut "$SMPROGRAMS\Zero Link.lnk" "$INSTDIR\zero_link.exe"
 

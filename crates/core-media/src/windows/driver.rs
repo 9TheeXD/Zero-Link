@@ -50,7 +50,7 @@ pub fn lacks_sizes() -> bool {
 /// too, and has to stay. Windows asks the owner whether they trust who made it. All displays can get
 /// other names, but they come back as they were.
 pub fn fit(folder: &Path, spare: usize) -> Result<()> {
-    let before = desktop::placed();
+    let (before, others) = (desktop::placed(), desktop::others());
     let extra = desktop::extra();
     let count = extra.on().len() + spare;
     ensure!(count <= MOST, "Windows takes no more displays");
@@ -63,18 +63,21 @@ pub fn fit(folder: &Path, spare: usize) -> Result<()> {
         None => r"C:\VirtualDisplayDriver".into(),
     };
     let file = place.join("vdd_settings.xml");
-    let text = std::fs::read_to_string(&file)
+    let old = std::fs::read_to_string(&file)
         .with_context(|| format!("cannot read {}", file.display()))?;
-    let text = counted(&text, count.max(1)).context("the settings have no count")?;
-    let sizes = !new && lacks_sizes();
-    std::fs::write(&file, with_tablets(&text))
-        .with_context(|| format!("cannot write {}", file.display()))?;
+    let text = counted(&old, count.max(1)).context("the settings have no count")?;
+    let text = with_pointer(&with_tablets(&text));
+    let mut changed = text != old || (!new && lacks_sizes());
+    std::fs::write(&file, text).with_context(|| format!("cannot write {}", file.display()))?;
     if new {
         install(folder)?;
+    } else if count > 0 && ours(folder) {
+        // Goes on with the old one when its owner says no to the new one.
+        changed |= update(folder, Default::default()).is_ok();
     }
     let had = desktop::extra();
-    if had.on().len() + had.off().len() == count && !sizes {
-        return settle(&before);
+    if had.on().len() + had.off().len() == count && !changed {
+        return settle(&before, &others);
     }
     // Windows does not stop a driver whose displays are in use. Fails when there are no others.
     let _ = desktop::remove_extras(had.on());
@@ -86,7 +89,7 @@ pub fn fit(folder: &Path, spare: usize) -> Result<()> {
     let there = |extra: &Extra| extra.on().len() + extra.off().len() == count;
     let fits = (0..5).any(|_| desktop::wait_for(there).is_some());
     let now = desktop::extra();
-    settle(&before)?;
+    settle(&before, &others)?;
     ensure!(
         fits,
         "{count} displays wanted, there are {now:?}, Windows has to start again: {restart}"
@@ -129,14 +132,22 @@ fn install(folder: &Path) -> Result<()> {
         )?;
         SetupDiSetDeviceRegistryPropertyW(devices.0, &mut device, SPDRP_HARDWAREID, Some(&id))?;
         SetupDiCallClassInstaller(DIF_REGISTERDEVICE, devices.0, Some(&device))?;
-        let id = HSTRING::from(format!("Root\\{DRIVER}"));
-        let updated = UpdateDriverForPlugAndPlayDevicesW(None, &id, &inf, INSTALLFLAG_FORCE, None);
-        if let Err(error) = updated {
+        if let Err(error) = update(folder, INSTALLFLAG_FORCE) {
             let _ = SetupDiCallClassInstaller(DIF_REMOVE, devices.0, Some(&device));
             return Err(error).context("Windows did not take the driver");
         }
     }
-    settle(&[])
+    settle(&[], &[])
+}
+
+/// Gives the device the driver from `folder`. Unless it is forced, fails when that is not newer.
+fn update(
+    folder: &Path,
+    how: UPDATEDRIVERFORPLUGANDPLAYDEVICES_FLAGS,
+) -> windows::core::Result<()> {
+    let inf = HSTRING::from(folder.join("MttVDD.inf").as_path());
+    let id = HSTRING::from(format!("Root\\{DRIVER}"));
+    unsafe { UpdateDriverForPlugAndPlayDevicesW(None, &id, &inf, how, None) }
 }
 
 /// Starts, stops or restarts the driver. True when Windows does it only at its next start.
@@ -179,11 +190,48 @@ pub(super) fn installed() -> bool {
     found
 }
 
+/// Whether it is on.
+pub fn running() -> bool {
+    let mut running = false;
+    let _ = each_device(|_, device| {
+        let (mut status, mut problem) = Default::default();
+        let read = unsafe { CM_Get_DevNode_Status(&mut status, &mut problem, device.DevInst, 0) };
+        running |= read == CR_SUCCESS && problem != CM_PROB_DISABLED;
+        Ok(())
+    });
+    running
+}
+
+/// Turns the driver on or off, also for the next start of Windows.
+pub fn run(on: bool) -> Result<()> {
+    if running() == on {
+        return Ok(());
+    }
+    turn(if on { DICS_ENABLE } else { DICS_DISABLE }).map(drop)
+}
+
+/// Whether `fit` brought the driver from this `folder`, and it was not there before.
+pub fn ours(folder: &Path) -> bool {
+    place().is_some_and(|place| place.as_os_str().eq_ignore_ascii_case(folder))
+}
+
 /// The settings for `count` displays.
 fn counted(settings: &str, count: usize) -> Option<String> {
     let (before, rest) = settings.split_once("<count>")?;
     let (_, after) = rest.split_once("</count>")?;
     Some(format!("{before}<count>{count}</count>{after}"))
+}
+
+/// Has Windows draw the pointer by itself. Without all of these it draws the whole display again each time
+/// that the pointer moves.
+fn with_pointer(settings: &str) -> String {
+    const ON: &str = "<HardwareCursor>true</HardwareCursor>";
+    const FULL: &str = "<AlphaCursorSupport>true</AlphaCursorSupport><CursorMaxX>128</CursorMaxX>\
+        <CursorMaxY>128</CursorMaxY><XorCursorSupportLevel>2</XorCursorSupportLevel>";
+    if settings.contains("<AlphaCursorSupport>") {
+        return settings.into();
+    }
+    settings.replacen(ON, &format!("{ON}{FULL}"), 1)
 }
 
 /// Adds the sizes of tablets that the settings do not have, as far as Windows takes them.
@@ -214,8 +262,22 @@ fn with_tablets(settings: &str) -> String {
     settings.replacen("</resolutions>", &format!("{new}</resolutions>"), 1)
 }
 
+/// For a driver that has only just started, or that turned on what it has: leaves on as many displays as
+/// `wanted` has, each as it was, and puts `others` back.
+pub fn bring_back(wanted: &[Placed], others: &[Placed]) -> Result<()> {
+    let what = |p: &Placed| (p.mode, p.at);
+    let there = desktop::placed();
+    // None at all may be too early.
+    if !wanted.is_empty() && there.iter().map(what).eq(wanted.iter().map(what)) {
+        return Ok(());
+    }
+    desktop::wait_for(|extra| extra.on().len() + extra.off().len() >= wanted.len())
+        .context("the driver does not have the displays")?;
+    settle(wanted, others)
+}
+
 /// Windows turns new displays on by itself, one after the other. Leaves on what `wanted` has.
-fn settle(wanted: &[Placed]) -> Result<()> {
+fn settle(wanted: &[Placed], others: &[Placed]) -> Result<()> {
     let mut since = Instant::now();
     while since.elapsed() < Duration::from_secs(3) {
         let extra = desktop::extra();
@@ -231,7 +293,7 @@ fn settle(wanted: &[Placed]) -> Result<()> {
     if places.is_empty() {
         return Ok(());
     }
-    desktop::place(&places)
+    desktop::place(&places, others)
 }
 
 /// The folder of the settings, unless it is the default one.
@@ -254,8 +316,7 @@ fn place() -> Option<PathBuf> {
 
 /// Only what `install` brought from this `folder`.
 pub fn uninstall(folder: &Path) -> Result<()> {
-    let same = |place: PathBuf| place.as_os_str().eq_ignore_ascii_case(folder);
-    if !place().is_some_and(same) {
+    if !ours(folder) {
         return Ok(());
     }
     let _ = desktop::remove_extras(desktop::extra().on());
@@ -322,7 +383,7 @@ fn blank() -> SP_DEVINFO_DATA {
 
 #[cfg(test)]
 mod tests {
-    use super::{counted, with_tablets};
+    use super::{counted, with_pointer, with_tablets};
 
     #[test]
     fn settings_get_as_many_displays_as_wanted() {
@@ -331,6 +392,17 @@ mod tests {
         let three = ours.replace("<count>1<", "<count>3<");
         assert_eq!(counted(ours, 3), Some(three));
         assert_eq!(counted("<a/>", 1), None);
+    }
+
+    #[test]
+    fn settings_get_the_whole_pointer() {
+        let ours = include_str!("../../../../packaging/windows/extra-display/vdd_settings.xml");
+        assert_eq!(with_pointer(ours), ours);
+        let old = "<options><HardwareCursor>true</HardwareCursor></options>";
+        let new = with_pointer(old);
+        assert!(new.contains("<CursorMaxX>128</CursorMaxX>") && new.ends_with("</options>"));
+        assert_eq!(with_pointer(&new), new);
+        assert_eq!(with_pointer("<a/>"), "<a/>");
     }
 
     #[test]
@@ -353,12 +425,4 @@ mod tests {
         assert_eq!(tight.matches("<resolution>").count(), 4);
         assert_eq!(with_tablets("<a/>"), "<a/>");
     }
-}
-
-pub fn again() -> Result<bool> {
-    turn(DICS_PROPCHANGE)
-}
-
-pub fn stop() -> Result<bool> {
-    turn(DICS_DISABLE)
 }

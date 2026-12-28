@@ -792,7 +792,7 @@ async fn extra_displays_stay_as_their_owner_left_them() {
     let start = async || Device::with("PC", |fake| Some(fake.remembering(&memory))).await;
     let kept = || -> Vec<Placed> {
         let kept = std::fs::read(&memory).unwrap_or_default();
-        serde_json::from_slice(&kept).unwrap_or_default()
+        displays::read(&kept).unwrap_or_default().extras
     };
     let (pc, phone) = (start().await, Device::new("Phone", false).await);
     phone.pair_with(&pc).await;
@@ -857,27 +857,20 @@ async fn extra_displays_stay_as_their_owner_left_them() {
     assert!(kept().is_empty());
     drop(pc);
 
-    // Windows turns on by itself what its driver has. Only what the owner wanted stays.
-    let windows = [placed("extra1", OWN, 1920), placed("extra2", OWN, 3840)];
-    let starts = async || {
-        Device::with("PC", |fake| {
-            *lock(&fake.extras) = windows.to_vec();
-            Some(fake.remembering(&memory))
-        })
-        .await
-    };
-    let pc = starts().await;
-    eventually(|| pc.fake.extra_names().is_empty()).await;
-    drop(pc);
-    std::fs::write(&memory, serde_json::to_vec(&windows[1..]).unwrap()).unwrap();
-    let pc = starts().await;
-    eventually(|| *lock(&pc.fake.extras) == windows[1..]).await;
+    // As 0.3.2 kept them.
+    std::fs::write(&memory, serde_json::to_vec(&both).unwrap()).unwrap();
+    let pc = start().await;
+    eventually(|| *lock(&pc.fake.extras) == both).await;
     drop(pc);
     // Those of somebody else are none of its business.
     std::fs::remove_file(&memory).unwrap();
-    let pc = starts().await;
+    let pc = Device::with("PC", |fake| {
+        *lock(&fake.extras) = both.to_vec();
+        Some(fake.remembering(&memory))
+    })
+    .await;
     sleep(2 * displays::LOOK).await;
-    assert_eq!(*lock(&pc.fake.extras), windows);
+    assert_eq!(*lock(&pc.fake.extras), both);
 }
 
 /// Seven bars, with noise in the lower right corner.

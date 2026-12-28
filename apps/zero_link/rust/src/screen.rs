@@ -128,6 +128,8 @@ impl Machine {
     pub fn this(data_dir: &Path) -> Option<Self> {
         use core_input::{Blocked, Injector, NoController};
         use core_media::windows::{displays, Capture};
+        // The driver of the extra displays runs as long as this app.
+        std::thread::spawn(|| core_guard::displays::hold());
         let guard = Arc::<guard::Windows>::default();
         let doors = guard.clone();
         Some(Self {
