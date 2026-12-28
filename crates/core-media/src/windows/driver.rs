@@ -73,7 +73,9 @@ pub fn fit(folder: &Path, spare: usize) -> Result<()> {
         install(folder)?;
     } else if count > 0 && ours(folder) {
         // Goes on with the old one when its owner says no to the new one.
-        changed |= update(folder, Default::default()).is_ok();
+        let new = update(folder, Default::default());
+        println!("MEASURED update {new:?}");
+        changed |= new.is_ok();
     }
     let had = desktop::extra();
     if had.on().len() + had.off().len() == count && !changed {

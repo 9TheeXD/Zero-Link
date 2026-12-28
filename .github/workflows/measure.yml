@@ -24,3 +24,6 @@ jobs:
         env:
           ZL_DRIVER: ${{ github.workspace }}\old
           ZL_NEW: ${{ github.workspace }}\new
+      - if: always()
+        shell: pwsh
+        run: Get-Content "$env:windir\INF\setupapi.dev.log" -Tail 1500 | Select-String -Pattern 'Driver Version|Driver Date|Rank|better|UpdateDriver|Selected|exit|!!!|Install Driver Updates|flags' | ForEach-Object { "MEASURED $_" }
