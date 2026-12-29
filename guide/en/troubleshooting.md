@@ -32,6 +32,15 @@ The toolbar says [[viewOnly]] if [[controlTitle]] is off on the other device. If
 
 See [if Android ends the link after a while](background#if-android-ends-the-link-after-a-while).
 
+## Extra displays slow the PC down or do not go away
+
+Up to 0.3.2, Windows turned on every extra display as soon as it started, also removed ones. After the update to 0.3.3 or newer, do this once on the PC:
+
+1. Open **Settings** in Zero Link and find [[extraDisplay]].
+2. Press [[extraRemoveSpare]]. If the button is not there, add or remove one display.
+
+This also brings the newer driver, which costs the PC less. If the PC is still slow, see [extra displays on Windows](extra-displays#on-windows).
+
 ## Linux does not share its screen
 
 It works on Wayland only and needs `xdg-desktop-portal` with the part for your desktop. See [what you install yourself](extras#linux).
