@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xterm2/xterm.dart' show TerminalKey;
@@ -97,6 +98,11 @@ class SoftKeyboard with TextInputClient {
 
   @override
   void performAction(TextInputAction action) {
+    // iOS tells of Enter here and writes the line break too, which is the one that counts.
+    if (action == TextInputAction.newline &&
+        defaultTargetPlatform == TargetPlatform.iOS) {
+      return;
+    }
     onInput();
     _live.key(TerminalKey.enter);
   }

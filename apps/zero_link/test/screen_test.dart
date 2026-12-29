@@ -573,6 +573,8 @@ void main() {
     await tester.pump();
     ime('\u200b\u200b👍🏽');
     await tester.pump();
+    // iOS tells of Enter this way too, and it still counts once.
+    await tester.testTextInput.receiveAction(TextInputAction.newline);
     ime('\u200b\u200bok\n');
     await tester.pump();
     ime('\u200b');

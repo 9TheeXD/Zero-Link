@@ -254,6 +254,26 @@ void main() {
       expect(session.typed, '\r');
     });
 
+    testWidgets('Enter comes once from iOS, which tells of it twice', (
+      tester,
+    ) async {
+      final (session, type) = await open(tester);
+      Future<void> enter(String text) async {
+        await tester.testTextInput.receiveAction(TextInputAction.newline);
+        type(text);
+        await tester.pumpAndSettle();
+      }
+
+      type('ls');
+      await enter('ls\n');
+      expect(session.typed, 'ls\r');
+      await enter('ls\n\n');
+      expect(session.typed, 'ls\r\r');
+      type('ls\n\nid');
+      await enter('ls\n\nid\n');
+      expect(session.typed, 'ls\r\rid\r');
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
     testWidgets('Tab from the key bar comes after the word', (tester) async {
       final (session, type) = await open(tester);
       type('cd Do', composing: true);
