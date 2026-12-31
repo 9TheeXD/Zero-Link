@@ -263,7 +263,8 @@ private class Finger(private val service: AccessibilityService) : AccessibilityS
         val lifts = up >= 0
         val millis = when {
             !live -> (piece.last().time - piece.first().time).coerceIn(TAP_MILLIS, 59_000)
-            before == null && lifts -> TAP_MILLIS
+            // Some phones take no notice of a finger that is down for a moment only, as a click is.
+            before == null -> TAP_MILLIS
             moves.isNotEmpty() -> 16
             else -> 1
         }

@@ -199,7 +199,7 @@ void main() {
     await tester.tap(find.byTooltip('Touch mode'));
     await tester.pumpAndSettle();
     expect(find.text('View only'), findsOneWidget);
-    expect(find.text('Mouse'), findsNothing);
+    expect(find.text('Mouse'), findsOneWidget);
     expect(find.text('Controller'), findsNothing);
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
@@ -368,6 +368,27 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('a mouse on an Android phone is kept and drawn here', (
+    tester,
+  ) async {
+    await openScreen(tester, os: DeviceOs.android);
+    await setMode(tester, 'Mouse');
+    rust.inputs.clear();
+    final pad = tester.getCenter(find.byType(TouchArea));
+    await tester.tapAt(pad);
+    expect(rust.inputs, [isA<ViewInput_MoveTo>(), left(true), left(false)]);
+    final middle = rust.inputs.first as ViewInput_MoveTo;
+    rust.inputs.clear();
+    final finger = await tester.startGesture(pad);
+    await finger.moveBy(const Offset(11, 0));
+    await finger.moveBy(const Offset(39, 0));
+    await finger.up();
+    final moved = rust.inputs.single as ViewInput_MoveTo;
+    expect(moved.x, greaterThan(middle.x));
+    expect(moved.y, middle.y);
+    await leave(tester);
+  });
 
   testWidgets('fingers on a touchpad', (tester) async {
     await openScreen(tester);

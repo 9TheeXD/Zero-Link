@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zl_video/zl_video.dart';
 
+import '../src/rust/api/link.dart' show DeviceOs;
 import '../src/rust/api/screen.dart' show MouseButton;
 import 'input_prefs.dart';
 import 'remote_screen.dart';
@@ -254,6 +255,24 @@ class TouchAreaState extends State<TouchArea>
 
   double get zoom => _view.zoom;
 
+  /// Android shows no pointer and does not say where one is, so as a touchpad this device keeps and
+  /// draws it, and names its place.
+  bool get _pointsHere => _bySteps && _screen.peer.os == DeviceOs.android;
+  final _point = ValueNotifier<Offset?>(null);
+
+  Offset get _pointer => _point.value ?? _view.display.center(Offset.zero);
+
+  void _slide(Offset pixels) {
+    if (!_pointsHere) return _screen.moveBy(pixels);
+    final to = _pointer + pixels;
+    final at = _point.value = Offset(
+      to.dx.clamp(0, _view.display.width - 1),
+      to.dy.clamp(0, _view.display.height - 1),
+    );
+    _moveTo(at);
+    if (_view.zoom > 1 && _view.reveal(at)) _moved();
+  }
+
   /// Around the pointer. 0 brings the whole screen back.
   void zoomBy(double factor) {
     final cursor = _screen.cursor.value;
@@ -365,6 +384,7 @@ class TouchAreaState extends State<TouchArea>
     _prefs.removeListener(_moved);
     _screen.cursor.removeListener(_follow);
     _mouse.dispose();
+    _point.dispose();
     super.dispose();
   }
 
@@ -535,6 +555,7 @@ class TouchAreaState extends State<TouchArea>
     _touch = _Touch.dragging;
     HapticFeedback.mediumImpact();
     if (widget.direct) _moveTo(_view.toDisplay(_start));
+    if (_pointsHere) _slide(Offset.zero);
     _screen.startDrag();
   }
 
@@ -549,7 +570,7 @@ class TouchAreaState extends State<TouchArea>
     final at = _fingers[event.pointer] = event.localPosition;
     if (_numbers.containsKey(event.pointer)) return _sendFingers();
     void moveBy() =>
-        _screen.moveBy(_pace.move(at - before, event.timeStamp) / _view.scale);
+        _slide(_pace.move(at - before, event.timeStamp) / _view.scale);
     switch (_touch) {
       case _Touch.waiting when (at - _start).distance > _slop:
         _holding?.cancel();
@@ -618,6 +639,8 @@ class TouchAreaState extends State<TouchArea>
       if (!_view.rect.contains(at)) return;
       _moveTo(_view.toDisplay(at));
     }
+    // It may not have been anywhere yet.
+    if (_pointsHere) _slide(Offset.zero);
     if (_controls) _screen.click(button);
   }
 
@@ -735,6 +758,18 @@ class TouchAreaState extends State<TouchArea>
                       ),
                     ),
                   ),
+                if (_screen.phase == ViewPhase.showing && _pointsHere)
+                  ValueListenableBuilder(
+                    valueListenable: _point,
+                    builder: (context, _, _) {
+                      final at = _view.toArea(_pointer);
+                      return Positioned(
+                        left: at.dx,
+                        top: at.dy,
+                        child: const IgnorePointer(child: _Arrow()),
+                      );
+                    },
+                  ),
                 for (final axis in Axis.values)
                   if (_view.bar(axis) case final bar?)
                     Positioned.fromRect(
@@ -756,6 +791,41 @@ class TouchAreaState extends State<TouchArea>
       );
     },
   );
+}
+
+/// A pointer, with its tip at the top left.
+class _Arrow extends StatelessWidget {
+  const _Arrow();
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: const Size(14, 22), painter: _ArrowPainter());
+}
+
+class _ArrowPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..lineTo(0, 18)
+      ..lineTo(4.5, 14)
+      ..lineTo(8, 21)
+      ..lineTo(11, 19.5)
+      ..lineTo(7.5, 13)
+      ..lineTo(13, 13)
+      ..close();
+    // Seen on a white picture as well as on a black one.
+    canvas
+      ..drawPath(path, Paint()..color = Colors.white)
+      ..drawPath(
+        path,
+        Paint()
+          ..color = Colors.black
+          ..style = PaintingStyle.stroke,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_ArrowPainter old) => false;
 }
 
 class _Bar extends StatelessWidget {
