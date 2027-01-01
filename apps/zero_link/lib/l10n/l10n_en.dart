@@ -318,6 +318,9 @@ class L10nEn extends L10n {
   String get wayInternet => 'Internet';
 
   @override
+  String get cableGuide => 'Guide, also for an iPad without mobile data';
+
+  @override
   String get cableHow =>
       'Links a computer and a phone or tablet by cable, faster and steadier than Wi-Fi.\n\n1. Plug in the cable and unlock the phone.\n2. Android: look for “USB tethering” in its settings and turn it on.\niPhone and iPad: turn on Personal Hotspot and tap Trust for this computer. Windows needs the Apple Devices app or iTunes.\n3. Open Zero Link on both and connect. If they are linked over Wi-Fi, disconnect first.\n\nThe computer may use the phone\'s internet meanwhile. To avoid the cost, keep Android on Wi-Fi or turn its mobile data off.';
 
@@ -1442,6 +1445,16 @@ class L10nEn extends L10n {
 
   @override
   String get showSpeed => 'Show speed';
+
+  @override
+  String statsWorst(String millis) {
+    return 'round trip up to $millis ms';
+  }
+
+  @override
+  String statsSound(String percent) {
+    return 'sound lost $percent%';
+  }
 
   @override
   String statsLine(

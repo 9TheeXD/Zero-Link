@@ -314,6 +314,9 @@ class L10nTh extends L10n {
   String get wayInternet => 'อินเทอร์เน็ต';
 
   @override
+  String get cableGuide => 'คู่มือ รวมถึง iPad รุ่นใส่ซิมไม่ได้';
+
+  @override
   String get cableHow =>
       'ต่อคอมกับมือถือหรือแท็บเล็ตด้วยสาย เร็วและนิ่งกว่า Wi-Fi\n\n1. เสียบสาย แล้วปลดล็อกมือถือ\n2. Android: ในการตั้งค่า หาคำว่า “USB” แล้วเปิดการแชร์อินเทอร์เน็ตผ่าน USB\niPhone และ iPad: เปิดฮอตสปอตส่วนบุคคล แล้วแตะ “เชื่อถือ” คอมเครื่องนี้ คอม Windows ต้องมีแอป Apple Devices หรือ iTunes\n3. เปิด Zero Link ทั้งสองเครื่อง แล้วเชื่อมต่อ ถ้าเชื่อมต่อผ่าน Wi-Fi อยู่ ให้ตัดการเชื่อมต่อก่อน\n\nระหว่างนั้นคอมอาจใช้เน็ตของมือถือด้วย ถ้าไม่อยากเสียค่าเน็ต ให้ Android ต่อ Wi-Fi ไว้หรือปิดเน็ตมือถือ';
 
@@ -1429,6 +1432,16 @@ class L10nTh extends L10n {
 
   @override
   String get showSpeed => 'แสดงความเร็ว';
+
+  @override
+  String statsWorst(String millis) {
+    return 'ไปกลับช้าสุด $millis ms';
+  }
+
+  @override
+  String statsSound(String percent) {
+    return 'เสียงหาย $percent%';
+  }
 
   @override
   String statsLine(

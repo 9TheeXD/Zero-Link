@@ -135,6 +135,7 @@
   "wayCable": "USB cable",
   "wayNetwork": "Wi-Fi / LAN",
   "wayInternet": "Internet",
+  "cableGuide": "Guide, also for an iPad without mobile data",
   "cableHow": "Links a computer and a phone or tablet by cable, faster and steadier than Wi-Fi.\n\n1. Plug in the cable and unlock the phone.\n2. Android: look for “USB tethering” in its settings and turn it on.\niPhone and iPad: turn on Personal Hotspot and tap Trust for this computer. Windows needs the Apple Devices app or iTunes.\n3. Open Zero Link on both and connect. If they are linked over Wi-Fi, disconnect first.\n\nThe computer may use the phone's internet meanwhile. To avoid the cost, keep Android on Wi-Fi or turn its mobile data off.",
   "outsideTitle": "Links from outside",
   "outsideHow": "Lets paired devices link to this one over the internet while Zero Link is open. It asks the router to open one port, and closes it afterwards. After turning this on, link once at home, so that the other device knows the way back.",
@@ -843,6 +844,10 @@
   "turnSoundOn": "Turn sound on",
   "chooseDisplay": "Choose a display",
   "showSpeed": "Show speed",
+  "statsWorst": "round trip up to {millis} ms",
+  "@statsWorst": {"placeholders": {"millis": {"type": "String"}}},
+  "statsSound": "sound lost {percent}%",
+  "@statsSound": {"placeholders": {"percent": {"type": "String"}}},
   "statsLine": "{fps} pictures/s · {megabits} Mbit/s · network {network} ms · decoding {decoding} ms",
   "@statsLine": {
     "placeholders": {

@@ -30,7 +30,7 @@ A button in the toolbar chooses what your fingers do.
 
 [[modeLook]]: fingers only zoom and move the picture here. The keyboard still works.
 
-This works with Windows, Linux and Android. An Android device has no pointer and takes no controller, so it has only [[modeTouch]] and [[modeLook]]. If it runs Android 7, only one finger counts.
+This works with Windows, Linux and Android. An Android device takes no controller. It shows no pointer of its own, so in [[modeMouse]] the device that views draws it. If it runs Android 7, only one finger counts.
 
 Speed and acceleration of the pointer are under [[inputOptions]].
 

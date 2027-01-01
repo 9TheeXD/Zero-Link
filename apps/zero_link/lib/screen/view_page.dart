@@ -470,6 +470,8 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       :transferMicros,
       :decodeMicros,
       :hevc,
+      :worstRoundTripMicros,
+      :soundLost,
     ) = _screen.stats!;
     final line = l10n.statsLine(
       fps.round().toString(),
@@ -477,7 +479,11 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       formatMillis(transferMicros + (widget.peer.rttMicros ?? 0) ~/ 2),
       formatMillis(decodeMicros),
     );
-    return '${hevc ? 'HEVC' : 'H.264'} · $line';
+    final worst = l10n.statsWorst(formatMillis(worstRoundTripMicros));
+    final sound = soundLost == null
+        ? ''
+        : ' · ${l10n.statsSound((soundLost * 100).round().toString())}';
+    return '${hevc ? 'HEVC' : 'H.264'} · $line\n$worst$sound';
   }
 
   Widget _toolbar(BuildContext context, BarSide side) {
@@ -561,7 +567,6 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
             itemBuilder: (_) => [
               for (final mode in _Mode.values)
                 if (switch (mode) {
-                  _Mode.mouse => !_toAndroid,
                   _Mode.controller => _screen.takesControllers,
                   _ => true,
                 })
@@ -793,7 +798,7 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       l10n.screenGesturesMouse
     else if (_mode == _Mode.touch && _screen.takesFingers)
       l10n.screenGesturesEvery
-    else if (_toAndroid)
+    else if (_toAndroid && _mode == _Mode.touch)
       l10n.screenGesturesAndroid
     else if (_toIphone && _mode == _Mode.touch)
       l10n.iphoneGestures

@@ -153,7 +153,7 @@ fn a_late_packet_makes_the_delay_longer_until_it_is_not_needed() {
     assert_eq!(second(&mut jitter, 5), 4);
     assert_eq!(jitter.waiting.len(), 5);
     assert_eq!(second(&mut jitter, 5), 0);
-    for _ in 0..8 {
+    for _ in 0..2 * WINDOW / 100 + 4 {
         assert_eq!(second(&mut jitter, 0), 0);
     }
     assert!(jitter.waiting.len() <= START, "{}", jitter.waiting.len());
@@ -166,10 +166,24 @@ fn a_long_hold_up_is_skipped() {
     (0..20).for_each(|_| drop(jitter.pull()));
     assert!(!jitter.playing);
     (3..=3 + MAX_WAITING as u32).for_each(|n| push(&mut jitter, n));
-    assert_eq!(jitter.waiting.len(), START);
-    assert_eq!(jitter.pull(), one(27));
+    assert_eq!(jitter.waiting.len(), KEPT);
+    assert_eq!(jitter.pull(), one(3 + (MAX_WAITING - KEPT) as u8 + 1));
     // Another count begins.
     push(&mut jitter, 100_000);
     push(&mut jitter, 100_001);
     assert_eq!(jitter.pull(), one(100_000u32 as u8));
+}
+
+#[test]
+fn lost_packets_are_counted_and_late_ones_are_not() {
+    let mut count = Count::default();
+    assert_eq!(count.lost(), None);
+    [7, 9, 8, 10].into_iter().for_each(|n| count.push(n));
+    assert_eq!(count.lost(), Some(0.0));
+    assert_eq!(count.lost(), None);
+    [11, 14].into_iter().for_each(|n| count.push(n));
+    assert_eq!(count.lost(), Some(0.5));
+    // Another count begins.
+    [100_000, 100_001].into_iter().for_each(|n| count.push(n));
+    assert_eq!(count.lost(), Some(0.0));
 }

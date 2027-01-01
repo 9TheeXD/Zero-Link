@@ -88,7 +88,24 @@ class SettingsPage extends StatelessWidget {
                 ),
                 _Setting(
                   title: l10n.wayCable,
-                  child: Text(l10n.cableHow, style: text.bodySmall),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.cableHow, style: text.bodySmall),
+                      TextButton(
+                        onPressed: () => openPage(
+                          context,
+                          Uri.https(
+                            'zerolink.yumistack.net',
+                            l10n.localeName == 'th'
+                                ? '/th/docs/cable/'
+                                : '/docs/cable/',
+                          ),
+                        ),
+                        child: Text(l10n.cableGuide),
+                      ),
+                    ],
+                  ),
                 ),
                 if (state.tray?.shown ?? false)
                   _Setting(

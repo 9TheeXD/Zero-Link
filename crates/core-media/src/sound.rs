@@ -26,9 +26,12 @@ const SILENCE: f32 = 1e-4;
 /// Frames that wait before it plays.
 const START: usize = 2;
 /// More than this is late, and skipped.
-const MAX_WAITING: usize = 25;
+const MAX_WAITING: usize = 40;
+/// What is left then: the link may be held up as long again, and more is too late for the picture.
+const KEPT: usize = 20;
 /// Pulls between two looks at how many frames always waited, which is delay without use.
-const WINDOW: u32 = 300;
+/// A radio is held up every few seconds, so a shorter look forgets it before the next time.
+const WINDOW: u32 = 4500;
 /// Gaps up to here are filled from the sound before them.
 const MAX_CONCEALED: u32 = 5;
 /// Numbers this far apart belong to something else.
@@ -98,6 +101,15 @@ pub struct Ear {
     played: usize,
     arrived: bool,
     filled: bool,
+    count: Count,
+}
+
+/// Of the packets since somebody asked.
+#[derive(Default)]
+struct Count {
+    got: u32,
+    /// The newest number, and the one that was it at the last question.
+    newest: Option<(u32, u32)>,
 }
 
 impl Ear {
@@ -110,6 +122,7 @@ impl Ear {
             played: FRAME,
             arrived: false,
             filled: false,
+            count: Count::default(),
         })
     }
 
@@ -120,7 +133,9 @@ impl Ear {
             && u64::from_be_bytes(*stream) == self.stream
             && (1..=MAX_OPUS).contains(&opus.len())
         {
-            self.jitter.push(u32::from_be_bytes(*number), opus.into());
+            let number = u32::from_be_bytes(*number);
+            self.count.push(number);
+            self.jitter.push(number, opus.into());
             self.arrived = true;
         }
     }
@@ -144,6 +159,11 @@ impl Ear {
     pub fn is_unheard(&mut self) -> bool {
         let filled = std::mem::take(&mut self.filled);
         std::mem::take(&mut self.arrived) && !filled
+    }
+
+    /// The share of packets since the last call that got lost. None when there were none.
+    pub fn lost(&mut self) -> Option<f32> {
+        self.count.lost()
     }
 
     fn next_frame(&mut self) {
@@ -170,6 +190,31 @@ impl Ear {
             }
         }
         [0.0; FRAME]
+    }
+}
+
+impl Count {
+    fn push(&mut self, number: u32) {
+        let (newest, _) = *self.newest.get_or_insert((number, number.wrapping_sub(1)));
+        let ahead = number.wrapping_sub(newest) as i32;
+        if ahead.unsigned_abs() > FAR {
+            *self = Self::default();
+            return self.push(number);
+        }
+        self.got += 1;
+        if let Some((newest, _)) = &mut self.newest
+            && ahead > 0
+        {
+            *newest = number;
+        }
+    }
+
+    fn lost(&mut self) -> Option<f32> {
+        let (newest, before) = self.newest.as_mut()?;
+        let sent = newest.wrapping_sub(*before);
+        *before = *newest;
+        let got = std::mem::take(&mut self.got);
+        (sent > 0).then(|| sent.saturating_sub(got) as f32 / sent as f32)
     }
 }
 
@@ -211,7 +256,7 @@ impl Jitter {
         }
         self.waiting.insert(number, packet);
         if self.waiting.len() > MAX_WAITING {
-            while self.waiting.len() > START {
+            while self.waiting.len() > KEPT {
                 self.waiting.pop_first();
             }
             self.skip_to_first();

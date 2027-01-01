@@ -108,6 +108,10 @@ pub enum ViewEvent {
         decode_micros: u32,
         /// Otherwise H.264.
         hevc: bool,
+        /// The longest round trip of that second.
+        worst_round_trip_micros: u32,
+        /// 0 to 1. None while no sound comes.
+        sound_lost: Option<f32>,
     },
     /// The other device's system keeps input from Zero Link there, for example while a window that
     /// runs as administrator is in front. At most once a second.
@@ -439,13 +443,15 @@ pub fn use_protected_screen(texture_id: i64, number: u32) -> Result<()> {
 pub(super) fn event_for_dart(event: screen::Update) -> ViewEvent {
     let event = match event {
         screen::Update::Stream(event) => event,
-        screen::Update::Stats(stats) => {
+        screen::Update::Stats(stats, way) => {
             return ViewEvent::Stats {
                 fps: stats.fps,
                 bits_per_second: stats.bits_per_second,
                 transfer_micros: stats.transfer.as_micros() as u32,
                 decode_micros: stats.decode.as_micros() as u32,
                 hevc: stats.hevc,
+                worst_round_trip_micros: way.worst_round_trip.as_micros() as u32,
+                sound_lost: way.sound_lost,
             };
         }
         screen::Update::InputBlocked => return ViewEvent::InputBlocked,

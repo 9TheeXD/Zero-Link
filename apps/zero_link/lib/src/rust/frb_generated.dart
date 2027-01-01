@@ -3914,6 +3914,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double dco_decode_box_autoadd_f_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
   Grants dco_decode_box_autoadd_grants(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_grants(raw);
@@ -4761,6 +4767,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double? dco_decode_opt_box_autoadd_f_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_f_32(raw);
+  }
+
+  @protected
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_i_32(raw);
@@ -5424,6 +5436,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           transferMicros: dco_decode_u_32(raw[3]),
           decodeMicros: dco_decode_u_32(raw[4]),
           hevc: dco_decode_bool(raw[5]),
+          worstRoundTripMicros: dco_decode_u_32(raw[6]),
+          soundLost: dco_decode_opt_box_autoadd_f_32(raw[7]),
         );
       case 4:
         return ViewEvent_InputBlocked();
@@ -5786,6 +5800,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_display_size(deserializer));
+  }
+
+  @protected
+  double sse_decode_box_autoadd_f_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_f_32(deserializer));
   }
 
   @protected
@@ -6860,6 +6880,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_f_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -7667,12 +7698,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_transferMicros = sse_decode_u_32(deserializer);
         var var_decodeMicros = sse_decode_u_32(deserializer);
         var var_hevc = sse_decode_bool(deserializer);
+        var var_worstRoundTripMicros = sse_decode_u_32(deserializer);
+        var var_soundLost = sse_decode_opt_box_autoadd_f_32(deserializer);
         return ViewEvent_Stats(
           fps: var_fps,
           bitsPerSecond: var_bitsPerSecond,
           transferMicros: var_transferMicros,
           decodeMicros: var_decodeMicros,
           hevc: var_hevc,
+          worstRoundTripMicros: var_worstRoundTripMicros,
+          soundLost: var_soundLost,
         );
       case 4:
         return ViewEvent_InputBlocked();
@@ -8180,6 +8215,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_display_size(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self, serializer);
   }
 
   @protected
@@ -9128,6 +9169,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_f_32(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -9806,6 +9857,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         transferMicros: final transferMicros,
         decodeMicros: final decodeMicros,
         hevc: final hevc,
+        worstRoundTripMicros: final worstRoundTripMicros,
+        soundLost: final soundLost,
       ):
         sse_encode_i_32(3, serializer);
         sse_encode_f_32(fps, serializer);
@@ -9813,6 +9866,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_u_32(transferMicros, serializer);
         sse_encode_u_32(decodeMicros, serializer);
         sse_encode_bool(hevc, serializer);
+        sse_encode_u_32(worstRoundTripMicros, serializer);
+        sse_encode_opt_box_autoadd_f_32(soundLost, serializer);
       case ViewEvent_InputBlocked():
         sse_encode_i_32(4, serializer);
       case ViewEvent_Protected(number: final number):

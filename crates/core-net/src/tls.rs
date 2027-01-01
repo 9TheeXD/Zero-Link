@@ -1,15 +1,19 @@
 //! Mutual TLS 1.3 between self-signed certificates: the fingerprint is the identity, not the CA.
 use crate::{hex, identity::Identity, messages};
 use anyhow::{Context, Result};
+use quinn::congestion::{Controller, ControllerFactory, Cubic, CubicConfig};
 use quinn::crypto::rustls::{QuicClientConfig, QuicServerConfig};
 use quinn::{Connection, IdleTimeout, TransportConfig, VarInt};
+use quinn_proto::RttEstimator;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::crypto::{CryptoProvider, verify_tls13_signature};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
 use rustls::version::TLS13;
 use rustls::{DigitallySignedStruct, DistinguishedName, Error, SignatureScheme};
-use std::{sync::Arc, time::Duration};
+use std::any::Any;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 pub const ALPN: &[u8] = b"zerolink/1";
 
@@ -60,7 +64,7 @@ pub fn server_config(identity: &Identity) -> Result<quinn::ServerConfig> {
 }
 
 /// quinn's defaults fit video on a LAN: MTU discovery is on, a stream may have 1.25 MB in flight
-/// (100 Mbit/s at 20 ms needs 0.25 MB), and it uses Cubic. Its BBR is marked experimental and may
+/// (100 Mbit/s at 20 ms needs 0.25 MB), and it has Cubic. Its BBR is marked experimental and may
 /// cut sending to a few packets for 200 ms every 10 s, which would freeze the picture.
 ///
 /// The other side can open nothing but the control stream until `State::admit` lets it.
@@ -73,8 +77,73 @@ fn transport(control_streams: u32) -> Arc<TransportConfig> {
         .max_concurrent_uni_streams(0u32.into())
         // Packets are worth nothing when they are late, so newer ones replace what waits.
         .datagram_send_buffer_size(4 << 10)
-        .datagram_receive_buffer_size(Some(64 << 10));
+        .datagram_receive_buffer_size(Some(64 << 10))
+        .congestion_controller_factory(Arc::new(Windows));
     transport.into()
+}
+
+/// Makes a `Window` for each way through the network.
+struct Windows;
+
+impl ControllerFactory for Windows {
+    fn build(self: Arc<Self>, now: Instant, mtu: u16) -> Box<dyn Controller> {
+        Box::new(Window {
+            cubic: Cubic::new(Arc::new(CubicConfig::default()), now, mtu),
+            near: false,
+        })
+    }
+}
+
+/// Cubic takes every loss for a full line and ends at two packets for each round trip. Over Wi-Fi
+/// packets get lost for other reasons, so to a device nearby this many bytes may always be on
+/// their way: one or two frames of video. Further away a loss does mean a full line.
+#[derive(Clone)]
+struct Window {
+    cubic: Cubic,
+    near: bool,
+}
+
+const LEAST_NEARBY: u64 = 64 << 10;
+/// The shortest round trip so far, so a bad spell makes nobody distant.
+const NEARBY: Duration = Duration::from_millis(20);
+
+impl Controller for Window {
+    fn on_ack(
+        &mut self,
+        now: Instant,
+        sent: Instant,
+        bytes: u64,
+        app_limited: bool,
+        rtt: &RttEstimator,
+    ) {
+        self.near = rtt.min() < NEARBY;
+        self.cubic.on_ack(now, sent, bytes, app_limited, rtt);
+    }
+
+    fn on_congestion_event(&mut self, now: Instant, sent: Instant, persistent: bool, lost: u64) {
+        self.cubic.on_congestion_event(now, sent, persistent, lost);
+    }
+
+    fn on_mtu_update(&mut self, mtu: u16) {
+        self.cubic.on_mtu_update(mtu);
+    }
+
+    fn window(&self) -> u64 {
+        let least = if self.near { LEAST_NEARBY } else { 0 };
+        self.cubic.window().max(least)
+    }
+
+    fn clone_box(&self) -> Box<dyn Controller> {
+        Box::new(self.clone())
+    }
+
+    fn initial_window(&self) -> u64 {
+        self.cubic.initial_window()
+    }
+
+    fn into_any(self: Box<Self>) -> Box<dyn Any> {
+        self
+    }
 }
 
 /// Which server certificate to accept, whatever its name, issuer or dates say.
@@ -179,4 +248,23 @@ fn verify_signature(
 ) -> Result<HandshakeSignatureValid, Error> {
     let algorithms = provider().signature_verification_algorithms;
     verify_tls13_signature(message, cert, signature, &algorithms)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn losses_nearby_leave_room_for_a_frame() {
+        let now = Instant::now();
+        let mut window = Window {
+            cubic: Cubic::new(Arc::new(CubicConfig::default()), now, 1200),
+            near: false,
+        };
+        window.on_congestion_event(now, now, true, 1200);
+        assert!(window.window() < LEAST_NEARBY);
+        window.near = true;
+        assert_eq!(window.window(), LEAST_NEARBY);
+        assert_eq!(window.clone_box().window(), LEAST_NEARBY);
+    }
 }

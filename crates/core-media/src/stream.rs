@@ -38,7 +38,8 @@ const STUCK: Duration = Duration::from_millis(500);
 const MAX_STUCK: Duration = Duration::from_secs(4);
 const MIN_BITRATE: u32 = 500_000;
 const MAX_BITRATE: u32 = 500_000_000;
-const TICKS_TO_CLIMB: u32 = 4;
+/// What the link carried this recently, it can carry.
+const PROVEN: Duration = Duration::from_secs(2);
 
 /// Streams are accepted in order but may be handed over out of order.
 const GAP_PATIENCE: Duration = Duration::from_millis(100);
@@ -184,7 +185,9 @@ impl Header {
     }
 }
 
-/// Lowers the bitrate fast when frames are late or skipped, raises it slowly when none are.
+/// Lowers the bitrate when frames are late or skipped, and raises it when none are. Wi-Fi also holds
+/// everything up for a moment now and then, whatever the bitrate, so what the link has just carried
+/// with room to spare is not lowered: that would only blur the picture.
 struct Rate {
     current: u32,
     max: u32,
@@ -195,7 +198,8 @@ struct Rate {
     late: u32,
     skipped: u32,
     last_skip: Option<Instant>,
-    clean_ticks: u32,
+    /// Bits per second at which each of the newest frames got there.
+    speeds: VecDeque<(Instant, f64)>,
 }
 
 impl Rate {
@@ -209,7 +213,7 @@ impl Rate {
             late: 0,
             skipped: 0,
             last_skip: None,
-            clean_ticks: 0,
+            speeds: VecDeque::new(),
         }
     }
 
@@ -233,7 +237,10 @@ impl Rate {
         }
     }
 
-    fn deliver(&mut self, took: Duration) {
+    fn deliver(&mut self, took: Duration, bytes: usize) {
+        // The whole way counts, so this is never more than the link can carry.
+        let speed = bytes as f64 * 8.0 / took.as_secs_f64().max(1e-4);
+        self.speeds.push_back((Instant::now(), speed));
         self.fastest = self.fastest.min(took);
         self.delivered += 1;
         if took > self.fastest + 2 * self.frame_interval {
@@ -243,21 +250,19 @@ impl Rate {
 
     fn lower(&mut self) {
         self.current = (self.current / 4 * 3).max(MIN_BITRATE);
-        self.clean_ticks = 0;
     }
 
     fn tick(&mut self) {
+        let old = |(at, _): &mut (Instant, f64)| at.elapsed() > PROVEN;
+        while self.speeds.pop_front_if(old).is_some() {}
         let bad = self.late + self.skipped;
         if bad * 6 > self.delivered + self.skipped {
-            self.lower();
-        } else if bad > 0 {
-            self.clean_ticks = 0;
-        } else if self.delivered > 0 {
-            self.clean_ticks += 1;
-            if self.clean_ticks == TICKS_TO_CLIMB {
-                self.clean_ticks = 0;
-                self.current = (self.current + self.max / 20).min(self.max);
+            let proven = self.speeds.iter().fold(0.0, |most, s| s.1.max(most));
+            if f64::from(self.current) > proven * 0.75 {
+                self.lower();
             }
+        } else if bad == 0 && self.delivered > 0 {
+            self.current = (self.current + self.current / 4).min(self.max);
         }
         (self.delivered, self.late, self.skipped) = (0, 0, 0);
     }
@@ -266,6 +271,7 @@ impl Rate {
 struct InFlight {
     sequence: u64,
     since: Instant,
+    bytes: usize,
     /// Dropping it resets the stream, unless everything arrived.
     _stream: oneshot::Sender<()>,
 }
@@ -310,6 +316,7 @@ impl Pacer {
         self.in_flight.push_back(InFlight {
             sequence,
             since: Instant::now(),
+            bytes: frame.data.len(),
             _stream: stream,
         });
         Some(Outgoing {
@@ -321,7 +328,7 @@ impl Pacer {
 
     fn received(&mut self, sequence: u64) {
         while let Some(frame) = self.in_flight.pop_front_if(|f| f.sequence <= sequence) {
-            self.rate.deliver(frame.since.elapsed());
+            self.rate.deliver(frame.since.elapsed(), frame.bytes);
             self.patience = STUCK;
         }
     }

@@ -5372,6 +5372,17 @@ impl SseDecode for Option<crate::api::screen::DisplaySize> {
     }
 }
 
+impl SseDecode for Option<f32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<f32>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<i32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -6342,12 +6353,16 @@ impl SseDecode for crate::api::screen::ViewEvent {
                 let mut var_transferMicros = <u32>::sse_decode(deserializer);
                 let mut var_decodeMicros = <u32>::sse_decode(deserializer);
                 let mut var_hevc = <bool>::sse_decode(deserializer);
+                let mut var_worstRoundTripMicros = <u32>::sse_decode(deserializer);
+                let mut var_soundLost = <Option<f32>>::sse_decode(deserializer);
                 return crate::api::screen::ViewEvent::Stats {
                     fps: var_fps,
                     bits_per_second: var_bitsPerSecond,
                     transfer_micros: var_transferMicros,
                     decode_micros: var_decodeMicros,
                     hevc: var_hevc,
+                    worst_round_trip_micros: var_worstRoundTripMicros,
+                    sound_lost: var_soundLost,
                 };
             }
             4 => {
@@ -8383,6 +8398,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::screen::ViewEvent {
                 transfer_micros,
                 decode_micros,
                 hevc,
+                worst_round_trip_micros,
+                sound_lost,
             } => [
                 3.into_dart(),
                 fps.into_into_dart().into_dart(),
@@ -8390,6 +8407,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::screen::ViewEvent {
                 transfer_micros.into_into_dart().into_dart(),
                 decode_micros.into_into_dart().into_dart(),
                 hevc.into_into_dart().into_dart(),
+                worst_round_trip_micros.into_into_dart().into_dart(),
+                sound_lost.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::screen::ViewEvent::InputBlocked => [4.into_dart()].into_dart(),
@@ -9658,6 +9677,16 @@ impl SseEncode for Option<crate::api::screen::DisplaySize> {
     }
 }
 
+impl SseEncode for Option<f32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <f32>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<i32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -10463,6 +10492,8 @@ impl SseEncode for crate::api::screen::ViewEvent {
                 transfer_micros,
                 decode_micros,
                 hevc,
+                worst_round_trip_micros,
+                sound_lost,
             } => {
                 <i32>::sse_encode(3, serializer);
                 <f32>::sse_encode(fps, serializer);
@@ -10470,6 +10501,8 @@ impl SseEncode for crate::api::screen::ViewEvent {
                 <u32>::sse_encode(transfer_micros, serializer);
                 <u32>::sse_encode(decode_micros, serializer);
                 <bool>::sse_encode(hevc, serializer);
+                <u32>::sse_encode(worst_round_trip_micros, serializer);
+                <Option<f32>>::sse_encode(sound_lost, serializer);
             }
             crate::api::screen::ViewEvent::InputBlocked => {
                 <i32>::sse_encode(4, serializer);

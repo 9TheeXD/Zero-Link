@@ -16,6 +16,13 @@ A cable is faster and steadier than Wi-Fi. It works between a computer and a pho
 
 Windows needs [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) or iTunes for this, both by Apple.
 
+## iPad without mobile data
+
+Such an iPad has no Personal Hotspot, so a USB cable to the computer does not work. Use one of these instead:
+
+- **Network cable:** plug a USB-C or Lightning Ethernet adapter into the iPad, and connect it with a cable to the router that the computer is on.
+- **Hotspot of a Windows PC:** turn on "Mobile hotspot" in the settings of Windows and join it with the iPad. This is Wi-Fi, but without the router in between.
+
 ## Which way is used
 
 With both a cable and Wi-Fi, the app takes the cable. A link that is already there stays on Wi-Fi: choose [[disconnect]] and connect again. The page of the device then says [[wayCable]].
