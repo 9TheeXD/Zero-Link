@@ -694,7 +694,10 @@ void main() {
       ),
     );
     await settle(tester);
-    expect(find.textContaining('up to 85.0 ms · sound lost 5%'), findsOneWidget);
+    expect(
+      find.textContaining('up to 85.0 ms · sound lost 5%'),
+      findsOneWidget,
+    );
     expect(
       find.textContaining('HEVC · 60 pictures/s · 12.4 Mbit/s'),
       findsOneWidget,
