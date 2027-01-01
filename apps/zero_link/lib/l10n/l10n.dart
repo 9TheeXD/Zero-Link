@@ -610,6 +610,12 @@ abstract class L10n {
   /// **'Internet'**
   String get wayInternet;
 
+  /// No description provided for @cableGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide, also for an iPad without mobile data'**
+  String get cableGuide;
+
   /// No description provided for @cableHow.
   ///
   /// In en, this message translates to:
