@@ -55,4 +55,6 @@ Under [[more]] you choose the side of the toolbar: left, top, right or bottom. T
 
 ## Full screen and speed
 
-[[fullScreen]] hides everything but the picture. [[showSpeed]], under [[more]], adds a line with the pictures per second, the data, and the delay of network and decoding.
+[[fullScreen]] hides everything but the picture. [[showSpeed]], under [[more]], adds a line with the pictures per second, the data, and the delay of network and decoding. The second line has the longest round trip of the last second and how much of the sound got lost.
+
+If the picture stutters, look at that line while it does. A long round trip or lost sound means that the network holds things up. If both stay low, look for the cause on the computer that shares.

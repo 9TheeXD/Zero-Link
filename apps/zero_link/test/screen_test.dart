@@ -689,9 +689,12 @@ void main() {
         transferMicros: 3000,
         decodeMicros: 6000,
         hevc: true,
+        worstRoundTripMicros: 85000,
+        soundLost: 0.05,
       ),
     );
     await settle(tester);
+    expect(find.textContaining('up to 85.0 ms · sound lost 5%'), findsOneWidget);
     expect(
       find.textContaining('HEVC · 60 pictures/s · 12.4 Mbit/s'),
       findsOneWidget,

@@ -1434,6 +1434,16 @@ class L10nTh extends L10n {
   String get showSpeed => 'แสดงความเร็ว';
 
   @override
+  String statsWorst(String millis) {
+    return 'ไปกลับช้าสุด $millis ms';
+  }
+
+  @override
+  String statsSound(String percent) {
+    return 'เสียงหาย $percent%';
+  }
+
+  @override
   String statsLine(
     String fps,
     String megabits,

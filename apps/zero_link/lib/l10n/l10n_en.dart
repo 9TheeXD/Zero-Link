@@ -1447,6 +1447,16 @@ class L10nEn extends L10n {
   String get showSpeed => 'Show speed';
 
   @override
+  String statsWorst(String millis) {
+    return 'round trip up to $millis ms';
+  }
+
+  @override
+  String statsSound(String percent) {
+    return 'sound lost $percent%';
+  }
+
+  @override
   String statsLine(
     String fps,
     String megabits,

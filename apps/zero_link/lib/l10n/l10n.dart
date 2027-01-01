@@ -2476,6 +2476,18 @@ abstract class L10n {
   /// **'Show speed'**
   String get showSpeed;
 
+  /// No description provided for @statsWorst.
+  ///
+  /// In en, this message translates to:
+  /// **'round trip up to {millis} ms'**
+  String statsWorst(String millis);
+
+  /// No description provided for @statsSound.
+  ///
+  /// In en, this message translates to:
+  /// **'sound lost {percent}%'**
+  String statsSound(String percent);
+
   /// No description provided for @statsLine.
   ///
   /// In en, this message translates to:

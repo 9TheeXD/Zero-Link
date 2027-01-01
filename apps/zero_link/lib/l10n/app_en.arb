@@ -844,6 +844,10 @@
   "turnSoundOn": "Turn sound on",
   "chooseDisplay": "Choose a display",
   "showSpeed": "Show speed",
+  "statsWorst": "round trip up to {millis} ms",
+  "@statsWorst": {"placeholders": {"millis": {"type": "String"}}},
+  "statsSound": "sound lost {percent}%",
+  "@statsSound": {"placeholders": {"percent": {"type": "String"}}},
   "statsLine": "{fps} pictures/s · {megabits} Mbit/s · network {network} ms · decoding {decoding} ms",
   "@statsLine": {
     "placeholders": {

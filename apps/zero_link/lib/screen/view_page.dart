@@ -470,6 +470,8 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       :transferMicros,
       :decodeMicros,
       :hevc,
+      :worstRoundTripMicros,
+      :soundLost,
     ) = _screen.stats!;
     final line = l10n.statsLine(
       fps.round().toString(),
@@ -477,7 +479,11 @@ class _ViewPageState extends State<ViewPage> with WidgetsBindingObserver {
       formatMillis(transferMicros + (widget.peer.rttMicros ?? 0) ~/ 2),
       formatMillis(decodeMicros),
     );
-    return '${hevc ? 'HEVC' : 'H.264'} · $line';
+    final worst = l10n.statsWorst(formatMillis(worstRoundTripMicros));
+    final sound = soundLost == null
+        ? ''
+        : ' · ${l10n.statsSound((soundLost * 100).round().toString())}';
+    return '${hevc ? 'HEVC' : 'H.264'} · $line\n$worst$sound';
   }
 
   Widget _toolbar(BuildContext context, BarSide side) {

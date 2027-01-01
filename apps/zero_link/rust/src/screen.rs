@@ -291,13 +291,21 @@ enum Command {
 
 pub enum Update {
     Stream(stream::Event),
-    Stats(Stats),
+    Stats(Stats, Way),
     /// The other device's OS kept some input from it.
     InputBlocked,
     /// Its system shows a protected screen: a question for administrator rights or the lock screen. It
     /// takes input once the owner of this device agreed to use this one. 0 when it is gone.
     Protected(u32),
     Feedback(Feedback),
+}
+
+/// How the network did in the last second.
+#[derive(Clone, Copy, Debug)]
+pub struct Way {
+    pub worst_round_trip: Duration,
+    /// Share of the sound that got lost. None without sound.
+    pub sound_lost: Option<f32>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -837,7 +845,7 @@ impl Screen {
                 speaker,
             ));
             tokio::select! {
-                () = watch(viewer, streamed, commanded, happened, &on_event) => {}
+                () = watch(viewer, (&link, &hearing), streamed, commanded, happened, &on_event) => {}
                 () = send_inputs(&node, &link, view, input, (offered, &guarded), &on_event) => {}
             }
             sound.shutdown().await;
@@ -1009,6 +1017,7 @@ async fn read_inputs(mut stream: RecvStream, inputs: mpsc::Sender<Input>) -> Res
 
 async fn watch(
     viewer: Viewer,
+    (link, hearing): (&Link, &Hearing),
     mut streams: mpsc::UnboundedReceiver<(u8, RecvStream)>,
     mut commands: mpsc::UnboundedReceiver<Command>,
     mut events: mpsc::UnboundedReceiver<stream::Event>,
@@ -1019,7 +1028,10 @@ async fn watch(
     let mut ticks = tokio::time::interval_at(tokio::time::Instant::now() + second, second);
     let (feeling, mut felt) = mpsc::channel(16);
     let mut feelings = JoinSet::new();
+    let mut worst = Duration::ZERO;
     loop {
+        // At least once for each frame.
+        worst = worst.max(link.stats().path.rtt);
         let event = tokio::select! {
             command = commands.recv() => {
                 match command {
@@ -1043,7 +1055,13 @@ async fn watch(
             },
             Some(feedback) = felt.recv() => Update::Feedback(feedback),
             Some(event) = events.recv() => Update::Stream(event),
-            _ = ticks.tick() => Update::Stats(viewer.stats()),
+            _ = ticks.tick() => {
+                let way = Way {
+                    worst_round_trip: std::mem::take(&mut worst),
+                    sound_lost: lock(&hearing.ear).as_mut().and_then(Ear::lost),
+                };
+                Update::Stats(viewer.stats(), way)
+            }
         };
         let last = matches!(event, Update::Stream(stream::Event::Ended(_)));
         if !on_event(event) || last {

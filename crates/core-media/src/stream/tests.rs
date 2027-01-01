@@ -828,3 +828,29 @@ async fn the_newest_cursor_wins_but_shapes_all_count() {
     assert_eq!(last_shape, Some(shape(1)));
     assert!(updates < 100, "{updates} updates");
 }
+
+#[test]
+fn a_held_up_link_keeps_its_bitrate_and_a_slow_one_loses_it() {
+    let bad_ticks = |took: Duration, bytes| {
+        let mut rate = Rate::new(&SETTINGS);
+        rate.current = 8_000_000;
+        rate.max = 8_000_000;
+        rate.deliver(Duration::from_millis(4), 1000);
+        for _ in 0..8 {
+            rate.deliver(took, bytes);
+            (rate.late, rate.skipped) = (5, 5);
+            rate.tick();
+        }
+        rate
+    };
+    // One frame of 40 KB in 20 ms is 16 Mbit/s, whatever became of the others.
+    let held = bad_ticks(Duration::from_millis(20), 40_000);
+    assert_eq!(held.current, 8_000_000);
+    let mut slow = bad_ticks(Duration::from_millis(160), 40_000);
+    assert!(slow.current < 3_000_000, "{}", slow.current);
+    for _ in 0..8 {
+        slow.delivered = 1;
+        slow.tick();
+    }
+    assert_eq!(slow.current, 8_000_000);
+}

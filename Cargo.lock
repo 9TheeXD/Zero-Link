@@ -641,6 +641,7 @@ dependencies = [
  "percent-encoding",
  "prost",
  "quinn",
+ "quinn-proto",
  "rcgen",
  "ring",
  "rustls",

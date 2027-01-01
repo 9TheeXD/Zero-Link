@@ -375,6 +375,12 @@ sealed class ViewEvent with _$ViewEvent {
 
     /// Otherwise H.264.
     required bool hevc,
+
+    /// The longest round trip of that second.
+    required int worstRoundTripMicros,
+
+    /// 0 to 1. None while no sound comes.
+    double? soundLost,
   }) = ViewEvent_Stats;
 
   /// The other device's system keeps input from Zero Link there, for example while a window that
